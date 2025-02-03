@@ -1,5 +1,6 @@
 import logging
-from enums import State
+
+from bot.enums import State
 
 logger = logging.getLogger(__name__)
 

@@ -3,14 +3,15 @@ Script to start the bot.
 """
 import logging
 import sys
-from commands import start_trading
 from typing import Any
+
+from bot.cli import Arguments
 
 # TODO : handle this in a better way, through config
 logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger(__name__)
 
-def main() -> None:
+def main(sysargv: list[str] | None = None) -> None:
     """
     Entry point of the application.
     :return: None
@@ -22,10 +23,18 @@ def main() -> None:
             f"Lauching DeepAlphaLogic ..."
         )
         # Since we do not yet parse command line arguments, we will just call the trade function here.
-        return_code = start_trading()
-        # TODO Parse command line arguments.
-        # TODO Call subcommands.
-        # TODO Raise required excelptions
+        arguments = Arguments(sysargv)
+        args = arguments.get_parsed_arg()
+
+        if "func" in args:
+            # gc_set_threshold()
+            return_code = args["func"](args)
+        else:
+            # Missing commands
+            raise Exception(
+                "Missing commands !"
+            )
+        # TODO Raise all required exceptions
 
     except KeyboardInterrupt:
         logger.info("SIGINT received, aborting ...")
