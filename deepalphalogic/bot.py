@@ -1,6 +1,6 @@
 import logging
 
-from bot.enums import State
+from deepalphalogic.enums import State
 
 logger = logging.getLogger(__name__)
 

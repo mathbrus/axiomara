@@ -6,7 +6,7 @@ To launch DeepAlphaLogic as a module
 > python -m bot (with Python >= 3.10)
 """
 
-from bot import main
+from deepalphalogic import main
 
 
 if __name__ == "__main__":

@@ -1,0 +1,12 @@
+
+# Ignore build directories
+__pycache__/
+
+# Ignore data files
+data/
+
+# Ignore venv
+venv/
+
+# Ignore IDE specific files
+.vscode/

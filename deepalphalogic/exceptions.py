@@ -1,0 +1,2 @@
+class DataDownloaderException(Exception):
+    pass

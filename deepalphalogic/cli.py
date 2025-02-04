@@ -5,7 +5,8 @@ This module contains the argument manager class
 from argparse import ArgumentParser, Namespace, _ArgumentGroup
 from typing import Any
 
-from bot.cli_arguments import ARGUMENTS, ARGS_COMMON, ARGS_TRADE, ARGS_BACKTEST, ARGS_DOWNLOAD_DATA
+from deepalphalogic.cli_arguments import ARGUMENTS, ARGS_COMMON, ARGS_TRADE, ARGS_BACKTEST, ARGS_DOWNLOAD_DATA
+from deepalphalogic.commands_entrypoint import start_backtesting, start_data_downloading, start_trading
 
 class Arguments:
     """
@@ -54,12 +55,6 @@ class Arguments:
             prog="deepalphalogic", description="AI Crypto Trading Bot"
         )
 
-        from bot.commands_entrypoint import (
-            start_backtesting,
-            start_download_data,
-            start_trading,
-        )
-
         subparsers = self.parser.add_subparsers(dest="command")
 
         # Add trade subcommand
@@ -69,7 +64,7 @@ class Arguments:
 
         # Add download-data subcommand
         download_data_cmd = subparsers.add_parser("download-data", help="Download backtesting data.")
-        download_data_cmd.set_defaults(func=start_download_data) # Assign function to argument
+        download_data_cmd.set_defaults(func=start_data_downloading) # Assign function to argument
         self._build_args(optionlist=ARGS_DOWNLOAD_DATA, parser=download_data_cmd)
 
         # Add backtesting subcommand

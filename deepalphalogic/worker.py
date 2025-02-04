@@ -8,8 +8,8 @@ from collections.abc import Callable
 from os import getpid
 from typing import Any
 
-from bot.bot import DeepAlphaLogicBot
-from bot.enums import State
+from deepalphalogic.bot import DeepAlphaLogicBot
+from deepalphalogic.enums import State
 
 
 logger = logging.getLogger(__name__)

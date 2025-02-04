@@ -5,7 +5,7 @@ import logging
 import sys
 from typing import Any
 
-from bot.cli import Arguments
+from deepalphalogic.cli import Arguments
 
 # TODO : handle this in a better way, through config
 logging.basicConfig(level=logging.DEBUG)

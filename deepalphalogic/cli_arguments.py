@@ -33,10 +33,11 @@ ARGS_TRADE = [
     "some_argument"
 ]
 ARGS_BACKTEST = [
-    "timeframe_detail"
+    "timeframe"
 ]
 ARGS_DOWNLOAD_DATA = [
-    "days"
+    "since",
+    "candle_interval"
 ]
 
 
@@ -100,9 +101,9 @@ ARGUMENTS = {
     ),
 
     # # Backtesting
-    "timeframe_detail": Arg(
-        "--timeframe-detail",
-        help="Specify detail timeframe for backtesting (`1m`, `5m`, `30m`, `1h`, `1d`).",
+    "timeframe": Arg(
+        "--timeframe",
+        help="Specify timeframe for backtesting (`1m`, `5m`, `30m`, `1h`, `1d`).",
     ),
     # # Download data
     # "pairs_file": Arg(
@@ -111,10 +112,13 @@ ARGUMENTS = {
     #     "Takes precedence over --pairs or pairs configured in the configuration.",
     #     metavar="FILE",
     # ),
-    "days": Arg(
-        "--days",
-        help="Download data for given number of days.",
-        metavar="INT",
+    "since": Arg(
+        "--since",
+        help="Specify since when to download data (format to be clarified...) .",
+    ),
+    "candle_interval": Arg(
+        "--candle-interval",
+        help="Candle size timeframe (`1m`, `5m`, `30m`, `1h`, `1d`)",
     ),
     # "download_trades": Arg(
     #     "--dl-trades",
