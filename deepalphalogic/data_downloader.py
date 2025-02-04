@@ -1,22 +1,23 @@
 import logging
-import time
-from typing import Any
 
 import ccxt
 import pandas as pd
 
 from deepalphalogic.config import CONFIG
+from deepalphalogic.utils import maybe_create_path
 
 
 logger = logging.getLogger(__name__)
 
 # TODO : Temporary workaround while developping. Needs a clean solution
 logging.getLogger("ccxt").setLevel(logging.INFO)
+logging.getLogger("urllib3").setLevel(logging.INFO)
 
 class DataDownloader:
     def __init__(self) -> None:
         # TODO : overwrite config file values with command line arguments
         self.config = CONFIG
+        self.exchanges = self.config["download_data"]["exchanges"]
         self.symbols = self.config["download_data"]["symbols"]
         self.datadir = self.config["data"]["data_dir"]
         self.since = self.config["download_data"]["since"]
@@ -26,26 +27,31 @@ class DataDownloader:
     def download_save_data(self) -> None:
 
         logger.info(
-            f"About to download symbols: {self.config["download_data"]["symbols"]}, "
-            f"candle_interval: {self.config["download_data"]["candle_interval"]} to {self.config["data"]['data_dir']}"
+            f"About to download symbols: {self.symbols}, on exchanges {self.exchanges}, since {self.since}, with a "
+            f"candle_interval: {self.candle_interval} to {self.datadir}"
         )
 
-        # Start downloading
-        _dataframe = self.download_historical_ohlcv_data(
-            symbols=self.symbols,
-            since=self.since,
-            candle_interval=self.candle_interval,
-        )
+        for exchange in self.exchanges:
+            for symbol in self.symbols:
+                _dataframe = self.download_historical_ohlcv_data(
+                    exchange=exchange,
+                    symbol=symbol,
+                    since=self.since,
+                    candle_interval=self.candle_interval,
+                )
 
-        _dataframe.to_csv(f"{self.datadir}/data.csv", index=False)
+                output_dir = maybe_create_path(f"{self.datadir}/{exchange}")
+                _dataframe.to_csv(f"{output_dir}/data.csv", index=False)
+
+        logger.info("Data downloaded and saved.")
 
     def run(self) -> None:
         self.download_save_data()
 
-
     def download_historical_ohlcv_data(
         self,
-        symbols: list[str],
+        exchange: str,
+        symbol: str,
         since: str,
         candle_interval: str,
     ) -> pd.DataFrame:
@@ -54,25 +60,19 @@ class DataDownloader:
         :return: List of pairs that are not available.
         """
 
-        for symbol in symbols:
-            logger.debug(f"Downloading symbol {symbol}")
-            dataframe = self.fetch_historical_ohlcv_data("binance", symbol, since, candle_interval, 20)
-
-        return dataframe
-
-    def fetch_historical_ohlcv_data(self, exchange, symbol, since, candle_interval, limit=100):
-        """Fetch historical OHLCV data from an exchange."""
+        logger.debug(f"Downloading symbol {symbol} on exchange {exchange}.")
         exchange = getattr(ccxt, exchange)()  # Initialize exchange instance
 
         # Preload all markets from exchange
-        logger.debug(f"Preload")
         exchange.load_markets()
-        logger.debug(f"Postload")
         if symbol not in exchange.symbols:
             raise ValueError(f"Symbol {symbol} not supported on {exchange}")
 
         parsed_since = exchange.parse8601(since)
     
-        data = exchange.fetch_ohlcv(symbol=symbol, timeframe=candle_interval, since=parsed_since, limit=limit)
+        data = exchange.fetch_ohlcv(symbol=symbol, timeframe=candle_interval, since=parsed_since, limit=100)
 
-        return pd.DataFrame(data, columns=["timestamp", "open", "high", "low", "close", "volume"])
+        dataframe = pd.DataFrame(data, columns=["timestamp", "open", "high", "low", "close", "volume"])
+
+        return dataframe
+
