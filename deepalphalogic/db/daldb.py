@@ -17,20 +17,21 @@ class DALDatabase:
 
         self.metadata = MetaData()
         self.historical_ohlcv_tables = {}
-        self._init() # Initialize the database tables
 
-    async def _init(self) -> None:
+    async def initialise(self) -> None:
         for exchange, symbol in zip(self.config["download_data"]["exchanges"], self.config["download_data"]["symbols"]):
+            self.historical_ohlcv_tables[exchange] = {}  # Find a nicer way to do this
             self.historical_ohlcv_tables[exchange][symbol] = table_factory(
                 metadata=self.metadata,
                 type="historical_ohlcv_data",
                 details_dict={"exchange": exchange, "symbol": symbol}
-                )
+            )
         async with self.engine.begin() as conn:
             await conn.run_sync(self.metadata.create_all)
 
     async def insert_historical_ohlcv_data(self, exchange: str, symbol: str, data: pd.DataFrame) -> None:
         """Insert OHLCV data."""
+
         table = self.historical_ohlcv_tables[exchange][symbol]
         data_as_dict = data.to_dict(orient="records")
         async with self.SessionLocal() as session:
@@ -48,9 +49,9 @@ class DALDatabase:
     #         print("Users in the database:", users_list)
     #         return users_list
 
-    def close(self):
+    async def close(self):
         """Dispose of the database engine."""
-        self.engine.dispose()
+        await self.engine.dispose()
 
 # # Example usage
 # async def main():

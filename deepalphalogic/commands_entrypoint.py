@@ -53,7 +53,7 @@ def start_data_downloading(args: dict[str, Any]) -> int:
 
     # Integrate custom data downloader exception
     except Exception as e:
-        logger.error(
+        logger.exception(
             f"Failed to download historic trading data. {e}"
             )
         return 1

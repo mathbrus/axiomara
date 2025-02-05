@@ -41,7 +41,7 @@ def main(sysargv: list[str] | None = None) -> None:
         return_code = 0
     # TODO : remove generic exception handling
     except Exception as e:
-        logger.error(
+        logger.exception(
             f"An error occured: {e}"
         )
     

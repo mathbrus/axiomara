@@ -10,7 +10,7 @@ OHLCV_DATA_MODEL = [
 ]
 
 # TODO : improve this with dedicated objects to represent the table type and other infos.
-def table_factory(metadata: MetaData, type: str, details_dict: dict, columns: list) -> Table:
+def table_factory(metadata: MetaData, type: str, details_dict: dict) -> Table:
     if type == "historical_ohlcv_data":
         table_name = f"historical_ohlcv.{details_dict['exchange']}.{details_dict['symbol']}"
         return Table(

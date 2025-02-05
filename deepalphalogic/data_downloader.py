@@ -14,6 +14,7 @@ logger = logging.getLogger(__name__)
 # TODO : Temporary workaround while developping. Needs a clean solution
 logging.getLogger("ccxt").setLevel(logging.INFO)
 logging.getLogger("urllib3").setLevel(logging.INFO)
+logging.getLogger("aiosqlite").setLevel(logging.INFO)
 
 class DataDownloader:
     def __init__(self) -> None:
@@ -26,7 +27,7 @@ class DataDownloader:
         self.candle_interval = self.config["download_data"]["candle_interval"]
         self.erase = bool(self.config["download_data"]["erase"])
 
-        self.database = DALDatabase(self.config)
+        self.database = DALDatabase(logger, self.config)
 
     async def download_save_data(self, exchange, symbol) -> None:
 
@@ -37,10 +38,9 @@ class DataDownloader:
                 candle_interval=self.candle_interval,
             )
 
-        output_dir = maybe_create_path(f"{self.datadir}/{exchange}")
-
         await self.database.insert_historical_ohlcv_data(exchange, symbol, pdf)
         # TODO : remove csv file
+        output_dir = maybe_create_path(f"{self.datadir}/{exchange}")
         pdf.to_csv(f"{output_dir}/data.csv", index=False)
 
 
@@ -52,10 +52,11 @@ class DataDownloader:
         )
 
         async def _run():
-            tasks = []
+            tasks = [self.database.initialise()]
             for exchange in self.exchanges:
                 for symbol in self.symbols:
                     tasks.append(self.download_save_data(exchange, symbol))
+            tasks.append(self.database.close())
             await asyncio.gather(*tasks)  # Run all downloads concurrently
 
         asyncio.run(_run())
