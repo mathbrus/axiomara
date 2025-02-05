@@ -1,2 +1,4 @@
+aiosqlite==0.21.0
 ccxt==4.4.53
 pandas==2.2.3
+SQLAlchemy==2.0.37

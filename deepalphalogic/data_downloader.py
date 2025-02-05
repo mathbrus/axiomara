@@ -5,6 +5,7 @@ import ccxt.async_support as ccxt  # Use async version of ccxt
 import pandas as pd
 
 from deepalphalogic.config import CONFIG
+from deepalphalogic.db.daldb import DALDatabase
 from deepalphalogic.utils import maybe_create_path
 
 
@@ -25,9 +26,11 @@ class DataDownloader:
         self.candle_interval = self.config["download_data"]["candle_interval"]
         self.erase = bool(self.config["download_data"]["erase"])
 
+        self.database = DALDatabase(self.config)
+
     async def download_save_data(self, exchange, symbol) -> None:
 
-        _dataframe = await self.download_historical_ohlcv_data(
+        pdf = await self.download_historical_ohlcv_data(
                 exchange=exchange,
                 symbol=symbol,
                 since=self.since,
@@ -35,7 +38,10 @@ class DataDownloader:
             )
 
         output_dir = maybe_create_path(f"{self.datadir}/{exchange}")
-        _dataframe.to_csv(f"{output_dir}/data.csv", index=False)
+
+        await self.database.insert_historical_ohlcv_data(exchange, symbol, pdf)
+        # TODO : remove csv file
+        pdf.to_csv(f"{output_dir}/data.csv", index=False)
 
 
     def run(self) -> None:
