@@ -1,6 +1,7 @@
+import asyncio
 import logging
 
-import ccxt
+import ccxt.async_support as ccxt  # Use async version of ccxt
 import pandas as pd
 
 from deepalphalogic.config import CONFIG
@@ -24,31 +25,38 @@ class DataDownloader:
         self.candle_interval = self.config["download_data"]["candle_interval"]
         self.erase = bool(self.config["download_data"]["erase"])
 
-    def download_save_data(self) -> None:
+    async def download_save_data(self, exchange, symbol) -> None:
+
+        _dataframe = await self.download_historical_ohlcv_data(
+                exchange=exchange,
+                symbol=symbol,
+                since=self.since,
+                candle_interval=self.candle_interval,
+            )
+
+        output_dir = maybe_create_path(f"{self.datadir}/{exchange}")
+        _dataframe.to_csv(f"{output_dir}/data.csv", index=False)
+
+
+    def run(self) -> None:
 
         logger.info(
             f"About to download symbols: {self.symbols}, on exchanges {self.exchanges}, since {self.since}, with a "
             f"candle_interval: {self.candle_interval} to {self.datadir}"
         )
 
-        for exchange in self.exchanges:
-            for symbol in self.symbols:
-                _dataframe = self.download_historical_ohlcv_data(
-                    exchange=exchange,
-                    symbol=symbol,
-                    since=self.since,
-                    candle_interval=self.candle_interval,
-                )
+        async def _run():
+            tasks = []
+            for exchange in self.exchanges:
+                for symbol in self.symbols:
+                    tasks.append(self.download_save_data(exchange, symbol))
+            await asyncio.gather(*tasks)  # Run all downloads concurrently
 
-                output_dir = maybe_create_path(f"{self.datadir}/{exchange}")
-                _dataframe.to_csv(f"{output_dir}/data.csv", index=False)
+        asyncio.run(_run())
 
-        logger.info("Data downloaded and saved.")
+        logger.info("All data downloaded and saved.")
 
-    def run(self) -> None:
-        self.download_save_data()
-
-    def download_historical_ohlcv_data(
+    async def download_historical_ohlcv_data(
         self,
         exchange: str,
         symbol: str,
@@ -60,19 +68,23 @@ class DataDownloader:
         :return: List of pairs that are not available.
         """
 
-        logger.debug(f"Downloading symbol {symbol} on exchange {exchange}.")
+        logger.debug(f"Starting download of symbol {symbol} on exchange {exchange}.")
         exchange = getattr(ccxt, exchange)()  # Initialize exchange instance
 
         # Preload all markets from exchange
-        exchange.load_markets()
+        await exchange.load_markets()
         if symbol not in exchange.symbols:
             raise ValueError(f"Symbol {symbol} not supported on {exchange}")
 
         parsed_since = exchange.parse8601(since)
     
-        data = exchange.fetch_ohlcv(symbol=symbol, timeframe=candle_interval, since=parsed_since, limit=100)
+        data = await exchange.fetch_ohlcv(symbol=symbol, timeframe=candle_interval, since=parsed_since, limit=100)
+
+        await exchange.close()  # Close the connection
 
         dataframe = pd.DataFrame(data, columns=["timestamp", "open", "high", "low", "close", "volume"])
+
+        logger.debug(f"Done downloading of symbol {symbol} on exchange {exchange}.")
 
         return dataframe
 
