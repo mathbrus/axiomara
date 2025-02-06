@@ -29,7 +29,7 @@ class DataDownloader:
 
     async def download_save_data(self, exchange, symbol, rich_progress, progress_task) -> None:
 
-        rich_progress.update(progress_task, description=f"Downloading OHLCV data for [{exchange}]/[{symbol}].")
+        rich_progress.update(progress_task, description=f"Downloading OHLCV data for {exchange} - {symbol}.")
 
         pdf = await self.download_historical_ohlcv_data(
                 exchange=exchange,
@@ -38,7 +38,7 @@ class DataDownloader:
                 candle_interval=self.candle_interval,
             )
         
-        rich_progress.update(progress_task, description=f"Storing OHLCV data of [{exchange}]/[{symbol}].")
+        rich_progress.update(progress_task, description=f"Storing OHLCV data of {exchange} - {symbol}.")
 
         await self.database.insert_historical_ohlcv(exchange, symbol, pdf)
 
@@ -53,18 +53,24 @@ class DataDownloader:
 
         logger.info(
             f"About to download symbols: {self.symbols}, on exchanges {self.exchanges}, since {self.since}, with a "
-            f"candle_interval: {self.candle_interval}."
+            f"candle_interval: '{self.candle_interval}'."
         )
 
         async def _run():
             with Progress() as rich_progress:
                 progress_task = rich_progress.add_task("Downloading data...", total=len(self.exchanges)*len(self.symbols))
-                tasks = [self.database.initialise()]
+
+                await self.database.initialise()
+
+                tasks = []
                 for exchange in self.exchanges:
                     for symbol in self.symbols:
                         tasks.append(self.download_save_data(exchange, symbol, rich_progress, progress_task))
-                tasks.append(self.database.close())
                 await asyncio.gather(*tasks)  # Run all downloads concurrently
+
+                await self.database.close()
+
+                rich_progress.update(progress_task, description="Done downloading and storing data.")
 
         asyncio.run(_run())
 
@@ -82,7 +88,7 @@ class DataDownloader:
         :return: List of pairs that are not available.
         """
 
-        logger.debug(f"Starting download of symbol {symbol} on exchange {exchange}.")
+        logger.debug(f"Starting download of symbol '{symbol}' on exchange '{exchange}'.")
         exchange = getattr(ccxt, exchange)()  # Initialize exchange instance
 
         # Preload all markets from exchange
@@ -92,13 +98,13 @@ class DataDownloader:
 
         parsed_since = exchange.parse8601(since)
     
-        data = await exchange.fetch_ohlcv(symbol=symbol, timeframe=candle_interval, since=parsed_since, limit=100)
+        data = await exchange.fetch_ohlcv(symbol=symbol, timeframe=candle_interval, since=parsed_since, limit=1000)
 
         await exchange.close()  # Close the connection
 
         dataframe = pd.DataFrame(data, columns=HISTORICAL_OHLCV_CSV_COLUMNS)
 
-        logger.debug(f"Done downloading of symbol {symbol} on exchange {exchange}.")
+        logger.debug(f"Done downloading of symbol '{symbol}' on exchange '{exchange}'.")
 
         return dataframe
 
