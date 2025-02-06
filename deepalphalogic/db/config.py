@@ -1,1 +1,0 @@
-ASYNC_DATABASE_URL = "sqlite+aiosqlite:///./database/test.db"

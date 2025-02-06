@@ -5,8 +5,10 @@ import ccxt.async_support as ccxt  # Use async version of ccxt
 import pandas as pd
 
 from deepalphalogic.config import CONFIG
-from deepalphalogic.db.daldb import DALDatabase
-from deepalphalogic.utils import maybe_create_path
+from deepalphalogic.data.db.daldb import DALDatabase
+from deepalphalogic.data.models import HISTORICAL_OHLCV_CSV_COLUMNS
+from deepalphalogic.data.path_handler import PathHandler
+from deepalphalogic.data.utils import maybe_create_path
 
 
 logger = logging.getLogger(__name__)
@@ -22,10 +24,9 @@ class DataDownloader:
         self.config = CONFIG
         self.exchanges = self.config["download_data"]["exchanges"]
         self.symbols = self.config["download_data"]["symbols"]
-        self.datadir = self.config["data"]["data_dir"]
         self.since = self.config["download_data"]["since"]
         self.candle_interval = self.config["download_data"]["candle_interval"]
-        self.erase = bool(self.config["download_data"]["erase"])
+        self.save_csv = self.config["data"]["save_csv"]
 
         self.database = DALDatabase(logger, self.config)
 
@@ -38,10 +39,11 @@ class DataDownloader:
                 candle_interval=self.candle_interval,
             )
 
-        await self.database.insert_historical_ohlcv_data(exchange, symbol, pdf)
-        # TODO : remove csv file
-        output_dir = maybe_create_path(f"{self.datadir}/{exchange}")
-        pdf.to_csv(f"{output_dir}/data.csv", index=False)
+        await self.database.insert_historical_ohlcv(exchange, symbol, pdf)
+
+        if self.save_csv:
+            csv_path = maybe_create_path(PathHandler.historical_ohlcv_csv(exchange, symbol))
+            pdf.to_csv(csv_path, index=False)
 
 
     def run(self) -> None:
@@ -89,7 +91,7 @@ class DataDownloader:
 
         await exchange.close()  # Close the connection
 
-        dataframe = pd.DataFrame(data, columns=["timestamp", "open", "high", "low", "close", "volume"])
+        dataframe = pd.DataFrame(data, columns=HISTORICAL_OHLCV_CSV_COLUMNS)
 
         logger.debug(f"Done downloading of symbol {symbol} on exchange {exchange}.")
 
