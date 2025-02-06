@@ -3,6 +3,7 @@ import logging
 
 import ccxt.async_support as ccxt  # Use async version of ccxt
 import pandas as pd
+from rich.progress import Progress
 
 from deepalphalogic.config import CONFIG
 from deepalphalogic.data.db.daldb import DALDatabase
@@ -13,12 +14,6 @@ from deepalphalogic.data.utils import maybe_create_path
 
 logger = logging.getLogger(__name__)
 
-# TODO : Temporary workaround while developping. Needs a clean solution
-logging.getLogger("ccxt").setLevel(logging.WARNING)
-logging.getLogger("urllib3").setLevel(logging.WARNING)
-logging.getLogger("aiosqlite").setLevel(logging.WARNING)
-logging.getLogger("asyncio").setLevel(logging.WARNING)
-logging.getLogger("sqlalchemy").setLevel(logging.WARNING)  # or INFO, WARNING, ERROR
 
 class DataDownloader:
     def __init__(self) -> None:
@@ -32,7 +27,9 @@ class DataDownloader:
 
         self.database = DALDatabase(logger, self.config)
 
-    async def download_save_data(self, exchange, symbol) -> None:
+    async def download_save_data(self, exchange, symbol, rich_progress, progress_task) -> None:
+
+        rich_progress.update(progress_task, description=f"Downloading OHLCV data for [{exchange}]/[{symbol}].")
 
         pdf = await self.download_historical_ohlcv_data(
                 exchange=exchange,
@@ -40,12 +37,16 @@ class DataDownloader:
                 since=self.since,
                 candle_interval=self.candle_interval,
             )
+        
+        rich_progress.update(progress_task, description=f"Storing OHLCV data of [{exchange}]/[{symbol}].")
 
         await self.database.insert_historical_ohlcv(exchange, symbol, pdf)
 
         if self.save_csv:
             csv_path = maybe_create_path(PathHandler.historical_ohlcv_csv(exchange, symbol))
             pdf.to_csv(csv_path, index=False)
+
+        rich_progress.update(progress_task, advance=1)
 
 
     def run(self) -> None:
@@ -56,12 +57,14 @@ class DataDownloader:
         )
 
         async def _run():
-            tasks = [self.database.initialise()]
-            for exchange in self.exchanges:
-                for symbol in self.symbols:
-                    tasks.append(self.download_save_data(exchange, symbol))
-            tasks.append(self.database.close())
-            await asyncio.gather(*tasks)  # Run all downloads concurrently
+            with Progress() as rich_progress:
+                progress_task = rich_progress.add_task("Downloading data...", total=len(self.exchanges)*len(self.symbols))
+                tasks = [self.database.initialise()]
+                for exchange in self.exchanges:
+                    for symbol in self.symbols:
+                        tasks.append(self.download_save_data(exchange, symbol, rich_progress, progress_task))
+                tasks.append(self.database.close())
+                await asyncio.gather(*tasks)  # Run all downloads concurrently
 
         asyncio.run(_run())
 

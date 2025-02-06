@@ -6,9 +6,9 @@ import sys
 from typing import Any
 
 from deepalphalogic.cli import Arguments
+from deepalphalogic.logging import setup_logging
+from deepalphalogic.config import CONFIG
 
-# TODO : handle this in a better way, through config
-logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger(__name__)
 
 def main(sysargv: list[str] | None = None) -> None:
@@ -19,12 +19,17 @@ def main(sysargv: list[str] | None = None) -> None:
 
     return_code: Any = 1 # Default return code is 1 (error)
     try:
-        logger.info(
-            f"Lauching DeepAlphaLogic ..."
-        )
+
         # Since we do not yet parse command line arguments, we will just call the trade function here.
         arguments = Arguments(sysargv)
         args = arguments.get_parsed_arg()
+
+        # TODO : read logging level from cl arguments
+        setup_logging(CONFIG["logging"]["main_logging_level"], CONFIG["logging"]["third_party_logging_level"])
+
+        logger.info(
+            f"Lauching DeepAlphaLogic ..."
+        )
 
         if "func" in args:
             # gc_set_threshold()
