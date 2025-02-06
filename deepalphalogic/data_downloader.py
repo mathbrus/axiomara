@@ -14,9 +14,11 @@ from deepalphalogic.data.utils import maybe_create_path
 logger = logging.getLogger(__name__)
 
 # TODO : Temporary workaround while developping. Needs a clean solution
-logging.getLogger("ccxt").setLevel(logging.INFO)
-logging.getLogger("urllib3").setLevel(logging.INFO)
-logging.getLogger("aiosqlite").setLevel(logging.INFO)
+logging.getLogger("ccxt").setLevel(logging.WARNING)
+logging.getLogger("urllib3").setLevel(logging.WARNING)
+logging.getLogger("aiosqlite").setLevel(logging.WARNING)
+logging.getLogger("asyncio").setLevel(logging.WARNING)
+logging.getLogger("sqlalchemy").setLevel(logging.WARNING)  # or INFO, WARNING, ERROR
 
 class DataDownloader:
     def __init__(self) -> None:
@@ -50,7 +52,7 @@ class DataDownloader:
 
         logger.info(
             f"About to download symbols: {self.symbols}, on exchanges {self.exchanges}, since {self.since}, with a "
-            f"candle_interval: {self.candle_interval} to {self.datadir}"
+            f"candle_interval: {self.candle_interval}."
         )
 
         async def _run():
