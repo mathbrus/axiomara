@@ -1,31 +1,29 @@
-from typing import List
+from deepalphalogic.backtesting.order import Order
 
 class Wallet:
     """
     Wallet used for backtesting. Implementation of live trading TBD.
     """
 
-    def __init__(self, exchange: str, balances: List[tuple]):
+    def __init__(self, exchange: str, initial_balances: dict):
         self.exchange = exchange
 
         # Initializing the balances
-        self._balances = {}
-        for balance in balances:
-            self._balances[balance[0]] = balances[1]
+        self._balances = initial_balances
 
 
-    def account_for_trade(self, debit: tuple, credit: tuple):
+    def account_for_filled_order(self, order: Order):
         """
-        Accounts for a trade by updating 2 balances.
+        Accounts for an order by updating the 2 balances + fees.
         """
-        self._balances[debit[0]] += debit[1]
-        self._balances[credit[0]] -= credit[1]
+        debit_symbol = order.pair.split("/")[0]
+        credit_symbol = order.pair.split("/")[1]
 
-    def account_for_fee(self, symbol: str, amount: float):
-        """
-        Accounts for a fee by updating one balance.
-        """
-        self._balances[symbol] -= amount
+        self._balances[debit_symbol] += order.qty
+        self._balances[credit_symbol] -= order.filled_price / order.qty
+
+        # TODO: Implement fees (understand in which currency they are paid)
+
 
     def get_balance(self, symbol: str):
 

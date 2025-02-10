@@ -1,3 +1,5 @@
+import uuid
+
 from deepalphalogic.shared.exceptions import OrderException
 from deepalphalogic.shared.enums import OrderDirection, OrderStatus, OrderTIF, OrderType
 
@@ -16,16 +18,18 @@ class Order:
         ):
         self.pair = pair
         self.direction = direction
-        self.qty = qty
+        self.qty = qty  # Quantity of the first symbol of the pair that we want to buy
         self.type = type
         self.time_in_force = time_in_force
         self.exchange = exchange
+        self.order_id = uuid.uuid4().hex  # 32-character hexadecimal string
 
-        self.order_price = None
+        self.order_price = None  # Price in terms of the second symbol of the pair that we want at submit-time
+        self.filled_price = None  # Actual price in terms of the second symbol at trade-time
+
         self.status = OrderStatus.PENDING
         self.previous_status = None
-        self.filled_qty = None
-        self.filled_price = None
+        
         self.fee = None
 
     def _change_status(self, new_status: OrderStatus):
@@ -63,7 +67,6 @@ class Order:
         Marks the order as filled.
         """
 
-        self.filled_qty = filled_qty
         self.filled_price = filled_price
         self.fee = fee
         self._change_status(OrderStatus.FILLED)
