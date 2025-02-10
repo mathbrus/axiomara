@@ -52,20 +52,20 @@ class DataDownloader:
     def run(self) -> None:
 
         logger.info(
-            f"About to download pairs: {self.pair}, on exchanges {self.exchanges}, since {self.since}, with a "
+            f"About to download pairs: {self.pairs}, on exchanges {self.exchanges}, since {self.since}, with a "
             f"candle_interval: '{self.candle_interval}'."
         )
 
         async def _run():
             with Progress() as rich_progress:
-                progress_task = rich_progress.add_task("Downloading data...", total=len(self.exchanges)*len(self.symbols))
+                progress_task = rich_progress.add_task("Downloading data...", total=len(self.exchanges)*len(self.pairs))
 
                 await self.database.initialise()
 
                 tasks = []
                 for exchange in self.exchanges:
-                    for symbol in self.symbols:
-                        tasks.append(self.download_save_data(exchange, symbol, rich_progress, progress_task))
+                    for pair in self.pairs:
+                        tasks.append(self.download_save_data(exchange, pair, rich_progress, progress_task))
                 await asyncio.gather(*tasks)  # Run all downloads concurrently
 
                 await self.database.close()
@@ -79,7 +79,7 @@ class DataDownloader:
     async def download_historical_ohlcv_data(
         self,
         exchange: str,
-        symbol: str,
+        pair: str,
         since: str,
         candle_interval: str,
     ) -> pd.DataFrame:
@@ -88,23 +88,23 @@ class DataDownloader:
         :return: List of pairs that are not available.
         """
 
-        logger.debug(f"Starting download of symbol '{symbol}' on exchange '{exchange}'.")
+        logger.debug(f"Starting download of pair '{pair}' on exchange '{exchange}'.")
         exchange = getattr(ccxt, exchange)()  # Initialize exchange instance
 
         # Preload all markets from exchange
         await exchange.load_markets()
-        if symbol not in exchange.symbols:
-            raise ValueError(f"Symbol {symbol} not supported on {exchange}")
+        if pair not in exchange.pairs:
+            raise ValueError(f"Pair {pair} not supported on {exchange}")
 
         parsed_since = exchange.parse8601(since)
     
-        data = await exchange.fetch_ohlcv(symbol=symbol, timeframe=candle_interval, since=parsed_since, limit=1000)
+        data = await exchange.fetch_ohlcv(pair=pair, timeframe=candle_interval, since=parsed_since, limit=1000)
 
         await exchange.close()  # Close the connection
 
         dataframe = pd.DataFrame(data, columns=HISTORICAL_OHLCV_CSV_COLUMNS)
 
-        logger.debug(f"Done downloading of symbol '{symbol}' on exchange '{exchange}'.")
+        logger.debug(f"Done downloading of pair '{pair}' on exchange '{exchange}'.")
 
         return dataframe
 

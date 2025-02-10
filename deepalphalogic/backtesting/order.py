@@ -2,6 +2,9 @@ from deepalphalogic.shared.exceptions import OrderException
 from deepalphalogic.shared.enums import OrderDirection, OrderStatus, OrderTIF, OrderType
 
 class Order:
+    """
+    Order class used for backtesting. Implementation of live trading TBD.
+    """
     def __init__(
             self,
             pair: str,
