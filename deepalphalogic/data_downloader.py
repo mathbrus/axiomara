@@ -20,30 +20,30 @@ class DataDownloader:
         # TODO : overwrite config file values with command line arguments
         self.config = CONFIG
         self.exchanges = self.config["download_data"]["exchanges"]
-        self.symbols = self.config["download_data"]["symbols"]
+        self.pairs = self.config["download_data"]["pairs"]
         self.since = self.config["download_data"]["since"]
         self.candle_interval = self.config["download_data"]["candle_interval"]
         self.save_csv = self.config["data"]["save_csv"]
 
         self.database = DALDatabase(logger, self.config)
 
-    async def download_save_data(self, exchange, symbol, rich_progress, progress_task) -> None:
+    async def download_save_data(self, exchange, pair, rich_progress, progress_task) -> None:
 
-        rich_progress.update(progress_task, description=f"Downloading OHLCV data for {exchange} - {symbol}.")
+        rich_progress.update(progress_task, description=f"Downloading OHLCV data for {exchange} - {pair}.")
 
         pdf = await self.download_historical_ohlcv_data(
                 exchange=exchange,
-                symbol=symbol,
+                pair=pair,
                 since=self.since,
                 candle_interval=self.candle_interval,
             )
         
-        rich_progress.update(progress_task, description=f"Storing OHLCV data of {exchange} - {symbol}.")
+        rich_progress.update(progress_task, description=f"Storing OHLCV data of {exchange} - {pair}.")
 
-        await self.database.insert_historical_ohlcv(exchange, symbol, pdf)
+        await self.database.insert_historical_ohlcv(exchange, pair, pdf)
 
         if self.save_csv:
-            csv_path = maybe_create_path(PathHandler.historical_ohlcv_csv(exchange, symbol))
+            csv_path = maybe_create_path(PathHandler.historical_ohlcv_csv(exchange, pair))
             pdf.to_csv(csv_path, index=False)
 
         rich_progress.update(progress_task, advance=1)
@@ -52,7 +52,7 @@ class DataDownloader:
     def run(self) -> None:
 
         logger.info(
-            f"About to download symbols: {self.symbols}, on exchanges {self.exchanges}, since {self.since}, with a "
+            f"About to download pairs: {self.pair}, on exchanges {self.exchanges}, since {self.since}, with a "
             f"candle_interval: '{self.candle_interval}'."
         )
 

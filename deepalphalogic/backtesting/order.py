@@ -1,0 +1,81 @@
+from deepalphalogic.shared.exceptions import OrderException
+from deepalphalogic.shared.enums import OrderDirection, OrderStatus, OrderTIF, OrderType
+
+class Order:
+    def __init__(
+            self,
+            pair: str,
+            direction: OrderDirection,
+            qty: float,
+            type: OrderType,
+            time_in_force: OrderTIF,
+            exchange: str
+        ):
+        self.pair = pair
+        self.direction = direction
+        self.qty = qty
+        self.type = type
+        self.time_in_force = time_in_force
+        self.exchange = exchange
+
+        self.order_price = None
+        self.status = OrderStatus.PENDING
+        self.previous_status = None
+        self.filled_qty = None
+        self.filled_price = None
+        self.fee = None
+
+    def _change_status(self, new_status: OrderStatus):
+        if new_status == OrderStatus.CANCELED and self.status != OrderStatus.SUBMITTED:
+            raise OrderException("Cannot cancel an order that is not in SUBMITTED status.")
+        elif new_status == OrderStatus.SUBMITTED and self.status != OrderStatus.PENDING:
+            raise OrderException("Cannot submit an order that is not in PENDING status.")
+        elif new_status == OrderStatus.FILLED and self.status != OrderStatus.SUBMITTED:
+            raise OrderException("Cannot mark an order as filled that is not in SUBMITTED status.")
+        elif new_status == OrderStatus.EXPIRED and self.status != OrderStatus.SUBMITTED:
+            raise OrderException("Cannot mark an order as expired that is not in SUBMITTED status.")
+        elif new_status == OrderStatus.FAILED and self.status != OrderStatus.SUBMITTED:
+            raise OrderException("Cannot mark an order as failed that is not in SUBMITTED status.")
+        else:     
+            self.previous_status = self.status
+            self.status = new_status
+
+    def submit(self, order_price):
+        """
+        Submits the order to the exchange.
+        """
+
+        self.order_price = order_price
+        self._change_status(OrderStatus.SUBMITTED)
+
+    def cancel(self):
+        """
+        Cancels an existing order.
+        """
+
+        self._change_status(OrderStatus.CANCELED)
+
+    def mark_as_filled(self, filled_qty: float, filled_price: float, fee: float):
+        """
+        Marks the order as filled.
+        """
+
+        self.filled_qty = filled_qty
+        self.filled_price = filled_price
+        self.fee = fee
+        self._change_status(OrderStatus.FILLED)
+
+    def mark_as_expired(self):
+        """
+        Marks the order as expired.
+        """
+
+        self._change_status(OrderStatus.EXPIRED)
+
+    def mark_as_failed(self):
+        """
+        Marks the order as failed.
+        """
+
+        self._change_status(OrderStatus.FAILED)
+

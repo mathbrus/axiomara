@@ -13,6 +13,6 @@ CONFIG = {
         "exchanges": ["binance", "kraken"],
         "since": "2025-02-01T00:00:00Z",
         "candle_interval": "1m",
-        "symbols": ["BTC/USDT", "ETH/USDT"],
+        "pairs": ["BTC/USDT", "ETH/USDT"],
     },
 }
