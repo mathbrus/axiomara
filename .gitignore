@@ -2,8 +2,9 @@
 # Ignore build directories
 __pycache__/
 
-# Ignore data files
+# Ignore data folder
 data/
+!deepalphalogic/data
 
 # Ignore venv
 venv/

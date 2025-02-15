@@ -6,10 +6,8 @@ import pandas as pd
 from rich.progress import Progress
 
 from deepalphalogic.config import CONFIG
-from deepalphalogic.data.db.daldb import DALDatabase
-from deepalphalogic.data.models import HISTORICAL_OHLCV_CSV_COLUMNS
-from deepalphalogic.data.path_handler import PathHandler
-from deepalphalogic.data.utils import maybe_create_path
+from deepalphalogic.data.data_handler import DataHandler
+from deepalphalogic.data.models import OHLCV_CSV_COLUMNS
 
 
 logger = logging.getLogger(__name__)
@@ -23,15 +21,14 @@ class DataDownloader:
         self.pairs = self.config["download_data"]["pairs"]
         self.since = self.config["download_data"]["since"]
         self.candle_interval = self.config["download_data"]["candle_interval"]
-        self.save_csv = self.config["data"]["save_csv"]
 
-        self.database = DALDatabase(logger, self.config)
+        self.data_handler = DataHandler(config=self.config, db=True)
 
     async def download_save_data(self, exchange, pair, rich_progress, progress_task) -> None:
 
         rich_progress.update(progress_task, description=f"Downloading OHLCV data for {exchange} - {pair}.")
 
-        pdf = await self.download_historical_ohlcv_data(
+        pdf = await self.download_ohlcv_data(
                 exchange=exchange,
                 pair=pair,
                 since=self.since,
@@ -40,11 +37,8 @@ class DataDownloader:
         
         rich_progress.update(progress_task, description=f"Storing OHLCV data of {exchange} - {pair}.")
 
-        await self.database.insert_historical_ohlcv(exchange, pair, pdf)
-
-        if self.save_csv:
-            csv_path = maybe_create_path(PathHandler.historical_ohlcv_csv(exchange, pair))
-            pdf.to_csv(csv_path, index=False)
+        await self.data_handler.insert_ohlcv_table(exchange, pair, pdf)
+        self.data_handler.persist_ohlcv_to_file(exchange, pair, pdf)
 
         rich_progress.update(progress_task, advance=1)
 
@@ -60,7 +54,7 @@ class DataDownloader:
             with Progress() as rich_progress:
                 progress_task = rich_progress.add_task("Downloading data...", total=len(self.exchanges)*len(self.pairs))
 
-                await self.database.initialise()
+                await self.data_handler.database.initialise()
 
                 tasks = []
                 for exchange in self.exchanges:
@@ -68,7 +62,7 @@ class DataDownloader:
                         tasks.append(self.download_save_data(exchange, pair, rich_progress, progress_task))
                 await asyncio.gather(*tasks)  # Run all downloads concurrently
 
-                await self.database.close()
+                await self.data_handler.database.close()
 
                 rich_progress.update(progress_task, description="Done downloading and storing data.")
 
@@ -76,7 +70,7 @@ class DataDownloader:
 
         logger.info("All data downloaded and saved.")
 
-    async def download_historical_ohlcv_data(
+    async def download_ohlcv_data(
         self,
         exchange: str,
         pair: str,
@@ -102,7 +96,7 @@ class DataDownloader:
 
         await exchange.close()  # Close the connection
 
-        dataframe = pd.DataFrame(data, columns=HISTORICAL_OHLCV_CSV_COLUMNS)
+        dataframe = pd.DataFrame(data, columns=OHLCV_CSV_COLUMNS)
 
         logger.debug(f"Done downloading of pair '{pair}' on exchange '{exchange}'.")
 

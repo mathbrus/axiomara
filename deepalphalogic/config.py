@@ -7,7 +7,6 @@ CONFIG = {
     },
     "data": {
         "data_dir": "./data",
-        "save_csv": True
     },
     "download_data": {
         "exchanges": ["binance", "kraken"],
