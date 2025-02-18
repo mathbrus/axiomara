@@ -1,13 +1,41 @@
 
-# Ignore build directories
+# Byte-compiled / optimized / DLL files
 __pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environment
+venv/
+.env/
+.venv/
+env/
+ENV/
+
+# macOS system files
+.DS_Store
+
+# Logs files
+*.log
 
 # Ignore data folder
-data/
-!deepalpharesearch/data
+persisted_data/
 
-# Ignore venv
-venv/
 
-# Ignore IDE specific files
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# VS Code and JetBrains PyCharm IDE specific files
 .vscode/
+.idea/
+
+# Build files
+build/
+dist/
+*.egg-info/
+*.egg
+*.manifest
+*.spec
+
+# FastAPI & NextJS project-specific 
+node_modules/
+.next/

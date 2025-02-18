@@ -6,7 +6,7 @@ CONFIG = {
         "third_party_logging_level" : logging.WARNING
     },
     "data": {
-        "data_dir": "./data",
+        "data_dir": "./persisted_data",
     },
     "download_data": {
         "exchanges": ["binance", "kraken"],
