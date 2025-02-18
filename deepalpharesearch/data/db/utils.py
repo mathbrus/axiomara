@@ -2,9 +2,9 @@ from typing import Union
 
 from sqlalchemy import MetaData, Table, Column, Integer, Float
 
-from deepalphalogic.data.db.enums import TableType
-from deepalphalogic.data.db.models import OHLCV_MODEL
-from deepalphalogic.data.path_handler import PathHandler
+from deepalpharesearch.data.db.enums import TableType
+from deepalpharesearch.data.db.models import OHLCV_MODEL
+from deepalpharesearch.data.path_handler import PathHandler
 
 def _column_factory(name: str, type: Union[Integer, Float], primary_key: bool):
     return Column(name, type, primary_key=primary_key)

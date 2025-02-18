@@ -8,8 +8,8 @@ from collections.abc import Callable
 from os import getpid
 from typing import Any
 
-from deepalphalogic.bot import DeepAlphaLogicBot
-from deepalphalogic.enums import State
+from deepalpharesearch.bot.bot import deepalpharesearchBot
+from deepalpharesearch.enums import State
 
 
 logger = logging.getLogger(__name__)
@@ -30,7 +30,7 @@ class Worker:
     def _init(self) -> None:
 
         # Init the instance of the bot
-        self.bot = DeepAlphaLogicBot()
+        self.bot = deepalpharesearchBot()
 
         # TODO: Implement the config file
         # internals_config = self._config.get("internals", {})

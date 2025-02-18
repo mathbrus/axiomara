@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-__main__.py for DeepAlphaLogic
-To launch DeepAlphaLogic as a module
+__main__.py for deepalpharesearch
+To launch deepalpharesearch as a module
 
 > python -m bot (with Python >= 3.10)
 """
 
-from deepalphalogic import main
+from deepalpharesearch import main
 
 
 if __name__ == "__main__":

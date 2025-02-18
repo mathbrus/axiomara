@@ -5,9 +5,9 @@ import logging
 import sys
 from typing import Any
 
-from deepalphalogic.cli import Arguments
-from deepalphalogic.logging import setup_logging
-from deepalphalogic.config import CONFIG
+from deepalpharesearch.cli import Arguments
+from deepalpharesearch.logging import setup_logging
+from deepalpharesearch.config import CONFIG
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +28,7 @@ def main(sysargv: list[str] | None = None) -> None:
         setup_logging(CONFIG["logging"]["main_logging_level"], CONFIG["logging"]["third_party_logging_level"])
 
         logger.info(
-            f"Lauching DeepAlphaLogic ..."
+            f"Lauching deepalpharesearch ..."
         )
 
         if "func" in args:
@@ -52,7 +52,7 @@ def main(sysargv: list[str] | None = None) -> None:
     
     finally:
         logger.info(
-            f"Stopping DeepAlphaLogic ..."
+            f"Stopping deepalpharesearch with exist code {return_code}."
         )
         sys.exit(return_code)
 

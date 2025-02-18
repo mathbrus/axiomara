@@ -1,11 +1,11 @@
 import logging
 
-from deepalphalogic.enums import State
+from deepalpharesearch.enums import State
 
 logger = logging.getLogger(__name__)
 
 
-class DeepAlphaLogicBot():
+class deepalpharesearchBot():
     """
     Main class of the bot.
     """

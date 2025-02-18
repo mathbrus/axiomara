@@ -1,9 +1,9 @@
-from deepalphalogic.utils import iso8601_to_unix
-from deepalphalogic.backtesting.config import BACKTESTING_CONFIG
-from deepalphalogic.backtesting.wallet import Wallet
-from deepalphalogic.config import CONFIG
-from deepalphalogic.data.data_handler import DataHandler
-from deepalphalogic.strategy import Strategy
+from deepalpharesearch.utils import iso8601_to_unix
+from deepalpharesearch.backtesting.config import BACKTESTING_CONFIG
+from deepalpharesearch.backtesting.wallet import Wallet
+from deepalpharesearch.config import CONFIG
+from deepalpharesearch.data.data_handler import DataHandler
+from deepalpharesearch.strategy import Strategy
 
 
 class Backtester:

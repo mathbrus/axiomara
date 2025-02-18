@@ -4,8 +4,6 @@ Temporary file that contains the commands, will be refactored in the future
 import logging
 from typing import Any
 
-from deepalphalogic.exceptions import DataDownloaderException
-
 logger = logging.getLogger(__name__)
 
 def start_trading(args: dict[str, Any]) -> int:
@@ -16,13 +14,21 @@ def start_trading(args: dict[str, Any]) -> int:
         f"Entering trading mode."
     )
     # Import here to avoid loading module when it's not used
-    from deepalphalogic.worker import Worker
+    from deepalpharesearch.bot.worker import Worker
 
     # Create and run worker
     worker = None
     try:
         worker = Worker()
         worker.run()
+
+    # Integrate custom data downloader exception
+    except Exception as e:
+        logger.exception(
+            f"Failed to download historic trading data. {e}"
+            )
+        return 1
+    
     finally:
         if worker:
             worker.exit()
@@ -45,7 +51,7 @@ def start_data_downloading(args: dict[str, Any]) -> int:
             f"Entering data-downloading mode."
         )
     # Import here to avoid loading module when it's not used
-    from deepalphalogic.data_downloader import DataDownloader
+    from deepalpharesearch.datadownloading.data_downloader import DataDownloader
 
     try:
         data_downloader = DataDownloader()

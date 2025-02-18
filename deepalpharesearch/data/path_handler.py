@@ -1,8 +1,8 @@
 
 from pathlib import Path
 
-from deepalphalogic.config import CONFIG
-from deepalphalogic.data.db.enums import TableType
+from deepalpharesearch.config import CONFIG
+from deepalpharesearch.data.db.enums import TableType
 
 
 class PathHandler:

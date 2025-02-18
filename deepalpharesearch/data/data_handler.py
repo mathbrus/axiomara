@@ -1,9 +1,9 @@
 import logging
 import pandas as pd
 
-from deepalphalogic.data.db.daldb import DALDatabase
-from deepalphalogic.data.path_handler import PathHandler
-from deepalphalogic.data.utils import maybe_create_path
+from deepalpharesearch.data.db.db import Database
+from deepalpharesearch.data.path_handler import PathHandler
+from deepalpharesearch.data.utils import maybe_create_path
 
 
 logger = logging.getLogger(__name__)
@@ -12,7 +12,7 @@ class DataHandler:
     def __init__(self, config: dict, db: bool = False) -> None:
         self.config = config
         if db:
-            self.database = DALDatabase(logger, self.config)
+            self.database = Database(logger, self.config)
 
 
     def load_ohlcv_file(self):

@@ -4,11 +4,11 @@ from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy import insert, MetaData
 
-from deepalphalogic.data.db.config import DATABASE_URL
-from deepalphalogic.data.db.enums import TableType
-from deepalphalogic.data.db.utils import table_factory
+from deepalpharesearch.data.db.config import DATABASE_URL
+from deepalpharesearch.data.db.enums import TableType
+from deepalpharesearch.data.db.utils import table_factory
 
-class DALDatabase:
+class Database:
     def __init__(self, logger: Logger, config: dict) -> None:
         """Initialize the async database engine and session factory."""
         self.engine = create_async_engine(DATABASE_URL, echo=False)

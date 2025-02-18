@@ -5,8 +5,8 @@ This module contains the argument manager class
 from argparse import ArgumentParser, Namespace, _ArgumentGroup
 from typing import Any
 
-from deepalphalogic.cli_arguments import ARGUMENTS, ARGS_COMMON, ARGS_TRADE, ARGS_BACKTEST, ARGS_DOWNLOAD_DATA
-from deepalphalogic.commands_entrypoint import start_backtesting, start_data_downloading, start_trading
+from deepalpharesearch.cli_arguments import ARGUMENTS, ARGS_COMMON, ARGS_TRADE, ARGS_BACKTEST, ARGS_DOWNLOAD_DATA
+from deepalpharesearch.commands_entrypoint import start_backtesting, start_data_downloading, start_trading
 
 class Arguments:
     """
@@ -52,7 +52,7 @@ class Arguments:
 
         # Build main command
         self.parser = ArgumentParser(
-            prog="deepalphalogic", description="AI Crypto Trading Bot"
+            prog="deepalpharesearch", description="AI Crypto Trading Bot"
         )
 
         subparsers = self.parser.add_subparsers(dest="command")

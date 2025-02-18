@@ -5,9 +5,9 @@ import ccxt.async_support as ccxt  # Use async version of ccxt
 import pandas as pd
 from rich.progress import Progress
 
-from deepalphalogic.config import CONFIG
-from deepalphalogic.data.data_handler import DataHandler
-from deepalphalogic.data.models import OHLCV_CSV_COLUMNS
+from deepalpharesearch.config import CONFIG
+from deepalpharesearch.data.data_handler import DataHandler
+from deepalpharesearch.data.models import OHLCV_CSV_COLUMNS
 
 
 logger = logging.getLogger(__name__)
@@ -51,20 +51,24 @@ class DataDownloader:
         )
 
         async def _run():
-            with Progress() as rich_progress:
-                progress_task = rich_progress.add_task("Downloading data...", total=len(self.exchanges)*len(self.pairs))
+            try:
+                with Progress() as rich_progress:
+                    progress_task = rich_progress.add_task("Downloading data...", total=len(self.exchanges)*len(self.pairs))
 
-                await self.data_handler.database.initialise()
+                    await self.data_handler.database.initialise()
 
-                tasks = []
-                for exchange in self.exchanges:
-                    for pair in self.pairs:
-                        tasks.append(self.download_save_data(exchange, pair, rich_progress, progress_task))
-                await asyncio.gather(*tasks)  # Run all downloads concurrently
+                    tasks = []
+                    for exchange in self.exchanges:
+                        for pair in self.pairs:
+                            tasks.append(self.download_save_data(exchange, pair, rich_progress, progress_task))
+                    await asyncio.gather(*tasks)  # Run all downloads concurrently
 
+                    rich_progress.update(progress_task, description="Done downloading and storing data.")
+                    
+            finally:
                 await self.data_handler.database.close()
 
-                rich_progress.update(progress_task, description="Done downloading and storing data.")
+
 
         asyncio.run(_run())
 
@@ -82,23 +86,26 @@ class DataDownloader:
         :return: List of pairs that are not available.
         """
 
-        logger.debug(f"Starting download of pair '{pair}' on exchange '{exchange}'.")
-        exchange = getattr(ccxt, exchange)()  # Initialize exchange instance
+        try:
+            logger.debug(f"Starting download of pair '{pair}' on exchange '{exchange}'.")
+            exchange = getattr(ccxt, exchange)()  # Initialize exchange instance
 
-        # Preload all markets from exchange
-        await exchange.load_markets()
-        if pair not in exchange.symbols:
-            raise ValueError(f"Pair {pair} not supported on {exchange}")
+            # Preload all markets from exchange
+            await exchange.load_markets()
+            if pair not in exchange.symbols:
+                raise ValueError(f"Pair {pair} not supported on {exchange}")
 
-        parsed_since = exchange.parse8601(since)
-    
-        data = await exchange.fetch_ohlcv(symbol=pair, timeframe=candle_interval, since=parsed_since, limit=1000)
+            parsed_since = exchange.parse8601(since)
+        
+            data = await exchange.fetch_ohlcv(symbol=pair, timeframe=candle_interval, since=parsed_since, limit=1000)
 
-        await exchange.close()  # Close the connection
+            dataframe = pd.DataFrame(data, columns=OHLCV_CSV_COLUMNS)
 
-        dataframe = pd.DataFrame(data, columns=OHLCV_CSV_COLUMNS)
+            logger.debug(f"Done downloading of pair '{pair}' on exchange '{exchange}'.")
 
-        logger.debug(f"Done downloading of pair '{pair}' on exchange '{exchange}'.")
+        finally:
+                await exchange.close()  # Close the connection
+
 
         return dataframe
 

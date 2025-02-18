@@ -1,7 +1,7 @@
 import uuid
 
-from deepalphalogic.shared.exceptions import OrderException
-from deepalphalogic.shared.enums import OrderDirection, OrderStatus, OrderTIF, OrderType
+from deepalpharesearch.shared.exceptions import OrderException
+from deepalpharesearch.shared.enums import OrderDirection, OrderStatus, OrderTIF, OrderType
 
 class Order:
     """
