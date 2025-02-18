@@ -15,15 +15,18 @@ class DataHandler:
             self.database = Database(logger, self.config)
 
 
-    def load_ohlcv_file(self):
-        pass
+    # TODO : type the timestamps
+    def load_ohlcv_from_file(self, exchange: str, pair: str, start_ts, end_ts):
+        pdf = pd.read_csv(PathHandler.ohlcv_file(exchange, pair))
+        mask = (pdf['timestamp'] >= start_ts) & (pdf['timestamp'] <= end_ts)
+        return pdf[mask]
 
     # TODO : make this async
     def persist_ohlcv_to_file(self, exchange: str, pair: str, pdf: pd.DataFrame) -> None:
         csv_path = maybe_create_path(PathHandler.ohlcv_file(exchange, pair))
         pdf.to_csv(csv_path, index=False)
 
-    def load_ohlcv_table(self):
+    def load_ohlcv_from_table(self):
         pass
 
     async def insert_ohlcv_table(self, exchange: str, pair: str, pdf: pd.DataFrame) -> None:

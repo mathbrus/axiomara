@@ -17,15 +17,25 @@ class Backtester:
         self.config = CONFIG
 
         self.data_handler = DataHandler()
-        self.strategy = Strategy().load(strategy_name)
-        self.wallet = Wallet(initial_balances=self.config["initial_investment"])
-        self.start_ts = iso8601_to_unix(self.config["timeframe"]["start"])
-        self.end_ts = iso8601_to_unix(self.config["timeframe"]["end"])
+        self.strategy = Strategy(strategy_name)
+        self.wallet = Wallet(initial_balances=self.backtesting_config["initial_investment"])
+        self.start_ts = iso8601_to_unix(self.cobacktesting_confignfig["timeframe"]["start"])
+        self.end_ts = iso8601_to_unix(self.backtesting_config["timeframe"]["end"])
 
+        self.ohlcv_data = {}
         self.roi = None
 
-    def _load_data(self, start_ts, end_ts):
-        pass
+    def _load_data(self):
+        for exchange in self.strategy.exchanges:
+            self.ohlcv_data[exchange] = {}
+            for pair in self.strategy.pairs:
+                self.ohlcv_data[exchange][pair] = self.data_handler.load_ohlcv_from_file(
+                    exchange=exchange,
+                    pair=pair, 
+                    start_ts=self.start_ts,
+                    end_ts=self.end_ts
+                    )
+                
 
     def run(self):
-        pass
+        self._load_data()
