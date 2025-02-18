@@ -87,12 +87,12 @@ class DataDownloader:
 
         # Preload all markets from exchange
         await exchange.load_markets()
-        if pair not in exchange.pairs:
+        if pair not in exchange.symbols:
             raise ValueError(f"Pair {pair} not supported on {exchange}")
 
         parsed_since = exchange.parse8601(since)
     
-        data = await exchange.fetch_ohlcv(pair=pair, timeframe=candle_interval, since=parsed_since, limit=1000)
+        data = await exchange.fetch_ohlcv(symbol=pair, timeframe=candle_interval, since=parsed_since, limit=1000)
 
         await exchange.close()  # Close the connection
 
