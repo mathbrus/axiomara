@@ -24,8 +24,11 @@ class Backtester:
         self._strategy_class = get_strategy(self.backtesting_config)
         self.strategy = self._strategy_class()
 
-        # TODO : remove this hardcoded binance value
-        self.wallet = Wallet(exchange='binance', initial_balances=self.backtesting_config["initial_investment"])
+        # For now supporting just one exchange
+        self.wallet = Wallet(
+            exchange=self.strategy.exchanges[0],
+            initial_balances=self.strategy.initial_investment
+        )
 
         self.start_ts = iso8601_to_unix(self.backtesting_config["timeframe"]["start"])
         self.end_ts = iso8601_to_unix(self.backtesting_config["timeframe"]["end"])
@@ -44,6 +47,7 @@ class Backtester:
 
 
     def run(self):
-        for i in range(self.ohlcv_data['binance']['BTC/USDT'].shape[0]):
-            self.strategy.update_context(self.ohlcv_data['binance']['BTC/USDT'].iloc[i:i+5])
+        # This is nonsensical for now, just to test
+        for i in range(0, self.ohlcv_data['binance']['BTC/USDT'].shape[0], 100):
+            self.strategy.update_context(self.ohlcv_data['binance']['BTC/USDT'].iloc[i:i+100])
             self.strategy.update_targets()

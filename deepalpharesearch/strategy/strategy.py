@@ -11,6 +11,7 @@ DEFAULT_ORDER_TYPE = OrderType.LIMIT
 DEFAULT_TIME_IN_FORCE = OrderTIF.GTC
 DEFAULT_EXCHANGE_LIST = ['binance']
 DEFAULT_PAIRS_LIST = ['BTC/USDT']
+DEFAULT_INITIAL_INVESTMENT = 1.
 
 class Strategy(ABC):
     """
@@ -24,6 +25,7 @@ class Strategy(ABC):
         self.time_in_force = DEFAULT_TIME_IN_FORCE
         self.exchanges = DEFAULT_EXCHANGE_LIST
         self.pairs = DEFAULT_PAIRS_LIST
+        self.initial_investment = DEFAULT_INITIAL_INVESTMENT
 
         # Will be obtained when calling the give_context() method
         self.data = None

@@ -4,7 +4,7 @@ BACKTESTING_CONFIG = {
         "strategies_module": "deepalpharesearch.strategies_implementation.example_strategy",
         "strategy_name": "ExampleStrategy"
     },
-    "exchange": "binance",
+    "exchanges": "binance",
     "initial_investment": {
         "USDT": 1000
     },
