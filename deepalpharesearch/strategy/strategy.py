@@ -9,7 +9,8 @@ from deepalpharesearch.trading.enums import CandleFocus, OrderDirection
 DEFAULT_CANDLE_FOCUS = CandleFocus.CLOSE
 DEFAULT_ORDER_TYPE = OrderType.LIMIT
 DEFAULT_TIME_IN_FORCE = OrderTIF.GTC
-DEFAULT_EXCHANGE = 'binance'
+DEFAULT_EXCHANGE_LIST = ['binance']
+DEFAULT_PAIRS_LIST = ['BTC/USDT']
 
 class Strategy(ABC):
     """
@@ -17,11 +18,12 @@ class Strategy(ABC):
     """
     def __init__(self):
 
-        # Default values for now
+        # Default values
         self.candle_focus = DEFAULT_CANDLE_FOCUS
         self.order_type = DEFAULT_ORDER_TYPE
         self.time_in_force = DEFAULT_TIME_IN_FORCE
-        self.exchange = DEFAULT_EXCHANGE
+        self.exchanges = DEFAULT_EXCHANGE_LIST
+        self.pairs = DEFAULT_PAIRS_LIST
 
         # Will be obtained when calling the give_context() method
         self.data = None

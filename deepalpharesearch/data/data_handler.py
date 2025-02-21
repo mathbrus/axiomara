@@ -3,6 +3,7 @@ import pandas as pd
 
 from deepalpharesearch.data.db.db import Database
 from deepalpharesearch.data.path_handler import PathHandler
+from deepalpharesearch.data.types import InMemoryOHLCVData
 from deepalpharesearch.data.utils import maybe_create_path
 
 
@@ -14,9 +15,25 @@ class DataHandler:
         if db:
             self.database = Database(logger, self.config)
 
+    # TODO : type the timestamps
+    # TODO : TEST THIS !
+    def load_ohlcv_data(self, exchanges: list, pairs: list, start_ts, end_ts):
+
+        ohlcv_data = InMemoryOHLCVData()
+
+        for exchange in exchanges:
+            for pair in pairs:
+                ohlcv_data[exchange][pair] = self._load_ohlcv_from_file(
+                    exchange=exchange,
+                    pair=pair, 
+                    start_ts=start_ts,
+                    end_ts=end_ts
+                    )
+        
+        return ohlcv_data
 
     # TODO : type the timestamps
-    def load_ohlcv_from_file(self, exchange: str, pair: str, start_ts, end_ts):
+    def _load_ohlcv_from_file(self, exchange: str, pair: str, start_ts, end_ts):
         pdf = pd.read_csv(PathHandler.ohlcv_file(exchange, pair))
         mask = (pdf['timestamp'] >= start_ts) & (pdf['timestamp'] <= end_ts)
         return pdf[mask]

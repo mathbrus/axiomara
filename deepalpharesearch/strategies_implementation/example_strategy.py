@@ -14,6 +14,6 @@ class ExampleStrategy(Strategy):
 
     def update_targets(self):
         for pair in self.data.keys():
-            if self.data[pair][self.candle_focus].iloc[-1] > self.data[pair][self.candle_focus].iloc[-2]:
+            if self.data[pair][self.candle_focus].iloc[-1] > self.data[pair][self.candle_focus].iloc[-5]:
                 self.entry_targets[pair] = (self.data[pair][self.candle_focus].iloc[-1], 1)
 

@@ -1,5 +1,18 @@
 from enum import Enum
 
+class CandleFocus(Enum):
+    """
+    Elements of an OHLCV Candle
+    """
+    
+    OPEN = "open"
+    HIGH = "high"
+    LOW = "low"
+    CLOSE = "close"
+    VOLUME = "volume"
+
+    def __str__(self):
+        return f"{self.name.lower()}"
 
 class OrderStatus(Enum):
     """

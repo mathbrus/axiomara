@@ -1,4 +1,9 @@
 BACKTESTING_CONFIG = {
+    "strategy": {
+        # TODO : replace this with module instead of file
+        "strategies_dir": "deepalpharesearch/strategies_implementation/example_strategy",
+        "strategy_name": "ExampleStrategy"
+    }
     "exchange": "binance",
     "initial_investment": {
         "USDT": 1000
