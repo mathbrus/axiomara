@@ -9,7 +9,7 @@ BACKTESTING_CONFIG = {
         "USDT": 1000
     },
     "timeframe": {
-        "start": "2021-01-01T00:00:00Z", # iso8601 format
-        "end": "2021-01-31T23:59:59Z" # iso8601 format
+        "start": "2025-02-01T00:00:00Z", # iso8601 format
+        "end": "2025-02-02T00:00:00Z" # iso8601 format
     }
 }

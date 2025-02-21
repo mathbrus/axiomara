@@ -1,1 +1,1 @@
-DATABASE_URL = "sqlite+aiosqlite:///./data/db/historicaldal.db"
+DATABASE_URL = "sqlite+aiosqlite:///./persisted_data/db/historicaldal.db"

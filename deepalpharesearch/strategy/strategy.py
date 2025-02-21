@@ -6,7 +6,7 @@ import pandas as pd
 from deepalpharesearch.trading.order import Order, OrderType, OrderTIF
 from deepalpharesearch.trading.enums import CandleFocus, OrderDirection
 
-DEFAULT_CANDLE_FOCUS = CandleFocus.CLOSE
+DEFAULT_CANDLE_FOCUS = CandleFocus.CLOSE.value
 DEFAULT_ORDER_TYPE = OrderType.LIMIT
 DEFAULT_TIME_IN_FORCE = OrderTIF.GTC
 DEFAULT_EXCHANGE_LIST = ['binance']
