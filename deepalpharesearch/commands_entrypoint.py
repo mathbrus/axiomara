@@ -38,9 +38,20 @@ def start_backtesting(args: dict[str, Any]) -> int:
     """
     Entry point for backtesting mode
     """
-    logger.debug(
-            f"Entering backtesting mode."
-        )
+   # Import here to avoid loading module when it's not used
+    from deepalpharesearch.backtesting.backtester import Backtester
+
+    try:
+        backtester = Backtester()
+        backtester.run()
+
+    # Integrate custom backtester exception
+    except Exception as e:
+        logger.exception(
+            f"Failed to run backtester. {e}"
+            )
+        return 1
+        
     return 0
 
 def start_data_downloading(args: dict[str, Any]) -> int:

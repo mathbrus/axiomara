@@ -1,6 +1,6 @@
 import uuid
 
-from deepalpharesearch.trading.exceptions import OrderException
+from deepalpharesearch.trading.exceptions import OrderError
 from deepalpharesearch.trading.enums import OrderDirection, OrderStatus, OrderTIF, OrderType
 
 class Order:
@@ -34,15 +34,15 @@ class Order:
 
     def _change_status(self, new_status: OrderStatus):
         if new_status == OrderStatus.CANCELED and self.status != OrderStatus.SUBMITTED:
-            raise OrderException("Cannot cancel an order that is not in SUBMITTED status.")
+            raise OrderError("Cannot cancel an order that is not in SUBMITTED status.")
         elif new_status == OrderStatus.SUBMITTED and self.status != OrderStatus.PENDING:
-            raise OrderException("Cannot submit an order that is not in PENDING status.")
+            raise OrderError("Cannot submit an order that is not in PENDING status.")
         elif new_status == OrderStatus.FILLED and self.status != OrderStatus.SUBMITTED:
-            raise OrderException("Cannot mark an order as filled that is not in SUBMITTED status.")
+            raise OrderError("Cannot mark an order as filled that is not in SUBMITTED status.")
         elif new_status == OrderStatus.EXPIRED and self.status != OrderStatus.SUBMITTED:
-            raise OrderException("Cannot mark an order as expired that is not in SUBMITTED status.")
+            raise OrderError("Cannot mark an order as expired that is not in SUBMITTED status.")
         elif new_status == OrderStatus.FAILED and self.status != OrderStatus.SUBMITTED:
-            raise OrderException("Cannot mark an order as failed that is not in SUBMITTED status.")
+            raise OrderError("Cannot mark an order as failed that is not in SUBMITTED status.")
         else:     
             self.previous_status = self.status
             self.status = new_status

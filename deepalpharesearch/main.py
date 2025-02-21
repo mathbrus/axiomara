@@ -52,7 +52,7 @@ def main(sysargv: list[str] | None = None) -> None:
     
     finally:
         logger.info(
-            f"Stopping deepalpharesearch with exist code {return_code}."
+            f"Stopping deepalpharesearch with exit code {return_code}."
         )
         sys.exit(return_code)
 

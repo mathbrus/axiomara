@@ -1,4 +1,4 @@
-from deepalpharesearch.backtesting.order import Order
+from deepalpharesearch.trading.order import Order
 
 class Wallet:
     """

@@ -32,7 +32,7 @@ class Strategy(ABC):
         self.exit_targets = {}
 
     @abstractmethod
-    def give_context(self, data:Dict[str, pd.DataFrame]):
+    def update_context(self, data:Dict[str, pd.DataFrame]):
         pass
 
     @abstractmethod
