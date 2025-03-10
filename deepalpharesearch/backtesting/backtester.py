@@ -1,3 +1,4 @@
+import logging
 
 from deepalpharesearch.utils import iso8601_to_unix
 from deepalpharesearch.backtesting.config import BACKTESTING_CONFIG
@@ -6,6 +7,11 @@ from deepalpharesearch.config import CONFIG
 from deepalpharesearch.data.data_handler import DataHandler
 from deepalpharesearch.data.types import InMemoryOHLCVData
 from deepalpharesearch.strategy.utils import get_strategy
+
+logger = logging.getLogger(__name__)
+
+
+MAX_NUMBER_OF_BACKTESTING_ACTIONS = 1000
 
 
 class Backtester:
@@ -19,10 +25,10 @@ class Backtester:
         self.config = CONFIG
 
         self.data_handler = DataHandler(self.config)
-        self.ohlcv_data: InMemoryOHLCVData = None
+        self.complete_ohlcv_data: InMemoryOHLCVData = None
 
         self._strategy_class = get_strategy(self.backtesting_config)
-        self.strategy = self._strategy_class()
+        self.strategy = self.init_strategy()
 
         # For now supporting just one exchange
         self.wallet = Wallet(
@@ -33,21 +39,31 @@ class Backtester:
         self.start_ts = iso8601_to_unix(self.backtesting_config["timeframe"]["start"])
         self.end_ts = iso8601_to_unix(self.backtesting_config["timeframe"]["end"])
 
+        self.act_every_x_candles = self.backtesting_config["granularity"]["act_every_x_candles"]
+
         self.roi = None
 
-        self._init_strategy()
 
-    def _init_strategy(self):
-        self.ohlcv_data = self.data_handler.load_ohlcv_data(
+    def init_strategy(self):
+
+        self.strategy = self._strategy_class(strategy_config=self.backtesting_config)
+
+        # Todo : Add a verification to check if we have the required data, and if not, download it
+        self.complete_ohlcv_data = self.data_handler.load_ohlcv_data(
             exchanges=self.strategy.exchanges,
             pairs=self.strategy.pairs,
             start_ts=self.start_ts,
             end_ts=self.end_ts            
         )
 
+        return self.strategy
+
 
     def run(self):
-        # This is nonsensical for now, just to test
-        for i in range(0, self.ohlcv_data['binance']['BTC/USDT'].shape[0], 100):
-            self.strategy.update_context(self.ohlcv_data['binance']['BTC/USDT'].iloc[i:i+100])
+        # Supporting only one exchange and one pair for now
+        for i in range(0, MAX_NUMBER_OF_BACKTESTING_ACTIONS):
+            logger.debug(f"Backtesting action number : {i}")
+            data_window = self.complete_ohlcv_data[self.strategy.exchanges[0]][self.strategy.pairs[0]].iloc[0:i*self.act_every_x_candles]
+            self.strategy.update_context(data_window)
             self.strategy.update_targets()
+            
