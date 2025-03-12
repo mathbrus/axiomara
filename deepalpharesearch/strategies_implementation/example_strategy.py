@@ -12,8 +12,8 @@ logger = logging.getLogger(__name__)
 
 
 class ExampleStrategy(Strategy):
-    def __init__(self):
-        super().__init__()
+    def __init__(self, strategy_config: Dict):
+        super().__init__(strategy_config)
 
     def update_context(self, data:InMemoryOHLCVData):
         self.data = data

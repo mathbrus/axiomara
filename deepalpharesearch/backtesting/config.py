@@ -1,19 +1,22 @@
 BACKTESTING_CONFIG = {
+    "general": {
+        "max_number_of_backtesting_cycles": 1000
+    },
     "strategy": {
         # TODO : replace this with module instead of file
         "strategies_module": "deepalpharesearch.strategies_implementation.example_strategy",
         "strategy_name": "ExampleStrategy"
     },
     "trading": {
-        "exchanges": ["binance"],
-        "pairs": ["BTC/USDT"]
+        "exchanges": ["binance", "kraken"],
+        "pairs": ["BTC/USDT", "ETH/USDT"],
     },
     "initial_investment": {
         "USDT": 1000
     },
     "timeframe": {
-        "start": "2025-02-01T00:00:00Z", # iso8601 format
-        "end": "2025-02-02T00:00:00Z" # iso8601 format
+        "start": "2025-03-10T00:00:00Z", # iso8601 format
+        "end": "2025-03-11T00:00:00Z" # iso8601 format
     },
     "granularity": {
         "act_every_x_candles" : 100

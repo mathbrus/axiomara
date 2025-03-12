@@ -10,7 +10,7 @@ CONFIG = {
     },
     "download_data": {
         "exchanges": ["binance", "kraken"],
-        "since": "2025-02-01T00:00:00Z",
+        "since": "2025-03-08T00:00:00Z",
         "candle_interval": "1m",
         "pairs": ["BTC/USDT", "ETH/USDT"],
     },

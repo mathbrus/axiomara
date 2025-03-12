@@ -19,16 +19,19 @@ class DataHandler:
     # TODO : TEST THIS !
     def load_ohlcv_data(self, exchanges: list, pairs: list, start_ts, end_ts):
 
-        ohlcv_data = InMemoryOHLCVData()
+        ohlcv_data = InMemoryOHLCVData(exchanges=exchanges, pairs=pairs)
 
         for exchange in exchanges:
             for pair in pairs:
-                ohlcv_data[exchange][pair] = self._load_ohlcv_from_file(
+
+                candles_data = self._load_ohlcv_from_file(
                     exchange=exchange,
                     pair=pair, 
                     start_ts=start_ts,
                     end_ts=end_ts
                     )
+                
+                ohlcv_data[exchange][pair] = candles_data
         
         return ohlcv_data
 
@@ -36,6 +39,7 @@ class DataHandler:
     def _load_ohlcv_from_file(self, exchange: str, pair: str, start_ts, end_ts):
         pdf = pd.read_csv(PathHandler.ohlcv_file(exchange, pair))
         mask = (pdf['timestamp'] >= start_ts) & (pdf['timestamp'] <= end_ts)
+        print(pdf)
         return pdf[mask]
 
     # TODO : make this async
