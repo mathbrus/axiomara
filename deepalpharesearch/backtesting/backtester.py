@@ -11,7 +11,7 @@ from deepalpharesearch.strategy.utils import get_strategy
 logger = logging.getLogger(__name__)
 
 
-MAX_NUMBER_OF_BACKTESTING_ACTIONS = 1000
+MAX_NUMBER_OF_BACKTESTING_ITERATIONS = 1000
 
 
 class Backtester:
@@ -60,10 +60,22 @@ class Backtester:
 
 
     def run(self):
-        # Supporting only one exchange and one pair for now
-        for i in range(0, MAX_NUMBER_OF_BACKTESTING_ACTIONS):
-            logger.debug(f"Backtesting action number : {i}")
-            data_window = self.complete_ohlcv_data[self.strategy.exchanges[0]][self.strategy.pairs[0]].iloc[0:i*self.act_every_x_candles]
-            self.strategy.update_context(data_window)
-            self.strategy.update_targets()
+        logger.info("Starting backtesting...")
+        try:
+            for i in range(0, MAX_NUMBER_OF_BACKTESTING_ITERATIONS):
+
+                logger.debug(f"Backtesting iteration number : {i}")
+
+                masked_ohlcv_data = self.complete_ohlcv_data.mask(
+                    index_to=i*self.act_every_x_candles
+                    )
+                
+                self.strategy.update_context(masked_ohlcv_data)
+                self.strategy.update_targets()
+                _ = self.strategy.update_orderbook()
+                
+        except IndexError:
+            logger.info("Backtesting completed with the following condition : reached end of dataset.")
+        else:
+            logger.info("Backtesting completed with the following condition : reached maximum number of iterations.")
             

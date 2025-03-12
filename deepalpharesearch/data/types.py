@@ -1,4 +1,4 @@
-# TO BE TESTED !
+from deepalpharesearch.trading.enums import CandleFocus
 
 from collections import defaultdict
 
@@ -35,5 +35,13 @@ class InMemoryOHLCVData:
     def pairs(self, exchange):
         return self.data.get(exchange).keys()
     
-    def candles(self, exchange, pair):
-        return self.data.get(exchange).get(pair).values()
+    def get_value_from_candle(self, exchange: str, pair: str, candle_focus: CandleFocus, index: int = -1) -> float:
+        return self.data.get(exchange).get(pair)[candle_focus].iloc[index]
+    
+    def mask(self, index_to: int):
+        masked_ohlcv_data = InMemoryOHLCVData()
+        for exchange in self.exchanges:
+            for pair in self.pairs:
+                masked_ohlcv_data[exchange][pair] = self.data[exchange][pair].iloc[:index_to]
+
+
