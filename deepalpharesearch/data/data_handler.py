@@ -15,9 +15,7 @@ class DataHandler:
         if db:
             self.database = Database(logger, self.config)
 
-    # TODO : type the timestamps
-    # TODO : TEST THIS !
-    def load_ohlcv_data(self, exchanges: list, pairs: list, start_ts, end_ts):
+    def load_ohlcv_data(self, exchanges: list, pairs: list, start_ts: int, end_ts: int) -> InMemoryOHLCVData:
 
         ohlcv_data = InMemoryOHLCVData(exchanges=exchanges, pairs=pairs)
 
@@ -31,15 +29,13 @@ class DataHandler:
                     end_ts=end_ts
                     )
                 
-                ohlcv_data[exchange][pair] = candles_data
-        
+                ohlcv_data.insert(exchange, pair, candles_data)
+                        
         return ohlcv_data
 
-    # TODO : type the timestamps
-    def _load_ohlcv_from_file(self, exchange: str, pair: str, start_ts, end_ts):
+    def _load_ohlcv_from_file(self, exchange: str, pair: str, start_ts: int, end_ts: int) -> pd.DataFrame:
         pdf = pd.read_csv(PathHandler.ohlcv_file(exchange, pair))
         mask = (pdf['timestamp'] >= start_ts) & (pdf['timestamp'] <= end_ts)
-        print(pdf)
         return pdf[mask]
 
     # TODO : make this async

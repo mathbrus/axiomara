@@ -17,7 +17,7 @@ class ExampleStrategy(Strategy):
 
     def update_context(self, data:InMemoryOHLCVData):
         self.data = data
-        logger.debug(f"Data context updated.")
+        logger.debug(f"Strategy data context updated.")
 
     def update_targets(self):
 
@@ -28,5 +28,5 @@ class ExampleStrategy(Strategy):
                 self.entry_targets[pair] = (target_value, 1)
                 self.exit_targets[pair] = (target_value, 1)
 
-        logger.debug(f"Targets updated.")
+        logger.debug(f"Strategy targets updated.")
 

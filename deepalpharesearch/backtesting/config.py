@@ -8,15 +8,15 @@ BACKTESTING_CONFIG = {
         "strategy_name": "ExampleStrategy"
     },
     "trading": {
-        "exchanges": ["binance", "kraken"],
+        "exchanges": ["binance", "bitfinex"],
         "pairs": ["BTC/USDT", "ETH/USDT"],
     },
     "initial_investment": {
         "USDT": 1000
     },
     "timeframe": {
-        "start": "2025-03-10T00:00:00Z", # iso8601 format
-        "end": "2025-03-11T00:00:00Z" # iso8601 format
+        "start": "2025-03-12T00:00:00Z", # iso8601 format
+        "end": "2025-03-13T00:00:00Z" # iso8601 format
     },
     "granularity": {
         "act_every_x_candles" : 100

@@ -1,3 +1,5 @@
+import pandas as pd
+
 from deepalpharesearch.trading.enums import CandleFocus
 
 from collections import defaultdict
@@ -19,26 +21,26 @@ class InMemoryOHLCVData:
         self.exchanges = exchanges
         self.pairs = pairs
         
-    def __getitem__(self, key):
-        return self.data[key]
-    
-    # def __setitem__(self, key, value):
-    #     self.data[key] = value
-        
     def __repr__(self):
         return repr(self.data)
     
-    def get(self, key, default=None):
-        return self.data.get(key, default)
+    def __getitem__(self, key):
+        return self.data[key]
 
+    def insert(self, exchange: str, pair: str, ohlcv_data: pd.DataFrame):
+        self.data[exchange][pair]['data'] = ohlcv_data
+        self.data[exchange][pair]['number_of_candles'] = ohlcv_data.shape[0]
     
     def get_value_from_candle(self, exchange: str, pair: str, candle_focus: CandleFocus, index: int = -1) -> float:
-        return self.data.get(exchange).get(pair)[candle_focus].iloc[index]
+        return self.data.get(exchange).get(pair).get('data')[candle_focus].iloc[index]
     
     def mask(self, index_to: int):
         masked_ohlcv_data = InMemoryOHLCVData(exchanges=self.exchanges, pairs=self.pairs)
         for exchange in self.exchanges:
             for pair in self.pairs:
-                masked_ohlcv_data[exchange][pair] = self.data[exchange][pair].iloc[:index_to]
+                if index_to > self.data.get(exchange).get(pair).get('number_of_candles'):
+                    raise IndexError(f"Masking index {index_to} is greater than the number of candles in the dataset for exchange {exchange} and pair {pair}.")
+                masked_ohlcv_data.insert(exchange, pair, self.data.get(exchange).get(pair).get('data').iloc[:index_to])
 
+        return masked_ohlcv_data
 

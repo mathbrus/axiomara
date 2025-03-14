@@ -9,8 +9,8 @@ CONFIG = {
         "data_dir": "./persisted_data",
     },
     "download_data": {
-        "exchanges": ["binance", "kraken"],
-        "since": "2025-03-08T00:00:00Z",
+        "exchanges": ["binance", "bitfinex"],
+        "since": "2025-03-12T00:00:00Z",
         "candle_interval": "1m",
         "pairs": ["BTC/USDT", "ETH/USDT"],
     },

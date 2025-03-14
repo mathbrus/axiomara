@@ -57,27 +57,29 @@ class Strategy(ABC):
                         Order(
                             pair=pair,
                             direction=OrderDirection.LONG,
+                            price=latest_value_from_candle,
                             qty=self.entry_targets[pair][1],
                             type=self.order_type,
                             time_in_force=self.time_in_force,
-                            exchange=self.exchange
+                            exchange=exchange
                             )
                         )
                     
-                    logger.info(f"Orderbook updated with long order for pair {pair} on {exchange} at price {self.data[pair][self.candle_focus].iloc[-1]}")
+                    logger.info(f"Orderbook updated with long order for pair {pair} on {exchange} at price {latest_value_from_candle}")
 
                 elif latest_value_from_candle <= self.entry_targets[pair][0]:  # Price in action territory
                     orderbook.append(
                         Order(
                             pair=pair,
                             direction=OrderDirection.SHORT,
+                            price=latest_value_from_candle,
                             qty=self.entry_targets[pair][1],
                             type=self.order_type,
                             time_in_force=self.time_in_force,
-                            exchange=self.exchange
+                            exchange=exchange
                             )
                         )
                 
-                    logger.info(f"Orderbook updated with short order for pair {pair} on {exchange} at price {self.data[pair][self.candle_focus].iloc[-1]}")
+                    logger.info(f"Orderbook updated with short order for pair {pair} on {exchange} at price {latest_value_from_candle}")
 
             return orderbook

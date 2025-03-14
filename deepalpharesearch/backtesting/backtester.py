@@ -45,7 +45,7 @@ class Backtester:
 
         self.strategy = self._strategy_class(strategy_config=self.backtesting_config)
 
-        # Todo : Add a verification to check if we have the required data, and if not, download it
+        # TODO : Add a verification to check if we have the required data, and if not, download it
 
         # Load the ohlcv data into memory
         self.complete_ohlcv_data = self.data_handler.load_ohlcv_data(
@@ -55,8 +55,7 @@ class Backtester:
             end_ts=self.end_ts            
         )
 
-        # Recheck if we now have the required data
-        # TODO
+        # TODO Recheck if we now have the required data
 
         return self.strategy
 
@@ -64,20 +63,22 @@ class Backtester:
     def run(self):
         logger.info("Starting backtesting...")
         try:
-            for i in range(0, self.backtesting_config["general"]["max_number_of_backtesting_cycles"]):
+            for i in range(1, self.backtesting_config["general"]["max_number_of_backtesting_cycles"]):
 
                 logger.debug(f"Backtesting iteration number : {i}")
 
+                masking_index = i*self.act_every_x_candles
+
                 masked_ohlcv_data = self.complete_ohlcv_data.mask(
-                    index_to=i*self.act_every_x_candles
+                    index_to=masking_index
                     )
                                 
                 self.strategy.update_context(masked_ohlcv_data)
                 self.strategy.update_targets()
                 _ = self.strategy.update_orderbook()
+
+            logger.info("Backtesting completed with the following condition : reached maximum number of backtesting cycles.")
                 
         except IndexError:
             logger.info("Backtesting completed with the following condition : reached end of dataset.")
-        else:
-            logger.info("Backtesting completed with the following condition : reached maximum number of iterations.")
             

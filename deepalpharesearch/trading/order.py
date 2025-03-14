@@ -11,6 +11,7 @@ class Order:
             self,
             pair: str,
             direction: OrderDirection,
+            price: float,
             qty: float,
             type: OrderType,
             time_in_force: OrderTIF,
@@ -24,7 +25,7 @@ class Order:
         self.exchange = exchange
         self.order_id = uuid.uuid4().hex  # 32-character hexadecimal string
 
-        self.order_price = None  # Price in terms of the second symbol of the pair that we want at submit-time
+        self.order_price = price  # Price in terms of the second symbol of the pair that we want at submit-time
         self.filled_price = None  # Actual price in terms of the second symbol at trade-time
 
         self.status = OrderStatus.PENDING
