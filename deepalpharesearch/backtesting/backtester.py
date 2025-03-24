@@ -36,7 +36,7 @@ class Backtester:
             initial_balances=self.strategy.initial_investment
         )
 
-        self.act_every_x_candles = self.backtesting_config["granularity"]["act_every_x_candles"]
+        self.refresh_rate = self.backtesting_config["granularity"]["refresh_rate"]
 
         self.roi = None
 
@@ -67,15 +67,16 @@ class Backtester:
 
                 logger.debug(f"Backtesting iteration number : {i}")
 
-                masking_index = i*self.act_every_x_candles
+                start_ts = iso8601_to_unix(self.backtesting_config["timeframe"]["start"])
+                current_timestamp = start_ts + i*self.refresh_rate
 
                 masked_ohlcv_data = self.complete_ohlcv_data.mask(
-                    index_to=masking_index
+                    timestamp_to=current_timestamp
                     )
-                                
+                                                
                 self.strategy.update_context(masked_ohlcv_data)
                 self.strategy.update_targets()
-                _ = self.strategy.update_orderbook()
+                _ = self.strategy.update_orderbook(timestamp=current_timestamp)
 
             logger.info("Backtesting completed with the following condition : reached maximum number of backtesting cycles.")
                 

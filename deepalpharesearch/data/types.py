@@ -1,8 +1,13 @@
+import logging
+from collections import defaultdict
+
 import pandas as pd
 
 from deepalpharesearch.trading.enums import CandleFocus
 
-from collections import defaultdict
+
+logger = logging.getLogger(__name__)
+
 
 class NestedDict(defaultdict):
     def __init__(self, level=3):
@@ -28,19 +33,26 @@ class InMemoryOHLCVData:
         return self.data[key]
 
     def insert(self, exchange: str, pair: str, ohlcv_data: pd.DataFrame):
-        self.data[exchange][pair]['data'] = ohlcv_data
-        self.data[exchange][pair]['number_of_candles'] = ohlcv_data.shape[0]
+        self.data[exchange][pair] = ohlcv_data.sort_values('timestamp')
     
     def get_value_from_candle(self, exchange: str, pair: str, candle_focus: CandleFocus, index: int = -1) -> float:
-        return self.data.get(exchange).get(pair).get('data')[candle_focus].iloc[index]
+        return_tuple = (
+            self.data.get(exchange).get(pair)['timestamp'].iloc[index],
+            self.data.get(exchange).get(pair)[candle_focus].iloc[index]
+        )
+        return return_tuple
     
-    def mask(self, index_to: int):
+    def mask(self, timestamp_to: int):
         masked_ohlcv_data = InMemoryOHLCVData(exchanges=self.exchanges, pairs=self.pairs)
         for exchange in self.exchanges:
             for pair in self.pairs:
-                if index_to > self.data.get(exchange).get(pair).get('number_of_candles'):
-                    raise IndexError(f"Masking index {index_to} is greater than the number of candles in the dataset for exchange {exchange} and pair {pair}.")
-                masked_ohlcv_data.insert(exchange, pair, self.data.get(exchange).get(pair).get('data').iloc[:index_to])
+                if timestamp_to > self.data.get(exchange).get(pair)['timestamp'].iloc[-1]:
+                    logger.warning(
+                        f"""Tried to retrieve data up to timestamp {timestamp_to},
+                        which is beyond the latest ({self.data.get(exchange).get(pair)['timestamp'].iloc[-1]})."""
+                    )
+                masked_data = self.data.get(exchange).get(pair)[self.data.get(exchange).get(pair)['timestamp'] <= timestamp_to]
+                masked_ohlcv_data.insert(exchange, pair, masked_data)
 
         return masked_ohlcv_data
 

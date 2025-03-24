@@ -2,9 +2,8 @@ import logging
 
 from typing import Dict
 
-import pandas as pd
-
 from deepalpharesearch.data.types import InMemoryOHLCVData
+from deepalpharesearch.trading.types import Target
 from deepalpharesearch.strategy.strategy import Strategy
 
 
@@ -24,9 +23,9 @@ class ExampleStrategy(Strategy):
         # Simple trend following strategy : if price is higher than 100 candles ago, go long, else go short
         for exchange in self.exchanges:
             for pair in self.pairs:
-                target_value = self.data.get_value_from_candle(exchange, pair, self.candle_focus, index = -100)
-                self.entry_targets[pair] = (target_value, 1)
-                self.exit_targets[pair] = (target_value, 1)
+                timestamp, target_value = self.data.get_value_from_candle(exchange, pair, self.candle_focus, index = -10)
+                self.entry_targets[pair] = Target(target_value, 1., timestamp)
+                self.exit_targets[pair] = Target(target_value, 1., timestamp)
 
         logger.debug(f"Strategy targets updated.")
 

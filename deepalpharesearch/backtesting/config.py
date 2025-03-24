@@ -1,6 +1,6 @@
 BACKTESTING_CONFIG = {
     "general": {
-        "max_number_of_backtesting_cycles": 1000
+        "max_number_of_backtesting_cycles": 20
     },
     "strategy": {
         # TODO : replace this with module instead of file
@@ -19,6 +19,6 @@ BACKTESTING_CONFIG = {
         "end": "2025-03-13T00:00:00Z" # iso8601 format
     },
     "granularity": {
-        "act_every_x_candles" : 100
+        "refresh_rate" : 1_000_000, # in ms
     },
 }

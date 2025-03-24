@@ -2,8 +2,6 @@ from abc import ABC, abstractmethod
 import logging
 from typing import Dict
 
-import pandas as pd
-
 from deepalpharesearch.data.types import InMemoryOHLCVData
 from deepalpharesearch.trading.order import Order, OrderType, OrderTIF
 from deepalpharesearch.trading.enums import CandleFocus, OrderDirection
@@ -44,42 +42,47 @@ class Strategy(ABC):
     def update_targets(self):
         pass
 
-    def update_orderbook(self) -> dict:
+    def update_orderbook(self, timestamp: int) -> dict:
 
         # TODO : make sure we don't just blindly erase the orderbook each time
         orderbook = []
 
         for exchange in self.exchanges:
             for pair in self.pairs:
-                latest_value_from_candle = self.data.get_value_from_candle(exchange, pair, self.candle_focus, index = -1)
-                if latest_value_from_candle >= self.entry_targets[pair][0]:  # Price in action territory
+                ts, latest_value_from_candle = self.data.get_value_from_candle(exchange, pair, self.candle_focus, index = -1)
+                if latest_value_from_candle >= self.entry_targets[pair].price:  # Price in action territory
                     orderbook.append(
                         Order(
                             pair=pair,
                             direction=OrderDirection.LONG,
                             price=latest_value_from_candle,
-                            qty=self.entry_targets[pair][1],
+                            qty=self.entry_targets[pair].qty,
                             type=self.order_type,
                             time_in_force=self.time_in_force,
                             exchange=exchange
                             )
                         )
                     
-                    logger.info(f"Orderbook updated with long order for pair {pair} on {exchange} at price {latest_value_from_candle}")
+                    logger.info(
+                        f"""{timestamp} : Orderbook updated with long order for pair {pair} on {exchange} at price {latest_value_from_candle} ; 
+                        Timestamp delta : {timestamp - ts} milliseconds"""
+                    )
 
-                elif latest_value_from_candle <= self.entry_targets[pair][0]:  # Price in action territory
+                elif latest_value_from_candle <= self.entry_targets[pair].price:  # Price in action territory
                     orderbook.append(
                         Order(
                             pair=pair,
                             direction=OrderDirection.SHORT,
                             price=latest_value_from_candle,
-                            qty=self.entry_targets[pair][1],
+                            qty=self.entry_targets[pair].qty,
                             type=self.order_type,
                             time_in_force=self.time_in_force,
                             exchange=exchange
                             )
                         )
                 
-                    logger.info(f"Orderbook updated with short order for pair {pair} on {exchange} at price {latest_value_from_candle}")
-
-            return orderbook
+                    logger.info(
+                        f"""{timestamp} : Orderbook updated with short order for pair {pair} on {exchange} at price {latest_value_from_candle} ; 
+                        Timestamp delta : {timestamp - ts} milliseconds"""
+                    )
+        return orderbook
