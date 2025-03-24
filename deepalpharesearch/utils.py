@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-def iso8601_to_unix(iso_string):
+def iso8601_to_unix(iso_string: str) -> int:
     # Ensure 'Z' is replaced with '+00:00' for proper parsing
     if iso_string.endswith("Z"):
         iso_string = iso_string[:-1] + "+00:00"
@@ -10,3 +10,13 @@ def iso8601_to_unix(iso_string):
 
     # Convert to Unix timestamp in milliseconds
     return int(dt.timestamp() * 1000)
+
+def unix_to_iso8601(unix_ms: int) -> str:
+    # Convert milliseconds to seconds
+    unix_seconds = unix_ms / 1000
+
+    # Create a datetime object in UTC
+    dt = datetime.fromtimestamp(unix_seconds, tz=timezone.utc)
+
+    # Return ISO 8601 string ending with 'Z'
+    return dt.isoformat().replace("+00:00", "Z")

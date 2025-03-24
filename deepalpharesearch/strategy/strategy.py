@@ -4,7 +4,9 @@ from typing import Dict
 
 from deepalpharesearch.data.types import InMemoryOHLCVData
 from deepalpharesearch.trading.order import Order, OrderType, OrderTIF
+from deepalpharesearch.trading.order_book import Orderbook
 from deepalpharesearch.trading.enums import CandleFocus, OrderDirection
+from deepalpharesearch.utils import unix_to_iso8601
 
 DEFAULT_CANDLE_FOCUS = CandleFocus.CLOSE.value
 DEFAULT_ORDER_TYPE = OrderType.LIMIT
@@ -31,6 +33,9 @@ class Strategy(ABC):
         # Will be obtained when calling the update_context() method
         self.data = None
 
+        self.orderbook = Orderbook()
+        self.candidate_orders = []
+
         self.entry_targets = {}
         self.exit_targets = {}
 
@@ -42,16 +47,16 @@ class Strategy(ABC):
     def update_targets(self):
         pass
 
-    def update_orderbook(self, timestamp: int) -> dict:
-
-        # TODO : make sure we don't just blindly erase the orderbook each time
-        orderbook = []
+    def identify_candidate_orders(self, timestamp: int) -> dict:
+        """
+        Identify all candidate orders based on target prices.
+        """
 
         for exchange in self.exchanges:
             for pair in self.pairs:
                 ts, latest_value_from_candle = self.data.get_value_from_candle(exchange, pair, self.candle_focus, index = -1)
                 if latest_value_from_candle >= self.entry_targets[pair].price:  # Price in action territory
-                    orderbook.append(
+                    self.candidate_orders.append(
                         Order(
                             pair=pair,
                             direction=OrderDirection.LONG,
@@ -63,13 +68,13 @@ class Strategy(ABC):
                             )
                         )
                     
-                    logger.info(
-                        f"""{timestamp} : Orderbook updated with long order for pair {pair} on {exchange} at price {latest_value_from_candle} ; 
+                    logger.debug(
+                        f"""{unix_to_iso8601(timestamp)} : List of candidate orders updated with long order for pair {pair} on {exchange} at price {latest_value_from_candle} ; 
                         Timestamp delta : {timestamp - ts} milliseconds"""
                     )
 
                 elif latest_value_from_candle <= self.entry_targets[pair].price:  # Price in action territory
-                    orderbook.append(
+                    self.candidate_orders.append(
                         Order(
                             pair=pair,
                             direction=OrderDirection.SHORT,
@@ -81,8 +86,25 @@ class Strategy(ABC):
                             )
                         )
                 
-                    logger.info(
-                        f"""{timestamp} : Orderbook updated with short order for pair {pair} on {exchange} at price {latest_value_from_candle} ; 
+                    logger.debug(
+                        f"""{unix_to_iso8601(timestamp)} : List of candidate orders updated with short order for pair {pair} on {exchange} at price {latest_value_from_candle} ; 
                         Timestamp delta : {timestamp - ts} milliseconds"""
                     )
-        return orderbook
+
+    
+    @abstractmethod
+    def select_new_orders(self):
+        """
+        Select the orders from the list of candidate orders that will be added to the orderbook.
+        """
+        pass
+    
+    def execute_orderbook(self):
+        """
+        Execute all orders in the orderbook.
+        """
+
+        # TODO
+
+        self.orderbook = Orderbook()
+        logger.info("Orderbook cleared.")

@@ -33,6 +33,9 @@ class Order:
         
         self.fee = None
 
+    def __repr__(self):
+        return f"{self.direction} {self.qty} {self.pair} at {self.order_price} on {self.exchange} - {self.status}"
+
     def _change_status(self, new_status: OrderStatus):
         if new_status == OrderStatus.CANCELED and self.status != OrderStatus.SUBMITTED:
             raise OrderError("Cannot cancel an order that is not in SUBMITTED status.")

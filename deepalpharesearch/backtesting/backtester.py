@@ -21,14 +21,13 @@ class Backtester:
         self.backtesting_config = BACKTESTING_CONFIG
         self.config = CONFIG
 
-        self.data_handler = DataHandler(self.config)
-        self.complete_ohlcv_data: InMemoryOHLCVData = None
-
         self.start_ts = iso8601_to_unix(self.backtesting_config["timeframe"]["start"])
         self.end_ts = iso8601_to_unix(self.backtesting_config["timeframe"]["end"])
 
-        self._strategy_class = get_strategy(self.backtesting_config)
-        self.strategy = self.init_strategy()
+        self.strategy = get_strategy(self.backtesting_config)(strategy_config=self.backtesting_config)
+
+        self.data_handler = DataHandler(self.config)
+        self.complete_ohlcv_data: InMemoryOHLCVData = self.load_data()
 
         # For now supporting just one exchange
         self.wallet = Wallet(
@@ -41,14 +40,12 @@ class Backtester:
         self.roi = None
 
 
-    def init_strategy(self):
-
-        self.strategy = self._strategy_class(strategy_config=self.backtesting_config)
+    def load_data(self):
 
         # TODO : Add a verification to check if we have the required data, and if not, download it
 
         # Load the ohlcv data into memory
-        self.complete_ohlcv_data = self.data_handler.load_ohlcv_data(
+        data = self.data_handler.load_ohlcv_data(
             exchanges=self.strategy.exchanges,
             pairs=self.strategy.pairs,
             start_ts=self.start_ts,
@@ -57,7 +54,7 @@ class Backtester:
 
         # TODO Recheck if we now have the required data
 
-        return self.strategy
+        return data
 
 
     def run(self):
@@ -76,7 +73,9 @@ class Backtester:
                                                 
                 self.strategy.update_context(masked_ohlcv_data)
                 self.strategy.update_targets()
-                _ = self.strategy.update_orderbook(timestamp=current_timestamp)
+                self.strategy.identify_candidate_orders(timestamp=current_timestamp)
+                self.strategy.select_new_orders()
+                self.strategy.execute_orderbook()
 
             logger.info("Backtesting completed with the following condition : reached maximum number of backtesting cycles.")
                 
