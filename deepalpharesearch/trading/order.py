@@ -3,6 +3,7 @@ import uuid
 from deepalpharesearch.trading.exceptions import OrderError
 from deepalpharesearch.trading.enums import OrderDirection, OrderStatus, OrderTIF, OrderType
 
+
 class Order:
     """
     Order class used for backtesting. Implementation of live trading TBD.
@@ -51,12 +52,11 @@ class Order:
             self.previous_status = self.status
             self.status = new_status
 
-    def submit(self, order_price):
+    def submit(self):
         """
         Submits the order to the exchange.
         """
 
-        self.order_price = order_price
         self._change_status(OrderStatus.SUBMITTED)
 
     def cancel(self):
@@ -66,7 +66,7 @@ class Order:
 
         self._change_status(OrderStatus.CANCELED)
 
-    def mark_as_filled(self, filled_qty: float, filled_price: float, fee: float):
+    def mark_as_filled(self, filled_price: float, fee: float):
         """
         Marks the order as filled.
         """

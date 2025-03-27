@@ -7,12 +7,15 @@ BACKTESTING_CONFIG = {
         "strategies_module": "deepalpharesearch.strategies_implementation.example_strategy",
         "strategy_name": "ExampleStrategy"
     },
+    "base_currency": "USDT",
     "trading": {
         "exchanges": ["binance", "bitfinex"],
         "pairs": ["BTC/USDT", "ETH/USDT"],
     },
+    # Only USDT initial investments are currently supported
     "initial_investment": {
-        "USDT": 1000
+        "binance": {'USDT', 1000},
+        "bitfinex": {'USDT', 1000}
     },
     "timeframe": {
         "start": "2025-03-12T00:00:00Z", # iso8601 format

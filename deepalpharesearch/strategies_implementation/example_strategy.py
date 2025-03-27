@@ -15,11 +15,11 @@ class ExampleStrategy(Strategy):
     def __init__(self, strategy_config: Dict):
         super().__init__(strategy_config)
 
-    def update_context(self, data:InMemoryOHLCVData):
+    def _update_context(self, data:InMemoryOHLCVData):
         self.data = data
         logger.debug(f"Strategy data context updated.")
 
-    def update_targets(self):
+    def _update_targets(self):
 
         # Simple trend following strategy : if price is higher than 100 candles ago, go long, else go short
         for exchange in self.exchanges:
@@ -31,9 +31,11 @@ class ExampleStrategy(Strategy):
         logger.debug(f"Strategy targets updated.")
 
 
-    def select_new_orders(self):
+    def _select_new_orders(self):
 
         logger.info(f"Selecting new orders out of the list of candidates...")
+
+        new_orders = []
 
         # We ensure that we do not have more than once open order per pair, and keep only the most profitable one
 
@@ -53,7 +55,11 @@ class ExampleStrategy(Strategy):
             else:
                 order_to_keep = candidate_orders[0]
 
-            self.orderbook.add_order(order_to_keep)
+            new_orders.append(order_to_keep)
+        
+        self.candidate_orders = []
 
-        logger.info(f"Orderbook updated with new orders : {self.orderbook.list_orders()}")
+        logger.info(f"Selected new orders : {new_orders}")
+
+        return new_orders
 

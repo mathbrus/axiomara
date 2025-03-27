@@ -3,9 +3,9 @@ import logging
 from typing import Dict
 
 from deepalpharesearch.data.types import InMemoryOHLCVData
-from deepalpharesearch.trading.order import Order, OrderType, OrderTIF
-from deepalpharesearch.trading.order_book import Orderbook
 from deepalpharesearch.trading.enums import CandleFocus, OrderDirection
+from deepalpharesearch.trading.order import Order, OrderType, OrderTIF
+
 from deepalpharesearch.utils import unix_to_iso8601
 
 DEFAULT_CANDLE_FOCUS = CandleFocus.CLOSE.value
@@ -28,26 +28,37 @@ class Strategy(ABC):
         self.time_in_force = DEFAULT_TIME_IN_FORCE
         self.exchanges = strategy_config.get('trading').get('exchanges')
         self.pairs = strategy_config.get('trading').get('pairs')
-        self.initial_investment = strategy_config.get('initial_investment')
 
         # Will be obtained when calling the update_context() method
         self.data = None
 
-        self.orderbook = Orderbook()
         self.candidate_orders = []
 
         self.entry_targets = {}
         self.exit_targets = {}
 
+
+    def run(self, data: InMemoryOHLCVData, timestamp: int):
+        """
+        Run one iteration with the strategy.
+        """
+
+        self._update_context(data)
+        self._update_targets()
+        self._identify_candidate_orders(timestamp)
+        new_orders = self._select_new_orders()
+
+        return new_orders
+
     @abstractmethod
-    def update_context(self, data:InMemoryOHLCVData):
+    def _update_context(self, data:InMemoryOHLCVData):
         pass
 
     @abstractmethod
-    def update_targets(self):
+    def _update_targets(self):
         pass
 
-    def identify_candidate_orders(self, timestamp: int) -> dict:
+    def _identify_candidate_orders(self, timestamp: int) -> dict:
         """
         Identify all candidate orders based on target prices.
         """
@@ -93,18 +104,8 @@ class Strategy(ABC):
 
     
     @abstractmethod
-    def select_new_orders(self):
+    def _select_new_orders(self):
         """
         Select the orders from the list of candidate orders that will be added to the orderbook.
         """
         pass
-    
-    def execute_orderbook(self):
-        """
-        Execute all orders in the orderbook.
-        """
-
-        # TODO
-
-        self.orderbook = Orderbook()
-        logger.info("Orderbook cleared.")

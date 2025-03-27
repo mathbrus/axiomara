@@ -5,8 +5,8 @@ class Wallet:
     Wallet used for backtesting. Implementation of live trading TBD.
     """
 
-    def __init__(self, exchange: str, initial_balances: dict):
-        self.exchange = exchange
+    def __init__(self, exchanges: list, initial_balances: dict):
+        self.exchange = exchanges
 
         # Initializing the balances
         self._balances = initial_balances
@@ -19,12 +19,18 @@ class Wallet:
         debit_symbol = order.pair.split("/")[0]
         credit_symbol = order.pair.split("/")[1]
 
-        self._balances[debit_symbol] += order.qty
-        self._balances[credit_symbol] -= order.filled_price / order.qty
+        self._balances[order.exchange][debit_symbol] += order.qty
+        self._balances[order.exchange][credit_symbol] -= order.filled_price / order.qty
 
         # TODO: Implement fees (understand in which currency they are paid)
 
 
-    def get_balance(self, symbol: str):
+    def get_balance(self, exchange: str, symbol: str):
 
-        return self._balances[symbol]
+        return self._balances[exchange][symbol]
+    
+    # def get_total_value(self, currency: str):
+    #     """
+    #     Returns the total value of the wallet in the specified currency.
+    #     """
+    #     return self._balances[currency]

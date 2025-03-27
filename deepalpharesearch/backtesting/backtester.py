@@ -2,6 +2,9 @@ import logging
 
 from deepalpharesearch.utils import iso8601_to_unix
 from deepalpharesearch.backtesting.config import BACKTESTING_CONFIG
+from deepalpharesearch.backtesting.performance import Performance
+from deepalpharesearch.trading.engine import TradingEngine
+from deepalpharesearch.trading.order_book import Orderbook
 from deepalpharesearch.trading.wallet import Wallet
 from deepalpharesearch.config import CONFIG
 from deepalpharesearch.data.data_handler import DataHandler
@@ -24,20 +27,27 @@ class Backtester:
         self.start_ts = iso8601_to_unix(self.backtesting_config["timeframe"]["start"])
         self.end_ts = iso8601_to_unix(self.backtesting_config["timeframe"]["end"])
 
+        self.base_currency = self.backtesting_config["base_currency"]
+
         self.strategy = get_strategy(self.backtesting_config)(strategy_config=self.backtesting_config)
 
         self.data_handler = DataHandler(self.config)
         self.complete_ohlcv_data: InMemoryOHLCVData = self.load_data()
 
-        # For now supporting just one exchange
         self.wallet = Wallet(
-            exchange=self.strategy.exchanges[0],
-            initial_balances=self.strategy.initial_investment
+            exchange=self.backtesting_config.get('trading').get('exchanges'),
+            initial_balances=self.backtesting_config.get('initial_investment')
         )
+
+        self.orderbook = Orderbook()
+        self.engine = TradingEngine()
+
+        # This works since we currently only support USDT as the initial investment currency
+        self.initial_investment = sum([v for v in self.backtesting_config.get('initial_investment').values()])
 
         self.refresh_rate = self.backtesting_config["granularity"]["refresh_rate"]
 
-        self.roi = None
+        self.performance = Performance()
 
 
     def load_data(self):
@@ -56,7 +66,6 @@ class Backtester:
 
         return data
 
-
     def run(self):
         logger.info("Starting backtesting...")
         try:
@@ -64,19 +73,22 @@ class Backtester:
 
                 logger.debug(f"Backtesting iteration number : {i}")
 
-                start_ts = iso8601_to_unix(self.backtesting_config["timeframe"]["start"])
-                current_timestamp = start_ts + i*self.refresh_rate
+                current_timestamp = self.start_ts + i*self.refresh_rate
 
                 masked_ohlcv_data = self.complete_ohlcv_data.mask(
                     timestamp_to=current_timestamp
                     )
-                                                
-                self.strategy.update_context(masked_ohlcv_data)
-                self.strategy.update_targets()
-                self.strategy.identify_candidate_orders(timestamp=current_timestamp)
-                self.strategy.select_new_orders()
-                self.strategy.execute_orderbook()
+                
+                new_orders = self.strategy.run(data=masked_ohlcv_data, timestamp=current_timestamp)
 
+                # TODO avoid this loop by adding a method to add multiple orders at once
+                for new_order in new_orders:
+                    self.orderbook.add_order(new_order)
+
+                self.engine.execute_and_clear_orderbook(orderbook=self.orderbook, wallet=self.wallet)
+
+                self.performance.add_snapshot(self.wallet.get_total_value(currency=self.base_currency), current_timestamp)
+                                                
             logger.info("Backtesting completed with the following condition : reached maximum number of backtesting cycles.")
                 
         except IndexError:
