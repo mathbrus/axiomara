@@ -21,10 +21,10 @@ class ExampleStrategy(Strategy):
 
     def _update_targets(self):
 
-        # Simple trend following strategy : if price is higher than 100 candles ago, go long, else go short
+        # Simple trend following strategy : if price is higher than 2 candles ago, go long, else go short
         for exchange in self.exchanges:
             for pair in self.pairs:
-                timestamp, target_value = self.data.get_value_from_candle(exchange, pair, self.candle_focus, index = -10)
+                timestamp, target_value = self.data.get_value_from_candle(exchange, pair, self.candle_focus, index = -3)
                 self.entry_targets[pair] = Target(target_value, 1., timestamp)
                 self.exit_targets[pair] = Target(target_value, 1., timestamp)
 
@@ -33,7 +33,7 @@ class ExampleStrategy(Strategy):
 
     def _select_new_orders(self):
 
-        logger.info(f"Selecting new orders out of the list of candidates...")
+        logger.debug(f"Selecting new orders out of the list of candidates...")
 
         new_orders = []
 
@@ -59,7 +59,7 @@ class ExampleStrategy(Strategy):
         
         self.candidate_orders = []
 
-        logger.info(f"Selected new orders : {new_orders}")
+        logger.debug(f"Selected new orders : {new_orders}")
 
         return new_orders
 

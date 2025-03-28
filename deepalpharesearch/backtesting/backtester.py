@@ -36,6 +36,7 @@ class Backtester:
 
         self.wallet = Wallet(
             exchanges=self.backtesting_config.get('trading').get('exchanges'),
+            pairs=self.backtesting_config.get('trading').get('pairs'),
             initial_balances=self.backtesting_config.get('initial_investment'),
         )
 

@@ -24,7 +24,7 @@ class TradingEngine:
                 order.mark_as_filled(order.order_price, fee=0.0)  # TODO: Implement fee calculation
                 self.filled_orders_counts += 1
 
-                logger.info(f"Order {order.order_id} executed successfully.")
+                logger.debug(f"Order {order.order_id} executed successfully.")
             else:
                 order.cancel()
                 self.cancelled_orders_counts += 1
@@ -42,7 +42,7 @@ class TradingEngine:
             if self.wallet.get_balance(order.exchange, order.credit_symbol) >= order.qty * order.order_price:
                 return True
         elif order.direction == OrderDirection.SHORT:
-            if self.wallet.get_balance(order.exchange, order.debit_symbol) < order.qty:
+            if self.wallet.get_balance(order.exchange, order.debit_symbol) > order.qty:
                 return True
         return False
     

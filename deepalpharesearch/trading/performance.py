@@ -21,7 +21,7 @@ class Performance:
         """
         return {
             'initial_investment': self.initial_investment,
-            'final_value': self.portfolio_value[-1],
-            'roi': self.roi[-1],
-            'net_profit': self.net_profit[-1],
+            'portfolio_values': self.portfolio_value,
+            'roi': self.roi,
+            'net_profit': self.net_profit,
         }

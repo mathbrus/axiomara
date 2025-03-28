@@ -1,13 +1,23 @@
 from deepalpharesearch.trading.order import Order
+from deepalpharesearch.trading.utils import split_pair
 
 class Wallet:
     """
     Wallet used for backtesting. Implementation of live trading TBD.
     """
 
-    def __init__(self, exchanges: list, initial_balances: dict):
+    def __init__(self, exchanges: list, pairs: list, initial_balances: dict):
         self.exchange = exchanges
         self._balances = initial_balances
+
+        # Initialize the balances for each exchange and symbol
+        for exchange in exchanges:
+            if exchange not in self._balances:
+                self._balances[exchange] = {}
+            for pair in pairs:
+                for symbol in split_pair(pair):
+                    if symbol not in self._balances[exchange]:
+                        self._balances[exchange][symbol] = 0.0
 
 
     def account_for_filled_order(self, order: Order):
@@ -22,18 +32,14 @@ class Wallet:
 
 
     def get_balance(self, exchange: str, symbol: str):
-        try:
-            return self._balances[exchange][symbol]
-        except KeyError:
-            self._balances[exchange][symbol] = 0.
-            return 0.
+        return self._balances[exchange][symbol]
     
     def get_total_value(self, market_prices: dict) -> float:
         """
         Returns the total value of the wallet based on market prices.
         The market prices are a dictionary with the symbol as key and the price as value, expressed in USDT
         """
-        total_value = 0
+        total_value = 0.
         for exchange in self._balances.keys():
             for symbol, balance in self._balances[exchange].items():
                 if symbol in market_prices:
