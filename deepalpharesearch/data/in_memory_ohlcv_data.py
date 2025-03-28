@@ -4,6 +4,7 @@ from collections import defaultdict
 import pandas as pd
 
 from deepalpharesearch.trading.enums import CandleFocus
+from deepalpharesearch.trading.utils import split_pair
 
 
 logger = logging.getLogger(__name__)
@@ -55,4 +56,17 @@ class InMemoryOHLCVData:
                 masked_ohlcv_data.insert(exchange, pair, masked_data)
 
         return masked_ohlcv_data
+    
+    def get_market_prices(self) -> dict:
+        """
+        USDT market prices using latest known prices.
+        """
+        market_prices = {}
+        for exchange in self.exchanges:
+            for pair in self.pairs:
+                debit_symbol, credit_symbol = split_pair(pair)
+                if credit_symbol == 'USDT':
+                    market_prices[debit_symbol] = self.data.get(exchange).get(pair)['close'].iloc[-1]
+
+        return market_prices
 

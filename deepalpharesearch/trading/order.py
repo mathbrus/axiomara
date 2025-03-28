@@ -2,6 +2,7 @@ import uuid
 
 from deepalpharesearch.trading.exceptions import OrderError
 from deepalpharesearch.trading.enums import OrderDirection, OrderStatus, OrderTIF, OrderType
+from deepalpharesearch.trading.utils import split_pair
 
 
 class Order:
@@ -31,6 +32,8 @@ class Order:
 
         self.status = OrderStatus.PENDING
         self.previous_status = None
+
+        self.debit_symbol, self.credit_symbol = split_pair(self.pair)
         
         self.fee = None
 

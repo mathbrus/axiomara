@@ -7,8 +7,6 @@ class Wallet:
 
     def __init__(self, exchanges: list, initial_balances: dict):
         self.exchange = exchanges
-
-        # Initializing the balances
         self._balances = initial_balances
 
 
@@ -16,11 +14,9 @@ class Wallet:
         """
         Accounts for an order by updating the 2 balances + fees.
         """
-        debit_symbol = order.pair.split("/")[0]
-        credit_symbol = order.pair.split("/")[1]
 
-        self._balances[order.exchange][debit_symbol] += order.qty
-        self._balances[order.exchange][credit_symbol] -= order.filled_price / order.qty
+        self._balances[order.exchange][order.debit_symbol] += order.qty
+        self._balances[order.exchange][order.credit_symbol] -= order.filled_price * order.qty
 
         # TODO: Implement fees (understand in which currency they are paid)
 
@@ -29,8 +25,17 @@ class Wallet:
 
         return self._balances[exchange][symbol]
     
-    # def get_total_value(self, currency: str):
-    #     """
-    #     Returns the total value of the wallet in the specified currency.
-    #     """
-    #     return self._balances[currency]
+    def get_total_value(self, market_prices: dict) -> float:
+        """
+        Returns the total value of the wallet based on market prices.
+        The market prices are a dictionary with the symbol as key and the price as value, expressed in USDT
+        """
+        total_value = 0
+        for exchange in self._balances.key():
+            for symbol, balance in self._balances[exchange].items():
+                if symbol in market_prices:
+                    total_value += balance * market_prices[symbol]
+                else:
+                    raise ValueError(f"Symbol {symbol} not found in market prices. Cannot calculate total value of wallet.")
+
+        return total_value

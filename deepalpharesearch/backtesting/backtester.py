@@ -36,18 +36,20 @@ class Backtester:
 
         self.wallet = Wallet(
             exchange=self.backtesting_config.get('trading').get('exchanges'),
-            initial_balances=self.backtesting_config.get('initial_investment')
+            initial_balances=self.backtesting_config.get('initial_investment'),
         )
 
         self.orderbook = Orderbook()
-        self.engine = TradingEngine()
+        self.engine = TradingEngine(orderbook=self.orderbook, wallet=self.wallet)
 
         # This works since we currently only support USDT as the initial investment currency
-        self.initial_investment = sum([v for v in self.backtesting_config.get('initial_investment').values()])
+        # self.initial_investment = sum([v for v in self.backtesting_config.get('initial_investment').values()])
 
         self.refresh_rate = self.backtesting_config["granularity"]["refresh_rate"]
 
-        self.performance = Performance()
+        self.performance = Performance(
+            initial_investment=self.wallet.get_total_value(market_prices=self.complete_ohlcv_data.get_market_prices())
+        )
 
 
     def load_data(self):
@@ -85,9 +87,12 @@ class Backtester:
                 for new_order in new_orders:
                     self.orderbook.add_order(new_order)
 
-                self.engine.execute_and_clear_orderbook(orderbook=self.orderbook, wallet=self.wallet)
+                self.engine.execute_and_clear_orderbook()
 
-                self.performance.add_snapshot(self.wallet.get_total_value(currency=self.base_currency), current_timestamp)
+                self.performance.add_snapshot(
+                    self.wallet.get_total_value(market_prices=masked_ohlcv_data.get_market_prices()),
+                    current_timestamp
+                )
                                                 
             logger.info("Backtesting completed with the following condition : reached maximum number of backtesting cycles.")
                 
