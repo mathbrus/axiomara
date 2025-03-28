@@ -16,14 +16,17 @@ class Wallet:
         """
 
         self._balances[order.exchange][order.debit_symbol] += order.qty
-        self._balances[order.exchange][order.credit_symbol] -= order.filled_price * order.qty
+        self._balances[order.exchange][order.credit_symbol] -= order.order_price * order.qty
 
         # TODO: Implement fees (understand in which currency they are paid)
 
 
     def get_balance(self, exchange: str, symbol: str):
-
-        return self._balances[exchange][symbol]
+        try:
+            return self._balances[exchange][symbol]
+        except KeyError:
+            self._balances[exchange][symbol] = 0.
+            return 0.
     
     def get_total_value(self, market_prices: dict) -> float:
         """
@@ -31,7 +34,7 @@ class Wallet:
         The market prices are a dictionary with the symbol as key and the price as value, expressed in USDT
         """
         total_value = 0
-        for exchange in self._balances.key():
+        for exchange in self._balances.keys():
             for symbol, balance in self._balances[exchange].items():
                 if symbol in market_prices:
                     total_value += balance * market_prices[symbol]

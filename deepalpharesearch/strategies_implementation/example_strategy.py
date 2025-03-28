@@ -2,7 +2,7 @@ import logging
 
 from typing import Dict
 
-from deepalpharesearch.data.types import InMemoryOHLCVData
+from deepalpharesearch.data.in_memory_ohlcv_data import InMemoryOHLCVData
 from deepalpharesearch.trading.order import OrderDirection
 from deepalpharesearch.trading.target import Target
 from deepalpharesearch.strategy.strategy import Strategy

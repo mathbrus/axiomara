@@ -3,7 +3,7 @@ import pandas as pd
 
 from deepalpharesearch.data.db.db import Database
 from deepalpharesearch.data.path_handler import PathHandler
-from deepalpharesearch.data.types import InMemoryOHLCVData
+from deepalpharesearch.data.in_memory_ohlcv_data import InMemoryOHLCVData
 from deepalpharesearch.data.utils import maybe_create_path
 
 

@@ -14,8 +14,8 @@ BACKTESTING_CONFIG = {
     },
     # Only USDT initial investments are currently supported
     "initial_investment": {
-        "binance": {'USDT', 1000},
-        "bitfinex": {'USDT', 1000}
+        "binance": {'USDT': 1000},
+        "bitfinex": {'USDT': 1000}
     },
     "timeframe": {
         "start": "2025-03-12T00:00:00Z", # iso8601 format

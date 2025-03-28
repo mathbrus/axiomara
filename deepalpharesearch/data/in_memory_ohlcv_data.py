@@ -61,7 +61,8 @@ class InMemoryOHLCVData:
         """
         USDT market prices using latest known prices.
         """
-        market_prices = {}
+        market_prices = {'USDT': 1.0}  # USDT is always 1.0
+        # Iterate through all exchanges and pairs to get the latest prices
         for exchange in self.exchanges:
             for pair in self.pairs:
                 debit_symbol, credit_symbol = split_pair(pair)

@@ -11,6 +11,8 @@ class TradingEngine:
     def __init__(self, orderbook: Orderbook, wallet: Wallet):
         self.orderbook = orderbook
         self.wallet = wallet
+        self.filled_orders_counts = 0
+        self.cancelled_orders_counts = 0
 
     def execute_and_clear_orderbook(self):
 
@@ -20,12 +22,14 @@ class TradingEngine:
                 order.submit()
                 self.wallet.account_for_filled_order(order)
                 order.mark_as_filled(order.order_price, fee=0.0)  # TODO: Implement fee calculation
+                self.filled_orders_counts += 1
 
                 logger.info(f"Order {order.order_id} executed successfully.")
             else:
-
-                logger.warning(f"Order {order.order_id} is not feasible. Cancelling execution.")
                 order.cancel()
+                self.cancelled_orders_counts += 1
+
+                logger.warning(f"Order {order.order_id} is infeasible due to insufficient. Cancelling execution.")
 
         self.orderbook.clear()
 
@@ -41,3 +45,12 @@ class TradingEngine:
             if self.wallet.get_balance(order.exchange, order.debit_symbol) < order.qty:
                 return True
         return False
+    
+    def summary(self):
+        """
+        Returns a summary of the trading engine.
+        """
+        return {
+            "filled_orders": self.filled_orders_counts,
+            "cancelled_orders": self.cancelled_orders_counts,
+        }

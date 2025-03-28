@@ -2,13 +2,13 @@ import logging
 
 from deepalpharesearch.utils import iso8601_to_unix
 from deepalpharesearch.backtesting.config import BACKTESTING_CONFIG
-from deepalpharesearch.backtesting.performance import Performance
+from deepalpharesearch.trading.performance import Performance
 from deepalpharesearch.trading.engine import TradingEngine
 from deepalpharesearch.trading.order_book import Orderbook
 from deepalpharesearch.trading.wallet import Wallet
 from deepalpharesearch.config import CONFIG
 from deepalpharesearch.data.data_handler import DataHandler
-from deepalpharesearch.data.types import InMemoryOHLCVData
+from deepalpharesearch.data.in_memory_ohlcv_data import InMemoryOHLCVData
 from deepalpharesearch.strategy.utils import get_strategy
 
 logger = logging.getLogger(__name__)
@@ -35,7 +35,7 @@ class Backtester:
         self.complete_ohlcv_data: InMemoryOHLCVData = self.load_data()
 
         self.wallet = Wallet(
-            exchange=self.backtesting_config.get('trading').get('exchanges'),
+            exchanges=self.backtesting_config.get('trading').get('exchanges'),
             initial_balances=self.backtesting_config.get('initial_investment'),
         )
 
@@ -95,6 +95,8 @@ class Backtester:
                 )
                                                 
             logger.info("Backtesting completed with the following condition : reached maximum number of backtesting cycles.")
+            logger.info(f"Final performance : {self.performance.summary()}")
+            logger.info(f"Trading engine statistics : {self.engine.summary()}")
                 
         except IndexError:
             logger.info("Backtesting completed with the following condition : reached end of dataset.")

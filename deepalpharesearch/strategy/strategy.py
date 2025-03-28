@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 import logging
 from typing import Dict
 
-from deepalpharesearch.data.types import InMemoryOHLCVData
+from deepalpharesearch.data.in_memory_ohlcv_data import InMemoryOHLCVData
 from deepalpharesearch.trading.enums import CandleFocus, OrderDirection
 from deepalpharesearch.trading.order import Order, OrderType, OrderTIF
 

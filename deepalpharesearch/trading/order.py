@@ -41,8 +41,8 @@ class Order:
         return f"{self.direction} {self.qty} {self.pair} at {self.order_price} on {self.exchange} - {self.status}"
 
     def _change_status(self, new_status: OrderStatus):
-        if new_status == OrderStatus.CANCELED and self.status != OrderStatus.SUBMITTED:
-            raise OrderError("Cannot cancel an order that is not in SUBMITTED status.")
+        if new_status == OrderStatus.CANCELED and self.status not in [OrderStatus.SUBMITTED, OrderStatus.PENDING]:
+            raise OrderError("Cannot cancel an order that is not in SUBMITTED or PENDING status.")
         elif new_status == OrderStatus.SUBMITTED and self.status != OrderStatus.PENDING:
             raise OrderError("Cannot submit an order that is not in PENDING status.")
         elif new_status == OrderStatus.FILLED and self.status != OrderStatus.SUBMITTED:
