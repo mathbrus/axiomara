@@ -1,7 +1,9 @@
 import uuid
 
-from deepalpharesearch.trading.exceptions import OrderException
+from deepalpharesearch.trading.exceptions import OrderError
 from deepalpharesearch.trading.enums import OrderDirection, OrderStatus, OrderTIF, OrderType
+from deepalpharesearch.trading.utils import split_pair
+
 
 class Order:
     """
@@ -11,6 +13,7 @@ class Order:
             self,
             pair: str,
             direction: OrderDirection,
+            price: float,
             qty: float,
             type: OrderType,
             time_in_force: OrderTIF,
@@ -24,35 +27,39 @@ class Order:
         self.exchange = exchange
         self.order_id = uuid.uuid4().hex  # 32-character hexadecimal string
 
-        self.order_price = None  # Price in terms of the second symbol of the pair that we want at submit-time
+        self.order_price = price  # Price in terms of the second symbol of the pair that we want at submit-time
         self.filled_price = None  # Actual price in terms of the second symbol at trade-time
 
         self.status = OrderStatus.PENDING
         self.previous_status = None
+
+        self.debit_symbol, self.credit_symbol = split_pair(self.pair)
         
         self.fee = None
 
+    def __repr__(self):
+        return f"{self.direction} {self.qty} {self.pair} at {self.order_price} on {self.exchange} - {self.status}"
+
     def _change_status(self, new_status: OrderStatus):
-        if new_status == OrderStatus.CANCELED and self.status != OrderStatus.SUBMITTED:
-            raise OrderException("Cannot cancel an order that is not in SUBMITTED status.")
+        if new_status == OrderStatus.CANCELED and self.status not in [OrderStatus.SUBMITTED, OrderStatus.PENDING]:
+            raise OrderError("Cannot cancel an order that is not in SUBMITTED or PENDING status.")
         elif new_status == OrderStatus.SUBMITTED and self.status != OrderStatus.PENDING:
-            raise OrderException("Cannot submit an order that is not in PENDING status.")
+            raise OrderError("Cannot submit an order that is not in PENDING status.")
         elif new_status == OrderStatus.FILLED and self.status != OrderStatus.SUBMITTED:
-            raise OrderException("Cannot mark an order as filled that is not in SUBMITTED status.")
+            raise OrderError("Cannot mark an order as filled that is not in SUBMITTED status.")
         elif new_status == OrderStatus.EXPIRED and self.status != OrderStatus.SUBMITTED:
-            raise OrderException("Cannot mark an order as expired that is not in SUBMITTED status.")
+            raise OrderError("Cannot mark an order as expired that is not in SUBMITTED status.")
         elif new_status == OrderStatus.FAILED and self.status != OrderStatus.SUBMITTED:
-            raise OrderException("Cannot mark an order as failed that is not in SUBMITTED status.")
+            raise OrderError("Cannot mark an order as failed that is not in SUBMITTED status.")
         else:     
             self.previous_status = self.status
             self.status = new_status
 
-    def submit(self, order_price):
+    def submit(self):
         """
         Submits the order to the exchange.
         """
 
-        self.order_price = order_price
         self._change_status(OrderStatus.SUBMITTED)
 
     def cancel(self):
@@ -62,7 +69,7 @@ class Order:
 
         self._change_status(OrderStatus.CANCELED)
 
-    def mark_as_filled(self, filled_qty: float, filled_price: float, fee: float):
+    def mark_as_filled(self, filled_price: float, fee: float):
         """
         Marks the order as filled.
         """

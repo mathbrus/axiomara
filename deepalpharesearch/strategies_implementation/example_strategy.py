@@ -1,19 +1,65 @@
+import logging
+
 from typing import Dict
 
-import pandas as pd
-
+from deepalpharesearch.data.in_memory_ohlcv_data import InMemoryOHLCVData
+from deepalpharesearch.trading.order import OrderDirection
+from deepalpharesearch.trading.target import Target
 from deepalpharesearch.strategy.strategy import Strategy
 
+
+logger = logging.getLogger(__name__)
+
+
 class ExampleStrategy(Strategy):
-    def __init__(self):
-        super().__init__()
+    def __init__(self, strategy_config: Dict):
+        super().__init__(strategy_config)
 
-    def give_context(self, data:Dict[str, pd.DataFrame]):
+    def _update_context(self, data:InMemoryOHLCVData):
         self.data = data
+        logger.debug(f"Strategy data context updated.")
+
+    def _update_targets(self):
+
+        # Simple trend following strategy : if price is higher than 2 candles ago, go long, else go short
+        for exchange in self.exchanges:
+            for pair in self.pairs:
+                timestamp, target_value = self.data.get_value_from_candle(exchange, pair, self.candle_focus, index = -3)
+                self.entry_targets[pair] = Target(target_value, 1., timestamp)
+                self.exit_targets[pair] = Target(target_value, 1., timestamp)
+
+        logger.debug(f"Strategy targets updated.")
 
 
-    def update_targets(self):
-        for pair in self.data.keys():
-            if self.data[pair][self.candle_focus].iloc[-1] > self.data[pair][self.candle_focus].iloc[-5]:
-                self.entry_targets[pair] = (self.data[pair][self.candle_focus].iloc[-1], 1)
+    def _select_new_orders(self):
+
+        logger.debug(f"Selecting new orders out of the list of candidates...")
+
+        new_orders = []
+
+        # We ensure that we do not have more than once open order per pair, and keep only the most profitable one
+
+        for pair in self.pairs:
+
+            candidate_orders = [order for order in self.candidate_orders if order.pair == pair]
+
+            if len(candidate_orders) > 1:
+
+                # Keep only the most profitable order
+                order_to_keep = max(
+                    candidate_orders, 
+                    key=lambda x: self.entry_targets[pair].price - x.order_price if x.direction == OrderDirection.LONG 
+                    else x.order_price - self.entry_targets[pair].price
+                )
+               
+            else:
+                order_to_keep = candidate_orders[0]
+
+            new_orders.append(order_to_keep)
+        
+        self.candidate_orders = []
+
+        logger.debug(f"Selected new orders : {new_orders}")
+
+        return new_orders
 

@@ -1,11 +1,17 @@
+import logging
 
 from deepalpharesearch.utils import iso8601_to_unix
 from deepalpharesearch.backtesting.config import BACKTESTING_CONFIG
+from deepalpharesearch.trading.performance import Performance
+from deepalpharesearch.trading.engine import TradingEngine
+from deepalpharesearch.trading.order_book import Orderbook
 from deepalpharesearch.trading.wallet import Wallet
 from deepalpharesearch.config import CONFIG
 from deepalpharesearch.data.data_handler import DataHandler
-from deepalpharesearch.data.types import InMemoryOHLCVData
+from deepalpharesearch.data.in_memory_ohlcv_data import InMemoryOHLCVData
 from deepalpharesearch.strategy.utils import get_strategy
+
+logger = logging.getLogger(__name__)
 
 
 class Backtester:
@@ -18,34 +24,78 @@ class Backtester:
         self.backtesting_config = BACKTESTING_CONFIG
         self.config = CONFIG
 
-        self.data_handler = DataHandler()
-        self.ohlcv_data: InMemoryOHLCVData = None
-
-        self.strategy = get_strategy(self.backtesting_config)
-        self.wallet = Wallet(initial_balances=self.backtesting_config["initial_investment"])
-
         self.start_ts = iso8601_to_unix(self.backtesting_config["timeframe"]["start"])
         self.end_ts = iso8601_to_unix(self.backtesting_config["timeframe"]["end"])
 
-        self.roi = None
+        self.base_currency = self.backtesting_config["base_currency"]
+
+        self.strategy = get_strategy(self.backtesting_config)(strategy_config=self.backtesting_config)
+
+        self.data_handler = DataHandler(self.config)
+        self.complete_ohlcv_data: InMemoryOHLCVData = self.load_data()
+
+        self.wallet = Wallet(
+            exchanges=self.backtesting_config.get('trading').get('exchanges'),
+            pairs=self.backtesting_config.get('trading').get('pairs'),
+            initial_balances=self.backtesting_config.get('initial_investment'),
+        )
+
+        self.orderbook = Orderbook()
+        self.engine = TradingEngine(orderbook=self.orderbook, wallet=self.wallet)
+
+        self.refresh_rate = self.backtesting_config["granularity"]["refresh_rate"]
+
+        self.performance = Performance(
+            initial_investment=self.wallet.get_total_value(market_prices=self.complete_ohlcv_data.get_market_prices())
+        )
 
 
-    def _load_data(self):
-        for exchange in self.strategy.exchanges:
-            self.ohlcv_data[exchange] = {}
-            for pair in self.strategy.pairs:
-                self.ohlcv_data[exchange][pair] = self.data_handler.load_ohlcv_from_file(
-                    exchange=exchange,
-                    pair=pair, 
-                    start_ts=self.start_ts,
-                    end_ts=self.end_ts
-                    )
-                
-    def _init_strategy(self):
-        self.data_handler.load_ohlcv_data()
-        self.strategy.give_context()
+    def load_data(self):
 
-                
+        # TODO : Add a verification to check if we have the required data, and if not, download it
+
+        # Load the ohlcv data into memory
+        data = self.data_handler.load_ohlcv_data(
+            exchanges=self.strategy.exchanges,
+            pairs=self.strategy.pairs,
+            start_ts=self.start_ts,
+            end_ts=self.end_ts            
+        )
+
+        # TODO Recheck if we now have the required data
+
+        return data
 
     def run(self):
-        pass
+        logger.info("Starting backtesting...")
+        try:
+            for i in range(1, self.backtesting_config["general"]["max_number_of_backtesting_cycles"]):
+
+                logger.debug(f"Backtesting iteration number : {i}")
+
+                current_timestamp = self.start_ts + i*self.refresh_rate
+
+                masked_ohlcv_data = self.complete_ohlcv_data.mask(
+                    timestamp_to=current_timestamp
+                    )
+                
+                new_orders = self.strategy.run(data=masked_ohlcv_data, timestamp=current_timestamp)
+
+                # TODO avoid this loop by adding a method to add multiple orders at once
+                for new_order in new_orders:
+                    self.orderbook.add_order(new_order)
+
+                self.engine.execute_and_clear_orderbook()
+
+                self.performance.add_snapshot(
+                    self.wallet.get_total_value(market_prices=masked_ohlcv_data.get_market_prices()),
+                    current_timestamp
+                )
+                                                
+            logger.info("Backtesting completed with the following condition : reached maximum number of backtesting cycles.")
+            logger.info(f"Final performance : {self.performance.summary()}")
+            logger.info(f"Trading engine statistics : {self.engine.summary()}")
+                
+        except IndexError:
+            logger.info("Backtesting completed with the following condition : reached end of dataset.")
+            
