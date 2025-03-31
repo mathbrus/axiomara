@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 from deepalpharesearch.config import CONFIG

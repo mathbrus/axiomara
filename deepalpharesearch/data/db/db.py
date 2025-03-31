@@ -3,13 +3,14 @@ from logging import Logger
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy import insert, MetaData
+from typing import Dict, Any
 
 from deepalpharesearch.data.db.config import DATABASE_URL
 from deepalpharesearch.data.db.enums import TableType
 from deepalpharesearch.data.db.utils import table_factory
 
 class Database:
-    def __init__(self, logger: Logger, config: dict) -> None:
+    def __init__(self, logger: Logger, config: Dict[str, Any]) -> None:
         """Initialize the async database engine and session factory."""
         self.engine = create_async_engine(DATABASE_URL, echo=False)
         self.SessionLocal = sessionmaker(self.engine, class_=AsyncSession, expire_on_commit=False)
@@ -44,6 +45,6 @@ class Database:
             self.logger.debug(f"Inserted OHLCV table for '{exchange}' & '{pair}'.")
 
 
-    async def close(self):
+    async def close(self) -> None:
         """Dispose of the database engine."""
         await self.engine.dispose()

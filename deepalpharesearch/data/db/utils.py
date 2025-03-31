@@ -1,4 +1,4 @@
-from typing import Union
+from typing import Union, Dict
 
 from sqlalchemy import MetaData, Table, Column, Integer, Float
 
@@ -6,11 +6,11 @@ from deepalpharesearch.data.db.enums import TableType
 from deepalpharesearch.data.db.models import OHLCV_MODEL
 from deepalpharesearch.data.path_handler import PathHandler
 
-def _column_factory(name: str, type: Union[Integer, Float], primary_key: bool):
+def _column_factory(name: str, type: Union[Integer, Float], primary_key: bool) -> Column:
     return Column(name, type, primary_key=primary_key)
 
 
-def table_factory(metadata: MetaData, type: TableType, details_dict: dict) -> Table:
+def table_factory(metadata: MetaData, type: TableType, details_dict: Dict[str, str]) -> Table:
     if type == TableType.OHLCV:
         table_name = PathHandler.ohlcv_table(details_dict['exchange'], details_dict['pair'])
         return Table(
