@@ -43,9 +43,6 @@ class Backtester:
         self.orderbook = Orderbook()
         self.engine = TradingEngine(orderbook=self.orderbook, wallet=self.wallet)
 
-        # This works since we currently only support USDT as the initial investment currency
-        # self.initial_investment = sum([v for v in self.backtesting_config.get('initial_investment').values()])
-
         self.refresh_rate = self.backtesting_config["granularity"]["refresh_rate"]
 
         self.performance = Performance(
