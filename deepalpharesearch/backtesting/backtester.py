@@ -50,7 +50,7 @@ class Backtester:
         )
 
 
-    def load_data(self):
+    def load_data(self) -> InMemoryOHLCVData:
 
         # TODO : Add a verification to check if we have the required data, and if not, download it
 
@@ -66,7 +66,7 @@ class Backtester:
 
         return data
 
-    def run(self):
+    def run(self) -> None:
         logger.info("Starting backtesting...")
         try:
             for i in range(1, self.backtesting_config["general"]["max_number_of_backtesting_cycles"]):

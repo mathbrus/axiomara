@@ -1,9 +1,9 @@
 import logging
 
-from typing import Dict
+from typing import Dict, List
 
 from deepalpharesearch.data.in_memory_ohlcv_data import InMemoryOHLCVData
-from deepalpharesearch.trading.order import OrderDirection
+from deepalpharesearch.trading.order import OrderDirection, Order
 from deepalpharesearch.trading.target import Target
 from deepalpharesearch.strategy.strategy import Strategy
 
@@ -15,12 +15,11 @@ class ExampleStrategy(Strategy):
     def __init__(self, strategy_config: Dict):
         super().__init__(strategy_config)
 
-    def _update_context(self, data:InMemoryOHLCVData):
+    def _update_context(self, data: InMemoryOHLCVData) -> None:
         self.data = data
         logger.debug(f"Strategy data context updated.")
 
-    def _update_targets(self):
-
+    def _update_targets(self) -> None:
         # Simple trend following strategy : if price is higher than 2 candles ago, go long, else go short
         for exchange in self.exchanges:
             for pair in self.pairs:
@@ -30,9 +29,7 @@ class ExampleStrategy(Strategy):
 
         logger.debug(f"Strategy targets updated.")
 
-
-    def _select_new_orders(self):
-
+    def _select_new_orders(self) -> List[Order]:
         logger.debug(f"Selecting new orders out of the list of candidates...")
 
         new_orders = []

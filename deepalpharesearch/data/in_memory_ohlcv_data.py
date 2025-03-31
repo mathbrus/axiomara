@@ -1,5 +1,6 @@
 import logging
 from collections import defaultdict
+from typing import List, Tuple, Dict
 
 import pandas as pd
 
@@ -11,7 +12,7 @@ logger = logging.getLogger(__name__)
 
 
 class NestedDict(defaultdict):
-    def __init__(self, level=3):
+    def __init__(self, level: int = 3):
         # Recursively create nested defaultdicts up to the specified level
         super().__init__(NestedDict if level > 1 else dict)
         self.level = level
@@ -21,7 +22,7 @@ class NestedDict(defaultdict):
         return dict(self).__repr__()
 
 class InMemoryOHLCVData:
-    def __init__(self, exchanges: list, pairs: list):
+    def __init__(self, exchanges: List[str], pairs: List[str]):
         # Top-level dictionary of dictionaries of dictionaries
         self.data = NestedDict(level=3)
         self.exchanges = exchanges
@@ -33,17 +34,17 @@ class InMemoryOHLCVData:
     def __getitem__(self, key):
         return self.data[key]
 
-    def insert(self, exchange: str, pair: str, ohlcv_data: pd.DataFrame):
+    def insert(self, exchange: str, pair: str, ohlcv_data: pd.DataFrame) -> None:
         self.data[exchange][pair] = ohlcv_data.sort_values('timestamp')
     
-    def get_value_from_candle(self, exchange: str, pair: str, candle_focus: CandleFocus, index: int = -1) -> float:
+    def get_value_from_candle(self, exchange: str, pair: str, candle_focus: CandleFocus, index: int = -1) -> Tuple[int, float]:
         return_tuple = (
             self.data.get(exchange).get(pair)['timestamp'].iloc[index],
             self.data.get(exchange).get(pair)[candle_focus].iloc[index]
         )
         return return_tuple
     
-    def mask(self, timestamp_to: int):
+    def mask(self, timestamp_to: int) -> InMemoryOHLCVData:
         masked_ohlcv_data = InMemoryOHLCVData(exchanges=self.exchanges, pairs=self.pairs)
         for exchange in self.exchanges:
             for pair in self.pairs:
@@ -57,7 +58,7 @@ class InMemoryOHLCVData:
 
         return masked_ohlcv_data
     
-    def get_market_prices(self) -> dict:
+    def get_market_prices(self) -> Dict[str, float]:
         """
         USDT market prices using latest known prices.
         """
