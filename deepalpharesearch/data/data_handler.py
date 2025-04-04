@@ -1,5 +1,6 @@
 import logging
 import pandas as pd
+from typing import List, Dict, Any
 
 from deepalpharesearch.data.db.db import Database
 from deepalpharesearch.data.path_handler import PathHandler
@@ -10,12 +11,18 @@ from deepalpharesearch.data.utils import maybe_create_path
 logger = logging.getLogger(__name__)
 
 class DataHandler:
-    def __init__(self, config: dict, db: bool = False) -> None:
+    def __init__(self, config: Dict[str, Any], db: bool = False):
         self.config = config
         if db:
             self.database = Database(logger, self.config)
 
-    def load_ohlcv_data(self, exchanges: list, pairs: list, start_ts: int, end_ts: int) -> InMemoryOHLCVData:
+    def load_ohlcv_data(
+        self, 
+        exchanges: List[str], 
+        pairs: List[str], 
+        start_ts: int, 
+        end_ts: int
+    ) -> InMemoryOHLCVData:
 
         ohlcv_data = InMemoryOHLCVData(exchanges=exchanges, pairs=pairs)
 

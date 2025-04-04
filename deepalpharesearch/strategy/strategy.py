@@ -38,7 +38,7 @@ class Strategy(ABC):
         self.exit_targets = {}
 
 
-    def run(self, data: InMemoryOHLCVData, timestamp: int):
+    def run(self, data: InMemoryOHLCVData, timestamp: int) -> List[Order]:
         """
         Run one iteration with the strategy.
         """
@@ -51,14 +51,14 @@ class Strategy(ABC):
         return new_orders
 
     @abstractmethod
-    def _update_context(self, data:InMemoryOHLCVData):
+    def _update_context(self, data: InMemoryOHLCVData) -> None:
         pass
 
     @abstractmethod
-    def _update_targets(self):
+    def _update_targets(self) -> None:
         pass
 
-    def _identify_candidate_orders(self, timestamp: int) -> dict:
+    def _identify_candidate_orders(self, timestamp: int) -> None:
         """
         Identify all candidate orders based on target prices.
         """
@@ -104,7 +104,7 @@ class Strategy(ABC):
 
     
     @abstractmethod
-    def _select_new_orders(self):
+    def _select_new_orders(self) -> List[Order]:
         """
         Select the orders from the list of candidate orders that will be added to the orderbook.
         """

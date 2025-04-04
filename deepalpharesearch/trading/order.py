@@ -40,7 +40,7 @@ class Order:
     def __repr__(self):
         return f"{self.direction} {self.qty} {self.pair} at {self.order_price} on {self.exchange} - {self.status}"
 
-    def _change_status(self, new_status: OrderStatus):
+    def _change_status(self, new_status: OrderStatus) -> None:
         if new_status == OrderStatus.CANCELED and self.status not in [OrderStatus.SUBMITTED, OrderStatus.PENDING]:
             raise OrderError("Cannot cancel an order that is not in SUBMITTED or PENDING status.")
         elif new_status == OrderStatus.SUBMITTED and self.status != OrderStatus.PENDING:
@@ -55,40 +55,35 @@ class Order:
             self.previous_status = self.status
             self.status = new_status
 
-    def submit(self):
+    def submit(self) -> None:
         """
         Submits the order to the exchange.
         """
-
         self._change_status(OrderStatus.SUBMITTED)
 
-    def cancel(self):
+    def cancel(self) -> None:
         """
         Cancels an existing order.
         """
-
         self._change_status(OrderStatus.CANCELED)
 
-    def mark_as_filled(self, filled_price: float, fee: float):
+    def mark_as_filled(self, filled_price: float, fee: float) -> None:
         """
         Marks the order as filled.
         """
-
         self.filled_price = filled_price
         self.fee = fee
         self._change_status(OrderStatus.FILLED)
 
-    def mark_as_expired(self):
+    def mark_as_expired(self) -> None:
         """
         Marks the order as expired.
         """
-
         self._change_status(OrderStatus.EXPIRED)
 
-    def mark_as_failed(self):
+    def mark_as_failed(self) -> None:
         """
         Marks the order as failed.
         """
-
         self._change_status(OrderStatus.FAILED)
 

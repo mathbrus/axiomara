@@ -14,7 +14,7 @@ class TradingEngine:
         self.filled_orders_counts = 0
         self.cancelled_orders_counts = 0
 
-    def execute_and_clear_orderbook(self):
+    def execute_and_clear_orderbook(self) -> None:
 
         for order in self.orderbook.list_orders().values():
             if self.has_sufficient_funding(order):
@@ -33,7 +33,7 @@ class TradingEngine:
 
         self.orderbook.clear()
 
-    def has_sufficient_funding(self, order: Order):
+    def has_sufficient_funding(self, order: Order) -> bool:
         """
         Check if the order is feasible.
         """
@@ -46,7 +46,7 @@ class TradingEngine:
                 return True
         return False
     
-    def summary(self):
+    def summary(self) -> Dict[str, int]:
         """
         Returns a summary of the trading engine.
         """

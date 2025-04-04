@@ -1,4 +1,6 @@
-def split_pair(pair: str):
+from typing import Tuple
+
+def split_pair(pair: str) -> Tuple[str, str]:
     """
     Splits a trading pair into its debit and credit components.
     

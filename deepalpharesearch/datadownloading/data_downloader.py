@@ -24,7 +24,7 @@ class DataDownloader:
 
         self.data_handler = DataHandler(config=self.config, db=True)
 
-    async def download_save_data(self, exchange, pair, rich_progress, progress_task) -> None:
+    async def download_save_data(self, exchange: str, pair: str, rich_progress: Progress, progress_task: Any) -> None:
 
         rich_progress.update(progress_task, description=f"Downloading OHLCV data for {exchange} - {pair}.")
 
