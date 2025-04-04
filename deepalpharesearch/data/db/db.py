@@ -1,23 +1,24 @@
+import logging
 import pandas as pd
 from logging import Logger
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy import insert, MetaData
-from typing import Dict, Any
+from typing import Any
 
 from deepalpharesearch.data.db.config import DATABASE_URL
 from deepalpharesearch.data.db.enums import TableType
 from deepalpharesearch.data.db.utils import table_factory
 
+
+logger = logging.getLogger(__name__)
+
 class Database:
-    def __init__(self, logger: Logger, config: Dict[str, Any]) -> None:
+    def __init__(self) -> None:
         """Initialize the async database engine and session factory."""
         self.engine = create_async_engine(DATABASE_URL, echo=False)
         self.SessionLocal = sessionmaker(self.engine, class_=AsyncSession, expire_on_commit=False)
         self.metadata = MetaData()
-
-        self.logger = logger
-        self.config = config
 
 
     async def insert_ohlcv_table(self, exchange: str, pair: str, data: pd.DataFrame) -> None:
@@ -36,7 +37,7 @@ class Database:
             stmt = insert(table)
             await session.execute(stmt, data_as_dict)
             await session.commit()
-            self.logger.debug(f"Inserted OHLCV table for '{exchange}' & '{pair}'.")
+            logger.debug(f"Inserted OHLCV table for '{exchange}' & '{pair}'.")
 
 
     async def close(self) -> None:

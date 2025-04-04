@@ -7,8 +7,8 @@ import pandas as pd
 from rich.progress import Progress
 
 from deepalpharesearch.config import CONFIG
-from deepalpharesearch.data.data_handler import DataHandler
-from deepalpharesearch.data.models import OHLCV_CSV_COLUMNS
+from deepalpharesearch.data.data_handlers.ohlcv_data_handler import OHLCVDataHandler
+from deepalpharesearch.data.models import OHLCV_FILE_COLUMNS
 
 
 logger = logging.getLogger(__name__)
@@ -23,7 +23,7 @@ class DataDownloader:
         self.since = self.config["download_data"]["since"]
         self.candle_interval = self.config["download_data"]["candle_interval"]
 
-        self.data_handler = DataHandler(config=self.config, db=True)
+        self.ohlcv_data_handler = OHLCVDataHandler(db=True)
 
     async def download_save_data(self, exchange: str, pair: str, rich_progress: Progress, progress_task: Any) -> None:
 
@@ -38,9 +38,9 @@ class DataDownloader:
         
         rich_progress.update(progress_task, description=f"Storing OHLCV data of {exchange} - {pair}.")
 
-        # TODO : merge these two calls into a single call to self.data_handler.persist_ohlcv_data() once its implemented
-        await self.data_handler.insert_ohlcv_table(exchange, pair, pdf)
-        self.data_handler.persist_ohlcv_to_file(exchange, pair, pdf)
+        # TODO : merge these two calls into a single call to self.ohlcv_data_handler.persist_ohlcv_data() once its implemented
+        await self.ohlcv_data_handler.insert_ohlcv_table(exchange, pair, pdf)
+        self.ohlcv_data_handler.persist_ohlcv_to_file(exchange, pair, pdf)
 
         rich_progress.update(progress_task, advance=1)
 
@@ -66,7 +66,7 @@ class DataDownloader:
                     rich_progress.update(progress_task, description="Done downloading and storing data.")
                     
             finally:
-                await self.data_handler.database.close()
+                await self.ohlcv_data_handler.database.close()
 
 
 
@@ -99,7 +99,7 @@ class DataDownloader:
         
             data = await exchange.fetch_ohlcv(symbol=pair, timeframe=candle_interval, since=parsed_since, limit=1000)
 
-            dataframe = pd.DataFrame(data, columns=OHLCV_CSV_COLUMNS)
+            dataframe = pd.DataFrame(data, columns=OHLCV_FILE_COLUMNS)
 
             logger.debug(f"Done downloading of pair '{pair}' on exchange '{exchange}'.")
 

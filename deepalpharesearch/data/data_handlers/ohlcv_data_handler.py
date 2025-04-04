@@ -1,6 +1,6 @@
 import logging
 import pandas as pd
-from typing import List, Dict, Any
+from typing import List
 
 from deepalpharesearch.data.db.db import Database
 from deepalpharesearch.data.path_handler import PathHandler
@@ -10,13 +10,12 @@ from deepalpharesearch.data.utils import maybe_create_path
 
 logger = logging.getLogger(__name__)
 
-class DataHandler:
-    def __init__(self, config: Dict[str, Any], db: bool = False):
-        self.config = config
+class OHLCVDataHandler:
+    def __init__(self, db: bool = False):
         if db:
-            self.database = Database(logger, self.config)
+            self.database = Database(logger)
 
-    def load_ohlcv_data(
+    def load_data(
         self, 
         exchanges: List[str], 
         pairs: List[str], 
@@ -52,12 +51,14 @@ class DataHandler:
                         
         return ohlcv_data
 
-    def _load_ohlcv_from_file(self, exchange: str, pair: str, start_ts: int, end_ts: int) -> pd.DataFrame:
+    @staticmethod
+    def _load_ohlcv_from_file(exchange: str, pair: str, start_ts: int, end_ts: int) -> pd.DataFrame:
         pdf = pd.read_csv(PathHandler.ohlcv_file(exchange, pair))
         mask = (pdf['timestamp'] >= start_ts) & (pdf['timestamp'] <= end_ts)
         return pdf[mask]
     
-    def _load_ohlcv_from_table(self):
+    @staticmethod
+    def _load_ohlcv_from_table():
         pass
 
     # TODO : make this async

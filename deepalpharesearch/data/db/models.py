@@ -8,3 +8,10 @@ OHLCV_MODEL = [
     ("close", Float, False),
     ("volume", Float, False)
 ]
+
+PERFORMANCE_MODEL = [
+    ("timestamp", Integer, True),
+    ("roi", Float, False),
+    ("net_profit", Float, False),
+    ("portfolio_value", Float, False),
+]

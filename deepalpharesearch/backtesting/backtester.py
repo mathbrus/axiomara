@@ -7,7 +7,7 @@ from deepalpharesearch.trading.engine import TradingEngine
 from deepalpharesearch.trading.order_book import Orderbook
 from deepalpharesearch.trading.wallet import Wallet
 from deepalpharesearch.config import CONFIG
-from deepalpharesearch.data.data_handler import DataHandler
+from deepalpharesearch.data.data_handlers.ohlcv_data_handler import OHLCVDataHandler
 from deepalpharesearch.data.in_memory_ohlcv_data import InMemoryOHLCVData
 from deepalpharesearch.strategy.utils import get_strategy
 
@@ -31,7 +31,7 @@ class Backtester:
 
         self.strategy = get_strategy(self.backtesting_config)(strategy_config=self.backtesting_config)
 
-        self.data_handler = DataHandler(self.config)
+        self.ohlcv_data_handler = OHLCVDataHandler()
         self.complete_ohlcv_data: InMemoryOHLCVData = self.load_data()
 
         self.wallet = Wallet(
@@ -59,7 +59,7 @@ class Backtester:
         # TODO : Add a verification to check if we have the required data, and if not, download it
 
         # Load the ohlcv data into memory
-        data = self.data_handler.load_ohlcv_data(
+        data = self.ohlcv_data_handler.load_data(
             exchanges=self.strategy.exchanges,
             pairs=self.strategy.pairs,
             start_ts=self.start_ts,
@@ -74,7 +74,11 @@ class Backtester:
         """
         Save the results of the backtest run.
         """
-        # TODO : implement this method
+        self.experiment_data_handler.persist_performance_data(
+            experiment_id=self.experiment_id,
+            trial_id=self.trial_id,
+            performance=self.performance,
+        )
 
     def run(self) -> None:
         logger.info("Starting backtesting...")
