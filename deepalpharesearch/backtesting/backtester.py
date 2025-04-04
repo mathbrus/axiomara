@@ -18,7 +18,7 @@ class Backtester:
     """
     Backtester class that runs the backtest for a given strategy and data.
     """
-    def __init__(self):
+    def __init__(self, experiment_id: str = None, trial_id: str = None):
 
         # TODO: overwrite config file values with command line arguments
         self.backtesting_config = BACKTESTING_CONFIG
@@ -49,6 +49,10 @@ class Backtester:
             initial_investment=self.wallet.get_total_value(market_prices=self.complete_ohlcv_data.get_market_prices())
         )
 
+        # We initialize the experiment and trial references
+        self.experiment_id = experiment_id
+        self.trial_id = trial_id
+
 
     def load_data(self) -> InMemoryOHLCVData:
 
@@ -65,6 +69,12 @@ class Backtester:
         # TODO Recheck if we now have the required data
 
         return data
+    
+    def save_results(self) -> None:
+        """
+        Save the results of the backtest run.
+        """
+        # TODO : implement this method
 
     def run(self) -> None:
         logger.info("Starting backtesting...")
@@ -93,9 +103,12 @@ class Backtester:
                 )
                                                 
             logger.info("Backtesting completed with the following condition : reached maximum number of backtesting cycles.")
-            logger.info(f"Final performance : {self.performance.summary()}")
-            logger.info(f"Trading engine statistics : {self.engine.summary()}")
                 
         except IndexError:
             logger.info("Backtesting completed with the following condition : reached end of dataset.")
-            
+
+        logger.info(f"Final performance : {self.performance.summary()}")
+        logger.info(f"Trading engine statistics : {self.engine.summary()}")
+
+        self.save_results()
+        

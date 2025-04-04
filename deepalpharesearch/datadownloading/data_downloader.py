@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from typing import Any
 
 import ccxt.async_support as ccxt  # Use async version of ccxt
 import pandas as pd
@@ -37,6 +38,7 @@ class DataDownloader:
         
         rich_progress.update(progress_task, description=f"Storing OHLCV data of {exchange} - {pair}.")
 
+        # TODO : merge these two calls into a single call to self.data_handler.persist_ohlcv_data() once its implemented
         await self.data_handler.insert_ohlcv_table(exchange, pair, pdf)
         self.data_handler.persist_ohlcv_to_file(exchange, pair, pdf)
 
@@ -54,8 +56,6 @@ class DataDownloader:
             try:
                 with Progress() as rich_progress:
                     progress_task = rich_progress.add_task("Downloading data...", total=len(self.exchanges)*len(self.pairs))
-
-                    await self.data_handler.database.initialise()
 
                     tasks = []
                     for exchange in self.exchanges:
