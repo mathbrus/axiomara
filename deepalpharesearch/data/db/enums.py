@@ -7,3 +7,4 @@ class TableType(Enum):
     """
 
     OHLCV = "ohlcv"
+    PERFORMANCE = "performance"

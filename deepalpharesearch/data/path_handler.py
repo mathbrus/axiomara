@@ -14,6 +14,9 @@ class PathHandler:
 
     @staticmethod
     def ohlcv_table(exchange: str, pair: str) -> Path:
-        """Returns the path to a log file given a name."""
         return f"{TableType.OHLCV}.{exchange}.{pair}"
+    
+    @staticmethod
+    def performance_table(experiment_id: str, trial_id: str) -> Path:
+        return f"{TableType.PERFORMANCE}.{experiment_id}.{trial_id}"
 

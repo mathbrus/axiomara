@@ -1,4 +1,5 @@
 import logging
+import uuid
 
 from deepalpharesearch.utils import iso8601_to_unix
 from deepalpharesearch.backtesting.config import BACKTESTING_CONFIG
@@ -7,7 +8,7 @@ from deepalpharesearch.trading.engine import TradingEngine
 from deepalpharesearch.trading.order_book import Orderbook
 from deepalpharesearch.trading.wallet import Wallet
 from deepalpharesearch.config import CONFIG
-from deepalpharesearch.data.data_handlers.ohlcv_data_handler import OHLCVDataHandler
+from deepalpharesearch.data.data_handlers import OHLCVDataHandler, ExperimentDataHandler
 from deepalpharesearch.data.in_memory_ohlcv_data import InMemoryOHLCVData
 from deepalpharesearch.strategy.utils import get_strategy
 
@@ -49,9 +50,9 @@ class Backtester:
             initial_investment=self.wallet.get_total_value(market_prices=self.complete_ohlcv_data.get_market_prices())
         )
 
-        # We initialize the experiment and trial references
-        self.experiment_id = experiment_id
-        self.trial_id = trial_id
+        self.experiment_data_handler = ExperimentDataHandler()
+        self.experiment_id = experiment_id if experiment_id else f'{self.strategy.name}_unreferenced_experiment'
+        self.trial_id = trial_id if trial_id else uuid.uuid4().hex
 
 
     def load_data(self) -> InMemoryOHLCVData:

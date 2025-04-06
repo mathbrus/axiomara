@@ -7,7 +7,7 @@ import pandas as pd
 from rich.progress import Progress
 
 from deepalpharesearch.config import CONFIG
-from deepalpharesearch.data.data_handlers.ohlcv_data_handler import OHLCVDataHandler
+from deepalpharesearch.data.data_handlers import OHLCVDataHandler
 from deepalpharesearch.data.models import OHLCV_FILE_COLUMNS
 
 
@@ -53,20 +53,16 @@ class DataDownloader:
         )
 
         async def _run():
-            try:
-                with Progress() as rich_progress:
-                    progress_task = rich_progress.add_task("Downloading data...", total=len(self.exchanges)*len(self.pairs))
+            with Progress() as rich_progress:
+                progress_task = rich_progress.add_task("Downloading data...", total=len(self.exchanges)*len(self.pairs))
 
-                    tasks = []
-                    for exchange in self.exchanges:
-                        for pair in self.pairs:
-                            tasks.append(self.download_save_data(exchange, pair, rich_progress, progress_task))
-                    await asyncio.gather(*tasks)  # Run all downloads concurrently
+                tasks = []
+                for exchange in self.exchanges:
+                    for pair in self.pairs:
+                        tasks.append(self.download_save_data(exchange, pair, rich_progress, progress_task))
+                await asyncio.gather(*tasks)  # Run all downloads concurrently
 
-                    rich_progress.update(progress_task, description="Done downloading and storing data.")
-                    
-            finally:
-                await self.ohlcv_data_handler.database.close()
+                rich_progress.update(progress_task, description="Done downloading and storing data.")
 
 
 

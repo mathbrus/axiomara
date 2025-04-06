@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 import logging
-from typing import Dict
+from typing import Dict, List
 
 from deepalpharesearch.data.in_memory_ohlcv_data import InMemoryOHLCVData
 from deepalpharesearch.trading.enums import CandleFocus, OrderDirection
@@ -49,6 +49,12 @@ class Strategy(ABC):
         new_orders = self._select_new_orders()
 
         return new_orders
+    
+    @property
+    @abstractmethod
+    def name(self):
+        """Name of the strategy."""
+        pass
 
     @abstractmethod
     def _update_context(self, data: InMemoryOHLCVData) -> None:

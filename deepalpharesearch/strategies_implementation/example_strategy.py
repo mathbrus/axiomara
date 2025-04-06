@@ -15,6 +15,10 @@ class ExampleStrategy(Strategy):
     def __init__(self, strategy_config: Dict):
         super().__init__(strategy_config)
 
+    @property
+    def name(self):
+        return "example_strategy"
+
     def _update_context(self, data: InMemoryOHLCVData) -> None:
         self.data = data
         logger.debug(f"Strategy data context updated.")

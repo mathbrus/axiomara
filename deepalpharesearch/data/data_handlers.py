@@ -1,19 +1,42 @@
-import logging
 import pandas as pd
 from typing import List
 
 from deepalpharesearch.data.db.db import Database
-from deepalpharesearch.data.path_handler import PathHandler
+from deepalpharesearch.data.db.enums import TableType
 from deepalpharesearch.data.in_memory_ohlcv_data import InMemoryOHLCVData
+from deepalpharesearch.data.path_handler import PathHandler
 from deepalpharesearch.data.utils import maybe_create_path
+from deepalpharesearch.trading.performance import Performance
 
 
-logger = logging.getLogger(__name__)
+class ExperimentDataHandler:
+    
+    def __init__(self):
+        self.database = Database(asynchronous=False)
+
+    def persist_performance_data(
+        self, 
+        experiment_id: str, 
+        trial_id: str, 
+        performance: Performance
+    ) -> None:
+        """
+        Save the experiment data to the database.
+        """
+
+        # self.database.insert_performance_table(experiment_id, trial_id, performance.to_dataframe())
+        self.database.insert_table(
+            table_type=TableType.PERFORMANCE,
+            details_dict={"experiment_id": experiment_id, "trial_id": trial_id},
+            data=performance.to_dataframe()
+        )
+
 
 class OHLCVDataHandler:
+
     def __init__(self, db: bool = False):
         if db:
-            self.database = Database(logger)
+            self.database = Database(asynchronous=True)
 
     def load_data(
         self, 
@@ -69,4 +92,8 @@ class OHLCVDataHandler:
         pdf.to_csv(csv_path, index=False)
 
     async def insert_ohlcv_table(self, exchange: str, pair: str, pdf: pd.DataFrame) -> None:
-        await self.database.insert_ohlcv_table(exchange, pair, pdf)
+        await self.database.insert_table(
+            table_type=TableType.OHLCV,
+            details_dict={"exchange": exchange, "pair": pair},
+            data=pdf
+        )
