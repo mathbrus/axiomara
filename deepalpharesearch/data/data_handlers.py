@@ -25,7 +25,7 @@ class ExperimentDataHandler:
         """
 
         # self.database.insert_performance_table(experiment_id, trial_id, performance.to_dataframe())
-        self.database.insert_table(
+        self.database.insert_dataframe_to_table(
             table_type=TableType.PERFORMANCE,
             details_dict={"experiment_id": experiment_id, "trial_id": trial_id},
             data=performance.to_dataframe()
@@ -34,9 +34,8 @@ class ExperimentDataHandler:
 
 class OHLCVDataHandler:
 
-    def __init__(self, db: bool = False):
-        if db:
-            self.database = Database(asynchronous=True)
+    def __init__(self, asynchronous: bool = False):
+        self.database = Database(asynchronous=asynchronous)
 
     def load_data(
         self, 
@@ -44,55 +43,23 @@ class OHLCVDataHandler:
         pairs: List[str], 
         start_ts: int, 
         end_ts: int,
-        source: str = "file"
     ) -> InMemoryOHLCVData:
         
         ohlcv_data = InMemoryOHLCVData(exchanges=exchanges, pairs=pairs)
         
-        if source == "file":
-            for exchange in exchanges:
-                for pair in pairs:
-                    candles_data = self._load_ohlcv_from_file(
-                        exchange=exchange,
-                        pair=pair, 
-                        start_ts=start_ts,
-                        end_ts=end_ts
-                        )
-                    
-                    ohlcv_data.insert(exchange, pair, candles_data)
-
-        elif source == "db":
-            for exchange in exchanges:
-                for pair in pairs:
-                    candles_data = self._load_ohlcv_from_table(
-                        exchange=exchange,
-                        pair=pair, 
-                        start_ts=start_ts,
-                        end_ts=end_ts
-                        )
-                    ohlcv_data.insert(exchange, pair, candles_data)
+        for exchange in exchanges:
+            for pair in pairs:
+                candles_data = self.database.read_dataframe_from_table(
+                    table_type=TableType.OHLCV,
+                    details_dict={"exchange": exchange, "pair": pair},
+                    where_clause=f"timestamp >= {start_ts} AND timestamp <= {end_ts}"
+                )
+                ohlcv_data.insert(exchange, pair, candles_data)
                         
         return ohlcv_data
 
-    @staticmethod
-    def _load_ohlcv_from_file(exchange: str, pair: str, start_ts: int, end_ts: int) -> pd.DataFrame:
-        pdf = pd.read_csv(PathHandler.ohlcv_file(exchange, pair))
-        mask = (pdf['timestamp'] >= start_ts) & (pdf['timestamp'] <= end_ts)
-        return pdf[mask]
-    
-    @staticmethod
-    def _load_ohlcv_from_table():
-        pass
-
-    # TODO : make this async
-    def persist_ohlcv_to_file(self, exchange: str, pair: str, pdf: pd.DataFrame) -> None:
-        # TODO : merge this into a single function together with insert_ohlcv_table, taking the destination as an argument,
-        # similar to what we do in the load_ohlcv_data function
-        csv_path = maybe_create_path(PathHandler.ohlcv_file(exchange, pair))
-        pdf.to_csv(csv_path, index=False)
-
-    async def insert_ohlcv_table(self, exchange: str, pair: str, pdf: pd.DataFrame) -> None:
-        await self.database.insert_table(
+    async def save_data(self, exchange: str, pair: str, pdf: pd.DataFrame) -> None:
+        await self.database.insert_dataframe_to_table_async(
             table_type=TableType.OHLCV,
             details_dict={"exchange": exchange, "pair": pair},
             data=pdf
