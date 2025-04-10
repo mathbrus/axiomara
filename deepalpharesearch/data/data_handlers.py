@@ -57,6 +57,17 @@ class OHLCVDataHandler:
                 ohlcv_data.insert(exchange, pair, candles_data)
                         
         return ohlcv_data
+    
+    async def init_tables(
+        self, 
+        exchanges: List[str], 
+        pairs: List[str]
+    ) -> None:
+        await self.database.create_tables(
+            table_type=TableType.OHLCV,
+            exchanges=exchanges,
+            pairs=pairs
+        )
 
     async def save_data(self, exchange: str, pair: str, pdf: pd.DataFrame) -> None:
         await self.database.insert_dataframe_to_table_async(

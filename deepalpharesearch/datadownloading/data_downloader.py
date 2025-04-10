@@ -55,6 +55,9 @@ class DataDownloader:
                 progress_task = rich_progress.add_task("Downloading data...", total=len(self.exchanges)*len(self.pairs))
 
                 tasks = []
+
+                tasks.append(self.ohlcv_data_handler.init_tables(self.exchanges, self.pairs))  # Initialize tables
+                
                 for exchange in self.exchanges:
                     for pair in self.pairs:
                         tasks.append(self.download_save_data(exchange, pair, rich_progress, progress_task))

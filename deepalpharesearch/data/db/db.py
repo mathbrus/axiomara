@@ -20,10 +20,24 @@ class Database:
         if self.asynchronous:
             self.engine = create_async_engine(DATABASE_URL, echo=False)
             self.SessionLocal = sessionmaker(self.engine, class_=AsyncSession, expire_on_commit=False)
+            self.initialised_tables = {}
         else:
             self.engine = create_engine(DATABASE_URL, echo=False)
             self.SessionLocal = sessionmaker(self.engine, expire_on_commit=False)
         self.metadata = MetaData()
+
+    async def create_tables(self, table_type: TableType, exchanges: list, pairs: list) -> None:
+        """Create tables in the database. Used before inserting tables in asynchronous mode."""
+        for exchange in exchanges:
+            self.initialised_tables[exchange] = {}
+            for pair in pairs:
+                self.initialised_tables[exchange][pair] = table_factory(
+                    metadata=self.metadata,
+                    type=table_type,
+                    details_dict={"exchange": exchange, "pair": pair}
+                )
+        async with self.engine.begin() as conn:
+            await conn.run_sync(self.metadata.create_all, checkfirst=True)
 
     async def insert_dataframe_to_table_async(self, table_type: TableType, details_dict: dict[str, Any], data: pd.DataFrame) -> None:
         """Insert a Pandas dataframe into a specified table."""
@@ -31,17 +45,10 @@ class Database:
 
         data_as_dict = data.to_dict(orient="records")
 
-        table = table_factory(
-            metadata=self.metadata,
-            type=table_type,
-            details_dict=details_dict
-        )
-
         async with self.engine.begin() as conn:
             # Create the table if it doesn't exist
-            await conn.run_sync(self.metadata.create_all, checkfirst=True)
 
-            stmt = insert(table)
+            stmt = insert(self.initialised_tables[details_dict['exchange']][details_dict['pair']])
             await conn.execute(stmt, data_as_dict)
             await conn.commit()
 
