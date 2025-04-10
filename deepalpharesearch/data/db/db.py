@@ -8,7 +8,7 @@ from typing import Any
 from deepalpharesearch.data.db.config import DATABASE_URL, DATABASE_URL_ASYNC
 from deepalpharesearch.data.db.enums import TableType
 from deepalpharesearch.data.db.utils import table_factory
-from deepalpharesearch.data.path_handler import PathHandler
+from deepalpharesearch.data.db.table_names import TableNameHandler
 
 
 logger = logging.getLogger(__name__)
@@ -81,7 +81,7 @@ class Database:
     def read_dataframe_from_table(self, table_type: TableType, details_dict: dict[str, Any], where_clause: str = None) -> pd.DataFrame:
         """Read a Pandas dataframe from a specified table."""
         assert not self.asynchronous, "Database engine is asynchronous. Please set asynchronous=False in the constructor."
-        query = f"SELECT * FROM '{PathHandler.get_table_name(table_type, details_dict)}'"
+        query = f"SELECT * FROM '{TableNameHandler.get_table_name(table_type, details_dict)}'"
         if where_clause:
             query += f' WHERE {where_clause}'
         data = pd.read_sql(query, self.engine)

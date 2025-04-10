@@ -51,7 +51,7 @@ class Backtester:
         )
 
         self.experiment_data_handler = ExperimentDataHandler()
-        self.experiment_id = experiment_id if experiment_id else f'{self.strategy.name}_unreferenced_experiment'
+        self.experiment_id = experiment_id if experiment_id else 'unreferenced_experiment'
         self.trial_id = trial_id if trial_id else uuid.uuid4().hex
 
 
@@ -76,6 +76,7 @@ class Backtester:
         Save the results of the backtest run.
         """
         self.experiment_data_handler.persist_performance_data(
+            strategy_name=self.strategy.name,
             experiment_id=self.experiment_id,
             trial_id=self.trial_id,
             performance=self.performance,

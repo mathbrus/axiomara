@@ -4,8 +4,6 @@ from typing import List
 from deepalpharesearch.data.db.db import Database
 from deepalpharesearch.data.db.enums import TableType
 from deepalpharesearch.data.in_memory_ohlcv_data import InMemoryOHLCVData
-from deepalpharesearch.data.path_handler import PathHandler
-from deepalpharesearch.data.utils import maybe_create_path
 from deepalpharesearch.trading.performance import Performance
 
 
@@ -16,6 +14,7 @@ class ExperimentDataHandler:
 
     def persist_performance_data(
         self, 
+        strategy_name: str,
         experiment_id: str, 
         trial_id: str, 
         performance: Performance
@@ -24,10 +23,9 @@ class ExperimentDataHandler:
         Save the experiment data to the database.
         """
 
-        # self.database.insert_performance_table(experiment_id, trial_id, performance.to_dataframe())
         self.database.insert_dataframe_to_table(
             table_type=TableType.PERFORMANCE,
-            details_dict={"experiment_id": experiment_id, "trial_id": trial_id},
+            details_dict={"strategy_name": strategy_name, "experiment_id": experiment_id, "trial_id": trial_id},
             data=performance.to_dataframe()
         )
 
