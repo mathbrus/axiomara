@@ -1,8 +1,8 @@
 import pandas as pd
 from typing import List
 
-from deepalpharesearch.data.db.db import Database
-from deepalpharesearch.data.db.enums import TableType
+from deepalpharesearch.db.db import Database
+from deepalpharesearch.db.models import TableType
 from deepalpharesearch.data.in_memory_ohlcv_data import InMemoryOHLCVData
 from deepalpharesearch.trading.performance import Performance
 

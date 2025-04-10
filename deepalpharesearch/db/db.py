@@ -5,11 +5,9 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy import insert, create_engine, MetaData
 from typing import Any
 
-from deepalpharesearch.data.db.config import DATABASE_URL, DATABASE_URL_ASYNC
-from deepalpharesearch.data.db.enums import TableType
-from deepalpharesearch.data.db.utils import table_factory
-from deepalpharesearch.data.db.table_names import TableNameHandler
-
+from deepalpharesearch.db.config import DATABASE_URL, DATABASE_URL_ASYNC
+from deepalpharesearch.db.models import TableType
+from deepalpharesearch.db.utils import table_factory, MODEL_MAP
 
 logger = logging.getLogger(__name__)
 
@@ -43,23 +41,36 @@ class Database:
         """Insert a Pandas dataframe into a specified table."""
         assert self.asynchronous, "Database engine is not asynchronous. Please set asynchronous=True in the constructor."
 
-        data_as_dict = data.to_dict(orient="records")
+        # Get the corresponding model class
+        model_class = MODEL_MAP.get(table_type)
+        
+        # Validate data using Pydantic
+        validated_records = []
+        for record in data.to_dict(orient="records"):
+            # Validate each record using the Pydantic model
+            validated_record = model_class(**record).model_dump()
+            validated_records.append(validated_record)
 
         async with self.engine.begin() as conn:
-            # Create the table if it doesn't exist
-
             stmt = insert(self.initialised_tables[details_dict['exchange']][details_dict['pair']])
-            await conn.execute(stmt, data_as_dict)
+            await conn.execute(stmt, validated_records)
             await conn.commit()
 
             logger.debug(f"Inserted {table_type} table for '{details_dict}'.")
-
 
     def insert_dataframe_to_table(self, table_type: TableType, details_dict: dict[str, Any], data: pd.DataFrame) -> None:
         """Insert a Pandas dataframe into a specified table."""
         assert not self.asynchronous, "Database engine is asynchronous. Please set asynchronous=False in the constructor."
 
-        data_as_dict = data.to_dict(orient="records")
+        # Get the corresponding model class
+        model_class = MODEL_MAP.get(table_type)
+        
+        # Validate data using Pydantic
+        validated_records = []
+        for record in data.to_dict(orient="records"):
+            # Validate each record using the Pydantic model
+            validated_record = model_class(**record).model_dump()
+            validated_records.append(validated_record)
 
         with self.engine.begin() as conn:
             table = table_factory(
@@ -72,16 +83,19 @@ class Database:
             table.create(self.engine, checkfirst=True)
 
             stmt = insert(table)
-            conn.execute(stmt, data_as_dict)
+            conn.execute(stmt, validated_records)
             conn.commit()
 
             logger.debug(f"Inserted {table_type} table for '{details_dict}'.")
 
-
     def read_dataframe_from_table(self, table_type: TableType, details_dict: dict[str, Any], where_clause: str = None) -> pd.DataFrame:
         """Read a Pandas dataframe from a specified table."""
         assert not self.asynchronous, "Database engine is asynchronous. Please set asynchronous=False in the constructor."
-        query = f"SELECT * FROM '{TableNameHandler.get_table_name(table_type, details_dict)}'"
+        
+        # Get the corresponding model class
+        model_class = MODEL_MAP.get(table_type)
+
+        query = f"SELECT * FROM '{model_class.get_table_name(details_dict)}'"
         if where_clause:
             query += f' WHERE {where_clause}'
         data = pd.read_sql(query, self.engine)

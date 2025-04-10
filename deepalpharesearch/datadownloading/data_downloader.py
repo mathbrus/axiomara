@@ -8,8 +8,8 @@ from rich.progress import Progress
 
 from deepalpharesearch.config import CONFIG
 from deepalpharesearch.data.data_handlers import OHLCVDataHandler
-from deepalpharesearch.data.models import OHLCV_FILE_COLUMNS
-
+from deepalpharesearch.db.models import TableType
+from deepalpharesearch.db.utils import MODEL_MAP
 
 logger = logging.getLogger(__name__)
 
@@ -94,7 +94,8 @@ class DataDownloader:
         
             data = await exchange.fetch_ohlcv(symbol=pair, timeframe=candle_interval, since=parsed_since, limit=1000)
 
-            dataframe = pd.DataFrame(data, columns=OHLCV_FILE_COLUMNS)
+            columns = MODEL_MAP.get(TableType.OHLCV).get_column_names()
+            dataframe = pd.DataFrame(data, columns=columns)
 
             logger.debug(f"Done downloading of pair '{pair}' on exchange '{exchange}'.")
 

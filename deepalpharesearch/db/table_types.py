@@ -1,10 +1,6 @@
 from enum import Enum
 
-
 class TableType(Enum):
-    """
-    Types de database tables
-    """
-
+    """Types of database tables"""
     OHLCV = "ohlcv"
     PERFORMANCE = "performance"
