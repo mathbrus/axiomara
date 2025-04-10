@@ -2,7 +2,7 @@ import logging
 
 CONFIG = {
     "logging": {
-        "main_logging_level" : logging.DEBUG,
+        "main_logging_level" : logging.INFO,
         "third_party_logging_level" : logging.WARNING
     },
     "data": {

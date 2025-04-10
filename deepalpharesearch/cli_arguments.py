@@ -39,6 +39,9 @@ ARGS_DOWNLOAD_DATA = [
     "since",
     "candle_interval"
 ]
+ARGS_EXPERIMENT = [
+    "some_argument",
+]
 
 
 class Arg:

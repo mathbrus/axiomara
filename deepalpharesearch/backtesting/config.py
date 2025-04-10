@@ -7,6 +7,9 @@ BACKTESTING_CONFIG = {
         "strategies_module": "deepalpharesearch.strategies_implementation.example_strategy",
         "strategy_name": "ExampleStrategy"
     },
+    "strategy_parameters": {
+        "lookback_periods": 1
+    },
     "base_currency": "USDT",
     "trading": {
         "exchanges": ["binance", "bitfinex"],

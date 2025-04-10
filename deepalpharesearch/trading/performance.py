@@ -1,4 +1,4 @@
-from typing import Dict
+from typing import Dict, Any
 
 import pandas as pd
 
@@ -19,15 +19,15 @@ class Performance:
         self.net_profit.append(portfolio_value - self.initial_investment)
         self.timestamps.append(timestamp)
 
-    def summary(self) -> Dict[str, float]:
+    def summary(self) -> Dict[str, Any]:
         """
         Returns a summary of the performance.
         """
         return {
-            'initial_investment': self.initial_investment,
-            'portfolio_value': self.portfolio_value[-1],
-            'roi': self.roi[-1],
-            'net_profit': self.net_profit[-1],
+            'initial_investment': float(self.initial_investment),
+            'portfolio_value': float(self.portfolio_value[-1]),
+            'roi': f'{round(float(self.roi[-1]), 6) * 100}%',
+            'net_profit': float(self.net_profit[-1]),
         }
     
     def to_dataframe(self) -> pd.DataFrame:

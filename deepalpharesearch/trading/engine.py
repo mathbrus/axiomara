@@ -30,7 +30,7 @@ class TradingEngine:
                 order.cancel()
                 self.cancelled_orders_counts += 1
 
-                logger.warning(f"Order {order.order_id} is infeasible due to insufficient. Cancelling execution.")
+                logger.warning(f"Order {order.order_id} is infeasible due to insufficient funding. Cancelling execution.")
 
         self.orderbook.clear()
 

@@ -19,18 +19,23 @@ class Backtester:
     """
     Backtester class that runs the backtest for a given strategy and data.
     """
-    def __init__(self, experiment_id: str = None, trial_id: str = None):
+    def __init__(self, experiment_id: str = None, trial_id: str = None, **kwargs):
 
-        # TODO: overwrite config file values with command line arguments
         self.backtesting_config = BACKTESTING_CONFIG
-        self.config = CONFIG
+        self.strategy_parameters = self.backtesting_config.get('strategy_parameters', {})
+        for parameter_name, parameter_value in kwargs.items():
+            self.strategy_parameters[parameter_name] = parameter_value
 
         self.start_ts = iso8601_to_unix(self.backtesting_config["timeframe"]["start"])
         self.end_ts = iso8601_to_unix(self.backtesting_config["timeframe"]["end"])
 
         self.base_currency = self.backtesting_config["base_currency"]
 
-        self.strategy = get_strategy(self.backtesting_config)(strategy_config=self.backtesting_config)
+        self.strategy = get_strategy(self.backtesting_config)(
+            exchanges=self.backtesting_config.get('trading').get('exchanges'),
+            pairs=self.backtesting_config.get('trading').get('pairs'),  
+            **self.strategy_parameters
+        )
 
         self.ohlcv_data_handler = OHLCVDataHandler()
         self.complete_ohlcv_data: InMemoryOHLCVData = self.load_data()

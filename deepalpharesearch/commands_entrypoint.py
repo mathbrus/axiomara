@@ -76,3 +76,26 @@ def start_data_downloading(args: dict[str, Any]) -> int:
         return 1
         
     return 0
+
+def start_experiment(args: dict[str, Any]) -> int:
+    """
+    Entry point for experiment mode
+    """
+    logger.debug(
+            f"Entering experiment mode."
+        )
+    # Import here to avoid loading module when it's not used
+    from deepalpharesearch.experiment.experiment import Experiment
+
+    try:
+        experiment = Experiment()
+        experiment.run()
+
+    # Integrate custom data downloader exception
+    except Exception as e:
+        logger.exception(
+            f"Failed to run experiment. {e}"
+            )
+        return 1
+        
+    return 0
