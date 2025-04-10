@@ -1,4 +1,5 @@
 import logging
+from typing import Dict
 
 from deepalpharesearch.trading.order import Order
 

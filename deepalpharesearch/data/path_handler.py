@@ -20,11 +20,12 @@ class PathHandler:
     def performance_table(experiment_id: str, trial_id: str) -> Path:
         return f"{TableType.PERFORMANCE}.{experiment_id}.{trial_id}"
     
-    def get_table_name(self, table_type: TableType, details_dict: dict) -> str:
+    @staticmethod
+    def get_table_name(table_type: TableType, details_dict: dict) -> str:
         if table_type == TableType.OHLCV:
-            return self.ohlcv_table(details_dict['exchange'], details_dict['pair'])
+            return PathHandler.ohlcv_table(details_dict['exchange'], details_dict['pair'])
         elif table_type == TableType.PERFORMANCE:
-            return self.performance_table(details_dict['experiment_id'], details_dict['trial_id'])
+            return PathHandler.performance_table(details_dict['experiment_id'], details_dict['trial_id'])
         else:
             raise ValueError(f"Unknown table type: {table_type}")
 

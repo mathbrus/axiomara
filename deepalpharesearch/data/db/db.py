@@ -5,7 +5,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy import insert, create_engine, MetaData
 from typing import Any
 
-from deepalpharesearch.data.db.config import DATABASE_URL
+from deepalpharesearch.data.db.config import DATABASE_URL, DATABASE_URL_ASYNC
 from deepalpharesearch.data.db.enums import TableType
 from deepalpharesearch.data.db.utils import table_factory
 from deepalpharesearch.data.path_handler import PathHandler
@@ -18,7 +18,7 @@ class Database:
         """Initialize the database engine and session factory."""
         self.asynchronous = asynchronous
         if self.asynchronous:
-            self.engine = create_async_engine(DATABASE_URL, echo=False)
+            self.engine = create_async_engine(DATABASE_URL_ASYNC, echo=False)
             self.SessionLocal = sessionmaker(self.engine, class_=AsyncSession, expire_on_commit=False)
             self.initialised_tables = {}
         else:
@@ -81,7 +81,7 @@ class Database:
     def read_dataframe_from_table(self, table_type: TableType, details_dict: dict[str, Any], where_clause: str = None) -> pd.DataFrame:
         """Read a Pandas dataframe from a specified table."""
         assert not self.asynchronous, "Database engine is asynchronous. Please set asynchronous=False in the constructor."
-        query = f'SELECT * FROM {PathHandler.get_table_name(table_type, details_dict)}'
+        query = f"SELECT * FROM '{PathHandler.get_table_name(table_type, details_dict)}'"
         if where_clause:
             query += f' WHERE {where_clause}'
         data = pd.read_sql(query, self.engine)
