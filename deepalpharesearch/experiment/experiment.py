@@ -32,5 +32,3 @@ class Experiment:
             **params
         )
         backtester.run()
-
-        del backtester
