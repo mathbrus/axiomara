@@ -30,8 +30,6 @@ class TradingEngine:
                 order.cancel()
                 self.cancelled_orders_counts += 1
 
-                logger.warning(f"Order {order.order_id} is infeasible due to insufficient funding. Cancelling execution.")
-
         self.orderbook.clear()
 
     def has_sufficient_funding(self, order: Order) -> bool:
@@ -42,9 +40,13 @@ class TradingEngine:
         if order.direction == OrderDirection.LONG:
             if self.wallet.get_balance(order.exchange, order.credit_symbol) >= order.qty * order.order_price:
                 return True
+            else:
+                logger.warning(f"'{order.direction}' order FAILED :: {self.wallet.get_balance(order.exchange, order.credit_symbol)} {order.credit_symbol} is smaller than available balance of {order.qty * order.order_price}")
         elif order.direction == OrderDirection.SHORT:
-            if self.wallet.get_balance(order.exchange, order.debit_symbol) > order.qty:
+            if self.wallet.get_balance(order.exchange, order.debit_symbol) >= order.qty:
                 return True
+            else:
+                logger.warning(f"'{order.direction}' order FAILED :: {self.wallet.get_balance(order.exchange, order.debit_symbol)} {order.debit_symbol} is smaller than available balance of {order.qty}")
         return False
     
     def summary(self) -> Dict[str, int]:

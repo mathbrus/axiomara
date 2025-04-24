@@ -20,8 +20,8 @@ class Experiment:
 
     def run(self):
         logger.info(f"Starting experiment {self.experiment_id} ...")
-        for trial_id in range(self.experiment_config['number_of_trials']):
-            params = {k: v[trial_id] for k, v in self.experiment_config['strategy_parameters'].items()}
+        for trial_id in range(1, self.experiment_config['number_of_trials'] + 1):
+            params = {k: v[trial_id - 1] for k, v in self.experiment_config['strategy_parameters'].items()}
             logger.info(f"Launching backtester for trial {trial_id} with parameters {params}")
             self._run_trial(trial_id, params)
 
@@ -32,3 +32,5 @@ class Experiment:
             **params
         )
         backtester.run()
+
+        del backtester

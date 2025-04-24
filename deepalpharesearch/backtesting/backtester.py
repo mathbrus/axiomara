@@ -1,3 +1,4 @@
+import copy
 import logging
 import uuid
 
@@ -21,7 +22,9 @@ class Backtester:
     """
     def __init__(self, experiment_id: str = None, trial_id: str = None, **kwargs):
 
-        self.backtesting_config = BACKTESTING_CONFIG
+        # Deepcopy avoid overwriting the global config as it might be used by other backtesters
+        self.backtesting_config = copy.deepcopy(BACKTESTING_CONFIG)
+
         self.strategy_parameters = self.backtesting_config.get('strategy_parameters', {})
         for parameter_name, parameter_value in kwargs.items():
             self.strategy_parameters[parameter_name] = parameter_value
