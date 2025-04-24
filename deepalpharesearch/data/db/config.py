@@ -1,1 +1,0 @@
-DATABASE_URL = "sqlite+aiosqlite:///./persisted_data/db/historicaldal.db"

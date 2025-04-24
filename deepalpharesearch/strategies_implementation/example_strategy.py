@@ -1,31 +1,41 @@
 import logging
-
-from typing import Dict, List
+from typing import Dict, List, ClassVar, Type
 
 from deepalpharesearch.data.in_memory_ohlcv_data import InMemoryOHLCVData
 from deepalpharesearch.trading.order import OrderDirection, Order
 from deepalpharesearch.trading.target import Target
 from deepalpharesearch.strategy.strategy import Strategy
-
+from deepalpharesearch.strategies_implementation.strategy_parameters import ExampleStrategyParameters
 
 logger = logging.getLogger(__name__)
 
-
 class ExampleStrategy(Strategy):
-    def __init__(self, strategy_config: Dict):
-        super().__init__(strategy_config)
+    # Specify the parameters model for this strategy
+    parameters_model: ClassVar[Type[ExampleStrategyParameters]] = ExampleStrategyParameters
+    
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        # No need to explicitly validate parameters - already done in parent
+
+    @property
+    def name(self):
+        return "example_strategy"
 
     def _update_context(self, data: InMemoryOHLCVData) -> None:
         self.data = data
         logger.debug(f"Strategy data context updated.")
 
     def _update_targets(self) -> None:
-        # Simple trend following strategy : if price is higher than 2 candles ago, go long, else go short
+        # Simple trend following strategy : if price is higher than "lookback_periods" candles ago, go long, else go short
         for exchange in self.exchanges:
             for pair in self.pairs:
-                timestamp, target_value = self.data.get_value_from_candle(exchange, pair, self.candle_focus, index = -3)
-                self.entry_targets[pair] = Target(target_value, 1., timestamp)
-                self.exit_targets[pair] = Target(target_value, 1., timestamp)
+                # Use the lookback parameter from the model
+                timestamp, target_value = self.data.get_value_from_candle(
+                    exchange, pair, self.params.candle_focus, index = -self.params.lookback_periods
+                )
+
+                self.entry_targets[pair] = Target(target_value, 1, timestamp)
+                self.exit_targets[pair] = Target(target_value, 1, timestamp)
 
         logger.debug(f"Strategy targets updated.")
 

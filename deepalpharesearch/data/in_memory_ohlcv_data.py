@@ -44,7 +44,7 @@ class InMemoryOHLCVData:
         )
         return return_tuple
     
-    def mask(self, timestamp_to: int) -> InMemoryOHLCVData:
+    def mask(self, timestamp_to: int):
         masked_ohlcv_data = InMemoryOHLCVData(exchanges=self.exchanges, pairs=self.pairs)
         for exchange in self.exchanges:
             for pair in self.pairs:

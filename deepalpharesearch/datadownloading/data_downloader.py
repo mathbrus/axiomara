@@ -1,14 +1,15 @@
 import asyncio
 import logging
+from typing import Any
 
 import ccxt.async_support as ccxt  # Use async version of ccxt
 import pandas as pd
 from rich.progress import Progress
 
 from deepalpharesearch.config import CONFIG
-from deepalpharesearch.data.data_handler import DataHandler
-from deepalpharesearch.data.models import OHLCV_CSV_COLUMNS
-
+from deepalpharesearch.data.data_handlers import OHLCVDataHandler
+from deepalpharesearch.db.models import TableType
+from deepalpharesearch.db.utils import MODEL_MAP
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +23,7 @@ class DataDownloader:
         self.since = self.config["download_data"]["since"]
         self.candle_interval = self.config["download_data"]["candle_interval"]
 
-        self.data_handler = DataHandler(config=self.config, db=True)
+        self.ohlcv_data_handler = OHLCVDataHandler(asynchronous=True)
 
     async def download_save_data(self, exchange: str, pair: str, rich_progress: Progress, progress_task: Any) -> None:
 
@@ -37,8 +38,7 @@ class DataDownloader:
         
         rich_progress.update(progress_task, description=f"Storing OHLCV data of {exchange} - {pair}.")
 
-        await self.data_handler.insert_ohlcv_table(exchange, pair, pdf)
-        self.data_handler.persist_ohlcv_to_file(exchange, pair, pdf)
+        await self.ohlcv_data_handler.save_data(exchange, pair, pdf)
 
         rich_progress.update(progress_task, advance=1)
 
@@ -51,24 +51,19 @@ class DataDownloader:
         )
 
         async def _run():
-            try:
-                with Progress() as rich_progress:
-                    progress_task = rich_progress.add_task("Downloading data...", total=len(self.exchanges)*len(self.pairs))
+            with Progress() as rich_progress:
+                progress_task = rich_progress.add_task("Downloading data...", total=len(self.exchanges)*len(self.pairs))
 
-                    await self.data_handler.database.initialise()
+                tasks = []
 
-                    tasks = []
-                    for exchange in self.exchanges:
-                        for pair in self.pairs:
-                            tasks.append(self.download_save_data(exchange, pair, rich_progress, progress_task))
-                    await asyncio.gather(*tasks)  # Run all downloads concurrently
+                tasks.append(self.ohlcv_data_handler.init_tables(self.exchanges, self.pairs))  # Initialize tables
+                
+                for exchange in self.exchanges:
+                    for pair in self.pairs:
+                        tasks.append(self.download_save_data(exchange, pair, rich_progress, progress_task))
+                await asyncio.gather(*tasks)  # Run all downloads concurrently
 
-                    rich_progress.update(progress_task, description="Done downloading and storing data.")
-                    
-            finally:
-                await self.data_handler.database.close()
-
-
+                rich_progress.update(progress_task, description="Done downloading and storing data.")
 
         asyncio.run(_run())
 
@@ -99,7 +94,8 @@ class DataDownloader:
         
             data = await exchange.fetch_ohlcv(symbol=pair, timeframe=candle_interval, since=parsed_since, limit=1000)
 
-            dataframe = pd.DataFrame(data, columns=OHLCV_CSV_COLUMNS)
+            columns = MODEL_MAP.get(TableType.OHLCV).get_column_names()
+            dataframe = pd.DataFrame(data, columns=columns)
 
             logger.debug(f"Done downloading of pair '{pair}' on exchange '{exchange}'.")
 

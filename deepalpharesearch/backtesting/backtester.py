@@ -1,4 +1,6 @@
+import copy
 import logging
+import uuid
 
 from deepalpharesearch.utils import iso8601_to_unix
 from deepalpharesearch.backtesting.config import BACKTESTING_CONFIG
@@ -7,7 +9,7 @@ from deepalpharesearch.trading.engine import TradingEngine
 from deepalpharesearch.trading.order_book import Orderbook
 from deepalpharesearch.trading.wallet import Wallet
 from deepalpharesearch.config import CONFIG
-from deepalpharesearch.data.data_handler import DataHandler
+from deepalpharesearch.data.data_handlers import OHLCVDataHandler, ExperimentDataHandler
 from deepalpharesearch.data.in_memory_ohlcv_data import InMemoryOHLCVData
 from deepalpharesearch.strategy.utils import get_strategy
 
@@ -18,20 +20,27 @@ class Backtester:
     """
     Backtester class that runs the backtest for a given strategy and data.
     """
-    def __init__(self):
+    def __init__(self, experiment_id: str = None, trial_id: str = None, **kwargs):
 
-        # TODO: overwrite config file values with command line arguments
-        self.backtesting_config = BACKTESTING_CONFIG
-        self.config = CONFIG
+        # Deepcopy avoid overwriting the global config as it might be used by other backtesters
+        self.backtesting_config = copy.deepcopy(BACKTESTING_CONFIG)
+
+        self.strategy_parameters = self.backtesting_config.get('strategy_parameters', {})
+        for parameter_name, parameter_value in kwargs.items():
+            self.strategy_parameters[parameter_name] = parameter_value
 
         self.start_ts = iso8601_to_unix(self.backtesting_config["timeframe"]["start"])
         self.end_ts = iso8601_to_unix(self.backtesting_config["timeframe"]["end"])
 
         self.base_currency = self.backtesting_config["base_currency"]
 
-        self.strategy = get_strategy(self.backtesting_config)(strategy_config=self.backtesting_config)
+        self.strategy = get_strategy(self.backtesting_config)(
+            exchanges=self.backtesting_config.get('trading').get('exchanges'),
+            pairs=self.backtesting_config.get('trading').get('pairs'),  
+            **self.strategy_parameters
+        )
 
-        self.data_handler = DataHandler(self.config)
+        self.ohlcv_data_handler = OHLCVDataHandler()
         self.complete_ohlcv_data: InMemoryOHLCVData = self.load_data()
 
         self.wallet = Wallet(
@@ -49,13 +58,17 @@ class Backtester:
             initial_investment=self.wallet.get_total_value(market_prices=self.complete_ohlcv_data.get_market_prices())
         )
 
+        self.experiment_data_handler = ExperimentDataHandler()
+        self.experiment_id = experiment_id if experiment_id else 'unreferenced_experiment'
+        self.trial_id = trial_id if trial_id else uuid.uuid4().hex
+
 
     def load_data(self) -> InMemoryOHLCVData:
 
         # TODO : Add a verification to check if we have the required data, and if not, download it
 
         # Load the ohlcv data into memory
-        data = self.data_handler.load_ohlcv_data(
+        data = self.ohlcv_data_handler.load_data(
             exchanges=self.strategy.exchanges,
             pairs=self.strategy.pairs,
             start_ts=self.start_ts,
@@ -65,6 +78,17 @@ class Backtester:
         # TODO Recheck if we now have the required data
 
         return data
+    
+    def save_results(self) -> None:
+        """
+        Save the results of the backtest run.
+        """
+        self.experiment_data_handler.persist_performance_data(
+            strategy_name=self.strategy.name,
+            experiment_id=self.experiment_id,
+            trial_id=self.trial_id,
+            performance=self.performance,
+        )
 
     def run(self) -> None:
         logger.info("Starting backtesting...")
@@ -93,9 +117,12 @@ class Backtester:
                 )
                                                 
             logger.info("Backtesting completed with the following condition : reached maximum number of backtesting cycles.")
-            logger.info(f"Final performance : {self.performance.summary()}")
-            logger.info(f"Trading engine statistics : {self.engine.summary()}")
                 
         except IndexError:
             logger.info("Backtesting completed with the following condition : reached end of dataset.")
-            
+
+        logger.info(f"Final performance : {self.performance.summary()}")
+        logger.info(f"Trading engine statistics : {self.engine.summary()}")
+
+        self.save_results()
+        
