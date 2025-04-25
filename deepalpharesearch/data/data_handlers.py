@@ -5,6 +5,7 @@ from typing import List
 from deepalpharesearch.db.db import Database
 from deepalpharesearch.db.models import TableType
 from deepalpharesearch.data.in_memory_ohlcv_data import InMemoryOHLCVData
+from deepalpharesearch.exceptions import DataNotAvailableException
 from deepalpharesearch.trading.performance import Performance
 from deepalpharesearch.utils import candle_interval_to_timestamp
 
@@ -88,7 +89,7 @@ class OHLCVDataHandler:
                     details_dict={"exchange": exchange, "pair": pair},
                     where_clause=f"timestamp >= {start_ts} AND timestamp <= {end_ts}"
                 )
-                if not self._data_checks(candles_data, start_ts, end_ts, candle_interval):
+                if candles_data is None or not self._data_checks(candles_data, start_ts, end_ts, candle_interval):
                     logger.debug(f"Missing data for the exchange {exchange} and pair {pair} between {start_ts} and {end_ts} with a candle interval of {candle_interval}")
                     return False
         return True
@@ -110,6 +111,8 @@ class OHLCVDataHandler:
                     details_dict={"exchange": exchange, "pair": pair},
                     where_clause=f"timestamp >= {start_ts} AND timestamp <= {end_ts}"
                 )
+                if candles_data is None:
+                    raise DataNotAvailableException(f"Missing DB table for the data of exchange {exchange} and pair {pair}.")
                 ohlcv_data.insert(exchange, pair, candles_data)
                         
         return ohlcv_data

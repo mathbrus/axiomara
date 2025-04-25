@@ -1,5 +1,6 @@
 import logging
 import pandas as pd
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy import insert, create_engine, MetaData
@@ -98,6 +99,11 @@ class Database:
         query = f"SELECT * FROM '{model_class.get_table_name(details_dict)}'"
         if where_clause:
             query += f' WHERE {where_clause}'
-        data = pd.read_sql(query, self.engine)
+
+        try:
+            data = pd.read_sql(query, self.engine)
+        except OperationalError as e:
+            logger.debug(f"Table {model_class.get_table_name(details_dict)} does not (yet)exist.")
+            return None
 
         return data
