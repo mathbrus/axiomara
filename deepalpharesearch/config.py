@@ -11,6 +11,7 @@ CONFIG = {
     "download_data": {
         "exchanges": ["binance", "bitfinex"],
         "since": "2025-03-12T00:00:00Z",
+        "until": "2025-03-12T10:00:00Z",
         "candle_interval": "1m",
         "pairs": ["BTC/USDT", "ETH/USDT"],
     },

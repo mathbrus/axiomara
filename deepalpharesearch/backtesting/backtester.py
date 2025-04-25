@@ -2,13 +2,14 @@ import copy
 import logging
 import uuid
 
+from deepalpharesearch.config import CONFIG
 from deepalpharesearch.utils import iso8601_to_unix
 from deepalpharesearch.backtesting.config import BACKTESTING_CONFIG
 from deepalpharesearch.trading.performance import Performance
 from deepalpharesearch.trading.engine import TradingEngine
 from deepalpharesearch.trading.order_book import Orderbook
 from deepalpharesearch.trading.wallet import Wallet
-from deepalpharesearch.config import CONFIG
+from deepalpharesearch.datadownloading.data_downloader import DataDownloader
 from deepalpharesearch.data.data_handlers import OHLCVDataHandler, ExperimentDataHandler
 from deepalpharesearch.data.in_memory_ohlcv_data import InMemoryOHLCVData
 from deepalpharesearch.strategy.utils import get_strategy
@@ -24,6 +25,7 @@ class Backtester:
 
         # Deepcopy avoid overwriting the global config as it might be used by other backtesters
         self.backtesting_config = copy.deepcopy(BACKTESTING_CONFIG)
+        self.general_config = copy.deepcopy(CONFIG)  # Refactor this once I rework on the configs
 
         self.strategy_parameters = self.backtesting_config.get('strategy_parameters', {})
         for parameter_name, parameter_value in kwargs.items():
@@ -31,6 +33,8 @@ class Backtester:
 
         self.start_ts = iso8601_to_unix(self.backtesting_config["timeframe"]["start"])
         self.end_ts = iso8601_to_unix(self.backtesting_config["timeframe"]["end"])
+
+        self.candle_interval = self.general_config["download_data"]["candle_interval"]
 
         self.base_currency = self.backtesting_config["base_currency"]
 
@@ -65,9 +69,17 @@ class Backtester:
 
     def load_data(self) -> InMemoryOHLCVData:
 
-        # TODO : Add a verification to check if we have the required data, and if not, download it
+        if not self.ohlcv_data_handler.data_is_available(
+                exchanges=self.strategy.exchanges,
+                pairs=self.strategy.pairs,
+                start_ts=self.start_ts,
+                end_ts=self.end_ts,
+                candle_interval=self.candle_interval
+            ):
+            data_downloader = DataDownloader(config=self.general_config)
+            data_downloader.run()
 
-        # Load the ohlcv data into memory
+        # Load the ohlcv data from the database into memory
         data = self.ohlcv_data_handler.load_data(
             exchanges=self.strategy.exchanges,
             pairs=self.strategy.pairs,
@@ -75,7 +87,6 @@ class Backtester:
             end_ts=self.end_ts            
         )
 
-        # TODO Recheck if we now have the required data
 
         return data
     

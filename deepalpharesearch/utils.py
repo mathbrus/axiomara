@@ -20,3 +20,16 @@ def unix_to_iso8601(unix_ms: int) -> str:
 
     # Return ISO 8601 string ending with 'Z'
     return dt.isoformat().replace("+00:00", "Z")
+
+def candle_interval_to_timestamp(candle_interval: str) -> int:
+    """
+    Convert a candle interval to a timestamp.
+    """
+    time_unit = candle_interval[-1]
+    time_value = int(candle_interval[:-1])
+
+    if time_unit == "m":
+        return time_value * 60 * 1000
+    elif time_unit == "h":
+        return time_value * 60 * 60 * 1000 
+    raise ValueError(f"Invalid candle interval: {candle_interval}")

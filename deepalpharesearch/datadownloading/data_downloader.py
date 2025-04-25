@@ -10,17 +10,19 @@ from deepalpharesearch.config import CONFIG
 from deepalpharesearch.data.data_handlers import OHLCVDataHandler
 from deepalpharesearch.db.models import TableType
 from deepalpharesearch.db.utils import MODEL_MAP
+from deepalpharesearch.utils import iso8601_to_unix
+from deepalpharesearch.exceptions import DataDownloadFailedException
 
 logger = logging.getLogger(__name__)
 
 
 class DataDownloader:
-    def __init__(self) -> None:
-        # TODO : overwrite config file values with command line arguments
-        self.config = CONFIG
+    def __init__(self, config: dict = None) -> None:
+        self.config = config if config else CONFIG
         self.exchanges = self.config["download_data"]["exchanges"]
         self.pairs = self.config["download_data"]["pairs"]
         self.since = self.config["download_data"]["since"]
+        self.until = self.config["download_data"]["until"]
         self.candle_interval = self.config["download_data"]["candle_interval"]
 
         self.ohlcv_data_handler = OHLCVDataHandler(asynchronous=True)
@@ -66,6 +68,15 @@ class DataDownloader:
                 rich_progress.update(progress_task, description="Done downloading and storing data.")
 
         asyncio.run(_run())
+
+        if not self.ohlcv_data_handler.data_is_available(
+            exchanges=self.exchanges,
+            pairs=self.pairs,
+            start_ts=iso8601_to_unix(self.since),
+            end_ts=iso8601_to_unix(self.until),
+            candle_interval=self.candle_interval
+        ):
+            raise DataDownloadFailedException("Could not download all data correctly.")
 
         logger.info("All data downloaded and saved.")
 
