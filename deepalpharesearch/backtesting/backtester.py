@@ -8,7 +8,7 @@ from deepalpharesearch.trading.performance import Performance
 from deepalpharesearch.trading.engine import TradingEngine
 from deepalpharesearch.trading.order_book import Orderbook
 from deepalpharesearch.trading.wallet import Wallet
-from deepalpharesearch.config import CONFIG
+from deepalpharesearch.datadownloading.data_downloader import DataDownloader
 from deepalpharesearch.data.data_handlers import OHLCVDataHandler, ExperimentDataHandler
 from deepalpharesearch.data.in_memory_ohlcv_data import InMemoryOHLCVData
 from deepalpharesearch.strategy.utils import get_strategy
@@ -22,21 +22,23 @@ class Backtester:
     """
     def __init__(self, experiment_id: str = None, trial_id: str = None, **kwargs):
 
-        # Deepcopy avoid overwriting the global config as it might be used by other backtesters
-        self.backtesting_config = copy.deepcopy(BACKTESTING_CONFIG)
+        # Deepcopy avoid overwriting the config as it might be used by other backtesters
+        self.config = copy.deepcopy(BACKTESTING_CONFIG)
 
-        self.strategy_parameters = self.backtesting_config.get('strategy_parameters', {})
+        self.strategy_parameters = self.config.get('strategy_parameters', {})
         for parameter_name, parameter_value in kwargs.items():
             self.strategy_parameters[parameter_name] = parameter_value
 
-        self.start_ts = iso8601_to_unix(self.backtesting_config["timeframe"]["start"])
-        self.end_ts = iso8601_to_unix(self.backtesting_config["timeframe"]["end"])
+        self.start_ts = iso8601_to_unix(self.config["timeframe"]["start"])
+        self.end_ts = iso8601_to_unix(self.config["timeframe"]["end"])
 
-        self.base_currency = self.backtesting_config["base_currency"]
+        self.candle_interval = self.config["timeframe"]["candle_interval"]
 
-        self.strategy = get_strategy(self.backtesting_config)(
-            exchanges=self.backtesting_config.get('trading').get('exchanges'),
-            pairs=self.backtesting_config.get('trading').get('pairs'),  
+        self.base_currency = self.config["base_currency"]
+
+        self.strategy = get_strategy(self.config)(
+            exchanges=self.config.get('trading').get('exchanges'),
+            pairs=self.config.get('trading').get('pairs'),  
             **self.strategy_parameters
         )
 
@@ -44,15 +46,15 @@ class Backtester:
         self.complete_ohlcv_data: InMemoryOHLCVData = self.load_data()
 
         self.wallet = Wallet(
-            exchanges=self.backtesting_config.get('trading').get('exchanges'),
-            pairs=self.backtesting_config.get('trading').get('pairs'),
-            initial_balances=self.backtesting_config.get('initial_investment'),
+            exchanges=self.config.get('trading').get('exchanges'),
+            pairs=self.config.get('trading').get('pairs'),
+            initial_balances=self.config.get('initial_investment'),
         )
 
         self.orderbook = Orderbook()
         self.engine = TradingEngine(orderbook=self.orderbook, wallet=self.wallet)
 
-        self.refresh_rate = self.backtesting_config["granularity"]["refresh_rate"]
+        self.refresh_rate = self.config["granularity"]["refresh_rate"]
 
         self.performance = Performance(
             initial_investment=self.wallet.get_total_value(market_prices=self.complete_ohlcv_data.get_market_prices())
@@ -65,17 +67,26 @@ class Backtester:
 
     def load_data(self) -> InMemoryOHLCVData:
 
-        # TODO : Add a verification to check if we have the required data, and if not, download it
+        if not self.ohlcv_data_handler.data_is_available(
+                exchanges=self.strategy.exchanges,
+                pairs=self.strategy.pairs,
+                start_ts=self.start_ts,
+                end_ts=self.end_ts,
+                candle_interval=self.candle_interval
+            ):
+            logger.info("Backtesting data is not available in the database, downloading it...")
+            data_downloader = DataDownloader(config=self.config)
+            data_downloader.run()
+        else:
+            logger.info("Backtesting data is available in the database, loading it...")
 
-        # Load the ohlcv data into memory
+        # Load the ohlcv data from the database into memory
         data = self.ohlcv_data_handler.load_data(
             exchanges=self.strategy.exchanges,
             pairs=self.strategy.pairs,
             start_ts=self.start_ts,
             end_ts=self.end_ts            
         )
-
-        # TODO Recheck if we now have the required data
 
         return data
     
@@ -93,7 +104,7 @@ class Backtester:
     def run(self) -> None:
         logger.info("Starting backtesting...")
         try:
-            for i in range(1, self.backtesting_config["general"]["max_number_of_backtesting_cycles"]):
+            for i in range(1, self.config["general"]["max_number_of_backtesting_cycles"]):
 
                 logger.debug(f"Backtesting iteration number : {i}")
 

@@ -1,5 +1,5 @@
 EXPERIMENT_CONFIG = {
-    "experiment_id": "my_experiment15",
+    "experiment_id": "my_experiment",
     "strategies_module": "deepalpharesearch.strategies_implementation.example_strategy",
     "strategy_name": "ExampleStrategy",
     "number_of_trials": 5,

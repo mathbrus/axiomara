@@ -1,11 +1,15 @@
+import logging
 import pandas as pd
 from typing import List
 
 from deepalpharesearch.db.db import Database
 from deepalpharesearch.db.models import TableType
 from deepalpharesearch.data.in_memory_ohlcv_data import InMemoryOHLCVData
+from deepalpharesearch.exceptions import DataNotAvailableException
 from deepalpharesearch.trading.performance import Performance
+from deepalpharesearch.utils import candle_interval_to_timestamp
 
+logger = logging.getLogger(__name__)
 
 class ExperimentDataHandler:
     
@@ -35,6 +39,64 @@ class OHLCVDataHandler:
     def __init__(self, asynchronous: bool = False):
         self.database = Database(asynchronous=asynchronous)
 
+    def _data_checks(
+        self, 
+        candles_data: pd.DataFrame, 
+        start_ts: int, 
+        end_ts: int, 
+        candle_interval: str,
+        margin: float
+    ) -> bool:
+        """
+        There are 3 checks to consider that the data is available:
+        1. The we have a timestamp that is close enough to the start_ts, considering the candle_interval
+        2. The we have a timestamp that is close enough to the end_ts, considering the candle_interval
+        3. We have roughly the right amount of rows between start_ts and end_ts, considering the candle_interval
+        """
+        # Ensure the data is sorted by timestamp
+        candles_data = candles_data.sort_values(by='timestamp')
+        
+        candle_interval_ms = candle_interval_to_timestamp(candle_interval)
+        
+        if abs(candles_data.iloc[0]['timestamp'] - start_ts) > candle_interval_ms:
+            logger.debug(f"The first timestamp ({candles_data.iloc[0]['timestamp']}) is not close enough to the start_ts ({start_ts}), considering the candle_interval")
+            return False
+        
+        if abs(candles_data.iloc[-1]['timestamp'] - end_ts) > candle_interval_ms:
+            logger.debug(f"The last timestamp ({candles_data.iloc[-1]['timestamp']}) is not close enough to the end_ts ({end_ts}), considering the candle_interval")
+            return False
+        
+        if len(candles_data) < ((end_ts - start_ts) / candle_interval_ms) * (1 - margin):  # we keep a margin of X % in the number of rows
+            logger.debug(f"The number of rows ({len(candles_data)}) is not close enough to the expected number of candles ({end_ts - start_ts / candle_interval_ms}), considering the candle_interval and the margin of {margin}")
+            return False
+        
+        return True
+        
+
+    def data_is_available(
+        self, 
+        exchanges: List[str], 
+        pairs: List[str], 
+        start_ts: int, 
+        end_ts: int,
+        candle_interval: str,
+        margin: float = 0.1
+    ) -> bool:
+        """
+        Verify if the data is available in the database.
+        """
+        for exchange in exchanges:
+            for pair in pairs:
+                candles_data = self.database.read_dataframe_from_table(
+                    table_type=TableType.OHLCV,
+                    details_dict={"exchange": exchange, "pair": pair},
+                    where_clause=f"timestamp >= {start_ts} AND timestamp <= {end_ts}"
+                )
+                if candles_data is None or not self._data_checks(candles_data, start_ts, end_ts, candle_interval, margin):
+                    logger.debug(f"Missing data for the exchange {exchange} and pair {pair} between {start_ts} and {end_ts} with a candle interval of {candle_interval}")
+                    return False
+        return True
+    
     def load_data(
         self, 
         exchanges: List[str], 
@@ -52,6 +114,8 @@ class OHLCVDataHandler:
                     details_dict={"exchange": exchange, "pair": pair},
                     where_clause=f"timestamp >= {start_ts} AND timestamp <= {end_ts}"
                 )
+                if candles_data is None:
+                    raise DataNotAvailableException(f"Missing DB table for the data of exchange {exchange} and pair {pair}.")
                 ohlcv_data.insert(exchange, pair, candles_data)
                         
         return ohlcv_data
