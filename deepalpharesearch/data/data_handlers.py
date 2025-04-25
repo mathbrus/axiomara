@@ -44,7 +44,9 @@ class OHLCVDataHandler:
         candles_data: pd.DataFrame, 
         start_ts: int, 
         end_ts: int, 
-        candle_interval: str) -> bool:
+        candle_interval: str,
+        margin: float
+    ) -> bool:
         """
         There are 3 checks to consider that the data is available:
         1. The we have a timestamp that is close enough to the start_ts, considering the candle_interval
@@ -57,15 +59,15 @@ class OHLCVDataHandler:
         candle_interval_ms = candle_interval_to_timestamp(candle_interval)
         
         if abs(candles_data.iloc[0]['timestamp'] - start_ts) > candle_interval_ms:
-            logger.debug(f"The first timestamp is not close enough to the start_ts, considering the candle_interval")
+            logger.debug(f"The first timestamp ({candles_data.iloc[0]['timestamp']}) is not close enough to the start_ts ({start_ts}), considering the candle_interval")
             return False
         
         if abs(candles_data.iloc[-1]['timestamp'] - end_ts) > candle_interval_ms:
-            logger.debug(f"The last timestamp is not close enough to the end_ts, considering the candle_interval")
+            logger.debug(f"The last timestamp ({candles_data.iloc[-1]['timestamp']}) is not close enough to the end_ts ({end_ts}), considering the candle_interval")
             return False
         
-        if len(candles_data) < ((end_ts - start_ts) / candle_interval_ms) - 1:  # we keep a margin of 1 row
-            logger.debug(f"The number of rows is not close enough to the number of rows between start_ts and end_ts, considering the candle_interval")
+        if len(candles_data) < ((end_ts - start_ts) / candle_interval_ms) * (1 - margin):  # we keep a margin of X % in the number of rows
+            logger.debug(f"The number of rows ({len(candles_data)}) is not close enough to the expected number of candles ({end_ts - start_ts / candle_interval_ms}), considering the candle_interval and the margin of {margin}")
             return False
         
         return True
@@ -77,7 +79,8 @@ class OHLCVDataHandler:
         pairs: List[str], 
         start_ts: int, 
         end_ts: int,
-        candle_interval: str
+        candle_interval: str,
+        margin: float = 0.1
     ) -> bool:
         """
         Verify if the data is available in the database.
@@ -89,7 +92,7 @@ class OHLCVDataHandler:
                     details_dict={"exchange": exchange, "pair": pair},
                     where_clause=f"timestamp >= {start_ts} AND timestamp <= {end_ts}"
                 )
-                if candles_data is None or not self._data_checks(candles_data, start_ts, end_ts, candle_interval):
+                if candles_data is None or not self._data_checks(candles_data, start_ts, end_ts, candle_interval, margin):
                     logger.debug(f"Missing data for the exchange {exchange} and pair {pair} between {start_ts} and {end_ts} with a candle interval of {candle_interval}")
                     return False
         return True

@@ -1,8 +1,7 @@
 import logging
 import pandas as pd
 from sqlalchemy.exc import OperationalError
-from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.ext.asyncio import create_async_engine, AsyncEngine
 from sqlalchemy import insert, create_engine, MetaData
 from typing import Any
 
@@ -18,11 +17,9 @@ class Database:
         self.asynchronous = asynchronous
         if self.asynchronous:
             self.engine = create_async_engine(DATABASE_URL_ASYNC, echo=False)
-            self.SessionLocal = sessionmaker(self.engine, class_=AsyncSession, expire_on_commit=False)
             self.initialised_tables = {}
         else:
             self.engine = create_engine(DATABASE_URL, echo=False)
-            self.SessionLocal = sessionmaker(self.engine, expire_on_commit=False)
         self.metadata = MetaData()
 
     async def create_tables(self, table_type: TableType, exchanges: list, pairs: list) -> None:
@@ -91,7 +88,6 @@ class Database:
 
     def read_dataframe_from_table(self, table_type: TableType, details_dict: dict[str, Any], where_clause: str = None) -> pd.DataFrame:
         """Read a Pandas dataframe from a specified table."""
-        assert not self.asynchronous, "Database engine is asynchronous. Please set asynchronous=False in the constructor."
         
         # Get the corresponding model class
         model_class = MODEL_MAP.get(table_type)
@@ -100,10 +96,16 @@ class Database:
         if where_clause:
             query += f' WHERE {where_clause}'
 
+        # This is a hack to make the code work with both synchronous and asynchronous engines
+        if isinstance(self.engine, AsyncEngine):
+            engine = create_engine(DATABASE_URL, echo=False)
+        else:
+            engine = self.engine
+
         try:
-            data = pd.read_sql(query, self.engine)
+            data = pd.read_sql(query, engine)
         except OperationalError as e:
-            logger.debug(f"Table {model_class.get_table_name(details_dict)} does not (yet)exist.")
+            logger.debug(f"Table {model_class.get_table_name(details_dict)} does not (yet)exist : {e}.")
             return None
 
         return data

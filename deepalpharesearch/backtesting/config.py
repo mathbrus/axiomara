@@ -30,7 +30,8 @@ BACKTESTING_CONFIG = {
     },
     "timeframe": {
         "start": "2025-03-12T00:00:00Z", # iso8601 format
-        "end": "2025-03-13T00:00:00Z" # iso8601 format
+        "end": "2025-03-12T10:00:00Z", # iso8601 format
+        "candle_interval": "1m",
     },
     "granularity": {
         "refresh_rate" : 600_000, # in ms

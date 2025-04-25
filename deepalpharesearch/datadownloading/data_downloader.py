@@ -18,13 +18,14 @@ logger = logging.getLogger(__name__)
 
 class DataDownloader:
     def __init__(self, config: dict = None) -> None:
-        self.config = config if config else CONFIG
-        self.exchanges = self.config["download_data"]["exchanges"]
-        self.pairs = self.config["download_data"]["pairs"]
-        self.since = self.config["download_data"]["since"]
-        self.until = self.config["download_data"]["until"]
-        self.candle_interval = self.config["download_data"]["candle_interval"]
-
+        general_config = CONFIG
+        self.config = config
+        self.exchanges = self.config["trading"]["exchanges"]
+        self.pairs = self.config["trading"]["pairs"]
+        self.since = self.config["timeframe"]["start"]
+        self.until = self.config["timeframe"]["end"]
+        self.candle_interval = self.config["timeframe"]["candle_interval"]
+        self.data_size_margin = general_config["data"]["data_size_margin"]
         self.ohlcv_data_handler = OHLCVDataHandler(asynchronous=True)
 
     async def download_save_data(self, exchange: str, pair: str, rich_progress: Progress, progress_task: Any) -> None:
@@ -74,7 +75,8 @@ class DataDownloader:
             pairs=self.pairs,
             start_ts=iso8601_to_unix(self.since),
             end_ts=iso8601_to_unix(self.until),
-            candle_interval=self.candle_interval
+            candle_interval=self.candle_interval,
+            margin=self.data_size_margin
         ):
             raise DataDownloadFailedException("Could not download all data correctly.")
 
