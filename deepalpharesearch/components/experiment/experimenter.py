@@ -1,10 +1,10 @@
 import logging
-from deepalpharesearch.backtesting.backtester import Backtester
-from deepalpharesearch.experiment.config import EXPERIMENT_CONFIG
+from deepalpharesearch.components.backtest.backtester import Backtester
+from deepalpharesearch.components.experiment.config import EXPERIMENT_CONFIG
 
 logger = logging.getLogger(__name__)
 
-class Experiment:
+class Experimenter:
     def __init__(self):
         self.experiment_config = EXPERIMENT_CONFIG
         self.experiment_id = self.experiment_config['experiment_id']

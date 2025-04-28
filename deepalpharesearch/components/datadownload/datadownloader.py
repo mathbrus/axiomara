@@ -7,11 +7,11 @@ import pandas as pd
 from rich.progress import Progress
 
 from deepalpharesearch.config import CONFIG
-from deepalpharesearch.data.data_handlers import OHLCVDataHandler
-from deepalpharesearch.db.models import TableType
-from deepalpharesearch.db.utils import MODEL_MAP
-from deepalpharesearch.utils import iso8601_to_unix
 from deepalpharesearch.exceptions import DataDownloadFailedException
+from deepalpharesearch.helpers.data.data_handlers import OHLCVDataHandler
+from deepalpharesearch.helpers.db.table_types import TableType
+from deepalpharesearch.helpers.db.utils import MODEL_MAP
+from deepalpharesearch.utils import iso8601_to_unix
 
 logger = logging.getLogger(__name__)
 
