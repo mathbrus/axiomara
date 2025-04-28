@@ -11,6 +11,9 @@ venv/
 env/
 ENV/
 
+# Coverage files
+.coverage
+
 # macOS system files
 .DS_Store
 

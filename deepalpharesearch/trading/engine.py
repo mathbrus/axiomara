@@ -21,8 +21,8 @@ class TradingEngine:
             if self.has_sufficient_funding(order):
 
                 order.submit()
-                self.wallet.account_for_filled_order(order)
                 order.mark_as_filled(order.order_price, fee=0.0)  # TODO: Implement fee calculation
+                self.wallet.account_for_filled_order(order)
                 self.filled_orders_counts += 1
 
                 logger.debug(f"Order {order.order_id} executed successfully.")
