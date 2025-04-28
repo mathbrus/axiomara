@@ -4,6 +4,6 @@ EXPERIMENT_CONFIG = {
     "strategy_name": "ExampleStrategy",
     "number_of_trials": 5,
     "strategy_parameters": {
-        "lookback_periods" : [1, 10, 50, 150, 300],
+        "lookback_periods" : [1, 10, 20, 30, 40],
     }
 }
