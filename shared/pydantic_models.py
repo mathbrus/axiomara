@@ -2,7 +2,7 @@ from typing import Optional, Dict, List, ClassVar, Any
 from pydantic import BaseModel
 from sqlalchemy import MetaData, Table, Column, Integer, Float, String
 
-from deepalpharesearch.helpers.db.table_types import TableType
+from shared.table_types import TableType
 
 
 class SQLAlchemyConfig:

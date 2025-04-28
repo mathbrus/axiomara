@@ -1,8 +1,7 @@
 from pydantic import Field
 from typing import Dict, Any
-from deepalpharesearch.helpers.db.pydantic_models import DBModel, SQLAlchemyConfig
-from deepalpharesearch.helpers.db.table_types import TableType
-
+from shared.pydantic_models import DBModel, SQLAlchemyConfig
+from shared.table_types import TableType
 
 # Define OHLCV model with SQLAlchemy configuration
 class OHLCVModel(DBModel):
@@ -45,4 +44,4 @@ class PerformanceModel(DBModel):
         if not strategy_name or not experiment_id or not trial_id:
             raise ValueError("Strategy name, experiment ID and trial ID are required for Performance table names")
             
-        return f"{strategy_name}.{experiment_id}.{trial_id}.{cls.__table_type__.value}"
+        return f"{cls.__table_type__.value}.{strategy_name}.{experiment_id}.{trial_id}"

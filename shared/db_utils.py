@@ -2,8 +2,8 @@ from typing import Dict, Any
 
 from sqlalchemy import MetaData, Table
 
-from deepalpharesearch.helpers.db.table_types import TableType
-from deepalpharesearch.helpers.db.models import OHLCVModel, PerformanceModel
+from shared.table_types import TableType
+from shared.models import OHLCVModel, PerformanceModel
 
 # Mapping from TableType to Pydantic model class
 MODEL_MAP = {
