@@ -1,7 +1,7 @@
 from pydantic import Field
 from typing import Dict, Any
-from deepalpharesearch.db.pydantic_models import DBModel, SQLAlchemyConfig
-from deepalpharesearch.db.table_types import TableType
+from deepalpharesearch.helpers.db.pydantic_models import DBModel, SQLAlchemyConfig
+from deepalpharesearch.helpers.db.table_types import TableType
 
 
 # Define OHLCV model with SQLAlchemy configuration

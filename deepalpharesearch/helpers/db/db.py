@@ -5,9 +5,9 @@ from sqlalchemy.ext.asyncio import create_async_engine, AsyncEngine
 from sqlalchemy import insert, create_engine, MetaData
 from typing import Any
 
-from deepalpharesearch.db.config import DATABASE_URL, DATABASE_URL_ASYNC
-from deepalpharesearch.db.models import TableType
-from deepalpharesearch.db.utils import table_factory, MODEL_MAP
+from deepalpharesearch.helpers.db.config import DATABASE_URL, DATABASE_URL_ASYNC
+from deepalpharesearch.helpers.db.models import TableType
+from deepalpharesearch.helpers.db.utils import table_factory, MODEL_MAP
 
 logger = logging.getLogger(__name__)
 

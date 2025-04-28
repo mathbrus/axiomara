@@ -2,16 +2,17 @@ import copy
 import logging
 import uuid
 
-from deepalpharesearch.utils import iso8601_to_unix
-from deepalpharesearch.backtesting.config import BACKTESTING_CONFIG
+from deepalpharesearch.components.backtest.config import BACKTESTING_CONFIG
+from deepalpharesearch.components.datadownload.datadownloader import DataDownloader
+from deepalpharesearch.helpers.data.data_handlers import OHLCVDataHandler, ExperimentDataHandler
+from deepalpharesearch.helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
+from deepalpharesearch.strategy.utils import get_strategy
 from deepalpharesearch.trading.performance import Performance
 from deepalpharesearch.trading.engine import TradingEngine
 from deepalpharesearch.trading.order_book import Orderbook
 from deepalpharesearch.trading.wallet import Wallet
-from deepalpharesearch.datadownloading.data_downloader import DataDownloader
-from deepalpharesearch.data.data_handlers import OHLCVDataHandler, ExperimentDataHandler
-from deepalpharesearch.data.in_memory_ohlcv_data import InMemoryOHLCVData
-from deepalpharesearch.strategy.utils import get_strategy
+from deepalpharesearch.utils import iso8601_to_unix
+
 
 logger = logging.getLogger(__name__)
 
