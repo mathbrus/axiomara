@@ -34,6 +34,6 @@ BACKTESTING_CONFIG = {
         "candle_interval": "1m",
     },
     "granularity": {
-        "refresh_rate" : 600_000, # in ms
+        "refresh_rate" : 2_400_000, # in ms
     },
 }

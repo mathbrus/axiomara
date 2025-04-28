@@ -2,10 +2,10 @@ import logging
 import pandas as pd
 from typing import List
 
-from deepalpharesearch.db.db import Database
-from deepalpharesearch.db.models import TableType
-from deepalpharesearch.data.in_memory_ohlcv_data import InMemoryOHLCVData
 from deepalpharesearch.exceptions import DataNotAvailableException
+from deepalpharesearch.helpers.db.db import Database
+from deepalpharesearch.helpers.db.models import TableType
+from deepalpharesearch.helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
 from deepalpharesearch.trading.performance import Performance
 from deepalpharesearch.utils import candle_interval_to_timestamp
 

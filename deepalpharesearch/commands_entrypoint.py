@@ -14,7 +14,7 @@ def start_trading(args: dict[str, Any]) -> int:
         f"Entering trading mode."
     )
     # Import here to avoid loading module when it's not used
-    from deepalpharesearch.bot.worker import Worker
+    from deepalpharesearch.components.bot.worker import Worker
 
     # Create and run worker
     worker = None
@@ -39,7 +39,7 @@ def start_backtesting(args: dict[str, Any]) -> int:
     Entry point for backtesting mode
     """
    # Import here to avoid loading module when it's not used
-    from deepalpharesearch.backtesting.backtester import Backtester
+    from deepalpharesearch.components.backtest.backtester import Backtester
 
     try:
         backtester = Backtester()
@@ -62,7 +62,7 @@ def start_data_downloading(args: dict[str, Any]) -> int:
             f"Entering data-downloading mode."
         )
     # Import here to avoid loading module when it's not used
-    from deepalpharesearch.datadownloading.data_downloader import DataDownloader
+    from deepalpharesearch.components.datadownload.datadownloader import DataDownloader
 
     try:
         data_downloader = DataDownloader()
@@ -85,11 +85,11 @@ def start_experiment(args: dict[str, Any]) -> int:
             f"Entering experiment mode."
         )
     # Import here to avoid loading module when it's not used
-    from deepalpharesearch.experiment.experiment import Experiment
+    from deepalpharesearch.components.experiment.experimenter import Experimenter
 
     try:
-        experiment = Experiment()
-        experiment.run()
+        experimenter = Experimenter()
+        experimenter.run()
 
     # Integrate custom data downloader exception
     except Exception as e:

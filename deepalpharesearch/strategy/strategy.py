@@ -4,7 +4,7 @@ from typing import Dict, List, Type, ClassVar, Optional
 
 from pydantic import ValidationError
 
-from deepalpharesearch.data.in_memory_ohlcv_data import InMemoryOHLCVData
+from deepalpharesearch.helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
 from deepalpharesearch.trading.enums import CandleFocus, OrderDirection
 from deepalpharesearch.trading.order import Order, OrderType, OrderTIF
 from deepalpharesearch.strategy.strategy_parameters import BaseStrategyParameters

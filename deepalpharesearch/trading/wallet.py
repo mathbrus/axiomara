@@ -1,4 +1,5 @@
 from deepalpharesearch.trading.order import Order
+from deepalpharesearch.trading.enums import OrderStatus, OrderDirection
 from deepalpharesearch.trading.utils import split_pair
 from typing import Dict, List
 
@@ -24,9 +25,14 @@ class Wallet:
         """
         Accounts for an order by updating the 2 balances + fees.
         """
+        assert order.status == OrderStatus.FILLED
 
-        self._balances[order.exchange][order.debit_symbol] += order.qty
-        self._balances[order.exchange][order.credit_symbol] -= order.order_price * order.qty
+        if order.direction == OrderDirection.LONG:
+            self._balances[order.exchange][order.debit_symbol] += order.qty
+            self._balances[order.exchange][order.credit_symbol] -= order.order_price * order.qty
+        elif order.direction == OrderDirection.SHORT:
+            self._balances[order.exchange][order.debit_symbol] -= order.qty
+            self._balances[order.exchange][order.credit_symbol] += order.order_price * order.qty
 
         # TODO: Implement fees (understand in which currency they are paid)
 
