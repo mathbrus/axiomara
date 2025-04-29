@@ -9,8 +9,8 @@ from rich.progress import Progress
 from deepalpharesearch.config import CONFIG
 from deepalpharesearch.exceptions import DataDownloadFailedException
 from deepalpharesearch.helpers.data.data_handlers import OHLCVDataHandler
-from deepalpharesearch.helpers.db.table_types import TableType
-from deepalpharesearch.helpers.db.utils import MODEL_MAP
+from shared.table_types import TableType
+from shared.db_utils import MODEL_MAP
 from deepalpharesearch.utils import iso8601_to_unix
 
 logger = logging.getLogger(__name__)

@@ -63,8 +63,7 @@ class Backtester:
 
         self.experiment_data_handler = ExperimentDataHandler()
         self.experiment_id = experiment_id if experiment_id else 'unreferenced_experiment'
-        self.trial_id = trial_id if trial_id else uuid.uuid4().hex
-
+        self.trial_id = trial_id if trial_id else 'unreferenced_trial'
 
     def load_data(self) -> InMemoryOHLCVData:
 

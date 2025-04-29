@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 
+
 def iso8601_to_unix(iso_string: str) -> int:
     # Ensure 'Z' is replaced with '+00:00' for proper parsing
     if iso_string.endswith("Z"):
