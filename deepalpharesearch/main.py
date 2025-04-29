@@ -7,53 +7,45 @@ from typing import Any
 
 from deepalpharesearch.cli import Arguments
 from deepalpharesearch.logging import setup_logging
-from deepalpharesearch.config import CONFIG
+from shared.config_parser import Config
 
 logger = logging.getLogger(__name__)
+config = Config()
 
 def main(sysargv: list[str] | None = None) -> None:
     """
     Entry point of the application.
     :return: None
     """
-
-    return_code: Any = 1 # Default return code is 1 (error)
+    return_code: Any = 1  # Default return code is 1 (error)
     try:
-
         # Since we do not yet parse command line arguments, we will just call the trade function here.
         arguments = Arguments(sysargv)
         args = arguments.get_parsed_arg()
 
-        # TODO : read logging level from cl arguments
-        setup_logging(CONFIG["logging"]["main_logging_level"], CONFIG["logging"]["third_party_logging_level"])
-
-        logger.info(
-            f"Lauching deepalpharesearch ..."
+        # Setup logging using config values
+        setup_logging(
+            config.get_logging_config()["main_logging_level"], 
+            config.get_logging_config()["third_party_logging_level"]
         )
+
+        logger.info("Launching deepalpharesearch ...")
 
         if "func" in args:
             # gc_set_threshold()
             return_code = args["func"](args)
         else:
             # Missing commands
-            raise Exception(
-                "Missing commands !"
-            )
-        # TODO Raise all required exceptions
+            raise Exception("Missing commands!")
 
     except KeyboardInterrupt:
         logger.info("SIGINT received, aborting ...")
         return_code = 0
-    # TODO : remove generic exception handling
     except Exception as e:
-        logger.exception(
-            f"An error occured: {e}"
-        )
+        logger.exception(f"An error occurred: {e}")
     
     finally:
-        logger.info(
-            f"Stopping deepalpharesearch with exit code {return_code}."
-        )
+        logger.info(f"Stopping deepalpharesearch with exit code {return_code}.")
         sys.exit(return_code)
 
 

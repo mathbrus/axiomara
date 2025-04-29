@@ -5,21 +5,29 @@ from sqlalchemy.ext.asyncio import create_async_engine, AsyncEngine
 from sqlalchemy import insert, create_engine, MetaData
 from typing import Any
 
-from deepalpharesearch.helpers.db.config import DATABASE_URL, DATABASE_URL_ASYNC
+from shared.config_parser import Config
 from shared.models import TableType
 from shared.db_utils import table_factory, MODEL_MAP
 
 logger = logging.getLogger(__name__)
 
 class Database:
-    def __init__(self, asynchronous: bool=False) -> None:
+    def __init__(self, asynchronous: bool = False) -> None:
         """Initialize the database engine and session factory."""
         self.asynchronous = asynchronous
+        self.config = Config()
+        
         if self.asynchronous:
-            self.engine = create_async_engine(DATABASE_URL_ASYNC, echo=False)
+            self.engine = create_async_engine(
+                self.config.database_url(asynchronous=True), 
+                echo=False
+            )
             self.initialised_tables = {}
         else:
-            self.engine = create_engine(DATABASE_URL, echo=False)
+            self.engine = create_engine(
+                self.config.database_url(), 
+                echo=False
+            )
         self.metadata = MetaData()
 
     async def create_tables(self, table_type: TableType, exchanges: list, pairs: list) -> None:
@@ -98,7 +106,7 @@ class Database:
 
         # This is a hack to make the code work with both synchronous and asynchronous engines
         if isinstance(self.engine, AsyncEngine):
-            engine = create_engine(DATABASE_URL, echo=False)
+            engine = create_engine(self.config.database_url(), echo=False)
         else:
             engine = self.engine
 

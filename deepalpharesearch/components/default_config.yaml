@@ -1,0 +1,40 @@
+# Experiment Configuration
+experiment:
+  id: "my_experiment"
+  number_of_trials: 5
+
+# Strategy Configuration
+strategy:
+  module: "deepalpharesearch.strategies_implementation.example_strategy"
+  name: "ExampleStrategy"
+  parameters:
+    lookback_periods: [1, 10, 20, 30, 40]
+
+# Trading Configuration
+trading:
+  exchanges: ["binance", "bitfinex"]
+  pairs: ["BTC/USDT", "ETH/USDT"]
+  initial_investment:
+    binance:
+      USDT: 10000000.0
+      BTC: 10.0
+      ETH: 100.0
+    bitfinex:
+      USDT: 10000000.0
+      BTC: 10.0
+      ETH: 10.0
+
+# Time Configuration
+time:
+  start: "2025-03-12T00:00:00Z"  # iso8601 format
+  end: "2025-03-12T10:00:00Z"    # iso8601 format
+  candle_interval: "1m"
+  backtesting_cycle_window: 2400000  # in ms
+
+# System Configuration
+system:
+  max_backtesting_cycles: 20
+
+# Data Configuration
+data:
+  data_consistency_margin: 0.1 # What percentage of missing data is considered acceptable

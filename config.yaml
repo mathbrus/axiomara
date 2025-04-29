@@ -7,6 +7,3 @@ data_persistence:
   database_prefix_sync: sqlite://
   database_prefix_async: sqlite+aiosqlite://
   database_path: deepalpharesearch.db
-
-data_consistency:
-  data_size_margin: 0.1 # What percentage of missing data is considered acceptable

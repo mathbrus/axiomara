@@ -6,7 +6,6 @@ import ccxt.async_support as ccxt  # Use async version of ccxt
 import pandas as pd
 from rich.progress import Progress
 
-from deepalpharesearch.config import CONFIG
 from deepalpharesearch.exceptions import DataDownloadFailedException
 from deepalpharesearch.helpers.data.data_handlers import OHLCVDataHandler
 from shared.table_types import TableType
@@ -17,15 +16,18 @@ logger = logging.getLogger(__name__)
 
 
 class DataDownloader:
-    def __init__(self, config: dict = None) -> None:
-        general_config = CONFIG
+    def __init__(self, config) -> None:
         self.config = config
-        self.exchanges = self.config["trading"]["exchanges"]
-        self.pairs = self.config["trading"]["pairs"]
-        self.since = self.config["timeframe"]["start"]
-        self.until = self.config["timeframe"]["end"]
-        self.candle_interval = self.config["timeframe"]["candle_interval"]
-        self.data_size_margin = general_config["data"]["data_size_margin"]
+        self.trading_config = self.config.get_trading_config()
+        self.time_config = self.config.get_time_config()
+        self.data_config = self.config.get_data_config()
+        self.exchanges = self.trading_config["exchanges"]
+        self.pairs = self.trading_config["pairs"]
+        self.since = self.time_config["start"]
+        self.until = self.time_config["end"]
+        self.candle_interval = self.time_config["candle_interval"]
+        self.data_consistency_margin = self.data_config["data_consistency_margin"]
+
         self.ohlcv_data_handler = OHLCVDataHandler(asynchronous=True)
 
     async def download_save_data(self, exchange: str, pair: str, rich_progress: Progress, progress_task: Any) -> None:
@@ -76,7 +78,7 @@ class DataDownloader:
             start_ts=iso8601_to_unix(self.since),
             end_ts=iso8601_to_unix(self.until),
             candle_interval=self.candle_interval,
-            margin=self.data_size_margin
+            margin=self.data_consistency_margin
         ):
             raise DataDownloadFailedException("Could not download all data correctly.")
 

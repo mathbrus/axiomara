@@ -8,11 +8,14 @@ class Config:
     """
     def __init__(self, config_path: str = CONFIG_PATH) -> None:
         self.config_path = config_path
-        self.config = self.load()
+        self.config = self._load()
 
-    def load(self) -> dict:
+    def _load(self) -> dict:
         with open(self.config_path, 'r') as file:
             return yaml.safe_load(file)
+        
+    def get_logging_config(self) -> dict:
+        return self.config["logging"]
 
     def database_url(self, asynchronous: bool = False) -> str:
         common_part = f'/{self.config["data_persistence"]["data_dir"]}/{self.config["data_persistence"]["database_path"]}'
