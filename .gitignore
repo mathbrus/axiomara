@@ -5,8 +5,7 @@ __pycache__/
 *$py.class
 
 # Virtual environment
-venv/
-api-venv/
+**/*venv*/
 .env/
 .venv/
 env/
