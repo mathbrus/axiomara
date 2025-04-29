@@ -6,7 +6,7 @@ from sqlalchemy.exc import OperationalError
 import logging
 
 from shared.models import OHLCVModel, PerformanceModel
-from shared.config import Config
+from shared.config_parser import Config
 from api.utils import table_exists, get_available_tables, parse_ohlcv_tables, parse_performance_tables
 
 logger = logging.getLogger(__name__)
