@@ -6,40 +6,12 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-def start_trading(args: dict[str, Any]) -> int:
-    """
-    Entry point for trading mode
-    """
-    logger.debug(
-        f"Entering trading mode."
-    )
-    # Import here to avoid loading module when it's not used
-    from deepalpharesearch.components.bot.worker import Worker
-
-    # Create and run worker
-    worker = None
-    try:
-        worker = Worker()
-        worker.run()
-
-    # Integrate custom data downloader exception
-    except Exception as e:
-        logger.exception(
-            f"Failed to download historic trading data. {e}"
-            )
-        return 1
-    
-    finally:
-        if worker:
-            worker.exit()
-    return 0
-
-def start_backtesting(args: dict[str, Any]) -> int:
+def start_backtesting(**kwargs) -> int:
     """
     Entry point for backtesting mode
     """
    # Import here to avoid loading module when it's not used
-    from deepalpharesearch.components.backtest.backtester import Backtester
+    from deepalpharesearch.components.backtester import Backtester
 
     try:
         backtester = Backtester()
@@ -54,7 +26,7 @@ def start_backtesting(args: dict[str, Any]) -> int:
         
     return 0
 
-def start_data_downloading(args: dict[str, Any]) -> int:
+def start_data_downloading(*args, **kwargs) -> int:
     """
     Entry point for data-downloading mode
     """
@@ -62,7 +34,7 @@ def start_data_downloading(args: dict[str, Any]) -> int:
             f"Entering data-downloading mode."
         )
     # Import here to avoid loading module when it's not used
-    from deepalpharesearch.components.datadownload.datadownloader import DataDownloader
+    from deepalpharesearch.components.datadownloader import DataDownloader
 
     try:
         data_downloader = DataDownloader()
@@ -77,7 +49,7 @@ def start_data_downloading(args: dict[str, Any]) -> int:
         
     return 0
 
-def start_experiment(args: dict[str, Any]) -> int:
+def start_experiment(*args, **kwargs) -> int:
     """
     Entry point for experiment mode
     """
@@ -85,7 +57,7 @@ def start_experiment(args: dict[str, Any]) -> int:
             f"Entering experiment mode."
         )
     # Import here to avoid loading module when it's not used
-    from deepalpharesearch.components.experiment.experimenter import Experimenter
+    from deepalpharesearch.components.experimenter import Experimenter
 
     try:
         experimenter = Experimenter()

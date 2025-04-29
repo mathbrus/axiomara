@@ -1,8 +1,8 @@
 import copy
 import logging
 
-from deepalpharesearch.components.experiment.config_parser import ExperimentConfig
-from deepalpharesearch.components.datadownload.datadownloader import DataDownloader
+from deepalpharesearch.components.config_parser import ExperimentConfig
+from deepalpharesearch.components.datadownloader import DataDownloader
 from deepalpharesearch.helpers.data.data_handlers import OHLCVDataHandler, ExperimentDataHandler
 from deepalpharesearch.helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
 from deepalpharesearch.strategy.utils import get_strategy
@@ -20,7 +20,7 @@ class Backtester:
     """
     Backtester class that runs the backtest for a given strategy and data.
     """
-    def __init__(self, config: ExperimentConfig = None, experiment_id: str = None, trial_id: str = None, **kwargs):
+    def __init__(self, config: ExperimentConfig, experiment_id: str = None, trial_id: str = None, **kwargs):
         self.config = copy.deepcopy(config)  # To avoid overwriting the original config across trials
         
         # Get configuration sections

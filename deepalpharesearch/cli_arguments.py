@@ -29,20 +29,6 @@ ARGS_COMMON = [
     "verbosity",
     "config",
 ]
-ARGS_TRADE = [
-    "some_argument"
-]
-ARGS_BACKTEST = [
-    "timeframe"
-]
-ARGS_DOWNLOAD_DATA = [
-    "since",
-    "candle_interval"
-]
-ARGS_EXPERIMENT = [
-    "some_argument",
-]
-
 
 class Arg:
     def __init__(self, *args, **kwargs):

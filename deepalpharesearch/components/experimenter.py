@@ -1,6 +1,6 @@
 import logging
-from deepalpharesearch.components.backtest.backtester import Backtester
-from deepalpharesearch.components.experiment.config_parser import ExperimentConfig
+from deepalpharesearch.components.backtester import Backtester
+from deepalpharesearch.components.config_parser import ExperimentConfig
 
 logger = logging.getLogger(__name__)
 

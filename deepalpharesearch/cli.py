@@ -5,8 +5,8 @@ This module contains the argument manager class
 from argparse import ArgumentParser, Namespace, _ArgumentGroup
 from typing import Any
 
-from deepalpharesearch.cli_arguments import ARGUMENTS, ARGS_COMMON, ARGS_TRADE, ARGS_BACKTEST, ARGS_DOWNLOAD_DATA, ARGS_EXPERIMENT
-from deepalpharesearch.commands_entrypoint import start_backtesting, start_data_downloading, start_trading, start_experiment
+from deepalpharesearch.cli_arguments import ARGUMENTS, ARGS_COMMON
+from deepalpharesearch.commands_entrypoint import start_backtesting, start_data_downloading, start_experiment
 
 class Arguments:
     """
@@ -57,22 +57,14 @@ class Arguments:
 
         subparsers = self.parser.add_subparsers(dest="command")
 
-        # Add trade subcommand
-        trade_cmd = subparsers.add_parser("trade", help="Trade module.")
-        trade_cmd.set_defaults(func=start_trading) # Assign function to argument
-        self._build_args(optionlist=ARGS_TRADE, parser=trade_cmd)
-
         # Add download-data subcommand
         download_data_cmd = subparsers.add_parser("download-data", help="Data downloading module.")
         download_data_cmd.set_defaults(func=start_data_downloading) # Assign function to argument
-        self._build_args(optionlist=ARGS_DOWNLOAD_DATA, parser=download_data_cmd)
 
         # Add backtesting subcommand
         backtesting_cmd = subparsers.add_parser("backtesting", help="Backtesting module.")
         backtesting_cmd.set_defaults(func=start_backtesting) # Assign function to argument
-        self._build_args(optionlist=ARGS_BACKTEST, parser=backtesting_cmd)
 
         # Add experiment subcommand
         experiment_cmd = subparsers.add_parser("experiment", help="Experiment module.")
         experiment_cmd.set_defaults(func=start_experiment) # Assign function to argument
-        self._build_args(optionlist=ARGS_EXPERIMENT, parser=experiment_cmd)

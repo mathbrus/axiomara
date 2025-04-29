@@ -1,7 +1,7 @@
 import yaml
 from typing import Dict, Any
 
-CONFIG_PATH = "deepalpharesearch/components/experiment/default_config.yaml"
+CONFIG_PATH = "deepalpharesearch/components/default_config.yaml"
 
 class ExperimentConfig:
     """
@@ -9,7 +9,7 @@ class ExperimentConfig:
     """
     def __init__(self, config_path: str = CONFIG_PATH) -> None:
         self.config_path = config_path
-        self.config = self.load()
+        self.config = self._load()
 
     def _load(self) -> dict:
         with open(self.config_path, 'r') as file:
