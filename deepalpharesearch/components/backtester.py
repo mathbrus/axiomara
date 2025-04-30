@@ -12,7 +12,6 @@ from deepalpharesearch.trading.engine import TradingEngine
 from deepalpharesearch.trading.order_book import Orderbook
 from deepalpharesearch.trading.wallet import Wallet
 from deepalpharesearch.utils import iso8601_to_unix
-from shared.models import TrialsModel
 
 
 logger = logging.getLogger(__name__)
