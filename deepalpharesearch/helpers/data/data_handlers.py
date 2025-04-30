@@ -1,12 +1,14 @@
 import logging
 import pandas as pd
-from typing import List
+from typing import List, Dict, Any
+import time
 
 from deepalpharesearch.exceptions import DataNotAvailableException
 from deepalpharesearch.helpers.db.db import Database
-from shared.models import TableType
+from shared.models import TableType, ExperimentsModel, OrderbookHistoryModel
 from deepalpharesearch.helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
 from deepalpharesearch.trading.performance import Performance
+from deepalpharesearch.trading.order_book import Orderbook
 from deepalpharesearch.utils import candle_interval_to_timestamp
 
 logger = logging.getLogger(__name__)
@@ -15,6 +17,23 @@ class ExperimentDataHandler:
     
     def __init__(self):
         self.database = Database(asynchronous=False)
+
+    def persist_experiment(self, experiment_id: int, strategy_name: str, num_trials: int) -> None:
+        """
+        Save the experiment metadata to the database.
+        """
+        experiment = ExperimentsModel(
+            id=experiment_id,
+            strategy_name=strategy_name,
+            num_trials=num_trials,
+            created_at=int(time.time())
+        )
+
+        self.database.insert_dataframe_to_table(
+            table_type=TableType.EXPERIMENTS,
+            details_dict={},
+            data=pd.DataFrame([experiment.model_dump()])
+        )
 
     def persist_performance_data(
         self, 
@@ -26,12 +45,46 @@ class ExperimentDataHandler:
         """
         Save the experiment data to the database.
         """
-
         self.database.insert_dataframe_to_table(
             table_type=TableType.PERFORMANCE,
             details_dict={"strategy_name": strategy_name, "experiment_id": experiment_id, "trial_id": trial_id},
             data=performance.to_dataframe()
         )
+
+    def persist_orderbook_data(
+        self,
+        strategy_name: str,
+        experiment_id: str,
+        trial_id: str,
+        orderbook: Orderbook
+    ) -> None:
+        """
+        Save the orderbook history to the database.
+        """
+        # Convert orderbook history to DataFrame
+        orderbook_data = []
+        
+        # Process archived orders
+        for order in orderbook.orders_archive.values():
+            order_data = {
+                "timestamp": order.timestamp,
+                "exchange": order.exchange,
+                "pair": order.pair,
+                "direction": order.direction,
+                "order_price": order.order_price,
+                "filled_price": order.filled_price,
+                "amount": order.amount,
+                "order_id": order.order_id
+            }
+            orderbook_data.append(order_data)
+        
+        if orderbook_data:
+            df = pd.DataFrame(orderbook_data)
+            self.database.insert_dataframe_to_table(
+                table_type=TableType.ORDERBOOK_HISTORY,
+                details_dict={"trial_id": trial_id},
+                data=df
+            )
 
 
 class OHLCVDataHandler:

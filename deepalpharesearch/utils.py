@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import secrets
 
 
 def iso8601_to_unix(iso_string: str) -> int:
@@ -34,3 +35,15 @@ def candle_interval_to_timestamp(candle_interval: str) -> int:
     elif time_unit == "h":
         return time_value * 60 * 60 * 1000 
     raise ValueError(f"Invalid candle interval: {candle_interval}")
+
+def generate_random_id(length: int = 16) -> str:
+    """
+    Generate a random string ID.
+    
+    Args:
+        length: Length of the ID in characters (default: 16)
+        
+    Returns:
+        str: A random hex string of the specified length
+    """
+    return secrets.token_hex(length // 2)

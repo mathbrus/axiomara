@@ -21,11 +21,8 @@ class OrderStatus(Enum):
 
     PENDING = "pending"
     SUBMITTED = "submitted"
-    PARTIALLY_FILLED = "partially_filled"
     FILLED = "filled"
-    EXPIRED = "expired"
     CANCELED = "canceled"
-    FAILED = "failed"
 
     def __str__(self):
         return f"{self.name.lower()}"

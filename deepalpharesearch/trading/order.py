@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 
 from deepalpharesearch.trading.exceptions import OrderError
 from deepalpharesearch.trading.enums import OrderDirection, OrderStatus, OrderTIF, OrderType
@@ -37,6 +38,8 @@ class Order:
         
         self.fee = None
 
+        self.termination_ts = None
+
     def __repr__(self):
         return f"{self.direction} {self.qty} {self.pair} at {self.order_price} on {self.exchange} - {self.status}"
 
@@ -47,10 +50,6 @@ class Order:
             raise OrderError("Cannot submit an order that is not in PENDING status.")
         elif new_status == OrderStatus.FILLED and self.status != OrderStatus.SUBMITTED:
             raise OrderError("Cannot mark an order as filled that is not in SUBMITTED status.")
-        elif new_status == OrderStatus.EXPIRED and self.status != OrderStatus.SUBMITTED:
-            raise OrderError("Cannot mark an order as expired that is not in SUBMITTED status.")
-        elif new_status == OrderStatus.FAILED and self.status != OrderStatus.SUBMITTED:
-            raise OrderError("Cannot mark an order as failed that is not in SUBMITTED status.")
         else:     
             self.previous_status = self.status
             self.status = new_status
@@ -61,29 +60,25 @@ class Order:
         """
         self._change_status(OrderStatus.SUBMITTED)
 
-    def cancel(self) -> None:
+    def cancel(self, timestamp: int = None) -> None:
         """
         Cancels an existing order.
         """
         self._change_status(OrderStatus.CANCELED)
+        if timestamp:
+            self.termination_ts = timestamp
+        else:
+            self.termination_ts = datetime.now()
 
-    def mark_as_filled(self, filled_price: float, fee: float) -> None:
+    def mark_as_filled(self, filled_price: float, fee: float, timestamp: int = None) -> None:
         """
         Marks the order as filled.
         """
         self.filled_price = filled_price
         self.fee = fee
         self._change_status(OrderStatus.FILLED)
-
-    def mark_as_expired(self) -> None:
-        """
-        Marks the order as expired.
-        """
-        self._change_status(OrderStatus.EXPIRED)
-
-    def mark_as_failed(self) -> None:
-        """
-        Marks the order as failed.
-        """
-        self._change_status(OrderStatus.FAILED)
+        if timestamp:
+            self.termination_ts = timestamp
+        else:
+            self.termination_ts = datetime.now()
 

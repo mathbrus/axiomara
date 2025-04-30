@@ -20,7 +20,7 @@ class Backtester:
     """
     Backtester class that runs the backtest for a given strategy and data.
     """
-    def __init__(self, config: ExperimentConfig, experiment_id: str = None, trial_id: str = None, **kwargs):
+    def __init__(self, config: ExperimentConfig, experiment_id: str, trial_id: str, **kwargs):
         self.config = copy.deepcopy(config)  # To avoid overwriting the original config across trials
         
         # Get configuration sections
@@ -67,8 +67,8 @@ class Backtester:
 
         # Setup experiment tracking
         self.experiment_data_handler = ExperimentDataHandler()
-        self.experiment_id = experiment_id if experiment_id else 'unreferenced_experiment'
-        self.trial_id = trial_id if trial_id else 'unreferenced_trial'
+        self.experiment_id = experiment_id
+        self.trial_id = trial_id
 
     def load_data(self) -> InMemoryOHLCVData:
 
@@ -106,6 +106,13 @@ class Backtester:
             performance=self.performance,
         )
 
+        self.experiment_data_handler.persist_orderbook_data(
+            strategy_name=self.strategy.name,
+            experiment_id=self.experiment_id,
+            trial_id=self.trial_id,
+            orderbook=self.orderbook,
+        )
+
     def run(self) -> None:
         logger.info("Starting backtesting...")
         try:
@@ -125,7 +132,7 @@ class Backtester:
                 for new_order in new_orders:
                     self.orderbook.add_order(new_order)
 
-                self.engine.execute_and_clear_orderbook()
+                self.engine.execute_and_clear_orderbook(timestamp=current_timestamp)
 
                 self.performance.add_snapshot(
                     self.wallet.get_total_value(market_prices=masked_ohlcv_data.get_market_prices()),
