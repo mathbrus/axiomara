@@ -85,10 +85,10 @@ def get_performance(trial_id: str):
         
         if not table_exists(engine, table_name):
             # Get available trials
-            available_tables = get_available_tables(engine, "performance_")
+            available_tables = get_available_tables(engine, "performance")
             error_msg = f"No performance data found for trial '{trial_id}'. "
             if available_tables:
-                error_msg += f"Available trials: {[t.split('_')[1] for t in available_tables]}"
+                error_msg += f"Available trials: {[t.split('.')[1] for t in available_tables]}"
             raise HTTPException(status_code=404, detail=error_msg)
 
         query = f"""
