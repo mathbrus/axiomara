@@ -6,3 +6,4 @@ class TableType(Enum):
     PERFORMANCE = "performance"
     EXPERIMENTS = "experiments"
     ORDERBOOK_HISTORY = "orderbook_history"
+    TRIALS = "trials"

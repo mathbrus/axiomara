@@ -75,28 +75,20 @@ def get_ohlcv(
         logger.error(f"Database error while querying OHLCV data: {str(e)}")
         raise HTTPException(status_code=500, detail="Database error occurred")
 
-@app.get("/performance/", response_model=List[PerformanceModel])
-def get_performance(
-    strategy_name: str = Query(..., description="Strategy name"),
-    experiment_id: str = Query(..., description="Experiment ID"),
-    trial_id: str = Query(..., description="Trial ID")
-):
+@app.get("/performance/{trial_id}", response_model=List[PerformanceModel])
+def get_performance(trial_id: str):
     """
-    Query performance data for a given strategy/experiment/trial.
+    Query performance data for a given trial.
     """
     try:
-        table_name = PerformanceModel.get_table_name({
-            "strategy_name": strategy_name,
-            "experiment_id": experiment_id,
-            "trial_id": trial_id
-        })
+        table_name = PerformanceModel.get_table_name({"trial_id": trial_id})
         
         if not table_exists(engine, table_name):
-            # Get available strategies
-            available_strategies = get_available_tables(engine, "performance_")
-            error_msg = f"No performance data found for strategy '{strategy_name}', experiment '{experiment_id}', trial '{trial_id}'. "
-            if available_strategies:
-                error_msg += f"Available strategies: {[t.split('_')[1] for t in available_strategies]}"
+            # Get available trials
+            available_tables = get_available_tables(engine, "performance_")
+            error_msg = f"No performance data found for trial '{trial_id}'. "
+            if available_tables:
+                error_msg += f"Available trials: {[t.split('_')[1] for t in available_tables]}"
             raise HTTPException(status_code=404, detail=error_msg)
 
         query = f"""
@@ -110,7 +102,7 @@ def get_performance(
             if not rows:
                 raise HTTPException(
                     status_code=404,
-                    detail=f"No performance data found for {strategy_name} (experiment: {experiment_id}, trial: {trial_id})"
+                    detail=f"No performance data found for trial {trial_id}"
                 )
             return rows
             

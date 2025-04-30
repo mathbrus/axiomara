@@ -5,7 +5,7 @@ import time
 
 from deepalpharesearch.exceptions import DataNotAvailableException
 from deepalpharesearch.helpers.db.db import Database
-from shared.models import TableType, ExperimentsModel, OrderbookHistoryModel
+from shared.models import TableType, ExperimentsModel, OrderbookHistoryModel, TrialsModel
 from deepalpharesearch.helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
 from deepalpharesearch.trading.performance import Performance
 from deepalpharesearch.trading.order_book import Orderbook
@@ -18,27 +18,64 @@ class ExperimentDataHandler:
     def __init__(self):
         self.database = Database(asynchronous=False)
 
-    def persist_experiment(self, experiment_id: int, strategy_name: str, num_trials: int) -> None:
-        """
-        Save the experiment metadata to the database.
-        """
-        experiment = ExperimentsModel(
-            id=experiment_id,
-            strategy_name=strategy_name,
-            num_trials=num_trials,
-            created_at=int(time.time())
+        # Create the trials table if it doesn't exist
+        self.database.maybe_create_table(
+            table_type=TableType.TRIALS,
+            details_dict={}
         )
 
-        self.database.insert_dataframe_to_table(
+        # Create the experiments table if it doesn't exist
+        self.database.maybe_create_table(
+            table_type=TableType.EXPERIMENTS,
+            details_dict={}
+        )
+
+    def insert_trial(self, trial_id: str, experiment_id: str) -> None:
+        """
+        Insert a new trial entry with 'running' status.
+        """
+        self.database.insert_into_table(
+            table_type=TableType.TRIALS,
+            details_dict={},
+            values={
+                "id": trial_id,
+                "experiment_id": experiment_id,
+                "status": "running",
+                "created_at": int(time.time()),
+                "completed_at": None
+            }
+        )
+
+    def insert_experiment(self, experiment_id: str, strategy_name: str, num_trials: int) -> None:
+        """
+        Insert a new experiment entry.
+        """
+        self.database.insert_into_table(
             table_type=TableType.EXPERIMENTS,
             details_dict={},
-            data=pd.DataFrame([experiment.model_dump()])
+            values={
+                "id": experiment_id,
+                "strategy_name": strategy_name,
+                "num_trials": num_trials,
+                "created_at": int(time.time())
+            }
+        )
+    
+    def mark_trial_as_success(self, trial_id: str) -> None:
+        """
+        Mark a trial as successful.
+        """
+        self.database.update_table(
+            table_type=TableType.TRIALS,
+            details_dict={"id": trial_id},
+            values={
+                "status": "success",
+                "completed_at": int(time.time())
+            }
         )
 
     def persist_performance_data(
         self, 
-        strategy_name: str,
-        experiment_id: str, 
         trial_id: str, 
         performance: Performance
     ) -> None:
@@ -47,14 +84,12 @@ class ExperimentDataHandler:
         """
         self.database.insert_dataframe_to_table(
             table_type=TableType.PERFORMANCE,
-            details_dict={"strategy_name": strategy_name, "experiment_id": experiment_id, "trial_id": trial_id},
+            details_dict={"trial_id": trial_id},
             data=performance.to_dataframe()
         )
 
     def persist_orderbook_data(
         self,
-        strategy_name: str,
-        experiment_id: str,
         trial_id: str,
         orderbook: Orderbook
     ) -> None:
@@ -178,8 +213,7 @@ class OHLCVDataHandler:
         exchanges: List[str], 
         pairs: List[str]
     ) -> None:
-        await self.database.create_tables(
-            table_type=TableType.OHLCV,
+        await self.database.create_ohlcv_tables_async(
             exchanges=exchanges,
             pairs=pairs
         )

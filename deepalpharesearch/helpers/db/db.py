@@ -2,7 +2,7 @@ import logging
 import pandas as pd
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncEngine
-from sqlalchemy import insert, create_engine, MetaData
+from sqlalchemy import insert, create_engine, MetaData, update
 from typing import Any
 
 from shared.config_parser import Config
@@ -30,14 +30,23 @@ class Database:
             )
         self.metadata = MetaData()
 
-    async def create_tables(self, table_type: TableType, exchanges: list, pairs: list) -> None:
-        """Create tables in the database. Used before inserting tables in asynchronous mode."""
+    def maybe_create_table(self, table_type: TableType, details_dict: dict[str, Any]) -> None:
+        """Create a table if it doesn't exist."""
+        table = table_factory(
+            metadata=self.metadata,
+            type=table_type,
+            details_dict=details_dict
+        )
+        table.create(self.engine, checkfirst=True)
+
+    async def create_ohlcv_tables_async(self, exchanges: list, pairs: list) -> None:
+        """Create OHLCV tables in the database. Used before inserting tables in asynchronous mode."""
         for exchange in exchanges:
             self.initialised_tables[exchange] = {}
             for pair in pairs:
                 self.initialised_tables[exchange][pair] = table_factory(
                     metadata=self.metadata,
-                    type=table_type,
+                    type=TableType.OHLCV,
                     details_dict={"exchange": exchange, "pair": pair}
                 )
         async with self.engine.begin() as conn:
@@ -117,3 +126,53 @@ class Database:
             return None
 
         return data
+
+    def insert_into_table(self, table_type: TableType, details_dict: dict[str, Any], values: dict[str, Any]) -> None:
+        """
+        Execute a generic insert operation using SQLAlchemy.
+        
+        Args:
+            table_type: The type of table to insert into
+            details_dict: Dictionary containing table-specific details if needed for the table_factory
+            values: Dictionary of column names and values to insert
+        """
+
+        table = table_factory(
+            metadata=self.metadata,
+            type=table_type,
+            details_dict=details_dict
+        )
+
+        stmt = insert(table).values(**values)
+
+        with self.engine.begin() as conn:
+            conn.execute(stmt)
+
+    def update_table(self, table_type: TableType, details_dict: dict[str, Any], values: dict[str, Any]) -> None:
+        """
+        Execute a generic update operation using SQLAlchemy.
+        
+        Args:
+            table_type: The type of table to update
+            details_dict: Dictionary containing table-specific details if needed for the table_factory
+            values: Dictionary of column names and values to update
+        """
+
+        table = table_factory(
+            metadata=self.metadata,
+            type=table_type,
+            details_dict=details_dict
+        )
+
+        # Extract the where clause from details_dict
+        where_clause = {}
+        for key, value in details_dict.items():
+            if key not in ['exchange', 'pair']:  # Skip table-specific details
+                where_clause[key] = value
+
+        stmt = update(table).where(
+            *[getattr(table.c, key) == value for key, value in where_clause.items()]
+        ).values(**values)
+
+        with self.engine.begin() as conn:
+            conn.execute(stmt)

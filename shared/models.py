@@ -36,15 +36,13 @@ class PerformanceModel(DBModel):
 
     @classmethod
     def get_table_name(cls, details_dict: Dict[str, Any]) -> str:
-        """Generate Performance table name using strategy, experiment and trial"""
-        strategy_name = details_dict.get('strategy_name')
-        experiment_id = details_dict.get('experiment_id')
+        """Generate Performance table name using trial_id"""
         trial_id = details_dict.get('trial_id')
         
-        if not strategy_name or not experiment_id or not trial_id:
-            raise ValueError("Strategy name, experiment ID and trial ID are required for Performance table names")
+        if not trial_id:
+            raise ValueError("Trial ID is required for Performance table names")
             
-        return f"{cls.__table_type__.value}.{strategy_name}.{experiment_id}.{trial_id}"
+        return f"{cls.__table_type__.value}.{trial_id}"
 
 # Define Experiments model with SQLAlchemy configuration
 class ExperimentsModel(DBModel):
@@ -82,3 +80,17 @@ class OrderbookHistoryModel(DBModel):
             raise ValueError("Trial ID is required for OrderbookHistory table names")
             
         return f"orderbook.{trial_id}"
+
+class TrialsModel(DBModel):
+    __table_type__ = TableType.TRIALS
+    
+    id: str = Field(..., sa=SQLAlchemyConfig(primary_key=True))
+    experiment_id: str = Field(..., sa=SQLAlchemyConfig(index=True))
+    status: str = Field(..., sa=SQLAlchemyConfig(index=True))  # 'running' or 'success'
+    created_at: int = Field(..., sa=SQLAlchemyConfig(index=True))
+    completed_at: int = Field(None, sa=SQLAlchemyConfig(index=True))
+
+    @classmethod
+    def get_table_name(cls, details_dict: Dict[str, Any]) -> str:
+        """Generate Trials table name"""
+        return f"{cls.__table_type__.value}"
