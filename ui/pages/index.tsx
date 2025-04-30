@@ -1,131 +1,41 @@
-import React, { useState } from 'react';
-import { ViewType } from '@/types/api.types';
-import { useAvailableData } from '@/hooks/common/useAvailableData';
-import { useOHLCVData } from '@/features/ohlcv/hooks/useOHLCVData';
-import { usePerformanceData } from '@/features/performance/hooks/usePerformanceData';
-import { OHLCVControls } from '@/features/ohlcv/components/OHLCVControls';
-import { PerformanceControls } from '@/features/performance/components/PerformanceControls';
-import { CandleChart } from '@/components/charts/CandleChart';
-import { PerformanceChart } from '@/components/charts/PerformanceChart';
-import { Select } from '@/components/common/Select';
-import { LoadingSpinner } from '@/components/common/LoadingSpinner';
-import { ErrorMessage } from '@/components/common/ErrorMessage';
+import React from 'react';
+import Layout from '@/components/layout/Layout';
+import TextBox from '@/components/common/TextBox';
 
 const Home = () => {
-  // View type state
-  const [viewType, setViewType] = useState<ViewType>('ohlcv');
-  
-  // Available data
-  const { availableOHLCV, availablePerformance, isLoading: isLoadingAvailable, error } = useAvailableData();
-  
-  // OHLCV states
-  const [selectedExchange, setSelectedExchange] = useState<string>('');
-  const [selectedPair, setSelectedPair] = useState<string>('');
-  const [startTimestamp, setStartTimestamp] = useState<string>('');
-  const [endTimestamp, setEndTimestamp] = useState<string>('');
-  
-  // Performance states
-  const [selectedStrategy, setSelectedStrategy] = useState<string>('');
-  const [selectedExperiment, setSelectedExperiment] = useState<string>('');
-  const [selectedTrial, setSelectedTrial] = useState<string>('');
-  
-  // Data hooks
-  const { 
-    chartData: ohlcvData, 
-    isLoading: isLoadingOHLCV,
-    fetchData: fetchOHLCVData,
-    error: ohlcvError
-  } = useOHLCVData();
-  
-  const { 
-    chartData: performanceData,
-    isLoading: isLoadingPerformance,
-    fetchData: fetchPerformanceData,
-    error: performanceError
-  } = usePerformanceData();
-
-  const handleOHLCVRefresh = () => {
-    fetchOHLCVData(
-      selectedExchange,
-      selectedPair,
-      startTimestamp,
-      endTimestamp
-    );
-  };
-
-  const handlePerformanceRefresh = () => {
-    fetchPerformanceData(
-      selectedStrategy,
-      selectedExperiment,
-      selectedTrial
-    );
-  };
-
-  if (error) {
-    return <ErrorMessage message={`Error loading data: ${error.message}`} />;
-  }
-
-  if (isLoadingAvailable) {
-    return <LoadingSpinner />;
-  }
-
   return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold mb-6">Trading Dashboard</h1>
-      
-      <Select
-        value={viewType}
-        onChange={(value) => setViewType(value as ViewType)}
-        options={['ohlcv', 'performance']}
-        placeholder="Select View Type"
-        className="mb-6"
-      />
-      
-      {viewType === 'ohlcv' && availableOHLCV && (
-        <OHLCVControls
-          availability={availableOHLCV}
-          selectedExchange={selectedExchange}
-          selectedPair={selectedPair}
-          startTimestamp={startTimestamp}
-          endTimestamp={endTimestamp}
-          onExchangeChange={setSelectedExchange}
-          onPairChange={setSelectedPair}
-          onStartTimestampChange={setStartTimestamp}
-          onEndTimestampChange={setEndTimestamp}
-          onRefresh={handleOHLCVRefresh}
-          isLoading={isLoadingOHLCV}
-        />
-      )}
-      
-      {viewType === 'performance' && availablePerformance && (
-        <PerformanceControls
-          availability={availablePerformance}
-          selectedStrategy={selectedStrategy}
-          selectedExperiment={selectedExperiment}
-          selectedTrial={selectedTrial}
-          onStrategyChange={setSelectedStrategy}
-          onExperimentChange={setSelectedExperiment}
-          onTrialChange={setSelectedTrial}
-          onRefresh={handlePerformanceRefresh}
-          isLoading={isLoadingPerformance}
-        />
-      )}
-      
-      <div className="mt-6">
-        {viewType === 'ohlcv' && (
-          <>
-            {ohlcvError && <ErrorMessage message={ohlcvError} />}
-            {ohlcvData && <CandleChart data={ohlcvData} />}
-          </>
-        )}
-        {viewType === 'performance' && (
-          <>
-            {performanceError && <ErrorMessage message={performanceError} />}
-            {performanceData && <PerformanceChart data={performanceData} />}
-          </>
-        )}
+    <Layout>
+      <div className="py-12">
+        <div className="max-w-3xl mx-auto">
+          <h1 className="text-4xl font-bold text-gray-800 mb-8 text-center">
+            DeepAlpha Research Platform
+          </h1>
+          
+          <TextBox title="Welcome to DeepAlpha Research">
+            <p className="mb-4">
+              DeepAlpha Research is a comprehensive platform for analyzing and developing trading strategies. 
+              Our platform provides powerful tools for market analysis and strategy optimization.
+            </p>
+            
+            <p className="mb-4">
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore 
+              et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut 
+              aliquip ex ea commodo consequat.
+            </p>
+            
+            <p className="mb-4">
+              Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. 
+              Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+            </p>
+            
+            <p>
+              Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, 
+              totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo.
+            </p>
+          </TextBox>
+        </div>
       </div>
-    </div>
+    </Layout>
   );
 };
 
