@@ -1,6 +1,7 @@
 from typing import List, Dict
 from sqlalchemy import inspect
 from sqlalchemy.engine import Engine
+from collections import defaultdict
 
 def table_exists(engine: Engine, table_name: str) -> bool:
     """Check if a table exists in the database."""
@@ -14,22 +15,32 @@ def get_available_tables(engine: Engine, prefix: str = "") -> List[str]:
 
 def parse_ohlcv_tables(tables: List[str]) -> Dict[str, List[str]]:
     """Parse OHLCV table names into exchange and pair combinations."""
-    result = {}
+    result = defaultdict(list)
     for table in tables:
         _, exchange, pair = table.split(".", 2)
-        if exchange not in result:
-            result[exchange] = []
         result[exchange].append(pair)
-    return result
+    return dict(result)
 
-def parse_performance_tables(tables: List[str]) -> List[Dict[str, str]]:
-    """Parse performance table names into strategy, experiment, and trial combinations."""
-    result = []
+def parse_performance_tables(tables: List[str]) -> Dict:
+    """
+    Parse performance table names into a structured format with strategies,
+    experiments, and trials.
+    """
+    strategies = set()
+    experiments_by_strategy = defaultdict(set)
+    trials_by_experiment = defaultdict(list)
+
     for table in tables:
-        parts = table.split(".")
-        result.append({
-            "strategy_name": parts[1],
-            "experiment_id": parts[2],
-            "trial_id": parts[3]
-        })
-    return result 
+        _, strategy, experiment, trial = table.split(".", 3)
+        strategies.add(strategy)
+        experiments_by_strategy[strategy].add(experiment)
+        trials_by_experiment[f"{strategy}.{experiment}"].append(trial)
+
+    return {
+        "strategies": list(strategies),
+        "experiments_by_strategy": {
+            strategy: list(experiments)
+            for strategy, experiments in experiments_by_strategy.items()
+        },
+        "trials_by_experiment": dict(trials_by_experiment)
+    } 

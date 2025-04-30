@@ -1,18 +1,34 @@
 from fastapi import FastAPI, Query, HTTPException
-from typing import List, Optional
+from fastapi.middleware.cors import CORSMiddleware
+from typing import List
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.exc import OperationalError
 import logging
 
+from api.utils import table_exists, get_available_tables, parse_ohlcv_tables, parse_performance_tables
+from api.models import OHLCVAvailability, PerformanceAvailability
 from shared.models import OHLCVModel, PerformanceModel
 from shared.config_parser import Config
-from api.utils import table_exists, get_available_tables, parse_ohlcv_tables, parse_performance_tables
 
 logger = logging.getLogger(__name__)
 config = Config()
 
+# Move these to a separate config file
+CORS_ORIGINS = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+]
+
 app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 engine = create_engine(config.database_url(), connect_args={"check_same_thread": False})
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -102,26 +118,33 @@ def get_performance(
         logger.error(f"Database error while querying performance data: {str(e)}")
         raise HTTPException(status_code=500, detail="Database error occurred")
 
-@app.get("/available/ohlcv/")
+@app.get("/available/ohlcv/", response_model=OHLCVAvailability)
 def get_available_ohlcv():
     """
     Get available OHLCV data combinations.
+    Returns a structured object with exchanges and their available pairs.
     """
     try:
         tables = get_available_tables(engine, "ohlcv")
-        return parse_ohlcv_tables(tables)
+        parsed_data = parse_ohlcv_tables(tables)
+        return OHLCVAvailability(
+            exchanges=list(parsed_data.keys()),
+            pairs_by_exchange=parsed_data
+        )
     except Exception as e:
         logger.error(f"Error while getting available OHLCV data: {str(e)}")
         raise HTTPException(status_code=500, detail="An unexpected error occurred")
 
-@app.get("/available/performance/")
+@app.get("/available/performance/", response_model=PerformanceAvailability)
 def get_available_performance():
     """
     Get available performance data combinations.
+    Returns a structured object with strategies, experiments, and trials.
     """
     try:
         tables = get_available_tables(engine, "performance")
-        return parse_performance_tables(tables)
+        parsed_data = parse_performance_tables(tables)
+        return parsed_data
     except Exception as e:
         logger.error(f"Error while getting available performance data: {str(e)}")
         raise HTTPException(status_code=500, detail="An unexpected error occurred") 
