@@ -4,7 +4,9 @@ const nextConfig = {
   webpack: (config) => {
     config.resolve.fallback = {
       ...config.resolve.fallback,
-      buffer: require.resolve('buffer/'),
+      fs: false,
+      net: false,
+      tls: false,
     };
     return config;
   },
