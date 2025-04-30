@@ -1,11 +1,11 @@
 import logging
 import pandas as pd
-from typing import List, Dict, Any
+from typing import List
 import time
 
 from deepalpharesearch.exceptions import DataNotAvailableException
 from deepalpharesearch.helpers.db.db import Database
-from shared.models import TableType, ExperimentsModel, OrderbookHistoryModel, TrialsModel
+from shared.models import TableType
 from deepalpharesearch.helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
 from deepalpharesearch.trading.performance import Performance
 from deepalpharesearch.trading.order_book import Orderbook
