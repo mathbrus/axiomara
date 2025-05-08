@@ -1,5 +1,5 @@
 from pydantic import Field
-from typing import Dict, Any
+from typing import Dict, Any, Union
 from shared.pydantic_models import DBModel, SQLAlchemyConfig
 from shared.table_types import TableType
 
@@ -15,10 +15,8 @@ class OHLCVModel(DBModel):
     volume: float = Field(...)
 
     @classmethod
-    def get_table_name(cls, details_dict: Dict[str, Any]) -> str:
+    def get_table_name(cls, exchange: str, pair: str) -> str:
         """Generate OHLCV table name using exchange and pair"""
-        exchange = details_dict.get('exchange')
-        pair = details_dict.get('pair')
         
         if not exchange or not pair:
             raise ValueError("Exchange and pair are required for OHLCV table names")
@@ -35,13 +33,60 @@ class PerformanceModel(DBModel):
     portfolio_value: float = Field(...)
 
     @classmethod
-    def get_table_name(cls, details_dict: Dict[str, Any]) -> str:
-        """Generate Performance table name using strategy, experiment and trial"""
-        strategy_name = details_dict.get('strategy_name')
-        experiment_id = details_dict.get('experiment_id')
-        trial_id = details_dict.get('trial_id')
+    def get_table_name(cls, trial_id: str) -> str:
+        """Generate Performance table name using trial_id"""
         
-        if not strategy_name or not experiment_id or not trial_id:
-            raise ValueError("Strategy name, experiment ID and trial ID are required for Performance table names")
+        if not trial_id:
+            raise ValueError("Trial ID is required for Performance table names")
             
-        return f"{cls.__table_type__.value}.{strategy_name}.{experiment_id}.{trial_id}"
+        return f"{cls.__table_type__.value}.{trial_id}"
+
+# Define Experiments model with SQLAlchemy configuration
+class ExperimentsModel(DBModel):
+    __table_type__ = TableType.EXPERIMENTS
+    
+    id: str = Field(..., sa=SQLAlchemyConfig(primary_key=True))
+    strategy_name: str = Field(...)
+    num_trials: int = Field(...)
+    created_at: int = Field(...)
+
+    @classmethod
+    def get_table_name(cls) -> str:
+        """Generate Experiments table name"""
+        return f"{cls.__table_type__.value}"
+
+# Define OrderbookHistory model with SQLAlchemy configuration
+class OrderbookHistoryModel(DBModel):
+    __table_type__ = TableType.ORDERBOOK_HISTORY
+    
+    termination_ts: int = Field(...)
+    exchange: str = Field(...)
+    pair: str = Field(...)
+    direction: str = Field(...)  # 'long' or 'short'
+    order_price: float = Field(...)
+    filled_price: float = Field(None, sa=SQLAlchemyConfig(nullable=True))
+    qty: float = Field(...)
+    order_id: str = Field(..., sa=SQLAlchemyConfig(index=True))
+
+    @classmethod
+    def get_table_name(cls, trial_id: str) -> str:
+        """Generate OrderbookHistory table name using trial_id"""
+        
+        if not trial_id:
+            raise ValueError("Trial ID is required for OrderbookHistory table names")
+            
+        return f"{cls.__table_type__.value}.{trial_id}"
+
+class TrialsModel(DBModel):
+    __table_type__ = TableType.TRIALS
+    
+    id: str = Field(..., sa=SQLAlchemyConfig(primary_key=True))
+    experiment_id: str = Field(..., sa=SQLAlchemyConfig(index=True))
+    status: str = Field(...)  # 'running' or 'success'
+    created_at: int = Field(...)
+    completed_at: Union[int, None] = Field(None, sa=SQLAlchemyConfig(nullable=True))
+
+    @classmethod
+    def get_table_name(cls) -> str:
+        """Generate Trials table name"""
+        return f"{cls.__table_type__.value}"

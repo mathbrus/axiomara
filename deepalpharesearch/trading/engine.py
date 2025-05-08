@@ -15,19 +15,24 @@ class TradingEngine:
         self.filled_orders_counts = 0
         self.cancelled_orders_counts = 0
 
-    def execute_and_clear_orderbook(self) -> None:
+    def execute_and_clear_orderbook(self, timestamp: int) -> None:
+        """
+        Execute the orders in the orderbook and clear the orderbook. 
+        In backtesting we provide a timestamp to the engine to be able to set 
+        the termination timestamp for the orders.
+        """
 
         for order in self.orderbook.list_orders().values():
             if self.has_sufficient_funding(order):
 
                 order.submit()
-                order.mark_as_filled(order.order_price, fee=0.0)  # TODO: Implement fee calculation
+                order.mark_as_filled(order.order_price, fee=0.0, timestamp=timestamp)
                 self.wallet.account_for_filled_order(order)
                 self.filled_orders_counts += 1
 
                 logger.debug(f"Order {order.order_id} executed successfully.")
             else:
-                order.cancel()
+                order.cancel(timestamp=timestamp)
                 self.cancelled_orders_counts += 1
 
         self.orderbook.clear()

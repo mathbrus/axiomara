@@ -6,9 +6,9 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.exc import OperationalError
 import logging
 
-from api.utils import table_exists, get_available_tables, parse_ohlcv_tables, parse_performance_tables
-from api.models import OHLCVAvailability, PerformanceAvailability
-from shared.models import OHLCVModel, PerformanceModel
+from api.utils import table_exists, get_available_tables, parse_ohlcv_tables
+from api.models import OHLCVAvailability
+from shared.models import OHLCVModel, PerformanceModel, ExperimentsModel, TrialsModel
 from shared.config_parser import Config
 
 logger = logging.getLogger(__name__)
@@ -44,7 +44,7 @@ def get_ohlcv(
     Query OHLCV data for a given exchange, pair, and time range.
     """
     try:
-        table_name = OHLCVModel.get_table_name({"exchange": exchange, "pair": pair})
+        table_name = OHLCVModel.get_table_name(exchange=exchange, pair=pair)
         
         if not table_exists(engine, table_name):
             # Get available tables for this exchange
@@ -75,28 +75,20 @@ def get_ohlcv(
         logger.error(f"Database error while querying OHLCV data: {str(e)}")
         raise HTTPException(status_code=500, detail="Database error occurred")
 
-@app.get("/performance/", response_model=List[PerformanceModel])
-def get_performance(
-    strategy_name: str = Query(..., description="Strategy name"),
-    experiment_id: str = Query(..., description="Experiment ID"),
-    trial_id: str = Query(..., description="Trial ID")
-):
+@app.get("/performance/{trial_id}", response_model=List[PerformanceModel])
+def get_performance(trial_id: str):
     """
-    Query performance data for a given strategy/experiment/trial.
+    Query performance data for a given trial.
     """
     try:
-        table_name = PerformanceModel.get_table_name({
-            "strategy_name": strategy_name,
-            "experiment_id": experiment_id,
-            "trial_id": trial_id
-        })
+        table_name = PerformanceModel.get_table_name(trial_id=trial_id)
         
         if not table_exists(engine, table_name):
-            # Get available strategies
-            available_strategies = get_available_tables(engine, "performance_")
-            error_msg = f"No performance data found for strategy '{strategy_name}', experiment '{experiment_id}', trial '{trial_id}'. "
-            if available_strategies:
-                error_msg += f"Available strategies: {[t.split('_')[1] for t in available_strategies]}"
+            # Get available trials
+            available_tables = get_available_tables(engine, "performance")
+            error_msg = f"No performance data found for trial '{trial_id}'. "
+            if available_tables:
+                error_msg += f"Available trials: {[t.split('.')[1] for t in available_tables]}"
             raise HTTPException(status_code=404, detail=error_msg)
 
         query = f"""
@@ -110,7 +102,7 @@ def get_performance(
             if not rows:
                 raise HTTPException(
                     status_code=404,
-                    detail=f"No performance data found for {strategy_name} (experiment: {experiment_id}, trial: {trial_id})"
+                    detail=f"No performance data found for trial {trial_id}"
                 )
             return rows
             
@@ -135,16 +127,61 @@ def get_available_ohlcv():
         logger.error(f"Error while getting available OHLCV data: {str(e)}")
         raise HTTPException(status_code=500, detail="An unexpected error occurred")
 
-@app.get("/available/performance/", response_model=PerformanceAvailability)
-def get_available_performance():
+@app.get("/available/experiments/", response_model=List[ExperimentsModel])
+def get_available_experiments():
     """
-    Get available performance data combinations.
-    Returns a structured object with strategies, experiments, and trials.
+    Get all available experiments.
+    Returns a list of experiments with their details.
     """
     try:
-        tables = get_available_tables(engine, "performance")
-        parsed_data = parse_performance_tables(tables)
-        return parsed_data
-    except Exception as e:
-        logger.error(f"Error while getting available performance data: {str(e)}")
-        raise HTTPException(status_code=500, detail="An unexpected error occurred") 
+        table_name = ExperimentsModel.get_table_name()
+        
+        if not table_exists(engine, table_name):
+            raise HTTPException(
+                status_code=404,
+                detail="No experiments found in the database"
+            )
+
+        query = f"""
+            SELECT * FROM "{table_name}"
+            ORDER BY created_at DESC
+        """
+        
+        with SessionLocal() as session:
+            result = session.execute(text(query))
+            rows = result.fetchall()
+            return rows
+            
+    except OperationalError as e:
+        logger.error(f"Database error while querying experiments: {str(e)}")
+        raise HTTPException(status_code=500, detail="Database error occurred")
+
+@app.get("/available/trials/{experiment_id}", response_model=List[TrialsModel])
+def get_available_trials(experiment_id: str):
+    """
+    Get all available trials for a given experiment.
+    Returns a list of trials with their details.
+    """
+    try:
+        table_name = TrialsModel.get_table_name()
+        
+        if not table_exists(engine, table_name):
+            raise HTTPException(
+                status_code=404,
+                detail="No trials found in the database"
+            )
+
+        query = f"""
+            SELECT * FROM "{table_name}"
+            WHERE experiment_id = :experiment_id
+            ORDER BY created_at DESC
+        """
+        
+        with SessionLocal() as session:
+            result = session.execute(text(query), {"experiment_id": experiment_id})
+            rows = result.fetchall()
+            return rows
+            
+    except OperationalError as e:
+        logger.error(f"Database error while querying trials: {str(e)}")
+        raise HTTPException(status_code=500, detail="Database error occurred") 

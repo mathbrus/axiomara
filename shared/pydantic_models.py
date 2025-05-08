@@ -1,4 +1,4 @@
-from typing import Optional, Dict, List, ClassVar, Any
+from typing import Optional, List, ClassVar, Any, Union, get_origin, get_args
 from pydantic import BaseModel
 from sqlalchemy import MetaData, Table, Column, Integer, Float, String
 
@@ -29,7 +29,7 @@ class DBModel(BaseModel):
     }
     
     @classmethod
-    def get_table_name(cls, details_dict: Dict[str, Any]) -> str:
+    def get_table_name(cls) -> str:
         """
         Generate a table name based on the model type and details.
         Each model should override this with specific naming logic.
@@ -37,17 +37,29 @@ class DBModel(BaseModel):
         raise NotImplementedError("Subclasses must implement get_table_name")
     
     @classmethod
-    def create_table_object(cls, metadata: MetaData, details_dict: Dict[str, Any]) -> Table:
+    def _get_base_type(cls, field_type: Any) -> Any:
+        """Extract the base type from Optional or Union types"""
+        origin = get_origin(field_type)
+        if origin in (Optional, Union):
+            # Get the first non-None type from the Union
+            args = get_args(field_type)
+            for arg in args:
+                if arg is not type(None):  # Skip None type
+                    return arg
+        return field_type
+    
+    @classmethod
+    def create_table_object(cls, metadata: MetaData, **kwargs) -> Table:
         """Create a SQLAlchemy Table instance from this model"""
         
-        table_name = cls.get_table_name(details_dict)
+        table_name = cls.get_table_name(**kwargs)
             
         columns = []
         
         # Process each field to create appropriate SQLAlchemy Column objects
         for field_name, field in cls.model_fields.items():
-            # Get the field type
-            field_type = field.annotation
+            # Get the field type and handle Optional/Union
+            field_type = cls._get_base_type(field.annotation)
             
             # Get SQLAlchemy configs from field info, if any
             field_info = field.json_schema_extra or {}

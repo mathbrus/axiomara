@@ -1,5 +1,6 @@
 import copy
 import logging
+import time
 
 from deepalpharesearch.components.config_parser import ExperimentConfig
 from deepalpharesearch.components.datadownloader import DataDownloader
@@ -20,7 +21,7 @@ class Backtester:
     """
     Backtester class that runs the backtest for a given strategy and data.
     """
-    def __init__(self, config: ExperimentConfig, experiment_id: str = None, trial_id: str = None, **kwargs):
+    def __init__(self, config: ExperimentConfig, experiment_id: str, trial_id: str, **kwargs):
         self.config = copy.deepcopy(config)  # To avoid overwriting the original config across trials
         
         # Get configuration sections
@@ -28,9 +29,6 @@ class Backtester:
         self.time_config = self.config.get_time_config()
         self.system_config = self.config.get_system_config()
         
-        # Setup strategy parameters
-        self.strategy_parameters = kwargs
-
         # Setup time parameters
         self.start_ts = iso8601_to_unix(self.time_config["start"])
         self.end_ts = iso8601_to_unix(self.time_config["end"])
@@ -38,6 +36,7 @@ class Backtester:
         self.backtesting_cycle_window = self.time_config["backtesting_cycle_window"]
 
         # Initialize strategy
+        self.strategy_parameters = kwargs
         self.strategy = get_strategy(self.config.get_strategy())(
             exchanges=self.trading_config["exchanges"],
             pairs=self.trading_config["pairs"],
@@ -55,6 +54,7 @@ class Backtester:
             initial_balances=self.trading_config["initial_investment"],
         )
 
+        # Initialize engine
         self.orderbook = Orderbook()
         self.engine = TradingEngine(orderbook=self.orderbook, wallet=self.wallet)
 
@@ -67,8 +67,11 @@ class Backtester:
 
         # Setup experiment tracking
         self.experiment_data_handler = ExperimentDataHandler()
-        self.experiment_id = experiment_id if experiment_id else 'unreferenced_experiment'
-        self.trial_id = trial_id if trial_id else 'unreferenced_trial'
+        self.experiment_id = experiment_id
+        self.trial_id = trial_id
+
+        # Create trial record
+        self.experiment_data_handler.insert_trial(trial_id, experiment_id)
 
     def load_data(self) -> InMemoryOHLCVData:
 
@@ -100,11 +103,17 @@ class Backtester:
         Save the results of the backtest run.
         """
         self.experiment_data_handler.persist_performance_data(
-            strategy_name=self.strategy.name,
-            experiment_id=self.experiment_id,
             trial_id=self.trial_id,
             performance=self.performance,
         )
+
+        self.experiment_data_handler.persist_orderbook_data(
+            trial_id=self.trial_id,
+            orderbook=self.orderbook,
+        )
+
+        # Update trial status to success
+        self.experiment_data_handler.mark_trial_as_success(self.trial_id)
 
     def run(self) -> None:
         logger.info("Starting backtesting...")
@@ -125,7 +134,7 @@ class Backtester:
                 for new_order in new_orders:
                     self.orderbook.add_order(new_order)
 
-                self.engine.execute_and_clear_orderbook()
+                self.engine.execute_and_clear_orderbook(timestamp=current_timestamp)
 
                 self.performance.add_snapshot(
                     self.wallet.get_total_value(market_prices=masked_ohlcv_data.get_market_prices()),

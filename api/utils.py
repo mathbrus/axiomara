@@ -19,28 +19,4 @@ def parse_ohlcv_tables(tables: List[str]) -> Dict[str, List[str]]:
     for table in tables:
         _, exchange, pair = table.split(".", 2)
         result[exchange].append(pair)
-    return dict(result)
-
-def parse_performance_tables(tables: List[str]) -> Dict:
-    """
-    Parse performance table names into a structured format with strategies,
-    experiments, and trials.
-    """
-    strategies = set()
-    experiments_by_strategy = defaultdict(set)
-    trials_by_experiment = defaultdict(list)
-
-    for table in tables:
-        _, strategy, experiment, trial = table.split(".", 3)
-        strategies.add(strategy)
-        experiments_by_strategy[strategy].add(experiment)
-        trials_by_experiment[f"{strategy}.{experiment}"].append(trial)
-
-    return {
-        "strategies": list(strategies),
-        "experiments_by_strategy": {
-            strategy: list(experiments)
-            for strategy, experiments in experiments_by_strategy.items()
-        },
-        "trials_by_experiment": dict(trials_by_experiment)
-    } 
+    return dict(result) 
