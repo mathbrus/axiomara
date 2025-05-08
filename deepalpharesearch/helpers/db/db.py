@@ -34,12 +34,12 @@ class Database:
         """Reflect a table from the database."""
         return Table(name, self.metadata, autoload_with=self.engine)
 
-    def maybe_create_table(self, table_type: TableType, details_dict: dict[str, Any]) -> None:
+    def maybe_create_table(self, table_type: TableType, **kwargs) -> None:
         """Create a table if it doesn't exist."""
         table = table_factory(
             metadata=self.metadata,
             type=table_type,
-            details_dict=details_dict
+            **kwargs
         )
         table.create(self.engine, checkfirst=True)
 
@@ -51,17 +51,24 @@ class Database:
                 self.initialised_tables[exchange][pair] = table_factory(
                     metadata=self.metadata,
                     type=TableType.OHLCV,
-                    details_dict={"exchange": exchange, "pair": pair}
+                    exchange=exchange,
+                    pair=pair
                 )
         async with self.engine.begin() as conn:
             await conn.run_sync(self.metadata.create_all, checkfirst=True)
 
-    async def insert_dataframe_to_table_async(self, table_type: TableType, details_dict: dict[str, Any], data: pd.DataFrame) -> None:
-        """Insert a Pandas dataframe into a specified table."""
+    async def insert_ohlcv_dataframe_to_table_async(self, data: pd.DataFrame, exchange: str, pair: str) -> None:
+        """Insert a Pandas dataframe into a specified table.
+        
+        Args:
+            data: The Pandas dataframe to insert
+            exchange: The exchange of the table to insert into
+            pair: The pair of the table to insert into
+        """
         assert self.asynchronous, "Database engine is not asynchronous. Please set asynchronous=True in the constructor."
 
         # Get the corresponding model class
-        model_class = MODEL_MAP.get(table_type)
+        model_class = MODEL_MAP.get(TableType.OHLCV)
         
         # Validate data using Pydantic
         validated_records = []
@@ -71,14 +78,20 @@ class Database:
             validated_records.append(validated_record)
 
         async with self.engine.begin() as conn:
-            stmt = insert(self.initialised_tables[details_dict['exchange']][details_dict['pair']])
+            stmt = insert(self.initialised_tables[exchange][pair])
             await conn.execute(stmt, validated_records)
             await conn.commit()
 
-            logger.debug(f"Inserted {table_type} table for '{details_dict}'.")
+            logger.debug(f"Inserted OHLCV table for {exchange} and {pair}.")
 
-    def insert_dataframe_to_table(self, table_type: TableType, details_dict: dict[str, Any], data: pd.DataFrame) -> None:
-        """Insert a Pandas dataframe into a specified table."""
+    def insert_dataframe_to_table(self, table_type: TableType, data: pd.DataFrame, **kwargs) -> None:
+        """Insert a Pandas dataframe into a specified table.
+        
+        Args:
+            table_type: The type of table to insert into
+            data: The Pandas dataframe to insert
+            **kwargs: Additional arguments needed for table name generation
+        """
         assert not self.asynchronous, "Database engine is asynchronous. Please set asynchronous=False in the constructor."
 
         # Get the corresponding model class
@@ -95,7 +108,7 @@ class Database:
             table = table_factory(
                 metadata=self.metadata,
                 type=table_type,
-                details_dict=details_dict
+                **kwargs
             )
 
             # Create the table if it doesn't exist
@@ -105,15 +118,22 @@ class Database:
             conn.execute(stmt, validated_records)
             conn.commit()
 
-            logger.debug(f"Inserted {table_type} table for '{details_dict}'.")
+            logger.debug(f"Inserted {table_type} table for {kwargs}.")
 
-    def read_dataframe_from_table(self, table_type: TableType, details_dict: dict[str, Any], where_clause: str = None) -> pd.DataFrame:
-        """Read a Pandas dataframe from a specified table."""
+    def read_dataframe_from_table(self, table_type: TableType, where_clause: str = None, **kwargs) -> pd.DataFrame:
+        """Read a Pandas dataframe from a specified table.
+        
+        Args:
+            table_type: The type of table to read from
+            where_clause: The where clause to apply to the query
+            **kwargs: Additional arguments needed for table name generation
+        """
         
         # Get the corresponding model class
         model_class = MODEL_MAP.get(table_type)
+        table_name = model_class.get_table_name(**kwargs)
 
-        query = f"SELECT * FROM '{model_class.get_table_name(details_dict)}'"
+        query = f"SELECT * FROM '{table_name}'"
         if where_clause:
             query += f' WHERE {where_clause}'
 
@@ -126,19 +146,19 @@ class Database:
         try:
             data = pd.read_sql(query, engine)
         except OperationalError as e:
-            logger.debug(f"Table {model_class.get_table_name(details_dict)} does not (yet)exist : {e}.")
+            logger.debug(f"Table {table_name} does not (yet) exist : {e}.")
             return None
 
         return data
 
-    def insert_into_table(self, table_type: TableType, details_dict: dict[str, Any], values: dict[str, Any]) -> None:
+    def insert_into_table(self, table_type: TableType, values: dict[str, Any], **kwargs) -> None:
         """
         Execute a generic insert operation using SQLAlchemy.
         
         Args:
             table_type: The type of table to insert into
-            details_dict: Dictionary containing table-specific details if needed for the table_factory
             values: Dictionary of column names and values to insert
+            **kwargs: Additional arguments needed for table name generation
         """
         # Get the corresponding model class
         model_class = MODEL_MAP.get(table_type)
@@ -146,21 +166,21 @@ class Database:
         # Validate data using Pydantic
         validated_record = model_class(**values).model_dump()
 
-        table = self._reflect_table(model_class.get_table_name(details_dict))
+        table = self._reflect_table(model_class.get_table_name(**kwargs))
         stmt = insert(table).values(**validated_record)
 
         with self.engine.begin() as conn:
             conn.execute(stmt)
-            logger.debug(f"Inserted into {table_type} table for '{details_dict}'.")
+            logger.debug(f"Inserted into {table_type} table for {kwargs}.")
 
-    def update_table(self, table_type: TableType, details_dict: dict[str, Any], values: dict[str, Any]) -> None:
+    def update_table(self, table_type: TableType, where_clause: dict[str, Any], values: dict[str, Any], **kwargs) -> None:
         """
         Execute a generic update operation using SQLAlchemy.
         
         Args:
             table_type: The type of table to update
-            details_dict: Dictionary containing table-specific details if needed for the table_factory
             values: Dictionary of column names and values to update (can be a subset of fields)
+            **kwargs: Additional arguments needed for table name generation and where clause
         """
         # Get the corresponding model class
         model_class = MODEL_MAP.get(table_type)
@@ -170,13 +190,7 @@ class Database:
         partial_model = model_class.model_construct(**values)
         validated_record = partial_model.model_dump(exclude_unset=True)
 
-        table = self._reflect_table(model_class.get_table_name(details_dict))
-
-        # Extract the where clause from details_dict
-        where_clause = {}
-        for key, value in details_dict.items():
-            if key not in ['exchange', 'pair']:  # Skip table-specific details
-                where_clause[key] = value
+        table = self._reflect_table(model_class.get_table_name(**kwargs))
 
         stmt = update(table).where(
             *[getattr(table.c, key) == value for key, value in where_clause.items()]
@@ -184,4 +198,4 @@ class Database:
 
         with self.engine.begin() as conn:
             conn.execute(stmt)
-            logger.debug(f"Updated {table_type} table for '{details_dict}'.")
+            logger.debug(f"Updated {table_type} table.")

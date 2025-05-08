@@ -44,7 +44,7 @@ def get_ohlcv(
     Query OHLCV data for a given exchange, pair, and time range.
     """
     try:
-        table_name = OHLCVModel.get_table_name({"exchange": exchange, "pair": pair})
+        table_name = OHLCVModel.get_table_name(exchange=exchange, pair=pair)
         
         if not table_exists(engine, table_name):
             # Get available tables for this exchange
@@ -81,7 +81,7 @@ def get_performance(trial_id: str):
     Query performance data for a given trial.
     """
     try:
-        table_name = PerformanceModel.get_table_name({"trial_id": trial_id})
+        table_name = PerformanceModel.get_table_name(trial_id=trial_id)
         
         if not table_exists(engine, table_name):
             # Get available trials

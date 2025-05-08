@@ -15,10 +15,8 @@ class OHLCVModel(DBModel):
     volume: float = Field(...)
 
     @classmethod
-    def get_table_name(cls, details_dict: Dict[str, Any]) -> str:
+    def get_table_name(cls, exchange: str, pair: str) -> str:
         """Generate OHLCV table name using exchange and pair"""
-        exchange = details_dict.get('exchange')
-        pair = details_dict.get('pair')
         
         if not exchange or not pair:
             raise ValueError("Exchange and pair are required for OHLCV table names")
@@ -35,9 +33,8 @@ class PerformanceModel(DBModel):
     portfolio_value: float = Field(...)
 
     @classmethod
-    def get_table_name(cls, details_dict: Dict[str, Any]) -> str:
+    def get_table_name(cls, trial_id: str) -> str:
         """Generate Performance table name using trial_id"""
-        trial_id = details_dict.get('trial_id')
         
         if not trial_id:
             raise ValueError("Trial ID is required for Performance table names")
@@ -54,7 +51,7 @@ class ExperimentsModel(DBModel):
     created_at: int = Field(...)
 
     @classmethod
-    def get_table_name(cls, details_dict: Dict[str, Any]) -> str:
+    def get_table_name(cls) -> str:
         """Generate Experiments table name"""
         return f"{cls.__table_type__.value}"
 
@@ -72,14 +69,13 @@ class OrderbookHistoryModel(DBModel):
     order_id: str = Field(..., sa=SQLAlchemyConfig(index=True))
 
     @classmethod
-    def get_table_name(cls, details_dict: Dict[str, Any]) -> str:
+    def get_table_name(cls, trial_id: str) -> str:
         """Generate OrderbookHistory table name using trial_id"""
-        trial_id = details_dict.get('trial_id')
         
         if not trial_id:
             raise ValueError("Trial ID is required for OrderbookHistory table names")
             
-        return f"orderbook.{trial_id}"
+        return f"{cls.__table_type__.value}.{trial_id}"
 
 class TrialsModel(DBModel):
     __table_type__ = TableType.TRIALS
@@ -91,6 +87,6 @@ class TrialsModel(DBModel):
     completed_at: Union[int, None] = Field(None, sa=SQLAlchemyConfig(nullable=True))
 
     @classmethod
-    def get_table_name(cls, details_dict: Dict[str, Any]) -> str:
+    def get_table_name(cls) -> str:
         """Generate Trials table name"""
         return f"{cls.__table_type__.value}"

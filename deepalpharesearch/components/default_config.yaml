@@ -1,6 +1,6 @@
 # Experiment Configuration
 experiment:
-  id: "my_experiment4"
+  id: "my_experiment"
   number_of_trials: 5
 
 # Strategy Configuration

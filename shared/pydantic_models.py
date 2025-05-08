@@ -1,4 +1,4 @@
-from typing import Optional, Dict, List, ClassVar, Any, Union, get_origin, get_args
+from typing import Optional, List, ClassVar, Any, Union, get_origin, get_args
 from pydantic import BaseModel
 from sqlalchemy import MetaData, Table, Column, Integer, Float, String
 
@@ -29,7 +29,7 @@ class DBModel(BaseModel):
     }
     
     @classmethod
-    def get_table_name(cls, details_dict: Dict[str, Any]) -> str:
+    def get_table_name(cls) -> str:
         """
         Generate a table name based on the model type and details.
         Each model should override this with specific naming logic.
@@ -49,10 +49,10 @@ class DBModel(BaseModel):
         return field_type
     
     @classmethod
-    def create_table_object(cls, metadata: MetaData, details_dict: Dict[str, Any]) -> Table:
+    def create_table_object(cls, metadata: MetaData, **kwargs) -> Table:
         """Create a SQLAlchemy Table instance from this model"""
         
-        table_name = cls.get_table_name(details_dict)
+        table_name = cls.get_table_name(**kwargs)
             
         columns = []
         

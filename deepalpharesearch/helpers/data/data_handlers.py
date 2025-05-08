@@ -20,14 +20,12 @@ class ExperimentDataHandler:
 
         # Create the trials table if it doesn't exist
         self.database.maybe_create_table(
-            table_type=TableType.TRIALS,
-            details_dict={}
+            table_type=TableType.TRIALS
         )
 
         # Create the experiments table if it doesn't exist
         self.database.maybe_create_table(
-            table_type=TableType.EXPERIMENTS,
-            details_dict={}
+            table_type=TableType.EXPERIMENTS
         )
 
     def insert_trial(self, trial_id: str, experiment_id: str) -> None:
@@ -36,7 +34,6 @@ class ExperimentDataHandler:
         """
         self.database.insert_into_table(
             table_type=TableType.TRIALS,
-            details_dict={},
             values={
                 "id": trial_id,
                 "experiment_id": experiment_id,
@@ -52,7 +49,6 @@ class ExperimentDataHandler:
         """
         self.database.insert_into_table(
             table_type=TableType.EXPERIMENTS,
-            details_dict={},
             values={
                 "id": experiment_id,
                 "strategy_name": strategy_name,
@@ -67,11 +63,11 @@ class ExperimentDataHandler:
         """
         self.database.update_table(
             table_type=TableType.TRIALS,
-            details_dict={"id": trial_id},
             values={
                 "status": "success",
                 "completed_at": int(time.time())
-            }
+            },
+            where_clause={"id": trial_id}
         )
 
     def persist_performance_data(
@@ -84,7 +80,7 @@ class ExperimentDataHandler:
         """
         self.database.insert_dataframe_to_table(
             table_type=TableType.PERFORMANCE,
-            details_dict={"trial_id": trial_id},
+            trial_id=trial_id,
             data=performance.to_dataframe()
         )
 
@@ -117,7 +113,7 @@ class ExperimentDataHandler:
             df = pd.DataFrame(orderbook_data)
             self.database.insert_dataframe_to_table(
                 table_type=TableType.ORDERBOOK_HISTORY,
-                details_dict={"trial_id": trial_id},
+                trial_id=trial_id,
                 data=df
             )
 
@@ -177,7 +173,8 @@ class OHLCVDataHandler:
             for pair in pairs:
                 candles_data = self.database.read_dataframe_from_table(
                     table_type=TableType.OHLCV,
-                    details_dict={"exchange": exchange, "pair": pair},
+                    exchange=exchange,
+                    pair=pair,
                     where_clause=f"timestamp >= {start_ts} AND timestamp <= {end_ts}"
                 )
                 if candles_data is None or not self._data_checks(candles_data, start_ts, end_ts, candle_interval, margin):
@@ -192,14 +189,17 @@ class OHLCVDataHandler:
         start_ts: int, 
         end_ts: int,
     ) -> InMemoryOHLCVData:
-        
+        """
+        Load OHLCV data from the database into memory.
+        """
         ohlcv_data = InMemoryOHLCVData(exchanges=exchanges, pairs=pairs)
         
         for exchange in exchanges:
             for pair in pairs:
                 candles_data = self.database.read_dataframe_from_table(
                     table_type=TableType.OHLCV,
-                    details_dict={"exchange": exchange, "pair": pair},
+                    exchange=exchange,
+                    pair=pair,
                     where_clause=f"timestamp >= {start_ts} AND timestamp <= {end_ts}"
                 )
                 if candles_data is None:
@@ -219,8 +219,12 @@ class OHLCVDataHandler:
         )
 
     async def save_data(self, exchange: str, pair: str, pdf: pd.DataFrame) -> None:
-        await self.database.insert_dataframe_to_table_async(
-            table_type=TableType.OHLCV,
-            details_dict={"exchange": exchange, "pair": pair},
-            data=pdf
+        """
+        Save OHLCV data to the database.
+        """
+        
+        await self.database.insert_ohlcv_dataframe_to_table_async(
+            data=pdf,
+            exchange=exchange,
+            pair=pair
         )
