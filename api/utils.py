@@ -19,18 +19,4 @@ def parse_ohlcv_tables(tables: List[str]) -> Dict[str, List[str]]:
     for table in tables:
         _, exchange, pair = table.split(".", 2)
         result[exchange].append(pair)
-    return dict(result)
-
-def parse_performance_tables(tables: List[str]) -> Dict:
-    """
-    Parse performance table names into a structured format with trials.
-    """
-    trials = []
-
-    for table in tables:
-        _, trial_id = table.split(".", 1)
-        trials.append(trial_id)
-
-    return {
-        "trials": trials
-    } 
+    return dict(result) 
