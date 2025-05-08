@@ -1,5 +1,5 @@
 from pydantic import Field
-from typing import Dict, Any
+from typing import Dict, Any, Union
 from shared.pydantic_models import DBModel, SQLAlchemyConfig
 from shared.table_types import TableType
 
@@ -48,7 +48,7 @@ class PerformanceModel(DBModel):
 class ExperimentsModel(DBModel):
     __table_type__ = TableType.EXPERIMENTS
     
-    id: int = Field(..., sa=SQLAlchemyConfig(primary_key=True))
+    id: str = Field(..., sa=SQLAlchemyConfig(primary_key=True))
     strategy_name: str = Field(..., sa=SQLAlchemyConfig(index=True))
     num_trials: int = Field(...)
     created_at: int = Field(..., sa=SQLAlchemyConfig(index=True))
@@ -88,7 +88,7 @@ class TrialsModel(DBModel):
     experiment_id: str = Field(..., sa=SQLAlchemyConfig(index=True))
     status: str = Field(..., sa=SQLAlchemyConfig(index=True))  # 'running' or 'success'
     created_at: int = Field(..., sa=SQLAlchemyConfig(index=True))
-    completed_at: int = Field(None, sa=SQLAlchemyConfig(index=True))
+    completed_at: Union[int, None] = Field(None, sa=SQLAlchemyConfig(nullable=True))
 
     @classmethod
     def get_table_name(cls, details_dict: Dict[str, Any]) -> str:

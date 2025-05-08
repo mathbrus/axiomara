@@ -2,7 +2,7 @@ import logging
 import pandas as pd
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncEngine
-from sqlalchemy import insert, create_engine, MetaData, update
+from sqlalchemy import insert, create_engine, MetaData, update, Table
 from typing import Any
 
 from shared.config_parser import Config
@@ -29,6 +29,10 @@ class Database:
                 echo=False
             )
         self.metadata = MetaData()
+
+    def _reflect_table(self, name: str) -> Table:
+        """Reflect a table from the database."""
+        return Table(name, self.metadata, autoload_with=self.engine)
 
     def maybe_create_table(self, table_type: TableType, details_dict: dict[str, Any]) -> None:
         """Create a table if it doesn't exist."""
@@ -136,17 +140,18 @@ class Database:
             details_dict: Dictionary containing table-specific details if needed for the table_factory
             values: Dictionary of column names and values to insert
         """
+        # Get the corresponding model class
+        model_class = MODEL_MAP.get(table_type)
+        
+        # Validate data using Pydantic
+        validated_record = model_class(**values).model_dump()
 
-        table = table_factory(
-            metadata=self.metadata,
-            type=table_type,
-            details_dict=details_dict
-        )
-
-        stmt = insert(table).values(**values)
+        table = self._reflect_table(model_class.get_table_name(details_dict))
+        stmt = insert(table).values(**validated_record)
 
         with self.engine.begin() as conn:
             conn.execute(stmt)
+            logger.debug(f"Inserted into {table_type} table for '{details_dict}'.")
 
     def update_table(self, table_type: TableType, details_dict: dict[str, Any], values: dict[str, Any]) -> None:
         """
@@ -157,12 +162,13 @@ class Database:
             details_dict: Dictionary containing table-specific details if needed for the table_factory
             values: Dictionary of column names and values to update
         """
+        # Get the corresponding model class
+        model_class = MODEL_MAP.get(table_type)
+        
+        # Validate data using Pydantic
+        validated_record = model_class(**values).model_dump()
 
-        table = table_factory(
-            metadata=self.metadata,
-            type=table_type,
-            details_dict=details_dict
-        )
+        table = self._reflect_table(model_class.get_table_name(details_dict))
 
         # Extract the where clause from details_dict
         where_clause = {}
@@ -172,7 +178,8 @@ class Database:
 
         stmt = update(table).where(
             *[getattr(table.c, key) == value for key, value in where_clause.items()]
-        ).values(**values)
+        ).values(**validated_record)
 
         with self.engine.begin() as conn:
             conn.execute(stmt)
+            logger.debug(f"Updated {table_type} table for '{details_dict}'.")
