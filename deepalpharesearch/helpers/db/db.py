@@ -160,13 +160,15 @@ class Database:
         Args:
             table_type: The type of table to update
             details_dict: Dictionary containing table-specific details if needed for the table_factory
-            values: Dictionary of column names and values to update
+            values: Dictionary of column names and values to update (can be a subset of fields)
         """
         # Get the corresponding model class
         model_class = MODEL_MAP.get(table_type)
         
-        # Validate data using Pydantic
-        validated_record = model_class(**values).model_dump()
+        # Create a partial model with only the fields we want to update
+        # model_construct bypasses validation and is meant for partial updates
+        partial_model = model_class.model_construct(**values)
+        validated_record = partial_model.model_dump(exclude_unset=True)
 
         table = self._reflect_table(model_class.get_table_name(details_dict))
 

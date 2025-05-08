@@ -49,9 +49,9 @@ class ExperimentsModel(DBModel):
     __table_type__ = TableType.EXPERIMENTS
     
     id: str = Field(..., sa=SQLAlchemyConfig(primary_key=True))
-    strategy_name: str = Field(..., sa=SQLAlchemyConfig(index=True))
+    strategy_name: str = Field(...)
     num_trials: int = Field(...)
-    created_at: int = Field(..., sa=SQLAlchemyConfig(index=True))
+    created_at: int = Field(...)
 
     @classmethod
     def get_table_name(cls, details_dict: Dict[str, Any]) -> str:
@@ -62,13 +62,13 @@ class ExperimentsModel(DBModel):
 class OrderbookHistoryModel(DBModel):
     __table_type__ = TableType.ORDERBOOK_HISTORY
     
-    timestamp: int = Field(..., sa=SQLAlchemyConfig(primary_key=True))
-    exchange: str = Field(..., sa=SQLAlchemyConfig(index=True))
-    pair: str = Field(..., sa=SQLAlchemyConfig(index=True))
-    direction: str = Field(..., sa=SQLAlchemyConfig(index=True))  # 'long' or 'short'
+    termination_ts: int = Field(...)
+    exchange: str = Field(...)
+    pair: str = Field(...)
+    direction: str = Field(...)  # 'long' or 'short'
     order_price: float = Field(...)
-    filled_price: float = Field(...)
-    amount: float = Field(...)
+    filled_price: float = Field(None, sa=SQLAlchemyConfig(nullable=True))
+    qty: float = Field(...)
     order_id: str = Field(..., sa=SQLAlchemyConfig(index=True))
 
     @classmethod
@@ -86,8 +86,8 @@ class TrialsModel(DBModel):
     
     id: str = Field(..., sa=SQLAlchemyConfig(primary_key=True))
     experiment_id: str = Field(..., sa=SQLAlchemyConfig(index=True))
-    status: str = Field(..., sa=SQLAlchemyConfig(index=True))  # 'running' or 'success'
-    created_at: int = Field(..., sa=SQLAlchemyConfig(index=True))
+    status: str = Field(...)  # 'running' or 'success'
+    created_at: int = Field(...)
     completed_at: Union[int, None] = Field(None, sa=SQLAlchemyConfig(nullable=True))
 
     @classmethod

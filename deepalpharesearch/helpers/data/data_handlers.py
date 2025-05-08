@@ -102,13 +102,13 @@ class ExperimentDataHandler:
         # Process archived orders
         for order in orderbook.orders_archive.values():
             order_data = {
-                "timestamp": order.timestamp,
+                "termination_ts": order.termination_ts,
                 "exchange": order.exchange,
                 "pair": order.pair,
-                "direction": order.direction,
+                "direction": str(order.direction),
                 "order_price": order.order_price,
                 "filled_price": order.filled_price,
-                "amount": order.amount,
+                "qty": order.qty,
                 "order_id": order.order_id
             }
             orderbook_data.append(order_data)
