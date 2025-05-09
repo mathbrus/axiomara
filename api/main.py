@@ -6,8 +6,8 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.exc import OperationalError
 import logging
 
-from api.utils import table_exists, get_available_tables, parse_ohlcv_tables
-from api.models import OHLCVAvailability
+from utils import table_exists, get_available_tables, parse_ohlcv_tables
+from models import OHLCVAvailability
 from shared.models import OHLCVModel, PerformanceModel, ExperimentsModel, TrialsModel
 from shared.config_parser import Config
 

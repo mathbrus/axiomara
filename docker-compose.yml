@@ -1,5 +1,3 @@
-version: '3.9'
-
 services:
   api:
     build: ./api
@@ -7,8 +5,12 @@ services:
       - "8000:8000"
     volumes:
       - ./api:/app
+      - ./shared:/app/shared
+      - ./config.yaml:/app/config.yaml
+      - ./persisted_data:/app/persisted_data  # TODO: remove this in the future
     environment:
       - PYTHONPATH=/app
+      - PYTHONUNBUFFERED=1
 
   ui:
     build: ./ui
