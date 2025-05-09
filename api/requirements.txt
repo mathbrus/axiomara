@@ -2,7 +2,7 @@ fastapi==0.115.12
 pydantic==2.11.3
 pyyaml==6.0.2
 SQLAlchemy==2.0.37
-uvicorn==0.34.2
+uvicorn[standard]==0.34.2  # for hot-reloading using watchgod
 
 # Dev dependencies
 black==25.1.0
