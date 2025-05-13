@@ -33,7 +33,7 @@ app.add_middleware(
 engine = create_engine(config.database_url(), connect_args={"check_same_thread": False})
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
-@app.get("/ohlcv/", response_model=List[OHLCVModel])
+@app.get("/api/ohlcv/", response_model=List[OHLCVModel])
 def get_ohlcv(
     exchange: str = Query(..., description="Exchange name"),
     pair: str = Query(..., description="Trading pair"),
@@ -75,7 +75,7 @@ def get_ohlcv(
         logger.error(f"Database error while querying OHLCV data: {str(e)}")
         raise HTTPException(status_code=500, detail="Database error occurred")
 
-@app.get("/performance/{trial_id}", response_model=List[PerformanceModel])
+@app.get("/api/performance/{trial_id}", response_model=List[PerformanceModel])
 def get_performance(trial_id: str):
     """
     Query performance data for a given trial.
@@ -110,7 +110,7 @@ def get_performance(trial_id: str):
         logger.error(f"Database error while querying performance data: {str(e)}")
         raise HTTPException(status_code=500, detail="Database error occurred")
 
-@app.get("/available/ohlcv/", response_model=OHLCVAvailability)
+@app.get("/api/available/ohlcv/", response_model=OHLCVAvailability)
 def get_available_ohlcv():
     """
     Get available OHLCV data combinations.
@@ -127,7 +127,7 @@ def get_available_ohlcv():
         logger.error(f"Error while getting available OHLCV data: {str(e)}")
         raise HTTPException(status_code=500, detail="An unexpected error occurred")
 
-@app.get("/available/experiments/", response_model=List[ExperimentsModel])
+@app.get("/api/available/experiments/", response_model=List[ExperimentsModel])
 def get_available_experiments():
     """
     Get all available experiments.
@@ -156,7 +156,7 @@ def get_available_experiments():
         logger.error(f"Database error while querying experiments: {str(e)}")
         raise HTTPException(status_code=500, detail="Database error occurred")
 
-@app.get("/available/trials/{experiment_id}", response_model=List[TrialsModel])
+@app.get("/api/available/trials/{experiment_id}", response_model=List[TrialsModel])
 def get_available_trials(experiment_id: str):
     """
     Get all available trials for a given experiment.
