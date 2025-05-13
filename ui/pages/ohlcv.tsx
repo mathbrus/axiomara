@@ -39,16 +39,8 @@ const OHLCVPage = () => {
   // Update timestamps when time range is loaded
   useEffect(() => {
     if (timeRange) {
-      const minDate = new Date(timeRange.min_timestamp);
-      const maxDate = new Date(timeRange.max_timestamp);
-      
-      // Format dates for datetime-local input
-      const formatDate = (date: Date) => {
-        return date.toISOString().slice(0, 16);
-      };
-      
-      setStartTimestamp(formatDate(minDate));
-      setEndTimestamp(formatDate(maxDate));
+      setStartTimestamp(timeRange.min_timestamp.toString());
+      setEndTimestamp(timeRange.max_timestamp.toString());
     }
   }, [timeRange]);
 
@@ -56,7 +48,12 @@ const OHLCVPage = () => {
     if (!selectedExchange || !selectedPair || !startTimestamp || !endTimestamp) {
       return;
     }
-    fetchOHLCVData(selectedExchange, selectedPair, startTimestamp, endTimestamp);
+    fetchOHLCVData({
+      selectedExchange,
+      selectedPair,
+      startTimestamp,
+      endTimestamp
+    });
   };
 
   if (error) {

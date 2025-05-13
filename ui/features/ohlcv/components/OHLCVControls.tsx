@@ -32,7 +32,7 @@ export const OHLCVControls: React.FC<OHLCVControlsProps> = ({
   const isTimestampInputsDisabled = !selectedPair || isLoading;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -77,38 +77,39 @@ export const OHLCVControls: React.FC<OHLCVControlsProps> = ({
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
-            Start Date
+            Start Timestamp
           </label>
           <input
-            type="datetime-local"
+            type="number"
             value={startTimestamp}
             onChange={(e) => onStartTimestampChange(e.target.value)}
             className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
             disabled={isTimestampInputsDisabled}
+            placeholder="Enter start timestamp"
           />
         </div>
 
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
-            End Date
+            End Timestamp
           </label>
           <input
-            type="datetime-local"
+            type="number"
             value={endTimestamp}
             onChange={(e) => onEndTimestampChange(e.target.value)}
             className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
             disabled={isTimestampInputsDisabled}
+            placeholder="Enter end timestamp"
           />
         </div>
       </div>
 
-      <div className="flex justify-end">
+      <div className="flex justify-center pt-4">
         <button
           onClick={onRefresh}
-          disabled={isLoading || !selectedExchange || !selectedPair || !startTimestamp || !endTimestamp}
-          className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full max-w-md px-6 py-3 bg-blue-600 text-white text-lg font-semibold rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
         >
-          {isLoading ? 'Loading...' : 'Load Data'}
+          {isLoading ? 'Loading...' : 'Load Candle Chart'}
         </button>
       </div>
     </div>
