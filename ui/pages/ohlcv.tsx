@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useAvailableData } from '@/hooks/common/useAvailableData';
+import { useAvailableData } from '@/features/ohlcv/hooks/useAvailableData';
 import { useOHLCVData } from '@/features/ohlcv/hooks/useOHLCVData';
 import { OHLCVControls } from '@/features/ohlcv/components/OHLCVControls';
 import { CandleChart } from '@/components/charts/CandleChart';
@@ -9,7 +9,6 @@ import Layout from '@/components/layout/Layout';
 
 const OHLCVPage = () => {
   const { availableOHLCV, isLoading: isLoadingAvailable, error } = useAvailableData();
-  
   const [selectedExchange, setSelectedExchange] = useState<string>('');
   const [selectedPair, setSelectedPair] = useState<string>('');
   const [startTimestamp, setStartTimestamp] = useState<string>('');
@@ -23,12 +22,10 @@ const OHLCVPage = () => {
   } = useOHLCVData();
 
   const handleOHLCVRefresh = () => {
-    fetchOHLCVData(
-      selectedExchange,
-      selectedPair,
-      startTimestamp,
-      endTimestamp
-    );
+    if (!selectedExchange || !selectedPair || !startTimestamp || !endTimestamp) {
+      return;
+    }
+    fetchOHLCVData(selectedExchange, selectedPair, startTimestamp, endTimestamp);
   };
 
   if (error) {
@@ -41,11 +38,11 @@ const OHLCVPage = () => {
 
   return (
     <Layout>
-      <div className="py-8">
-        <h1 className="text-3xl font-bold text-gray-800 mb-8">OHLCV Analysis</h1>
+      <div className="space-y-6">
+        <h1 className="text-2xl font-bold text-gray-800">OHLCV Data</h1>
         
         {availableOHLCV && (
-          <div className="bg-white rounded-lg border border-gray-200 p-6 mb-8">
+          <div className="bg-white rounded-lg shadow p-4">
             <OHLCVControls
               availability={availableOHLCV}
               selectedExchange={selectedExchange}
@@ -62,9 +59,10 @@ const OHLCVPage = () => {
           </div>
         )}
         
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
+        <div className="bg-white rounded-lg shadow p-4">
           {ohlcvError && <ErrorMessage message={ohlcvError} />}
-          {ohlcvData && <CandleChart data={ohlcvData} />}
+          {isLoadingOHLCV && <LoadingSpinner />}
+          {ohlcvData && !isLoadingOHLCV && <CandleChart data={ohlcvData} />}
         </div>
       </div>
     </Layout>

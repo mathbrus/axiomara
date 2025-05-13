@@ -1,79 +1,44 @@
 import React from 'react';
-import { Experiment, Trial, ExperimentListProps } from '@/types/api.types';
+import { Experiment, Trial } from '@/types';
+
+interface ExperimentListProps {
+  experiments: Experiment[];
+  trials: Record<string, Trial[]>;
+  selectedTrial: Trial | null;
+  onTrialSelect: (trial: Trial) => void;
+}
 
 export const ExperimentList: React.FC<ExperimentListProps> = ({
   experiments,
   trials,
   selectedTrial,
-  onTrialSelect
+  onTrialSelect,
 }) => {
   const formatDate = (timestamp: number) => {
     return new Date(timestamp * 1000).toLocaleString();
   };
 
   return (
-    <div>
+    <div className="space-y-4">
       {experiments.map((experiment) => (
-        <div key={experiment.id} className="mb-8">
-          <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-            <div className="px-6 py-4 bg-gray-50 border-b border-gray-200">
-              <h2 className="text-xl font-semibold text-gray-800">
-                {experiment.strategy_name}
-              </h2>
-              <p className="text-sm text-gray-600">
-                Created: {formatDate(experiment.created_at)}
-              </p>
-              <p className="text-sm text-gray-600">
-                Number of Trials: {experiment.num_trials}
-              </p>
-            </div>
-            
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Trial ID
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Status
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Created
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Completed
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {trials[experiment.id]?.map((trial) => (
-                  <tr 
-                    key={trial.id}
-                    onClick={() => onTrialSelect(trial)}
-                    className={`cursor-pointer hover:bg-gray-50 ${
-                      selectedTrial?.id === trial.id ? 'bg-blue-50' : ''
-                    }`}
-                  >
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-800">
-                      {trial.id}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                      <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                        trial.status === 'success' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
-                      }`}>
-                        {trial.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                      {formatDate(trial.created_at)}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                      {trial.completed_at ? formatDate(trial.completed_at) : 'N/A'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <div key={experiment.id} className="border-b border-gray-200 pb-4">
+          <h3 className="text-lg font-medium text-gray-800">{experiment.name}</h3>
+          <p className="text-sm text-gray-600 mb-2">{experiment.description}</p>
+          
+          <div className="space-y-2">
+            {trials[experiment.id]?.map((trial) => (
+              <button
+                key={trial.id}
+                onClick={() => onTrialSelect(trial)}
+                className={`w-full text-left px-3 py-2 text-sm rounded ${
+                  selectedTrial?.id === trial.id
+                    ? 'bg-blue-50 text-blue-700'
+                    : 'text-gray-600 hover:bg-gray-50'
+                }`}
+              >
+                Trial {trial.id} - {trial.status}
+              </button>
+            ))}
           </div>
         </div>
       ))}

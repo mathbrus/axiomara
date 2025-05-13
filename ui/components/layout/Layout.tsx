@@ -9,43 +9,34 @@ interface LayoutProps {
 const Layout = ({ children }: LayoutProps) => {
   const router = useRouter();
 
-  const isActive = (path: string) => {
-    return router.pathname === path;
-  };
+  const isActive = (path: string) => router.pathname === path;
 
   return (
     <div className="min-h-screen bg-gray-50 flex">
-      {/* Sidebar */}
       <div className="w-64 bg-white border-r border-gray-200">
-        <div className="p-6">
-          <h1 className="text-2xl font-bold text-gray-800 mb-8">DeepAlpha Research</h1>
-          <nav className="space-y-1">
+        <div className="p-4">
+          <h1 className="text-xl font-bold text-gray-800 mb-6">DeepAlpha Research</h1>
+          <nav className="space-y-2">
             <Link 
               href="/"
-              className={`flex items-center px-4 py-3 text-sm font-medium rounded-md transition-colors ${
-                isActive('/') 
-                  ? 'bg-blue-50 text-blue-700 border-l-4 border-blue-500' 
-                  : 'text-gray-600 hover:bg-gray-100 border-l-4 border-transparent'
+              className={`block px-3 py-2 text-sm rounded ${
+                isActive('/') ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50'
               }`}
             >
               Home
             </Link>
             <Link 
               href="/ohlcv"
-              className={`flex items-center px-4 py-3 text-sm font-medium rounded-md transition-colors ${
-                isActive('/ohlcv') 
-                  ? 'bg-blue-50 text-blue-700 border-l-4 border-blue-500' 
-                  : 'text-gray-600 hover:bg-gray-100 border-l-4 border-transparent'
+              className={`block px-3 py-2 text-sm rounded ${
+                isActive('/ohlcv') ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50'
               }`}
             >
-              OHLCV Analysis
+              OHLCV Data
             </Link>
             <Link 
               href="/experiments"
-              className={`flex items-center px-4 py-3 text-sm font-medium rounded-md transition-colors ${
-                isActive('/experiments') 
-                  ? 'bg-blue-50 text-blue-700 border-l-4 border-blue-500' 
-                  : 'text-gray-600 hover:bg-gray-100 border-l-4 border-transparent'
+              className={`block px-3 py-2 text-sm rounded ${
+                isActive('/experiments') ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50'
               }`}
             >
               Experiments
@@ -54,9 +45,8 @@ const Layout = ({ children }: LayoutProps) => {
         </div>
       </div>
 
-      {/* Main content */}
       <div className="flex-1">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto px-4 py-6">
           {children}
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { fetchOHLCV } from '@/services/api/endpoints';
-import { OHLCVData } from '@/types/api.types';
+import { OHLCVData } from '@/types';
+import { fetchOHLCVData } from '@/services/api/endpoints';
 
 export interface UseOHLCVDataReturn {
   chartData: OHLCVData[] | null;
@@ -47,7 +47,7 @@ export const useOHLCVData = (): UseOHLCVDataReturn => {
     setError(null);
     
     try {
-      const response = await fetchOHLCV({
+      const response = await fetchOHLCVData({
         exchange: selectedExchange,
         pair: selectedPair,
         start,

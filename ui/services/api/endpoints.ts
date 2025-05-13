@@ -1,22 +1,32 @@
-import { apiClient } from './client';
-import { OHLCVParams, PerformanceParams } from '@/types/api.types';
+import axios from 'axios';
+import { OHLCVData, OHLCVAvailability, Experiment, Trial } from '@/types';
 
-export const fetchOHLCV = async (params: OHLCVParams) => {
-  return apiClient.get('api/ohlcv/', { params });
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+
+const api = axios.create({
+  baseURL: API_BASE_URL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+export const fetchAvailableOHLCV = () => {
+  return api.get<OHLCVAvailability>('/api/available/ohlcv/');
 };
 
-export const fetchPerformance = async (params: PerformanceParams) => {
-  return apiClient.get(`api/performance/${params.trial_id}`);
+export const fetchOHLCVData = (params: {
+  exchange: string;
+  pair: string;
+  start: string;
+  end: string;
+}) => {
+  return api.get<OHLCVData[]>('/api/ohlcv/', { params });
 };
 
-export const fetchAvailableOHLCV = async () => {
-  return apiClient.get('api/available/ohlcv/');
+export const fetchAvailableExperiments = () => {
+  return api.get<Experiment[]>('/api/available/experiments/');
 };
 
-export const fetchAvailableExperiments = async () => {
-  return apiClient.get('api/available/experiments/');
-};
-
-export const fetchAvailableTrials = async (experimentId: string) => {
-  return apiClient.get(`api/available/trials/${experimentId}`);
+export const fetchAvailableTrials = (experimentId: string) => {
+  return api.get<Trial[]>(`/api/available/trials/${experimentId}`);
 }; 

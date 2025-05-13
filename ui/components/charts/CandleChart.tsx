@@ -1,7 +1,7 @@
 import React from 'react';
 import dynamic from 'next/dynamic';
 import { Data, Layout } from 'plotly.js';
-import { OHLCVData } from '@/types/api.types';
+import { OHLCVData } from '@/types';
 
 const Plot = dynamic(() => import('react-plotly.js'), { ssr: false });
 
