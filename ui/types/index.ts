@@ -12,6 +12,11 @@ export interface OHLCVAvailability {
   pairs_by_exchange: Record<string, string[]>;
 }
 
+export interface OHLCVTimeRange {
+  min_timestamp: number;
+  max_timestamp: number;
+}
+
 export interface Experiment {
   id: string;
   name: string;

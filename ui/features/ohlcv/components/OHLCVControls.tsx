@@ -28,6 +28,9 @@ export const OHLCVControls: React.FC<OHLCVControlsProps> = ({
   onRefresh,
   isLoading,
 }) => {
+  const isPairSelectDisabled = !selectedExchange || isLoading;
+  const isTimestampInputsDisabled = !selectedPair || isLoading;
+
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-4">
@@ -39,6 +42,7 @@ export const OHLCVControls: React.FC<OHLCVControlsProps> = ({
             value={selectedExchange}
             onChange={(e) => onExchangeChange(e.target.value)}
             className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+            disabled={isLoading}
           >
             <option value="">Select Exchange</option>
             {availability.exchanges.map((exchange) => (
@@ -57,7 +61,7 @@ export const OHLCVControls: React.FC<OHLCVControlsProps> = ({
             value={selectedPair}
             onChange={(e) => onPairChange(e.target.value)}
             className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-            disabled={!selectedExchange}
+            disabled={isPairSelectDisabled}
           >
             <option value="">Select Pair</option>
             {selectedExchange &&
@@ -80,6 +84,7 @@ export const OHLCVControls: React.FC<OHLCVControlsProps> = ({
             value={startTimestamp}
             onChange={(e) => onStartTimestampChange(e.target.value)}
             className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+            disabled={isTimestampInputsDisabled}
           />
         </div>
 
@@ -92,6 +97,7 @@ export const OHLCVControls: React.FC<OHLCVControlsProps> = ({
             value={endTimestamp}
             onChange={(e) => onEndTimestampChange(e.target.value)}
             className="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+            disabled={isTimestampInputsDisabled}
           />
         </div>
       </div>

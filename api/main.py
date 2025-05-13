@@ -7,7 +7,7 @@ from sqlalchemy.exc import OperationalError
 import logging
 
 from utils import table_exists, get_available_tables, parse_ohlcv_tables
-from models import OHLCVAvailability
+from models import OHLCVAvailability, OHLCVTimeRange
 from shared.models import OHLCVModel, PerformanceModel, ExperimentsModel, TrialsModel
 from shared.config_parser import Config
 
@@ -184,4 +184,46 @@ def get_available_trials(experiment_id: str):
             
     except OperationalError as e:
         logger.error(f"Database error while querying trials: {str(e)}")
+        raise HTTPException(status_code=500, detail="Database error occurred")
+
+@app.get("/api/ohlcv/timerange/", response_model=OHLCVTimeRange)
+def get_ohlcv_time_range(
+    exchange: str = Query(..., description="Exchange name"),
+    pair: str = Query(..., description="Trading pair")
+):
+    """
+    Get the minimum and maximum timestamps available in the OHLCV data for a given exchange and pair.
+    """
+    try:
+        table_name = OHLCVModel.get_table_name(exchange=exchange, pair=pair)
+        
+        if not table_exists(engine, table_name):
+            # Get available tables for this exchange
+            available_tables = get_available_tables(engine, f"ohlcv_{exchange}")
+            error_msg = f"No OHLCV data found for exchange '{exchange}' and pair '{pair}'. "
+            if available_tables:
+                error_msg += f"Available pairs for {exchange}: {[t.split('_')[-1] for t in available_tables]}"
+            raise HTTPException(status_code=404, detail=error_msg)
+
+        query = f"""
+            SELECT MIN(timestamp) as min_timestamp, MAX(timestamp) as max_timestamp 
+            FROM "{table_name}"
+        """
+        
+        with SessionLocal() as session:
+            result = session.execute(text(query))
+            row = result.fetchone()
+            if not row or row[0] is None or row[1] is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail=f"No data found for {exchange} {pair}"
+                )
+            
+            return OHLCVTimeRange(
+                min_timestamp=row[0],
+                max_timestamp=row[1]
+            )
+            
+    except OperationalError as e:
+        logger.error(f"Database error while querying OHLCV time range: {str(e)}")
         raise HTTPException(status_code=500, detail="Database error occurred") 

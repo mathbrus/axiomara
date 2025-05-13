@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAvailableData } from '@/features/ohlcv/hooks/useAvailableData';
 import { useOHLCVData } from '@/features/ohlcv/hooks/useOHLCVData';
+import { useOHLCVTimeRange } from '@/features/ohlcv/hooks/useOHLCVTimeRange';
 import { OHLCVControls } from '@/features/ohlcv/components/OHLCVControls';
 import { CandleChart } from '@/components/charts/CandleChart';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
@@ -20,6 +21,36 @@ const OHLCVPage = () => {
     fetchData: fetchOHLCVData,
     error: ohlcvError
   } = useOHLCVData();
+
+  const {
+    timeRange,
+    isLoading: isLoadingTimeRange,
+    error: timeRangeError,
+    fetchTimeRange
+  } = useOHLCVTimeRange();
+
+  // Fetch time range when exchange and pair are selected
+  useEffect(() => {
+    if (selectedExchange && selectedPair) {
+      fetchTimeRange(selectedExchange, selectedPair);
+    }
+  }, [selectedExchange, selectedPair, fetchTimeRange]);
+
+  // Update timestamps when time range is loaded
+  useEffect(() => {
+    if (timeRange) {
+      const minDate = new Date(timeRange.min_timestamp);
+      const maxDate = new Date(timeRange.max_timestamp);
+      
+      // Format dates for datetime-local input
+      const formatDate = (date: Date) => {
+        return date.toISOString().slice(0, 16);
+      };
+      
+      setStartTimestamp(formatDate(minDate));
+      setEndTimestamp(formatDate(maxDate));
+    }
+  }, [timeRange]);
 
   const handleOHLCVRefresh = () => {
     if (!selectedExchange || !selectedPair || !startTimestamp || !endTimestamp) {
@@ -54,8 +85,13 @@ const OHLCVPage = () => {
               onStartTimestampChange={setStartTimestamp}
               onEndTimestampChange={setEndTimestamp}
               onRefresh={handleOHLCVRefresh}
-              isLoading={isLoadingOHLCV}
+              isLoading={isLoadingOHLCV || isLoadingTimeRange}
             />
+            {timeRangeError && (
+              <div className="mt-2 text-sm text-red-600">
+                Error loading time range: {timeRangeError}
+              </div>
+            )}
           </div>
         )}
         
