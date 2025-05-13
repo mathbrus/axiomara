@@ -1,22 +1,32 @@
 import { useState, useEffect } from 'react';
-import { fetchAvailableOHLCV, fetchAvailablePerformance } from '@/services/api/endpoints';
-import { OHLCVAvailability, PerformanceAvailability } from '@/types/api.types';
+import { fetchAvailableOHLCV, fetchAvailableExperiments } from '@/services/api/endpoints';
+import { OHLCVAvailability } from '@/types/api.types';
+import { Experiment } from './useExperiments';
+
+export interface AvailableData {
+  ohlcv: OHLCVAvailability | null;
+  experiments: Experiment[] | null;
+}
 
 export const useAvailableData = () => {
-  const [availableOHLCV, setAvailableOHLCV] = useState<OHLCVAvailability | null>(null);
-  const [availablePerformance, setAvailablePerformance] = useState<PerformanceAvailability | null>(null);
+  const [availableData, setAvailableData] = useState<AvailableData>({
+    ohlcv: null,
+    experiments: null
+  });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [ohlcvData, perfData] = await Promise.all([
+        const [ohlcvData, experimentsData] = await Promise.all([
           fetchAvailableOHLCV(),
-          fetchAvailablePerformance()
+          fetchAvailableExperiments()
         ]);
-        setAvailableOHLCV(ohlcvData.data);
-        setAvailablePerformance(perfData.data);
+        setAvailableData({
+          ohlcv: ohlcvData.data,
+          experiments: experimentsData.data
+        });
       } catch (error) {
         setError(error as Error);
       } finally {
@@ -27,5 +37,5 @@ export const useAvailableData = () => {
     fetchData();
   }, []);
 
-  return { availableOHLCV, availablePerformance, isLoading, error };
+  return { availableData, isLoading, error };
 }; 

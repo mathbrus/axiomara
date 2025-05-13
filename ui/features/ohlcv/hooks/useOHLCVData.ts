@@ -2,17 +2,34 @@ import { useState } from 'react';
 import { fetchOHLCV } from '@/services/api/endpoints';
 import { OHLCVData } from '@/types/api.types';
 
-export const useOHLCVData = () => {
+export interface UseOHLCVDataReturn {
+  chartData: OHLCVData[] | null;
+  isLoading: boolean;
+  error: string | null;
+  fetchData: (params: {
+    selectedExchange: string;
+    selectedPair: string;
+    startTimestamp: string;
+    endTimestamp: string;
+  }) => Promise<void>;
+}
+
+export const useOHLCVData = (): UseOHLCVDataReturn => {
   const [chartData, setChartData] = useState<OHLCVData[] | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchData = async (
-    selectedExchange: string,
-    selectedPair: string,
-    startTimestamp: string,
-    endTimestamp: string
-  ) => {
+  const fetchData = async ({
+    selectedExchange,
+    selectedPair,
+    startTimestamp,
+    endTimestamp
+  }: {
+    selectedExchange: string;
+    selectedPair: string;
+    startTimestamp: string;
+    endTimestamp: string;
+  }): Promise<void> => {
     if (!selectedExchange || !selectedPair || !startTimestamp || !endTimestamp) {
       setError('All fields are required');
       return;

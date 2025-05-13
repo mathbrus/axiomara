@@ -6,13 +6,17 @@ export const fetchOHLCV = async (params: OHLCVParams) => {
 };
 
 export const fetchPerformance = async (params: PerformanceParams) => {
-  return apiClient.get('api/performance/', { params });
+  return apiClient.get(`api/performance/${params.trial_id}`);
 };
 
 export const fetchAvailableOHLCV = async () => {
   return apiClient.get('api/available/ohlcv/');
 };
 
-export const fetchAvailablePerformance = async () => {
-  return apiClient.get('api/available/performance/');
+export const fetchAvailableExperiments = async () => {
+  return apiClient.get('api/available/experiments/');
+};
+
+export const fetchAvailableTrials = async (experimentId: string) => {
+  return apiClient.get(`api/available/trials/${experimentId}`);
 }; 

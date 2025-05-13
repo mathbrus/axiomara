@@ -19,8 +19,6 @@ export interface OHLCVParams {
 }
 
 export interface PerformanceParams {
-  strategy_name: string;
-  experiment_id: string;
   trial_id: string;
 }
 
@@ -35,6 +33,66 @@ export interface OHLCVData {
 
 export interface PerformanceData {
   timestamp: number;
-  value: number;
-  metadata?: Record<string, any>;
+  roi: number;
+  net_profit: number;
+  portfolio_value: number;
+}
+
+export interface Experiment {
+  id: string;
+  strategy_name: string;
+  num_trials: number;
+  created_at: number;
+}
+
+export interface Trial {
+  id: string;
+  experiment_id: string;
+  status: string;
+  created_at: number;
+  completed_at: number | null;
+}
+
+// Component Props Types
+export interface ExperimentListProps {
+  experiments: Experiment[];
+  trials: Record<string, Trial[]>;
+  selectedTrial: Trial | null;
+  onTrialSelect: (trial: Trial) => void;
+}
+
+export interface PerformanceControlsProps {
+  experiments: Experiment[];
+  trials: Record<string, Trial[]>;
+  selectedExperiment: string;
+  selectedTrial: string;
+  onExperimentChange: (experiment: string) => void;
+  onTrialChange: (trial: string) => void;
+  onRefresh: () => void;
+  isLoading: boolean;
+}
+
+export interface PerformanceChartProps {
+  data: PerformanceData[];
+  title?: string;
+}
+
+export interface OHLCVControlsProps {
+  availableExchanges: string[];
+  availablePairs: Record<string, string[]>;
+  selectedExchange: string;
+  selectedPair: string;
+  startTimestamp: string;
+  endTimestamp: string;
+  onExchangeChange: (exchange: string) => void;
+  onPairChange: (pair: string) => void;
+  onStartTimestampChange: (timestamp: string) => void;
+  onEndTimestampChange: (timestamp: string) => void;
+  onRefresh: () => void;
+  isLoading: boolean;
+}
+
+export interface OHLCVChartProps {
+  data: OHLCVData[];
+  title?: string;
 } 

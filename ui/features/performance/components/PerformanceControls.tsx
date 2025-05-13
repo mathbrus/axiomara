@@ -1,13 +1,12 @@
 import React from 'react';
 import { Select } from '@/components/common/Select';
-import { PerformanceAvailability } from '@/types/api.types';
+import { Experiment, Trial } from '@/hooks/common/useExperiments';
 
 interface PerformanceControlsProps {
-  availability: PerformanceAvailability;
-  selectedStrategy: string;
+  experiments: Experiment[];
+  trials: Record<string, Trial[]>;
   selectedExperiment: string;
   selectedTrial: string;
-  onStrategyChange: (strategy: string) => void;
   onExperimentChange: (experiment: string) => void;
   onTrialChange: (trial: string) => void;
   onRefresh: () => void;
@@ -15,11 +14,10 @@ interface PerformanceControlsProps {
 }
 
 export const PerformanceControls = ({
-  availability,
-  selectedStrategy,
+  experiments,
+  trials,
   selectedExperiment,
   selectedTrial,
-  onStrategyChange,
   onExperimentChange,
   onTrialChange,
   onRefresh,
@@ -28,33 +26,26 @@ export const PerformanceControls = ({
   return (
     <div className="space-y-4 mb-6">
       <Select
-        value={selectedStrategy}
+        value={selectedExperiment}
         onChange={(value) => {
-          onStrategyChange(value);
-          onExperimentChange('');
+          onExperimentChange(value);
           onTrialChange('');
         }}
-        options={availability.strategies}
-        placeholder="Select Strategy"
+        options={experiments.map(exp => ({
+          value: exp.id,
+          label: exp.name
+        }))}
+        placeholder="Select Experiment"
       />
-      
-      {selectedStrategy && (
-        <Select
-          value={selectedExperiment}
-          onChange={(value) => {
-            onExperimentChange(value);
-            onTrialChange('');
-          }}
-          options={availability.experiments_by_strategy[selectedStrategy] || []}
-          placeholder="Select Experiment"
-        />
-      )}
       
       {selectedExperiment && (
         <Select
           value={selectedTrial}
           onChange={onTrialChange}
-          options={availability.trials_by_experiment[`${selectedStrategy}.${selectedExperiment}`] || []}
+          options={trials[selectedExperiment]?.map(trial => ({
+            value: trial.id,
+            label: `Trial ${trial.id} (${trial.status})`
+          })) || []}
           placeholder="Select Trial"
         />
       )}
