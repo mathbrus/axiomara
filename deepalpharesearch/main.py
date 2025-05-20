@@ -7,7 +7,7 @@ from typing import Any
 
 from deepalpharesearch.cli import Arguments
 from deepalpharesearch.logging import setup_logging
-from shared.config_parser import Config
+from deepalpharesearch.config_parser import Config
 
 logger = logging.getLogger(__name__)
 config = Config()

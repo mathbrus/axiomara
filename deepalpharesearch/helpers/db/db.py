@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import create_async_engine, AsyncEngine
 from sqlalchemy import insert, create_engine, MetaData, update, Table
 from typing import Any
 
-from shared.config_parser import Config
+from deepalpharesearch.config_parser import Config
 from shared.models import TableType
 from shared.db_utils import table_factory, MODEL_MAP
 
