@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Query, HTTPException
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from typing import List
 from sqlalchemy import create_engine, text
@@ -7,8 +7,8 @@ from sqlalchemy.exc import OperationalError
 import logging
 
 from utils import table_exists, get_available_tables, parse_ohlcv_tables
-from models import OHLCVAvailability
-from shared.models import OHLCVModel, PerformanceModel, ExperimentsModel, TrialsModel
+from response_models import OHLCVAvailability, OHLCVTimeRange, OHLCVModel, PerformanceModel, ExperimentsModel, TrialsModel
+from requests_models import OHLCVRequest, OHLCVTimeRangeRequest, PerformanceRequest, TrialsRequest
 from shared.config_parser import Config
 
 logger = logging.getLogger(__name__)
@@ -33,25 +33,20 @@ app.add_middleware(
 engine = create_engine(config.database_url(), connect_args={"check_same_thread": False})
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
-@app.get("/ohlcv/", response_model=List[OHLCVModel])
-def get_ohlcv(
-    exchange: str = Query(..., description="Exchange name"),
-    pair: str = Query(..., description="Trading pair"),
-    start: int = Query(..., description="Start timestamp (inclusive)"),
-    end: int = Query(..., description="End timestamp (inclusive)")
-):
+@app.get("/api/ohlcv/", response_model=List[OHLCVModel])
+def get_ohlcv(request: OHLCVRequest):
     """
     Query OHLCV data for a given exchange, pair, and time range.
     """
     try:
-        table_name = OHLCVModel.get_table_name(exchange=exchange, pair=pair)
+        table_name = OHLCVModel.get_table_name(exchange=request.exchange, pair=request.pair)
         
         if not table_exists(engine, table_name):
             # Get available tables for this exchange
-            available_tables = get_available_tables(engine, f"ohlcv_{exchange}")
-            error_msg = f"No OHLCV data found for exchange '{exchange}' and pair '{pair}'. "
+            available_tables = get_available_tables(engine, f"ohlcv_{request.exchange}")
+            error_msg = f"No OHLCV data found for exchange '{request.exchange}' and pair '{request.pair}'. "
             if available_tables:
-                error_msg += f"Available pairs for {exchange}: {[t.split('_')[-1] for t in available_tables]}"
+                error_msg += f"Available pairs for {request.exchange}: {[t.split('_')[-1] for t in available_tables]}"
             raise HTTPException(status_code=404, detail=error_msg)
 
         query = f"""
@@ -61,12 +56,12 @@ def get_ohlcv(
         """
         
         with SessionLocal() as session:
-            result = session.execute(text(query), {"start": start, "end": end})
+            result = session.execute(text(query), {"start": request.start, "end": request.end})
             rows = result.fetchall()
             if not rows:
                 raise HTTPException(
                     status_code=404,
-                    detail=f"No data found in the specified time range for {exchange} {pair}"
+                    detail=f"No data found in the specified time range for {request.exchange} {request.pair}"
                 )
             
             return rows
@@ -75,18 +70,18 @@ def get_ohlcv(
         logger.error(f"Database error while querying OHLCV data: {str(e)}")
         raise HTTPException(status_code=500, detail="Database error occurred")
 
-@app.get("/performance/{trial_id}", response_model=List[PerformanceModel])
-def get_performance(trial_id: str):
+@app.get("/api/performance/{trial_id}", response_model=List[PerformanceModel])
+def get_performance(request: PerformanceRequest):
     """
     Query performance data for a given trial.
     """
     try:
-        table_name = PerformanceModel.get_table_name(trial_id=trial_id)
+        table_name = PerformanceModel.get_table_name(trial_id=request.trial_id)
         
         if not table_exists(engine, table_name):
             # Get available trials
             available_tables = get_available_tables(engine, "performance")
-            error_msg = f"No performance data found for trial '{trial_id}'. "
+            error_msg = f"No performance data found for trial '{request.trial_id}'. "
             if available_tables:
                 error_msg += f"Available trials: {[t.split('.')[1] for t in available_tables]}"
             raise HTTPException(status_code=404, detail=error_msg)
@@ -102,7 +97,7 @@ def get_performance(trial_id: str):
             if not rows:
                 raise HTTPException(
                     status_code=404,
-                    detail=f"No performance data found for trial {trial_id}"
+                    detail=f"No performance data found for trial {request.trial_id}"
                 )
             return rows
             
@@ -110,7 +105,7 @@ def get_performance(trial_id: str):
         logger.error(f"Database error while querying performance data: {str(e)}")
         raise HTTPException(status_code=500, detail="Database error occurred")
 
-@app.get("/available/ohlcv/", response_model=OHLCVAvailability)
+@app.get("/api/available/ohlcv/", response_model=OHLCVAvailability)
 def get_available_ohlcv():
     """
     Get available OHLCV data combinations.
@@ -127,7 +122,7 @@ def get_available_ohlcv():
         logger.error(f"Error while getting available OHLCV data: {str(e)}")
         raise HTTPException(status_code=500, detail="An unexpected error occurred")
 
-@app.get("/available/experiments/", response_model=List[ExperimentsModel])
+@app.get("/api/available/experiments/", response_model=List[ExperimentsModel])
 def get_available_experiments():
     """
     Get all available experiments.
@@ -156,8 +151,8 @@ def get_available_experiments():
         logger.error(f"Database error while querying experiments: {str(e)}")
         raise HTTPException(status_code=500, detail="Database error occurred")
 
-@app.get("/available/trials/{experiment_id}", response_model=List[TrialsModel])
-def get_available_trials(experiment_id: str):
+@app.get("/api/available/trials/{experiment_id}", response_model=List[TrialsModel])
+def get_available_trials(request: TrialsRequest):
     """
     Get all available trials for a given experiment.
     Returns a list of trials with their details.
@@ -178,10 +173,49 @@ def get_available_trials(experiment_id: str):
         """
         
         with SessionLocal() as session:
-            result = session.execute(text(query), {"experiment_id": experiment_id})
+            result = session.execute(text(query), {"experiment_id": request.experiment_id})
             rows = result.fetchall()
             return rows
             
     except OperationalError as e:
         logger.error(f"Database error while querying trials: {str(e)}")
+        raise HTTPException(status_code=500, detail="Database error occurred")
+
+@app.get("/api/ohlcv/timerange/", response_model=OHLCVTimeRange)
+def get_ohlcv_time_range(request: OHLCVTimeRangeRequest):
+    """
+    Get the minimum and maximum timestamps available in the OHLCV data for a given exchange and pair.
+    """
+    try:
+        table_name = OHLCVModel.get_table_name(exchange=request.exchange, pair=request.pair)
+        
+        if not table_exists(engine, table_name):
+            # Get available tables for this exchange
+            available_tables = get_available_tables(engine, f"ohlcv_{request.exchange}")
+            error_msg = f"No OHLCV data found for exchange '{request.exchange}' and pair '{request.pair}'. "
+            if available_tables:
+                error_msg += f"Available pairs for {request.exchange}: {[t.split('_')[-1] for t in available_tables]}"
+            raise HTTPException(status_code=404, detail=error_msg)
+
+        query = f"""
+            SELECT MIN(timestamp) as min_timestamp, MAX(timestamp) as max_timestamp 
+            FROM "{table_name}"
+        """
+        
+        with SessionLocal() as session:
+            result = session.execute(text(query))
+            row = result.fetchone()
+            if not row or row[0] is None or row[1] is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail=f"No data found for {request.exchange} {request.pair}"
+                )
+            
+            return OHLCVTimeRange(
+                min_timestamp=row[0],
+                max_timestamp=row[1]
+            )
+            
+    except OperationalError as e:
+        logger.error(f"Database error while querying OHLCV time range: {str(e)}")
         raise HTTPException(status_code=500, detail="Database error occurred") 
