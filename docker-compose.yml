@@ -1,11 +1,13 @@
 services:
   api:
-    build: ./api
+    build:
+      context: .
+      dockerfile: api/Dockerfile
     ports:
       - "8000:8000"
     environment:
       - PYTHONPATH=/app
-      - PYTHONUNBUFFERED=1
+      - PYTHONUNBUFFERED=1  # Forces immediate logging output
 
   ui:
     build: ./ui
