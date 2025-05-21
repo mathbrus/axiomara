@@ -1,4 +1,4 @@
-aiosqlite==0.21.0
+asyncpg==0.30.0
 ccxt==4.4.67
 pandas==2.2.3
 pydantic==2.11.3
