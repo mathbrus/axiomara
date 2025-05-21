@@ -1,39 +1,31 @@
-import yaml
 from typing import Dict, Any
-
-CONFIG_PATH = "deepalpharesearch/components/default_config.yaml"
 
 class ExperimentConfig:
     """
-    Config class that parses and transforms the config yaml file of an experiment.
+    Config class that parses and transforms the config data for an experiment.
     """
-    def __init__(self, config_path: str = CONFIG_PATH) -> None:
-        self.config_path = config_path
-        self.config = self._load()
-
-    def _load(self) -> dict:
-        with open(self.config_path, 'r') as file:
-            return yaml.safe_load(file)
+    def __init__(self, config_data: Dict[str, Any] = None) -> None:
+        self.config = config_data if config_data is not None else {}
 
     def get_experiment(self) -> Dict[str, Any]:
-        return self.config["experiment"]
+        return self.config.get("experiment", {})
     
     def get_strategy(self) -> Dict[str, Any]:
-        return self.config["strategy"]
+        return self.config.get("strategy", {})
 
     def get_strategy_parameters(self) -> Dict[str, Any]:
-        return self.config["strategy"]["parameters"]
+        return self.config.get("strategy", {}).get("parameters", {})
 
     def get_trading_config(self) -> Dict[str, Any]:
-        return self.config["trading"]
+        return self.config.get("trading", {})
 
     def get_time_config(self) -> Dict[str, Any]:
-        return self.config["time"]
+        return self.config.get("time", {})
 
     def get_system_config(self) -> Dict[str, Any]:
-        return self.config["system"]
+        return self.config.get("system", {})
     
     def get_data_config(self) -> Dict[str, Any]:
-        return self.config["data"]
+        return self.config.get("data", {})
 
 

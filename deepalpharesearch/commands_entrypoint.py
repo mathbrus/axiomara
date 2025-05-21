@@ -1,6 +1,3 @@
-"""
-Temporary file that contains the commands, will be refactored in the future
-"""
 import logging
 from deepalpharesearch.command_handler import CommandHandler
 
@@ -10,23 +7,27 @@ logger = logging.getLogger(__name__)
 command_handler = CommandHandler()
 
 @command_handler.register("run_experiment")
-def run_experiment(*args, **kwargs) -> int:
+def run_experiment(payload: dict) -> int:
     """
     Entry point for experiment mode
+    Args:
+        payload: Dictionary containing the experiment configuration
     """
-    logger.debug(
-            f"Entering experiment mode."
+    logger.info(
+            f"Launching experiment..."
         )
     # Import here to avoid loading module when it's not used
     from deepalpharesearch.components.experimenter import Experimenter
+    from deepalpharesearch.components.config_parser import ExperimentConfig
 
     try:
-        experimenter = Experimenter()
+        config = ExperimentConfig(config_data=payload)
+        experimenter = Experimenter(config=config)
         experimenter.run()
 
     # Integrate custom data downloader exception
     except Exception as e:
-        logger.exception(
+        logger.error(
             f"Failed to run experiment. {e}"
             )
         return 1

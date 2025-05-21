@@ -3,6 +3,7 @@ ccxt==4.4.67
 pandas==2.2.3
 pydantic==2.11.3
 pyyaml==6.0.2
+redis==6.1.0
 rich==13.9.4
 SQLAlchemy==2.0.37
 
