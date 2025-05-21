@@ -8,6 +8,16 @@ services:
     environment:
       - PYTHONPATH=/app
       - PYTHONUNBUFFERED=1  # Forces immediate logging output
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=deepalpharesearch
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      - redis
+      - postgres
 
   ui:
     build: ./ui
@@ -19,11 +29,38 @@ services:
       - api
 
   trading_engine:
-    build: ./engine
+    build:
+      context: .
+      dockerfile: engine/Dockerfile
+    environment:
+      - PYTHONPATH=/app
+      - PYTHONUNBUFFERED=1
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=deepalpharesearch
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
     depends_on:
       - redis
+      - postgres
 
   redis:
     image: redis:8.0.1
     ports:
       - "6379:6379"
+
+  postgres:
+    image: postgres:16.2
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=deepalpharesearch
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:

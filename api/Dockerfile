@@ -12,8 +12,6 @@ COPY api .
 COPY shared ./shared
 # Copy global config
 COPY config.yaml .
-# Temporary copy of the database
-COPY persisted_data ./persisted_data
 
 
 EXPOSE 8000

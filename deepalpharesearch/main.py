@@ -1,17 +1,15 @@
-import redis
 import json
 import time
 import logging
 from deepalpharesearch.commands_entrypoint import command_handler
+from deepalpharesearch.pubsub import subscribe_to_commands
 
 logger = logging.getLogger(__name__)
 
 def main():
-    r = redis.Redis(host='redis', port=6379, decode_responses=True)
-    pubsub = r.pubsub()
-    pubsub.subscribe("commands_channel")
+    pubsub = subscribe_to_commands()
+    logger.info(f"Trading engine is listening on Redis {redis_host}:{redis_port}...")
 
-    logger.info("Trading engine is listening...")
 
     for message in pubsub.listen():
         if message["type"] == "message":

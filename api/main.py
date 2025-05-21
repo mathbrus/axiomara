@@ -10,11 +10,9 @@ from pubsub import publish_command
 from utils import table_exists, get_available_tables, parse_ohlcv_tables
 from response_models import OHLCVAvailability, OHLCVTimeRange, OHLCVModel, PerformanceModel, ExperimentsModel, TrialsModel
 from requests_models import OHLCVRequest, OHLCVTimeRangeRequest, PerformanceRequest, TrialsRequest, ExperimentConfig
+from db_config import DB_URL
 
 logger = logging.getLogger(__name__)
-
-# TODO : Remove this as soon as we have a postgres service
-DB_URL = "sqlite:///persisted_data/deepalpharesearch.db"
 
 # Move these to a separate config file
 CORS_ORIGINS = [
@@ -32,7 +30,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-engine = create_engine(DB_URL, connect_args={"check_same_thread": False})
+engine = create_engine(DB_URL)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
