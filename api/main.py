@@ -6,9 +6,10 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.exc import OperationalError
 import logging
 
+from pubsub import publish_command
 from utils import table_exists, get_available_tables, parse_ohlcv_tables
 from response_models import OHLCVAvailability, OHLCVTimeRange, OHLCVModel, PerformanceModel, ExperimentsModel, TrialsModel
-from requests_models import OHLCVRequest, OHLCVTimeRangeRequest, PerformanceRequest, TrialsRequest
+from requests_models import OHLCVRequest, OHLCVTimeRangeRequest, PerformanceRequest, TrialsRequest, ExperimentConfig
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +34,13 @@ app.add_middleware(
 
 engine = create_engine(DB_URL, connect_args={"check_same_thread": False})
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+
+@app.post("/api/run-experiment")
+def run_experiment(request: ExperimentConfig):
+    body = request.model_dump_json()
+    publish_command("run_experiment", body)
+    return {"status": "dispatched"}
 
 @app.get("/api/ohlcv/", response_model=List[OHLCVModel])
 def get_ohlcv(request: OHLCVRequest):

@@ -17,3 +17,13 @@ services:
       - NEXT_PUBLIC_API_URL=http://localhost:8000
     depends_on:
       - api
+
+  trading_engine:
+    build: ./engine
+    depends_on:
+      - redis
+
+  redis:
+    image: redis:8.0.1
+    ports:
+      - "6379:6379"
