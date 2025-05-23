@@ -22,6 +22,7 @@ def main():
 
 
     for message in pubsub.listen():
+        logger.info(f"Received message: {message}")
         if message["type"] == "message":
             try:
                 data = json.loads(message["data"])

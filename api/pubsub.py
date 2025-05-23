@@ -13,4 +13,4 @@ r = redis.Redis(
 
 def publish_command(command_type: str, payload: dict):
     message = json.dumps({"type": command_type, "payload": payload})
-    r.publish("engine_channel", message)
+    r.publish("engine_commands_channel", message)

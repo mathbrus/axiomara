@@ -16,5 +16,5 @@ r = redis.Redis(
 
 def subscribe_to_commands():
     pubsub = r.pubsub()
-    pubsub.subscribe("commands_channel")
+    pubsub.subscribe("engine_commands_channel")
     return pubsub 
