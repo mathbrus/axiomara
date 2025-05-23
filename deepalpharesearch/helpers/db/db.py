@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import create_async_engine, AsyncEngine
 from sqlalchemy import insert, create_engine, MetaData, update, Table
 from typing import Any
 
-from deepalpharesearch.helpers.db.config import DB_URL_SYNC, DB_URL_ASYNC
+from helpers.db.config import DB_URL_SYNC, DB_URL_ASYNC
 from shared.models import TableType
 from shared.db_utils import table_factory, MODEL_MAP
 

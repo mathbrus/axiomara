@@ -4,11 +4,11 @@ import logging
 import ccxt.async_support as ccxt  # Use async version of ccxt
 import pandas as pd
 
-from deepalpharesearch.exceptions import DataDownloadFailedException
-from deepalpharesearch.helpers.data.data_handlers import OHLCVDataHandler
+from exceptions import DataDownloadFailedException
+from helpers.data.data_handlers import OHLCVDataHandler
 from shared.table_types import TableType
 from shared.db_utils import MODEL_MAP
-from deepalpharesearch.utils import iso8601_to_unix
+from utils import iso8601_to_unix
 
 logger = logging.getLogger(__name__)
 

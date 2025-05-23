@@ -1,11 +1,11 @@
 import logging
 from typing import Dict, List, ClassVar, Type
 
-from deepalpharesearch.helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
-from deepalpharesearch.strategy.strategy import Strategy
-from deepalpharesearch.strategies_implementation.strategy_parameters import ExampleStrategyParameters
-from deepalpharesearch.trading.order import OrderDirection, Order
-from deepalpharesearch.trading.target import Target
+from helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
+from strategy.strategy import Strategy
+from strategies_implementation.strategy_parameters import ExampleStrategyParameters
+from trading.order import OrderDirection, Order
+from trading.target import Target
 
 logger = logging.getLogger(__name__)
 

@@ -1,6 +1,6 @@
 from pydantic import Field, field_validator
 
-from deepalpharesearch.strategy.strategy_parameters import BaseStrategyParameters
+from strategy.strategy_parameters import BaseStrategyParameters
 
 class ExampleStrategyParameters(BaseStrategyParameters):
     """Parameters specific to the example strategy"""
