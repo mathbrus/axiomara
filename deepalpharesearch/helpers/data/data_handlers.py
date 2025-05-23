@@ -3,13 +3,13 @@ import pandas as pd
 from typing import List
 import time
 
-from deepalpharesearch.exceptions import DataNotAvailableException
-from deepalpharesearch.helpers.db.db import Database
+from exceptions import DataNotAvailableException
+from helpers.db.db import Database
 from shared.models import TableType
-from deepalpharesearch.helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
-from deepalpharesearch.trading.performance import Performance
-from deepalpharesearch.trading.order_book import Orderbook
-from deepalpharesearch.utils import candle_interval_to_timestamp
+from helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
+from trading.performance import Performance
+from trading.order_book import Orderbook
+from utils import candle_interval_to_timestamp
 
 logger = logging.getLogger(__name__)
 

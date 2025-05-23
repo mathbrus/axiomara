@@ -5,8 +5,8 @@ This module contains the argument manager class
 from argparse import ArgumentParser, Namespace, _ArgumentGroup
 from typing import Any
 
-from deepalpharesearch.cli_arguments import ARGUMENTS, ARGS_COMMON
-from deepalpharesearch.commands_entrypoint import start_backtesting, start_data_downloading, start_experiment
+from cli_arguments import ARGUMENTS, ARGS_COMMON
+from commands_entrypoint import start_backtesting, start_data_downloading, start_experiment
 
 class Arguments:
     """

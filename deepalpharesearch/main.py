@@ -1,14 +1,24 @@
 import json
 import time
 import logging
-from deepalpharesearch.commands_entrypoint import command_handler
-from deepalpharesearch.pubsub import subscribe_to_commands
+from commands_entrypoint import command_handler
+from config_parser import Config
+from logging_setup import setup_logging
+from pubsub import subscribe_to_commands
 
 logger = logging.getLogger(__name__)
+config = Config()
 
 def main():
+
+    # Setup logging using config values
+    setup_logging(
+        config.get_logging_config()["main_logging_level"], 
+        config.get_logging_config()["third_party_logging_level"]
+    )
+
     pubsub = subscribe_to_commands()
-    logger.info(f"Trading engine is listening on Redis {redis_host}:{redis_port}...")
+    logger.info(f"Trading engine is listening on Redis...")
 
 
     for message in pubsub.listen():

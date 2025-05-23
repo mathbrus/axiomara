@@ -10,8 +10,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY api .
 # Copy shared content between api and engine
 COPY shared ./shared
-# Copy global config
-COPY config.yaml .
 
 
 EXPOSE 8000

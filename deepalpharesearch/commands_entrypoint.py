@@ -1,5 +1,5 @@
 import logging
-from deepalpharesearch.command_handler import CommandHandler
+from command_handler import CommandHandler
 
 logger = logging.getLogger(__name__)
 
@@ -17,8 +17,8 @@ def run_experiment(payload: dict) -> int:
             f"Launching experiment..."
         )
     # Import here to avoid loading module when it's not used
-    from deepalpharesearch.components.experimenter import Experimenter
-    from deepalpharesearch.components.config_parser import ExperimentConfig
+    from components.experimenter import Experimenter
+    from components.config_parser import ExperimentConfig
 
     try:
         config = ExperimentConfig(config_data=payload)

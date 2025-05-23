@@ -31,7 +31,7 @@ services:
   trading_engine:
     build:
       context: .
-      dockerfile: engine/Dockerfile
+      dockerfile: deepalpharesearch/Dockerfile
     environment:
       - PYTHONPATH=/app
       - PYTHONUNBUFFERED=1

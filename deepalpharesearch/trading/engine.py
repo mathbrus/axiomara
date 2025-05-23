@@ -1,10 +1,10 @@
 import logging
 from typing import Dict
 
-from deepalpharesearch.trading.enums import OrderDirection
-from deepalpharesearch.trading.order import Order
-from deepalpharesearch.trading.order_book import Orderbook
-from deepalpharesearch.trading.wallet import Wallet
+from trading.enums import OrderDirection
+from trading.order import Order
+from trading.order_book import Orderbook
+from trading.wallet import Wallet
 
 logger = logging.getLogger(__name__)
 

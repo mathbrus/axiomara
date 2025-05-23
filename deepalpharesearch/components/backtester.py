@@ -1,17 +1,16 @@
 import copy
 import logging
-import time
 
-from deepalpharesearch.components.config_parser import ExperimentConfig
-from deepalpharesearch.components.datadownloader import DataDownloader
-from deepalpharesearch.helpers.data.data_handlers import OHLCVDataHandler, ExperimentDataHandler
-from deepalpharesearch.helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
-from deepalpharesearch.strategy.utils import get_strategy
-from deepalpharesearch.trading.performance import Performance
-from deepalpharesearch.trading.engine import TradingEngine
-from deepalpharesearch.trading.order_book import Orderbook
-from deepalpharesearch.trading.wallet import Wallet
-from deepalpharesearch.utils import iso8601_to_unix
+from components.config_parser import ExperimentConfig
+from components.datadownloader import DataDownloader
+from helpers.data.data_handlers import OHLCVDataHandler, ExperimentDataHandler
+from helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
+from strategy.utils import get_strategy
+from trading.performance import Performance
+from trading.engine import TradingEngine
+from trading.order_book import Orderbook
+from trading.wallet import Wallet
+from utils import iso8601_to_unix
 
 
 logger = logging.getLogger(__name__)
