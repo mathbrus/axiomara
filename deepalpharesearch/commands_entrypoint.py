@@ -27,7 +27,7 @@ def run_experiment(payload: dict) -> int:
 
     # Integrate custom data downloader exception
     except Exception as e:
-        logger.error(
+        logger.exception(
             f"Failed to run experiment. {e}"
             )
         return 1

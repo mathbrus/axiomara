@@ -1,5 +1,6 @@
 from pydantic import Field
-from typing import Dict, Any, Union
+from typing import Union
+from datetime import datetime
 from shared.pydantic_models import DBModel, SQLAlchemyConfig
 from shared.table_types import TableType
 
@@ -7,7 +8,7 @@ from shared.table_types import TableType
 class OHLCVModel(DBModel):
     __table_type__ = TableType.OHLCV
     
-    timestamp: int = Field(..., sa=SQLAlchemyConfig(primary_key=True))
+    timestamp: datetime = Field(..., sa=SQLAlchemyConfig(primary_key=True))
     open: float = Field(...)
     high: float = Field(...)
     low: float = Field(...)

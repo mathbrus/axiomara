@@ -126,6 +126,12 @@ class Database:
             table_type: The type of table to read from
             where_clause: The where clause to apply to the query
             **kwargs: Additional arguments needed for table name generation
+            
+        Returns:
+            pd.DataFrame: The data from the table
+            
+        Raises:
+            sqlalchemy.exc.ProgrammingError: If the table does not exist
         """
         
         # Get the corresponding model class
@@ -142,13 +148,7 @@ class Database:
         else:
             engine = self.engine
 
-        try:
-            data = pd.read_sql(query, engine)
-        except OperationalError as e:
-            logger.debug(f"Table {table_name} does not (yet) exist : {e}.")
-            return None
-
-        return data
+        return pd.read_sql(query, engine)
 
     def insert_into_table(self, table_type: TableType, values: dict[str, Any], **kwargs) -> None:
         """

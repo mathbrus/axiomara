@@ -2,6 +2,7 @@ import logging
 import pandas as pd
 from typing import List
 import time
+from sqlalchemy.exc import ProgrammingError
 
 from exceptions import DataNotAvailableException
 from helpers.db.db import Database
@@ -171,14 +172,19 @@ class OHLCVDataHandler:
         """
         for exchange in exchanges:
             for pair in pairs:
-                candles_data = self.database.read_dataframe_from_table(
-                    table_type=TableType.OHLCV,
-                    exchange=exchange,
-                    pair=pair,
-                    where_clause=f"timestamp >= {start_ts} AND timestamp <= {end_ts}"
-                )
-                if candles_data is None or not self._data_checks(candles_data, start_ts, end_ts, candle_interval, margin):
-                    logger.debug(f"Missing data for the exchange {exchange} and pair {pair} between {start_ts} and {end_ts} with a candle interval of {candle_interval}")
+                try:
+                    candles_data = self.database.read_dataframe_from_table(
+                        table_type=TableType.OHLCV,
+                        exchange=exchange,
+                        pair=pair,
+                        where_clause=f"timestamp >= {start_ts} AND timestamp <= {end_ts}"
+                    )
+                    if not self._data_checks(candles_data, start_ts, end_ts, candle_interval, margin):
+                        logger.debug(f"Data quality check failed for exchange {exchange} and pair {pair} between {start_ts} and {end_ts} with a candle interval of {candle_interval}")
+                        # TODO : either delete the table or have something smarter.
+                        return False
+                except ProgrammingError as e:
+                    logger.debug(f"Table does not exist for exchange {exchange} and pair {pair}: {str(e)}")
                     return False
         return True
     

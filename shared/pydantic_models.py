@@ -1,6 +1,7 @@
 from typing import Optional, List, ClassVar, Any, Union, get_origin, get_args
 from pydantic import BaseModel
-from sqlalchemy import MetaData, Table, Column, Integer, Float, String
+from sqlalchemy import MetaData, Table, Column, Integer, Float, String, DateTime
+from datetime import datetime
 
 from shared.table_types import TableType
 
@@ -25,7 +26,8 @@ class DBModel(BaseModel):
     __sa_type_mapping__ = {
         int: Integer, 
         float: Float,
-        str: String
+        str: String,
+        datetime: DateTime
     }
     
     @classmethod

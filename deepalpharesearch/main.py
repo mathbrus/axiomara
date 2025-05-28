@@ -29,6 +29,14 @@ def main():
                 command_type = data.get("type")
                 payload = data.get("payload", {})
                 
+                # Parse payload if it's a string
+                if isinstance(payload, str):
+                    try:
+                        payload = json.loads(payload)
+                    except json.JSONDecodeError as e:
+                        logger.error(f"Failed to parse payload: {e}")
+                        payload = {}
+                
                 if command_type:
                     command_handler.handle(command_type, payload)
                 else:

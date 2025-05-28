@@ -100,6 +100,7 @@ class DataDownloader:
 
             columns = MODEL_MAP.get(TableType.OHLCV).get_column_names()
             dataframe = pd.DataFrame(data, columns=columns)
+            dataframe["timestamp"] = pd.to_datetime(dataframe["timestamp"], unit="ms")
 
             logger.debug(f"Done downloading of pair '{pair}' on exchange '{exchange}'.")
 

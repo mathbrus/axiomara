@@ -4,8 +4,8 @@ class ExperimentConfig:
     """
     Config class that parses and transforms the config data for an experiment.
     """
-    def __init__(self, config_data: Dict[str, Any] = None) -> None:
-        self.config = config_data if config_data is not None else {}
+    def __init__(self, config_data: Dict[str, Any]) -> None:
+        self.config = config_data
 
     def get_experiment(self) -> Dict[str, Any]:
         return self.config.get("experiment", {})
