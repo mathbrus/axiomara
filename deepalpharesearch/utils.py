@@ -47,3 +47,9 @@ def generate_random_id(length: int = 16) -> str:
         str: A random hex string of the specified length
     """
     return secrets.token_hex(length // 2)
+
+def int_timestamp_to_datetime(timestamp: int) -> datetime:
+    return datetime.fromtimestamp(timestamp / 1000)
+
+def datetime_to_int_timestamp(dt: datetime) -> int:
+    return int(dt.timestamp() * 1000)

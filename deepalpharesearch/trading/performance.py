@@ -1,6 +1,7 @@
 from typing import Dict, Any
-
 import pandas as pd
+import numpy as np
+from utils import int_timestamp_to_datetime
 
 class Performance:
     def __init__(self, initial_investment: float, initial_timestamp: int = 0):
@@ -33,10 +34,20 @@ class Performance:
     def to_dataframe(self) -> pd.DataFrame:
         """
         Converts the performance data to a pandas DataFrame.
+        Ensures data compatibility with PostgreSQL's constraints:
+        - Timestamps are converted to datetime objects
+        - ROI is rounded to 6 decimal places
+        - Portfolio value and net profit are rounded to 2 decimal places
         """
-        return pd.DataFrame({
-            'timestamp': self.timestamps,
-            'portfolio_value': self.portfolio_value,
-            'roi': self.roi,
-            'net_profit': self.net_profit
+        # Convert millisecond timestamps to datetime objects
+        timestamps = [int_timestamp_to_datetime(ts) for ts in self.timestamps]
+        
+        # Validate and round values to ensure compatibility
+        df = pd.DataFrame({
+            'timestamp': timestamps,
+            'portfolio_value': np.round(self.portfolio_value, 2),  # Round to 2 decimal places
+            'roi': np.round(self.roi, 6),  # Round to 6 decimal places
+            'net_profit': np.round(self.net_profit, 2)  # Round to 2 decimal places
         })
+        
+        return df

@@ -3,6 +3,7 @@ import logging
 
 from components.config_parser import ExperimentConfig
 from components.datadownloader import DataDownloader
+from exceptions import DataNotAvailableException
 from helpers.data.data_handlers import OHLCVDataHandler, ExperimentDataHandler
 from helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
 from strategy.utils import get_strategy
@@ -73,28 +74,33 @@ class Backtester:
         self.experiment_data_handler.insert_trial(trial_id, experiment_id)
 
     def load_data(self) -> InMemoryOHLCVData:
+        # First attempt to load the data
+        data = self.ohlcv_data_handler.try_loading_data(
+            exchanges=self.strategy.exchanges,
+            pairs=self.strategy.pairs,
+            start_ts=self.start_ts,
+            end_ts=self.end_ts,
+            candle_interval=self.candle_interval
+        )
 
-        if not self.ohlcv_data_handler.data_is_available(
+        if not data:
+            logger.info("Backtesting data is not available in the database, downloading it...")
+            data_downloader = DataDownloader(config=self.config)
+            data_downloader.run()
+            
+            # Second attempt after downloading
+            data = self.ohlcv_data_handler.try_loading_data(
                 exchanges=self.strategy.exchanges,
                 pairs=self.strategy.pairs,
                 start_ts=self.start_ts,
                 end_ts=self.end_ts,
                 candle_interval=self.candle_interval
-            ):
-            logger.info("Backtesting data is not available in the database, downloading it...")
-            data_downloader = DataDownloader(config=self.config)
-            data_downloader.run()
-        else:
-            logger.info("Backtesting data is available in the database, loading it...")
-
-        # Load the ohlcv data from the database into memory
-        data = self.ohlcv_data_handler.load_data(
-            exchanges=self.strategy.exchanges,
-            pairs=self.strategy.pairs,
-            start_ts=self.start_ts,
-            end_ts=self.end_ts            
-        )
-
+            )
+            
+            if not data:
+                raise DataNotAvailableException("Failed to load data even after downloading. Please check the data source and try again.")
+        
+        logger.info("Backtesting data successfully loaded from the database.")
         return data
     
     def save_results(self) -> None:

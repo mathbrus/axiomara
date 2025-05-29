@@ -61,16 +61,6 @@ class DataDownloader:
 
         asyncio.run(_run())
 
-        if not self.ohlcv_data_handler.data_is_available(
-            exchanges=self.exchanges,
-            pairs=self.pairs,
-            start_ts=iso8601_to_unix(self.since),
-            end_ts=iso8601_to_unix(self.until),
-            candle_interval=self.candle_interval,
-            margin=self.data_consistency_margin
-        ):
-            raise DataDownloadFailedException("Could not download all data correctly.")
-
         logger.info("All data downloaded and saved.")
 
     async def download_ohlcv_data(
