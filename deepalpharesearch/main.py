@@ -1,3 +1,6 @@
+"""Main entry point for the DeepAlphaResearch trading engine.
+"""
+
 import json
 import time
 import logging
@@ -9,17 +12,22 @@ from pubsub import subscribe_to_commands
 logger = logging.getLogger(__name__)
 config = Config()
 
-def main():
 
+def main() -> None:
+    """Initialize and run the main application.
+
+    This function sets up the application environment,
+    listens to incoming commands from the pubsub,
+    and starts the main application loop.
+    """
     # Setup logging using config values
     setup_logging(
-        config.get_logging_config()["main_logging_level"], 
-        config.get_logging_config()["third_party_logging_level"]
+        config.get_logging_config()["main_logging_level"],
+        config.get_logging_config()["third_party_logging_level"],
     )
 
     pubsub = subscribe_to_commands()
-    logger.info(f"Trading engine is listening on Redis...")
-
+    logger.info("Trading engine is listening on Redis...")
 
     for message in pubsub.listen():
         logger.info(f"Received message: {message}")
@@ -28,7 +36,7 @@ def main():
                 data = json.loads(message["data"])
                 command_type = data.get("type")
                 payload = data.get("payload", {})
-                
+
                 # Parse payload if it's a string
                 if isinstance(payload, str):
                     try:
@@ -36,7 +44,7 @@ def main():
                     except json.JSONDecodeError as e:
                         logger.error(f"Failed to parse payload: {e}")
                         payload = {}
-                
+
                 if command_type:
                     command_handler.handle(command_type, payload)
                 else:
@@ -46,10 +54,11 @@ def main():
             except Exception as e:
                 logger.error(f"Error processing message: {e}")
 
+
 if __name__ == "__main__":
     while True:
         try:
             main()
-        except Exception as e:
+        except Exception:
             logger.error("Error in worker:", exc_info=True)
             time.sleep(5)

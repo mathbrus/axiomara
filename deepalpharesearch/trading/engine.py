@@ -1,5 +1,11 @@
+"""Trading engine implementation.
+
+This module provides the core trading engine functionality for executing
+trades and managing trading operations.
+"""
+
 import logging
-from typing import Dict
+from typing import Dict, Any
 
 from trading.enums import OrderDirection
 from trading.order import Order
@@ -8,20 +14,33 @@ from trading.wallet import Wallet
 
 logger = logging.getLogger(__name__)
 
+
 class TradingEngine:
+    """Core trading engine for executing and managing trades.
+
+    This class handles the execution of trades, order management, and
+    interaction with exchanges.
+    """
+
     def __init__(self, orderbook: Orderbook, wallet: Wallet):
+        """Initialize the trading engine with configuration.
+
+        Args:
+        ----
+            orderbook: The orderbook to manage.
+            wallet: The wallet to manage.
+
+        """
         self.orderbook = orderbook
         self.wallet = wallet
         self.filled_orders_counts = 0
         self.cancelled_orders_counts = 0
 
     def execute_and_clear_orderbook(self, timestamp: int) -> None:
-        """
-        Execute the orders in the orderbook and clear the orderbook. 
-        In backtesting we provide a timestamp to the engine to be able to set 
+        """Execute the orders in the orderbook and clear the orderbook.
+        In backtesting we provide a timestamp to the engine to be able to set
         the termination timestamp for the orders.
         """
-
         for order in self.orderbook.list_orders().values():
             if self.has_sufficient_funding(order):
 
@@ -38,25 +57,35 @@ class TradingEngine:
         self.orderbook.clear()
 
     def has_sufficient_funding(self, order: Order) -> bool:
-        """
-        Check if the order is feasible.
-        """
-        
+        """Check if the order is feasible."""
         if order.direction == OrderDirection.LONG:
-            if self.wallet.get_balance(order.exchange, order.credit_symbol) >= order.qty * order.order_price:
+            if (
+                self.wallet.get_balance(order.exchange, order.credit_symbol)
+                >= order.qty * order.order_price
+            ):
                 return True
             else:
-                logger.warning(f"'{order.direction}' order FAILED :: {self.wallet.get_balance(order.exchange, order.credit_symbol)} {order.credit_symbol} is smaller than available balance of {order.qty * order.order_price}")
+                logger.warning(
+                    f"'{order.direction}' order FAILED :: {self.wallet.get_balance(order.exchange, order.credit_symbol)} {order.credit_symbol} is smaller than available balance of {order.qty * order.order_price}"
+                )
         elif order.direction == OrderDirection.SHORT:
             if self.wallet.get_balance(order.exchange, order.debit_symbol) >= order.qty:
                 return True
             else:
-                logger.warning(f"'{order.direction}' order FAILED :: {self.wallet.get_balance(order.exchange, order.debit_symbol)} {order.debit_symbol} is smaller than available balance of {order.qty}")
+                logger.warning(
+                    f"'{order.direction}' order FAILED :: {self.wallet.get_balance(order.exchange, order.debit_symbol)} {order.debit_symbol} is smaller than available balance of {order.qty}"
+                )
         return False
-    
-    def summary(self) -> Dict[str, int]:
-        """
-        Returns a summary of the trading engine.
+
+    def summary(self) -> Dict[str, Any]:
+        """Get a summary of the trading engine's current state.
+
+        Returns
+        -------
+            Dictionary containing summary information about the engine's
+            current state, including open orders, positions, and performance
+            metrics.
+
         """
         return {
             "filled_orders": self.filled_orders_counts,

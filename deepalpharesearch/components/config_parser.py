@@ -1,15 +1,15 @@
 from typing import Dict, Any
 
+
 class ExperimentConfig:
-    """
-    Config class that parses and transforms the config data for an experiment.
-    """
+    """Config class that parses and transforms the config data for an experiment."""
+
     def __init__(self, config_data: Dict[str, Any]) -> None:
         self.config = config_data
 
     def get_experiment(self) -> Dict[str, Any]:
         return self.config.get("experiment", {})
-    
+
     def get_strategy(self) -> Dict[str, Any]:
         return self.config.get("strategy", {})
 
@@ -24,8 +24,6 @@ class ExperimentConfig:
 
     def get_system_config(self) -> Dict[str, Any]:
         return self.config.get("system", {})
-    
+
     def get_data_config(self) -> Dict[str, Any]:
         return self.config.get("data", {})
-
-

@@ -3,15 +3,18 @@ from sqlalchemy import inspect
 from sqlalchemy.engine import Engine
 from collections import defaultdict
 
+
 def table_exists(engine: Engine, table_name: str) -> bool:
     """Check if a table exists in the database."""
     inspector = inspect(engine)
     return table_name in inspector.get_table_names()
 
+
 def get_available_tables(engine: Engine, prefix: str = "") -> List[str]:
     """Get all available tables that match a given prefix."""
     inspector = inspect(engine)
     return [name for name in inspector.get_table_names() if name.startswith(prefix)]
+
 
 def parse_ohlcv_tables(tables: List[str]) -> Dict[str, List[str]]:
     """Parse OHLCV table names into exchange and pair combinations."""

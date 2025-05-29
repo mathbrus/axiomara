@@ -4,11 +4,9 @@ import logging
 import ccxt.async_support as ccxt  # Use async version of ccxt
 import pandas as pd
 
-from exceptions import DataDownloadFailedException
 from helpers.data.data_handlers import OHLCVDataHandler
 from shared.table_types import TableType
 from shared.db_utils import MODEL_MAP
-from utils import iso8601_to_unix
 
 logger = logging.getLogger(__name__)
 
@@ -32,12 +30,12 @@ class DataDownloader:
         logger.info(f"Downloading OHLCV data for {exchange} - {pair}.")
 
         pdf = await self.download_ohlcv_data(
-                exchange=exchange,
-                pair=pair,
-                since=self.since,
-                candle_interval=self.candle_interval,
-            )
-        
+            exchange=exchange,
+            pair=pair,
+            since=self.since,
+            candle_interval=self.candle_interval,
+        )
+
         logger.info(f"Storing OHLCV data of {exchange} - {pair}.")
 
         await self.ohlcv_data_handler.save_data(exchange, pair, pdf)
@@ -50,8 +48,10 @@ class DataDownloader:
 
         async def _run():
             tasks = []
-            tasks.append(self.ohlcv_data_handler.init_tables(self.exchanges, self.pairs))  # Initialize tables
-            
+            tasks.append(
+                self.ohlcv_data_handler.init_tables(self.exchanges, self.pairs)
+            )  # Initialize tables
+
             for exchange in self.exchanges:
                 for pair in self.pairs:
                     tasks.append(self.download_save_data(exchange, pair))
@@ -70,13 +70,13 @@ class DataDownloader:
         since: str,
         candle_interval: str,
     ) -> pd.DataFrame:
-        """
-        Refresh stored ohlcv data.
+        """Refresh stored ohlcv data.
         :return: List of pairs that are not available.
         """
-
         try:
-            logger.debug(f"Starting download of pair '{pair}' on exchange '{exchange}'.")
+            logger.debug(
+                f"Starting download of pair '{pair}' on exchange '{exchange}'."
+            )
             exchange = getattr(ccxt, exchange)()  # Initialize exchange instance
 
             # Preload all markets from exchange
@@ -85,8 +85,10 @@ class DataDownloader:
                 raise ValueError(f"Pair {pair} not supported on {exchange}")
 
             parsed_since = exchange.parse8601(since)
-        
-            data = await exchange.fetch_ohlcv(symbol=pair, timeframe=candle_interval, since=parsed_since, limit=1000)
+
+            data = await exchange.fetch_ohlcv(
+                symbol=pair, timeframe=candle_interval, since=parsed_since, limit=1000
+            )
 
             columns = MODEL_MAP.get(TableType.OHLCV).get_column_names()
             dataframe = pd.DataFrame(data, columns=columns)
@@ -95,7 +97,6 @@ class DataDownloader:
             logger.debug(f"Done downloading of pair '{pair}' on exchange '{exchange}'.")
 
         finally:
-                await exchange.close()  # Close the connection
+            await exchange.close()  # Close the connection
 
         return dataframe
-

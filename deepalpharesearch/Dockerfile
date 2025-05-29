@@ -1,4 +1,4 @@
-FROM python:3.13-slim
+FROM python:3.12-slim
 
 WORKDIR /app
 
@@ -16,4 +16,4 @@ COPY shared ./shared
 ENV PYTHONPATH=/app
 
 # Run the trading engine
-CMD ["python", "main.py"] 
+CMD ["python", "main.py"]

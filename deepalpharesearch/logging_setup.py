@@ -1,6 +1,7 @@
 import logging
 
-def setup_logging(main_logging_level : str, third_party_logging_level : str):
+
+def setup_logging(main_logging_level: str, third_party_logging_level: str):
     # Configure rich logging
     logging.basicConfig(
         level=main_logging_level,

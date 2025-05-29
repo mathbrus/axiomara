@@ -18,4 +18,4 @@ If you've made significant architectural changes, please also update the Mermaid
 Here are the relevant files that were modified:
 [List the files you modified]
 
-Thank you for helping maintain the documentation! 
+Thank you for helping maintain the documentation!

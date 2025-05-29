@@ -15,25 +15,25 @@ graph TD
     subgraph Frontend
         UI[Web Interface]
     end
-    
+
     subgraph API[/api]
         FastAPI[FastAPI Server]
         DB[(Database)]
         Redis[(Redis PubSub)]
     end
-    
+
     subgraph TradingEngine[/deepalpharesearch]
         CommandHandler[Command Handler]
         Components[Core Components]
         StrategyImpl[Strategy Implementations]
         Trading[Trading Components]
     end
-    
+
     subgraph Shared[/shared]
         Models[Data Models]
         Utils[Utilities]
     end
-    
+
     UI --> FastAPI
     FastAPI --> DB
     FastAPI --> Redis
@@ -139,4 +139,4 @@ The shared components provide common functionality used across the platform:
 3. **Accessing the Services**:
    - Web Interface: `http://localhost:3000`
    - API documentation: `http://localhost:8000/docs`
-   - Swagger UI: `http://localhost:8000/redoc` 
+   - Swagger UI: `http://localhost:8000/redoc`

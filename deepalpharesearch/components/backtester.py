@@ -18,17 +18,20 @@ logger = logging.getLogger(__name__)
 
 
 class Backtester:
-    """
-    Backtester class that runs the backtest for a given strategy and data.
-    """
-    def __init__(self, config: ExperimentConfig, experiment_id: str, trial_id: str, **kwargs):
-        self.config = copy.deepcopy(config)  # To avoid overwriting the original config across trials
-        
+    """Backtester class that runs the backtest for a given strategy and data."""
+
+    def __init__(
+        self, config: ExperimentConfig, experiment_id: str, trial_id: str, **kwargs
+    ):
+        self.config = copy.deepcopy(
+            config
+        )  # To avoid overwriting the original config across trials
+
         # Get configuration sections
         self.trading_config = self.config.get_trading_config()
         self.time_config = self.config.get_time_config()
         self.system_config = self.config.get_system_config()
-        
+
         # Setup time parameters
         self.start_ts = iso8601_to_unix(self.time_config["start"])
         self.end_ts = iso8601_to_unix(self.time_config["end"])
@@ -40,7 +43,7 @@ class Backtester:
         self.strategy = get_strategy(self.config.get_strategy())(
             exchanges=self.trading_config["exchanges"],
             pairs=self.trading_config["pairs"],
-            **self.strategy_parameters
+            **self.strategy_parameters,
         )
 
         # Initialize data handlers
@@ -80,33 +83,35 @@ class Backtester:
             pairs=self.strategy.pairs,
             start_ts=self.start_ts,
             end_ts=self.end_ts,
-            candle_interval=self.candle_interval
+            candle_interval=self.candle_interval,
         )
 
         if not data:
-            logger.info("Backtesting data is not available in the database, downloading it...")
+            logger.info(
+                "Backtesting data is not available in the database, downloading it..."
+            )
             data_downloader = DataDownloader(config=self.config)
             data_downloader.run()
-            
+
             # Second attempt after downloading
             data = self.ohlcv_data_handler.try_loading_data(
                 exchanges=self.strategy.exchanges,
                 pairs=self.strategy.pairs,
                 start_ts=self.start_ts,
                 end_ts=self.end_ts,
-                candle_interval=self.candle_interval
+                candle_interval=self.candle_interval,
             )
-            
+
             if not data:
-                raise DataNotAvailableException("Failed to load data even after downloading. Please check the data source and try again.")
-        
+                raise DataNotAvailableException(
+                    "Failed to load data even after downloading. Please check the data source and try again."
+                )
+
         logger.info("Backtesting data successfully loaded from the database.")
         return data
-    
+
     def save_results(self) -> None:
-        """
-        Save the results of the backtest run.
-        """
+        """Save the results of the backtest run."""
         self.experiment_data_handler.persist_performance_data(
             trial_id=self.trial_id,
             performance=self.performance,
@@ -127,13 +132,15 @@ class Backtester:
 
                 logger.debug(f"Backtesting iteration number : {i}")
 
-                current_timestamp = self.start_ts + i*self.backtesting_cycle_window
+                current_timestamp = self.start_ts + i * self.backtesting_cycle_window
 
                 masked_ohlcv_data = self.complete_ohlcv_data.mask(
                     timestamp_to=current_timestamp
-                    )
-                
-                new_orders = self.strategy.run(data=masked_ohlcv_data, timestamp=current_timestamp)
+                )
+
+                new_orders = self.strategy.run(
+                    data=masked_ohlcv_data, timestamp=current_timestamp
+                )
 
                 # TODO avoid this loop by adding a method to add multiple orders at once
                 for new_order in new_orders:
@@ -142,17 +149,22 @@ class Backtester:
                 self.engine.execute_and_clear_orderbook(timestamp=current_timestamp)
 
                 self.performance.add_snapshot(
-                    self.wallet.get_total_value(market_prices=masked_ohlcv_data.get_market_prices()),
-                    current_timestamp
+                    self.wallet.get_total_value(
+                        market_prices=masked_ohlcv_data.get_market_prices()
+                    ),
+                    current_timestamp,
                 )
-                                                
-            logger.info("Backtesting completed with the following condition : reached maximum number of backtesting cycles.")
-                
+
+            logger.info(
+                "Backtesting completed with the following condition : reached maximum number of backtesting cycles."
+            )
+
         except IndexError:
-            logger.info("Backtesting completed with the following condition : reached end of dataset.")
+            logger.info(
+                "Backtesting completed with the following condition : reached end of dataset."
+            )
 
         logger.info(f"Final performance : {self.performance.summary()}")
         logger.info(f"Trading engine statistics : {self.engine.summary()}")
 
         self.save_results()
-        

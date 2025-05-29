@@ -3,7 +3,9 @@ from components.backtester import Backtester
 from components.config_parser import ExperimentConfig
 from helpers.data.data_handlers import ExperimentDataHandler
 from utils import generate_random_id
+
 logger = logging.getLogger(__name__)
+
 
 class Experimenter:
     def __init__(self, config: ExperimentConfig = None):
@@ -19,7 +21,7 @@ class Experimenter:
         self.experiment_data_handler.insert_experiment(
             experiment_id=self.experiment_id,
             strategy_name=self.strategy_name,
-            num_trials=self.number_of_trials
+            num_trials=self.number_of_trials,
         )
 
         # Check that the number of trials is equal to the number of parameter values
@@ -34,9 +36,13 @@ class Experimenter:
     def run(self):
         logger.info(f"Starting experiment {self.experiment_id} ...")
         for trial_number in range(1, self.number_of_trials + 1):
-            params = {k: v[trial_number - 1] for k, v in self.strategy_parameters.items()}
+            params = {
+                k: v[trial_number - 1] for k, v in self.strategy_parameters.items()
+            }
             trial_id = generate_random_id()
-            logger.info(f"Launching backtester for trial {trial_id} with parameters {params}")
+            logger.info(
+                f"Launching backtester for trial {trial_id} with parameters {params}"
+            )
             self._run_trial(trial_id, params)
 
     def _run_trial(self, trial_id: str, params: dict):
@@ -44,6 +50,6 @@ class Experimenter:
             config=self.config,
             experiment_id=self.experiment_id,
             trial_id=trial_id,
-            **params
+            **params,
         )
         backtester.run()

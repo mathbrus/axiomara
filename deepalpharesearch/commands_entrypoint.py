@@ -6,16 +6,14 @@ logger = logging.getLogger(__name__)
 # Create singleton instance
 command_handler = CommandHandler()
 
+
 @command_handler.register("run_experiment")
 def run_experiment(payload: dict) -> int:
-    """
-    Entry point for experiment mode
+    """Entry point for experiment mode
     Args:
         payload: Dictionary containing the experiment configuration
     """
-    logger.info(
-            f"Launching experiment..."
-        )
+    logger.info("Launching experiment...")
     # Import here to avoid loading module when it's not used
     from components.experimenter import Experimenter
     from components.config_parser import ExperimentConfig
@@ -27,9 +25,7 @@ def run_experiment(payload: dict) -> int:
 
     # Integrate custom data downloader exception
     except Exception as e:
-        logger.exception(
-            f"Failed to run experiment. {e}"
-            )
+        logger.exception(f"Failed to run experiment. {e}")
         return 1
-        
+
     return 0

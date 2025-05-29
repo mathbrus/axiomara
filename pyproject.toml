@@ -6,7 +6,7 @@ target-version = ['py39']
 line-length = 88
 select = ["E", "F", "W"]  # Error, Warning, and Formatting checks
 extend-select = ["D", "C90"]  # Documentation and PEP 8 issues
-exclude = "tests/*"  # Exclude test files from ruff
+exclude = ["tests/*"]  # Exclude test files from ruff
 
 [tool.pytest.ini_options]
 addopts = "--maxfail=3 --disable-warnings --cov=deepalpharesearch --cov-report=html"
