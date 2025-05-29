@@ -4,8 +4,8 @@ from typing import List, Tuple, Dict
 
 import pandas as pd
 
-from deepalpharesearch.trading.enums import CandleFocus
-from deepalpharesearch.trading.utils import split_pair
+from trading.enums import CandleFocus
+from trading.utils import split_pair
 
 
 logger = logging.getLogger(__name__)

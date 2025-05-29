@@ -1,5 +1,7 @@
 from pydantic import Field
-from typing import Dict, Any, Union
+from typing import Union
+from datetime import datetime
+from sqlalchemy import BigInteger, Numeric
 from shared.pydantic_models import DBModel, SQLAlchemyConfig
 from shared.table_types import TableType
 
@@ -7,7 +9,7 @@ from shared.table_types import TableType
 class OHLCVModel(DBModel):
     __table_type__ = TableType.OHLCV
     
-    timestamp: int = Field(..., sa=SQLAlchemyConfig(primary_key=True))
+    timestamp: datetime = Field(..., sa=SQLAlchemyConfig(primary_key=True))
     open: float = Field(...)
     high: float = Field(...)
     low: float = Field(...)
@@ -27,7 +29,7 @@ class OHLCVModel(DBModel):
 class PerformanceModel(DBModel):
     __table_type__ = TableType.PERFORMANCE
     
-    timestamp: int = Field(..., sa=SQLAlchemyConfig(primary_key=True))
+    timestamp: datetime = Field(..., sa=SQLAlchemyConfig(primary_key=True))
     roi: float = Field(...)
     net_profit: float = Field(...)
     portfolio_value: float = Field(...)
@@ -48,7 +50,7 @@ class ExperimentsModel(DBModel):
     id: str = Field(..., sa=SQLAlchemyConfig(primary_key=True))
     strategy_name: str = Field(...)
     num_trials: int = Field(...)
-    created_at: int = Field(...)
+    created_at: datetime = Field(...)
 
     @classmethod
     def get_table_name(cls) -> str:
@@ -59,7 +61,7 @@ class ExperimentsModel(DBModel):
 class OrderbookHistoryModel(DBModel):
     __table_type__ = TableType.ORDERBOOK_HISTORY
     
-    termination_ts: int = Field(...)
+    termination_ts: datetime = Field(...)
     exchange: str = Field(...)
     pair: str = Field(...)
     direction: str = Field(...)  # 'long' or 'short'
@@ -83,8 +85,8 @@ class TrialsModel(DBModel):
     id: str = Field(..., sa=SQLAlchemyConfig(primary_key=True))
     experiment_id: str = Field(..., sa=SQLAlchemyConfig(index=True))
     status: str = Field(...)  # 'running' or 'success'
-    created_at: int = Field(...)
-    completed_at: Union[int, None] = Field(None, sa=SQLAlchemyConfig(nullable=True))
+    created_at: datetime = Field(...)
+    completed_at: Union[datetime, None] = Field(None, sa=SQLAlchemyConfig(nullable=True))
 
     @classmethod
     def get_table_name(cls) -> str:

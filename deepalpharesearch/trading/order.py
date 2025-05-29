@@ -1,9 +1,9 @@
 import uuid
 from datetime import datetime
 
-from deepalpharesearch.trading.exceptions import OrderError
-from deepalpharesearch.trading.enums import OrderDirection, OrderStatus, OrderTIF, OrderType
-from deepalpharesearch.trading.utils import split_pair
+from trading.exceptions import OrderError
+from trading.enums import OrderDirection, OrderStatus, OrderTIF, OrderType
+from trading.utils import split_pair
 
 
 class Order:

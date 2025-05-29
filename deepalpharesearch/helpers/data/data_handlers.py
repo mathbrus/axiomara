@@ -1,15 +1,16 @@
 import logging
 import pandas as pd
+from datetime import datetime
 from typing import List
 import time
+from sqlalchemy.exc import ProgrammingError
 
-from deepalpharesearch.exceptions import DataNotAvailableException
-from deepalpharesearch.helpers.db.db import Database
+from helpers.db.db import Database
 from shared.models import TableType
-from deepalpharesearch.helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
-from deepalpharesearch.trading.performance import Performance
-from deepalpharesearch.trading.order_book import Orderbook
-from deepalpharesearch.utils import candle_interval_to_timestamp
+from helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
+from trading.performance import Performance
+from trading.order_book import Orderbook
+from utils import candle_interval_to_timestamp, int_timestamp_to_datetime, datetime_to_int_timestamp
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +39,7 @@ class ExperimentDataHandler:
                 "id": trial_id,
                 "experiment_id": experiment_id,
                 "status": "running",
-                "created_at": int(time.time()),
+                "created_at": int_timestamp_to_datetime(int(time.time() * 1000)),  # time.time() returns seconds
                 "completed_at": None
             }
         )
@@ -53,7 +54,7 @@ class ExperimentDataHandler:
                 "id": experiment_id,
                 "strategy_name": strategy_name,
                 "num_trials": num_trials,
-                "created_at": int(time.time())
+                "created_at": int_timestamp_to_datetime(int(time.time() * 1000))  # time.time() returns seconds
             }
         )
     
@@ -65,7 +66,7 @@ class ExperimentDataHandler:
             table_type=TableType.TRIALS,
             values={
                 "status": "success",
-                "completed_at": int(time.time())
+                "completed_at": int_timestamp_to_datetime(int(time.time() * 1000))  # time.time() returns seconds
             },
             where_clause={"id": trial_id}
         )
@@ -98,7 +99,7 @@ class ExperimentDataHandler:
         # Process archived orders
         for order in orderbook.orders_archive.values():
             order_data = {
-                "termination_ts": order.termination_ts,
+                "termination_ts": int_timestamp_to_datetime(order.termination_ts),
                 "exchange": order.exchange,
                 "pair": order.pair,
                 "direction": str(order.direction),
@@ -123,7 +124,7 @@ class OHLCVDataHandler:
     def __init__(self, asynchronous: bool = False):
         self.database = Database(asynchronous=asynchronous)
 
-    def _data_checks(
+    def _data_is_complete(
         self, 
         candles_data: pd.DataFrame, 
         start_ts: int, 
@@ -132,7 +133,7 @@ class OHLCVDataHandler:
         margin: float
     ) -> bool:
         """
-        There are 3 checks to consider that the data is available:
+        There are 3 checks to consider that the data is complete:
         1. The we have a timestamp that is close enough to the start_ts, considering the candle_interval
         2. The we have a timestamp that is close enough to the end_ts, considering the candle_interval
         3. We have roughly the right amount of rows between start_ts and end_ts, considering the candle_interval
@@ -142,12 +143,16 @@ class OHLCVDataHandler:
         
         candle_interval_ms = candle_interval_to_timestamp(candle_interval)
         
-        if abs(candles_data.iloc[0]['timestamp'] - start_ts) > candle_interval_ms:
-            logger.debug(f"The first timestamp ({candles_data.iloc[0]['timestamp']}) is not close enough to the start_ts ({start_ts}), considering the candle_interval")
+        # Get first and last timestamps
+        first_ts = candles_data.iloc[0]['timestamp']
+        last_ts = candles_data.iloc[-1]['timestamp']
+        
+        if abs(first_ts - start_ts) > candle_interval_ms:
+            logger.debug(f"The first timestamp ({first_ts}) is not close enough to the start_ts ({start_ts}), considering the candle_interval")
             return False
         
-        if abs(candles_data.iloc[-1]['timestamp'] - end_ts) > candle_interval_ms:
-            logger.debug(f"The last timestamp ({candles_data.iloc[-1]['timestamp']}) is not close enough to the end_ts ({end_ts}), considering the candle_interval")
+        if abs(last_ts - end_ts) > candle_interval_ms:
+            logger.debug(f"The last timestamp ({last_ts}) is not close enough to the end_ts ({end_ts}), considering the candle_interval")
             return False
         
         if len(candles_data) < ((end_ts - start_ts) / candle_interval_ms) * (1 - margin):  # we keep a margin of X % in the number of rows
@@ -155,9 +160,8 @@ class OHLCVDataHandler:
             return False
         
         return True
-        
 
-    def data_is_available(
+    def try_loading_data(
         self, 
         exchanges: List[str], 
         pairs: List[str], 
@@ -165,49 +169,45 @@ class OHLCVDataHandler:
         end_ts: int,
         candle_interval: str,
         margin: float = 0.1
-    ) -> bool:
+    ) -> InMemoryOHLCVData | bool:
         """
-        Verify if the data is available in the database.
+        Attempt to load OHLCV data from the database into memory.
+        Returns the InMemoryOHLCVData object if successful, False otherwise.
+        
+        1. Checks if the data exists and is complete
+        2. Loads the data into memory if available
+        3. Returns False if data is missing or incomplete
         """
-        for exchange in exchanges:
-            for pair in pairs:
-                candles_data = self.database.read_dataframe_from_table(
-                    table_type=TableType.OHLCV,
-                    exchange=exchange,
-                    pair=pair,
-                    where_clause=f"timestamp >= {start_ts} AND timestamp <= {end_ts}"
-                )
-                if candles_data is None or not self._data_checks(candles_data, start_ts, end_ts, candle_interval, margin):
-                    logger.debug(f"Missing data for the exchange {exchange} and pair {pair} between {start_ts} and {end_ts} with a candle interval of {candle_interval}")
-                    return False
-        return True
-    
-    def load_data(
-        self, 
-        exchanges: List[str], 
-        pairs: List[str], 
-        start_ts: int, 
-        end_ts: int,
-    ) -> InMemoryOHLCVData:
-        """
-        Load OHLCV data from the database into memory.
-        """
+        start_dt = int_timestamp_to_datetime(start_ts)
+        end_dt = int_timestamp_to_datetime(end_ts)
         ohlcv_data = InMemoryOHLCVData(exchanges=exchanges, pairs=pairs)
         
         for exchange in exchanges:
             for pair in pairs:
-                candles_data = self.database.read_dataframe_from_table(
-                    table_type=TableType.OHLCV,
-                    exchange=exchange,
-                    pair=pair,
-                    where_clause=f"timestamp >= {start_ts} AND timestamp <= {end_ts}"
-                )
-                if candles_data is None:
-                    raise DataNotAvailableException(f"Missing DB table for the data of exchange {exchange} and pair {pair}.")
+                try:
+                    candles_data = self.database.read_dataframe_from_table(
+                        table_type=TableType.OHLCV,
+                        exchange=exchange,
+                        pair=pair,
+                        where_clause=f"timestamp >= '{start_dt}' AND timestamp <= '{end_dt}'"
+                    )
+                    
+                    # Convert timestamp column from datetime to milliseconds timestamp
+                    candles_data['timestamp'] = candles_data['timestamp'].apply(datetime_to_int_timestamp)
+                    
+                except ProgrammingError as e:
+                    logger.debug(f"Table does not exist for exchange {exchange} and pair {pair}: {str(e)}")
+                    return False
+                
+                if not self._data_is_complete(candles_data, start_ts, end_ts, candle_interval, margin):
+                    logger.debug(f"Data completeness check failed for exchange {exchange} and pair {pair} between {start_ts} and {end_ts} with a candle interval of {candle_interval}")
+                    # TODO : either delete the table or have something smarter.
+                    return False
+                
                 ohlcv_data.insert(exchange, pair, candles_data)
-                        
+        
         return ohlcv_data
-    
+
     async def init_tables(
         self, 
         exchanges: List[str], 

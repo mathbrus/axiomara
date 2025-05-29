@@ -1,10 +1,11 @@
-aiosqlite==0.21.0
+asyncpg==0.30.0
 ccxt==4.4.67
 pandas==2.2.3
+psycopg2-binary==2.9.10
 pydantic==2.11.3
 pyyaml==6.0.2
-rich==13.9.4
-SQLAlchemy==2.0.37
+redis==6.1.0
+sqlalchemy[asyncio]==2.0.37
 
 # Dev dependencies
 black==25.1.0

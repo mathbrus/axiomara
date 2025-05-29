@@ -1,8 +1,10 @@
 fastapi==0.115.12
+psycopg[binary]==3.2.9
 pydantic==2.11.3
 pyyaml==6.0.2
+redis==6.1.0
 SQLAlchemy==2.0.37
-uvicorn[standard]==0.34.2  # for hot-reloading using watchgod
+uvicorn==0.34.2
 
 # Dev dependencies
 black==25.1.0

@@ -1,9 +1,0 @@
-logging:
-  main_logging_level: INFO
-  third_party_logging_level: WARNING
-
-data_persistence:
-  data_dir: ./persisted_data
-  database_prefix_sync: sqlite://
-  database_prefix_async: sqlite+aiosqlite://
-  database_path: deepalpharesearch.db

@@ -1,6 +1,6 @@
-from deepalpharesearch.trading.order import Order
-from deepalpharesearch.trading.enums import OrderStatus, OrderDirection
-from deepalpharesearch.trading.utils import split_pair
+from trading.order import Order
+from trading.enums import OrderStatus, OrderDirection
+from trading.utils import split_pair
 from typing import Dict, List
 
 class Wallet:

@@ -1,8 +1,7 @@
 from pydantic import BaseModel, Field
-from typing import List
 
-from deepalpharesearch.trading.enums import CandleFocus
-from deepalpharesearch.trading.order import OrderType, OrderTIF
+from trading.enums import CandleFocus
+from trading.order import OrderType, OrderTIF
 
 class BaseStrategyParameters(BaseModel):
     """Base parameters that all strategies need"""

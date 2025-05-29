@@ -1,53 +1,55 @@
-"""
-Script to start the bot.
-"""
+import json
+import time
 import logging
-import sys
-from typing import Any
-
-from deepalpharesearch.cli import Arguments
-from deepalpharesearch.logging import setup_logging
-from shared.config_parser import Config
+from commands_entrypoint import command_handler
+from config_parser import Config
+from logging_setup import setup_logging
+from pubsub import subscribe_to_commands
 
 logger = logging.getLogger(__name__)
 config = Config()
 
-def main(sysargv: list[str] | None = None) -> None:
-    """
-    Entry point of the application.
-    :return: None
-    """
-    return_code: Any = 1  # Default return code is 1 (error)
-    try:
-        # Since we do not yet parse command line arguments, we will just call the trade function here.
-        arguments = Arguments(sysargv)
-        args = arguments.get_parsed_arg()
+def main():
 
-        # Setup logging using config values
-        setup_logging(
-            config.get_logging_config()["main_logging_level"], 
-            config.get_logging_config()["third_party_logging_level"]
-        )
+    # Setup logging using config values
+    setup_logging(
+        config.get_logging_config()["main_logging_level"], 
+        config.get_logging_config()["third_party_logging_level"]
+    )
 
-        logger.info("Launching deepalpharesearch ...")
+    pubsub = subscribe_to_commands()
+    logger.info(f"Trading engine is listening on Redis...")
 
-        if "func" in args:
-            # gc_set_threshold()
-            return_code = args["func"](args)
-        else:
-            # Missing commands
-            raise Exception("Missing commands!")
 
-    except KeyboardInterrupt:
-        logger.info("SIGINT received, aborting ...")
-        return_code = 0
-    except Exception as e:
-        logger.exception(f"An error occurred: {e}")
-    
-    finally:
-        logger.info(f"Stopping deepalpharesearch with exit code {return_code}.")
-        sys.exit(return_code)
-
+    for message in pubsub.listen():
+        logger.info(f"Received message: {message}")
+        if message["type"] == "message":
+            try:
+                data = json.loads(message["data"])
+                command_type = data.get("type")
+                payload = data.get("payload", {})
+                
+                # Parse payload if it's a string
+                if isinstance(payload, str):
+                    try:
+                        payload = json.loads(payload)
+                    except json.JSONDecodeError as e:
+                        logger.error(f"Failed to parse payload: {e}")
+                        payload = {}
+                
+                if command_type:
+                    command_handler.handle(command_type, payload)
+                else:
+                    logger.error("Received message without command type")
+            except json.JSONDecodeError as e:
+                logger.error(f"Failed to parse message: {e}")
+            except Exception as e:
+                logger.error(f"Error processing message: {e}")
 
 if __name__ == "__main__":
-    main()
+    while True:
+        try:
+            main()
+        except Exception as e:
+            logger.error("Error in worker:", exc_info=True)
+            time.sleep(5)

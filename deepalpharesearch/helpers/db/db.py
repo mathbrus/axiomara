@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import create_async_engine, AsyncEngine
 from sqlalchemy import insert, create_engine, MetaData, update, Table
 from typing import Any
 
-from shared.config_parser import Config
+from helpers.db.config import DB_URL_SYNC, DB_URL_ASYNC
 from shared.models import TableType
 from shared.db_utils import table_factory, MODEL_MAP
 
@@ -15,17 +15,16 @@ class Database:
     def __init__(self, asynchronous: bool = False) -> None:
         """Initialize the database engine and session factory."""
         self.asynchronous = asynchronous
-        self.config = Config()
         
         if self.asynchronous:
             self.engine = create_async_engine(
-                self.config.database_url(asynchronous=True), 
+                DB_URL_ASYNC, 
                 echo=False
             )
             self.initialised_tables = {}
         else:
             self.engine = create_engine(
-                self.config.database_url(), 
+                DB_URL_SYNC, 
                 echo=False
             )
         self.metadata = MetaData()
@@ -127,29 +126,29 @@ class Database:
             table_type: The type of table to read from
             where_clause: The where clause to apply to the query
             **kwargs: Additional arguments needed for table name generation
+            
+        Returns:
+            pd.DataFrame: The data from the table
+            
+        Raises:
+            sqlalchemy.exc.ProgrammingError: If the table does not exist
         """
         
         # Get the corresponding model class
         model_class = MODEL_MAP.get(table_type)
         table_name = model_class.get_table_name(**kwargs)
 
-        query = f"SELECT * FROM '{table_name}'"
+        query = f'SELECT * FROM "{table_name}"'
         if where_clause:
             query += f' WHERE {where_clause}'
 
         # This is a hack to make the code work with both synchronous and asynchronous engines
         if isinstance(self.engine, AsyncEngine):
-            engine = create_engine(self.config.database_url(), echo=False)
+            engine = create_engine(DB_URL_SYNC, echo=False)
         else:
             engine = self.engine
 
-        try:
-            data = pd.read_sql(query, engine)
-        except OperationalError as e:
-            logger.debug(f"Table {table_name} does not (yet) exist : {e}.")
-            return None
-
-        return data
+        return pd.read_sql(query, engine)
 
     def insert_into_table(self, table_type: TableType, values: dict[str, Any], **kwargs) -> None:
         """

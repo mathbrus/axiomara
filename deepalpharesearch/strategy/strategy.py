@@ -1,14 +1,14 @@
 from abc import ABC, abstractmethod
 import logging
-from typing import Dict, List, Type, ClassVar, Optional
+from typing import List, Type, ClassVar
 
 from pydantic import ValidationError
 
-from deepalpharesearch.helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
-from deepalpharesearch.trading.enums import CandleFocus, OrderDirection
-from deepalpharesearch.trading.order import Order, OrderType, OrderTIF
-from deepalpharesearch.strategy.strategy_parameters import BaseStrategyParameters
-from deepalpharesearch.utils import unix_to_iso8601
+from helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
+from trading.enums import CandleFocus, OrderDirection
+from trading.order import Order, OrderType, OrderTIF
+from strategy.strategy_parameters import BaseStrategyParameters
+from utils import unix_to_iso8601
 
 DEFAULT_CANDLE_FOCUS = CandleFocus.CLOSE.value
 DEFAULT_ORDER_TYPE = OrderType.LIMIT

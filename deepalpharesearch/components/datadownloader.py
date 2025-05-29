@@ -1,16 +1,14 @@
 import asyncio
 import logging
-from typing import Any
 
 import ccxt.async_support as ccxt  # Use async version of ccxt
 import pandas as pd
-from rich.progress import Progress
 
-from deepalpharesearch.exceptions import DataDownloadFailedException
-from deepalpharesearch.helpers.data.data_handlers import OHLCVDataHandler
+from exceptions import DataDownloadFailedException
+from helpers.data.data_handlers import OHLCVDataHandler
 from shared.table_types import TableType
 from shared.db_utils import MODEL_MAP
-from deepalpharesearch.utils import iso8601_to_unix
+from utils import iso8601_to_unix
 
 logger = logging.getLogger(__name__)
 
@@ -30,9 +28,8 @@ class DataDownloader:
 
         self.ohlcv_data_handler = OHLCVDataHandler(asynchronous=True)
 
-    async def download_save_data(self, exchange: str, pair: str, rich_progress: Progress, progress_task: Any) -> None:
-
-        rich_progress.update(progress_task, description=f"Downloading OHLCV data for {exchange} - {pair}.")
+    async def download_save_data(self, exchange: str, pair: str) -> None:
+        logger.info(f"Downloading OHLCV data for {exchange} - {pair}.")
 
         pdf = await self.download_ohlcv_data(
                 exchange=exchange,
@@ -41,46 +38,28 @@ class DataDownloader:
                 candle_interval=self.candle_interval,
             )
         
-        rich_progress.update(progress_task, description=f"Storing OHLCV data of {exchange} - {pair}.")
+        logger.info(f"Storing OHLCV data of {exchange} - {pair}.")
 
         await self.ohlcv_data_handler.save_data(exchange, pair, pdf)
 
-        rich_progress.update(progress_task, advance=1)
-
-
     def run(self) -> None:
-
         logger.info(
             f"About to download pairs: {self.pairs}, on exchanges {self.exchanges}, since {self.since}, with a "
             f"candle_interval: '{self.candle_interval}'."
         )
 
         async def _run():
-            with Progress() as rich_progress:
-                progress_task = rich_progress.add_task("Downloading data...", total=len(self.exchanges)*len(self.pairs))
+            tasks = []
+            tasks.append(self.ohlcv_data_handler.init_tables(self.exchanges, self.pairs))  # Initialize tables
+            
+            for exchange in self.exchanges:
+                for pair in self.pairs:
+                    tasks.append(self.download_save_data(exchange, pair))
+            await asyncio.gather(*tasks)  # Run all downloads concurrently
 
-                tasks = []
-
-                tasks.append(self.ohlcv_data_handler.init_tables(self.exchanges, self.pairs))  # Initialize tables
-                
-                for exchange in self.exchanges:
-                    for pair in self.pairs:
-                        tasks.append(self.download_save_data(exchange, pair, rich_progress, progress_task))
-                await asyncio.gather(*tasks)  # Run all downloads concurrently
-
-                rich_progress.update(progress_task, description="Done downloading and storing data.")
+            logger.info("Done downloading and storing data.")
 
         asyncio.run(_run())
-
-        if not self.ohlcv_data_handler.data_is_available(
-            exchanges=self.exchanges,
-            pairs=self.pairs,
-            start_ts=iso8601_to_unix(self.since),
-            end_ts=iso8601_to_unix(self.until),
-            candle_interval=self.candle_interval,
-            margin=self.data_consistency_margin
-        ):
-            raise DataDownloadFailedException("Could not download all data correctly.")
 
         logger.info("All data downloaded and saved.")
 
@@ -111,12 +90,12 @@ class DataDownloader:
 
             columns = MODEL_MAP.get(TableType.OHLCV).get_column_names()
             dataframe = pd.DataFrame(data, columns=columns)
+            dataframe["timestamp"] = pd.to_datetime(dataframe["timestamp"], unit="ms")
 
             logger.debug(f"Done downloading of pair '{pair}' on exchange '{exchange}'.")
 
         finally:
                 await exchange.close()  # Close the connection
-
 
         return dataframe
 

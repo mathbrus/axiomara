@@ -1,7 +1,7 @@
 import logging
 from typing import Dict
 
-from deepalpharesearch.trading.order import Order
+from trading.order import Order
 
 logger = logging.getLogger(__name__)
 

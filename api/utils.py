@@ -19,4 +19,4 @@ def parse_ohlcv_tables(tables: List[str]) -> Dict[str, List[str]]:
     for table in tables:
         _, exchange, pair = table.split(".", 2)
         result[exchange].append(pair)
-    return dict(result) 
+    return dict(result)

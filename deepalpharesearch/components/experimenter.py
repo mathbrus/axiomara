@@ -1,8 +1,8 @@
 import logging
-from deepalpharesearch.components.backtester import Backtester
-from deepalpharesearch.components.config_parser import ExperimentConfig
-from deepalpharesearch.helpers.data.data_handlers import ExperimentDataHandler
-from deepalpharesearch.utils import generate_random_id
+from components.backtester import Backtester
+from components.config_parser import ExperimentConfig
+from helpers.data.data_handlers import ExperimentDataHandler
+from utils import generate_random_id
 logger = logging.getLogger(__name__)
 
 class Experimenter:

@@ -3,10 +3,10 @@
 __main__.py for deepalpharesearch
 To launch deepalpharesearch as a module
 
-> python -m bot (with Python >= 3.10)
+> python -m main (with Python >= 3.10)
 """
 
-from deepalpharesearch import main
+import main
 
 
 if __name__ == "__main__":
