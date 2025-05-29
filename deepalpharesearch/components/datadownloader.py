@@ -12,7 +12,16 @@ logger = logging.getLogger(__name__)
 
 
 class DataDownloader:
+    """A class to handle downloading and storing OHLCV data from exchanges."""
+
     def __init__(self, config) -> None:
+        """Initialize the data downloader with configuration.
+
+        Args:
+        ----
+            config: The experiment configuration.
+
+        """
         self.config = config
         self.trading_config = self.config.get_trading_config()
         self.time_config = self.config.get_time_config()
@@ -27,6 +36,14 @@ class DataDownloader:
         self.ohlcv_data_handler = OHLCVDataHandler(asynchronous=True)
 
     async def download_save_data(self, exchange: str, pair: str) -> None:
+        """Download and save OHLCV data for a specific exchange and pair.
+
+        Args:
+        ----
+            exchange: The exchange to download data from.
+            pair: The trading pair to download data for.
+
+        """
         logger.info(f"Downloading OHLCV data for {exchange} - {pair}.")
 
         pdf = await self.download_ohlcv_data(
@@ -41,6 +58,7 @@ class DataDownloader:
         await self.ohlcv_data_handler.save_data(exchange, pair, pdf)
 
     def run(self) -> None:
+        """Run the data download process for all configured exchanges and pairs."""
         logger.info(
             f"About to download pairs: {self.pairs}, on exchanges {self.exchanges}, since {self.since}, with a "
             f"candle_interval: '{self.candle_interval}'."
@@ -70,8 +88,19 @@ class DataDownloader:
         since: str,
         candle_interval: str,
     ) -> pd.DataFrame:
-        """Refresh stored ohlcv data.
-        :return: List of pairs that are not available.
+        """Download OHLCV data from an exchange.
+
+        Args:
+        ----
+            exchange: The exchange to download data from.
+            pair: The trading pair to download data for.
+            since: The start time for the data in ISO 8601 format.
+            candle_interval: The candle interval (e.g., '1m', '1h', '1d').
+
+        Returns:
+        -------
+            DataFrame containing the OHLCV data.
+
         """
         try:
             logger.debug(

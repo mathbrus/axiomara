@@ -1,3 +1,9 @@
+"""Response models for the DeepAlpha Research API.
+
+This module defines Pydantic models for structuring API responses.
+These models ensure consistent response formats across all API endpoints.
+"""
+
 from typing import List, Dict
 from pydantic import BaseModel
 

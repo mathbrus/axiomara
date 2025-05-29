@@ -11,6 +11,12 @@ logger = logging.getLogger(__name__)
 
 
 class ExampleStrategy(Strategy):
+    """Example trading strategy implementation.
+
+    This strategy demonstrates the basic structure and functionality
+    required for implementing a trading strategy in the system.
+    """
+
     # Specify the parameters model for this strategy
     parameters_model: ClassVar[Type[ExampleStrategyParameters]] = (
         ExampleStrategyParameters

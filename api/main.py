@@ -1,3 +1,9 @@
+"""FastAPI application module for the DeepAlpha Research API.
+
+This module provides the main API endpoints for interacting with the DeepAlpha Research
+platform, including data retrieval, experiment management, and performance tracking.
+"""
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from typing import List
@@ -49,6 +55,17 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 @app.post("/api/run-experiment")
 def run_experiment(request: ExperimentConfig):
+    """Dispatch a new experiment configuration to be processed.
+
+    Args:
+    ----
+        request: The experiment configuration containing parameters for the experiment.
+
+    Returns:
+    -------
+        dict: A status message indicating the experiment was dispatched.
+
+    """
     body = request.model_dump_json()
     publish_command("run_experiment", body)
     return {"status": "dispatched"}

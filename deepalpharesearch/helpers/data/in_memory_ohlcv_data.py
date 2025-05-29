@@ -12,7 +12,20 @@ logger = logging.getLogger(__name__)
 
 
 class NestedDict(defaultdict):
+    """A nested defaultdict implementation for multi-level data storage.
+
+    This class extends defaultdict to support multiple levels of nesting,
+    making it suitable for storing hierarchical data structures.
+    """
+
     def __init__(self, level: int = 3):
+        """Initialize a nested defaultdict.
+
+        Args:
+        ----
+            level: Number of nesting levels. Defaults to 3.
+
+        """
         # Recursively create nested defaultdicts up to the specified level
         super().__init__(NestedDict if level > 1 else dict)
         self.level = level
@@ -23,6 +36,12 @@ class NestedDict(defaultdict):
 
 
 class InMemoryOHLCVData:
+    """A class for managing OHLCV data in memory.
+
+    This class provides methods for storing, retrieving, and manipulating
+    OHLCV data for multiple exchanges and trading pairs.
+    """
+
     def __init__(self, exchanges: List[str], pairs: List[str]):
         # Top-level dictionary of dictionaries of dictionaries
         self.data = NestedDict(level=3)
@@ -36,11 +55,34 @@ class InMemoryOHLCVData:
         return self.data[key]
 
     def insert(self, exchange: str, pair: str, ohlcv_data: pd.DataFrame) -> None:
+        """Insert OHLCV data for a specific exchange and pair.
+
+        Args:
+        ----
+            exchange: Name of the exchange.
+            pair: Trading pair.
+            ohlcv_data: DataFrame containing the OHLCV data.
+
+        """
         self.data[exchange][pair] = ohlcv_data.sort_values("timestamp")
 
     def get_value_from_candle(
         self, exchange: str, pair: str, candle_focus: CandleFocus, index: int = -1
     ) -> Tuple[int, float]:
+        """Get a specific value from a candle at the specified index.
+
+        Args:
+        ----
+            exchange: Name of the exchange.
+            pair: Trading pair.
+            candle_focus: The type of candle value to retrieve (e.g., open, high, low, close).
+            index: Index of the candle to retrieve. Defaults to -1 (latest).
+
+        Returns:
+        -------
+            Tuple[int, float]: A tuple containing the timestamp and the requested value.
+
+        """
         return_tuple = (
             self.data.get(exchange).get(pair)["timestamp"].iloc[index],
             self.data.get(exchange).get(pair)[candle_focus].iloc[index],
@@ -48,6 +90,17 @@ class InMemoryOHLCVData:
         return return_tuple
 
     def mask(self, timestamp_to: int):
+        """Create a masked version of the data up to a specific timestamp.
+
+        Args:
+        ----
+            timestamp_to: The timestamp to mask data up to.
+
+        Returns:
+        -------
+            InMemoryOHLCVData: A new instance containing only data up to the specified timestamp.
+
+        """
         masked_ohlcv_data = InMemoryOHLCVData(
             exchanges=self.exchanges, pairs=self.pairs
         )
@@ -69,7 +122,13 @@ class InMemoryOHLCVData:
         return masked_ohlcv_data
 
     def get_market_prices(self) -> Dict[str, float]:
-        """USDT market prices using latest known prices."""
+        """Get USDT market prices using latest known prices.
+
+        Returns
+        -------
+            Dict[str, float]: A dictionary mapping symbols to their latest USDT prices.
+
+        """
         market_prices = {"USDT": 1.0}  # USDT is always 1.0
         # Iterate through all exchanges and pairs to get the latest prices
         for exchange in self.exchanges:

@@ -4,7 +4,11 @@ from strategy.strategy_parameters import BaseStrategyParameters
 
 
 class ExampleStrategyParameters(BaseStrategyParameters):
-    """Parameters specific to the example strategy"""
+    """Parameters for the example trading strategy.
+
+    This class defines the configuration parameters specific to the
+    example strategy implementation.
+    """
 
     # Required parameters specific to this strategy
     lookback_periods: int = Field(

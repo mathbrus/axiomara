@@ -19,8 +19,10 @@ logger = logging.getLogger(__name__)
 
 
 class ExperimentDataHandler:
+    """Handler for managing interactions with experiment data."""
 
     def __init__(self):
+        """Initialize the experiment data handler and create necessary database tables."""
         self.database = Database(asynchronous=False)
 
         # Create the trials table if it doesn't exist
@@ -30,7 +32,14 @@ class ExperimentDataHandler:
         self.database.maybe_create_table(table_type=TableType.EXPERIMENTS)
 
     def insert_trial(self, trial_id: str, experiment_id: str) -> None:
-        """Insert a new trial entry with 'running' status."""
+        """Insert a new trial entry with 'running' status.
+
+        Args:
+        ----
+            trial_id: Unique identifier for the trial.
+            experiment_id: Identifier of the parent experiment.
+
+        """
         self.database.insert_into_table(
             table_type=TableType.TRIALS,
             values={
@@ -47,7 +56,15 @@ class ExperimentDataHandler:
     def insert_experiment(
         self, experiment_id: str, strategy_name: str, num_trials: int
     ) -> None:
-        """Insert a new experiment entry."""
+        """Insert a new experiment entry.
+
+        Args:
+        ----
+            experiment_id: Unique identifier for the experiment.
+            strategy_name: Name of the strategy being tested.
+            num_trials: Number of trials planned for this experiment.
+
+        """
         self.database.insert_into_table(
             table_type=TableType.EXPERIMENTS,
             values={
@@ -61,7 +78,13 @@ class ExperimentDataHandler:
         )
 
     def mark_trial_as_success(self, trial_id: str) -> None:
-        """Mark a trial as successful."""
+        """Mark a trial as successful.
+
+        Args:
+        ----
+            trial_id: Identifier of the trial to mark as successful.
+
+        """
         self.database.update_table(
             table_type=TableType.TRIALS,
             values={
@@ -74,7 +97,14 @@ class ExperimentDataHandler:
         )
 
     def persist_performance_data(self, trial_id: str, performance: Performance) -> None:
-        """Save the experiment data to the database."""
+        """Save the experiment performance data to the database.
+
+        Args:
+        ----
+            trial_id: Identifier of the trial.
+            performance: Performance object containing the trial results.
+
+        """
         self.database.insert_dataframe_to_table(
             table_type=TableType.PERFORMANCE,
             trial_id=trial_id,
@@ -82,7 +112,14 @@ class ExperimentDataHandler:
         )
 
     def persist_orderbook_data(self, trial_id: str, orderbook: Orderbook) -> None:
-        """Save the orderbook history to the database."""
+        """Save the orderbook history to the database.
+
+        Args:
+        ----
+            trial_id: Identifier of the trial.
+            orderbook: Orderbook object containing the order history.
+
+        """
         # Convert orderbook history to DataFrame
         orderbook_data = []
 
@@ -108,8 +145,16 @@ class ExperimentDataHandler:
 
 
 class OHLCVDataHandler:
+    """Handler for managing interactions with OHLCV (Open, High, Low, Close, Volume) data."""
 
     def __init__(self, asynchronous: bool = False):
+        """Initialize the OHLCV data handler.
+
+        Args:
+        ----
+            asynchronous: Whether to use asynchronous database operations - used in the data downloader.
+
+        """
         self.database = Database(asynchronous=asynchronous)
 
     def _data_is_complete(
@@ -120,10 +165,25 @@ class OHLCVDataHandler:
         candle_interval: str,
         margin: float,
     ) -> bool:
-        """There are 3 checks to consider that the data is complete:
-        1. The we have a timestamp that is close enough to the start_ts, considering the candle_interval
-        2. The we have a timestamp that is close enough to the end_ts, considering the candle_interval
-        3. We have roughly the right amount of rows between start_ts and end_ts, considering the candle_interval
+        """Check if the OHLCV data is complete within the specified time range.
+
+        The data is considered complete if:
+        1. The first timestamp is close enough to the start timestamp
+        2. The last timestamp is close enough to the end timestamp
+        3. The number of rows matches the expected number of candles within margin
+
+        Args:
+        ----
+            candles_data: DataFrame containing the OHLCV data.
+            start_ts: Start timestamp in milliseconds.
+            end_ts: End timestamp in milliseconds.
+            candle_interval: Interval between candles (e.g., '1m', '1h').
+            margin: Acceptable margin of error for the number of candles.
+
+        Returns:
+        -------
+            bool: True if the data is complete, False otherwise.
+
         """
         # Ensure the data is sorted by timestamp
         candles_data = candles_data.sort_values(by="timestamp")
@@ -166,11 +226,20 @@ class OHLCVDataHandler:
         margin: float = 0.1,
     ) -> InMemoryOHLCVData | bool:
         """Attempt to load OHLCV data from the database into memory.
-        Returns the InMemoryOHLCVData object if successful, False otherwise.
 
-        1. Checks if the data exists and is complete
-        2. Loads the data into memory if available
-        3. Returns False if data is missing or incomplete
+        Args:
+        ----
+            exchanges: List of exchange names to load data for.
+            pairs: List of trading pairs to load data for.
+            start_ts: Start timestamp in milliseconds.
+            end_ts: End timestamp in milliseconds.
+            candle_interval: Interval between candles (e.g., '1m', '1h').
+            margin: Acceptable margin of error for the number of candles.
+
+        Returns:
+        -------
+            InMemoryOHLCVData | bool: The loaded data if successful, False otherwise.
+
         """
         start_dt = int_timestamp_to_datetime(start_ts)
         end_dt = int_timestamp_to_datetime(end_ts)
@@ -211,10 +280,26 @@ class OHLCVDataHandler:
         return ohlcv_data
 
     async def init_tables(self, exchanges: List[str], pairs: List[str]) -> None:
+        """Initialize OHLCV tables for the specified exchanges and pairs.
+
+        Args:
+        ----
+            exchanges: List of exchange names to create tables for.
+            pairs: List of trading pairs to create tables for.
+
+        """
         await self.database.create_ohlcv_tables_async(exchanges=exchanges, pairs=pairs)
 
     async def save_data(self, exchange: str, pair: str, pdf: pd.DataFrame) -> None:
-        """Save OHLCV data to the database."""
+        """Save OHLCV data to the database.
+
+        Args:
+        ----
+            exchange: Name of the exchange.
+            pair: Trading pair.
+            pdf: DataFrame containing the OHLCV data to save.
+
+        """
         await self.database.insert_ohlcv_dataframe_to_table_async(
             data=pdf, exchange=exchange, pair=pair
         )

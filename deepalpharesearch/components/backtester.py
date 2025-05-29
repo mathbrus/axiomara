@@ -23,6 +23,16 @@ class Backtester:
     def __init__(
         self, config: ExperimentConfig, experiment_id: str, trial_id: str, **kwargs
     ):
+        """Initialize the backtester with configuration and experiment details.
+
+        Args:
+        ----
+            config: The experiment configuration.
+            experiment_id: The ID of the experiment.
+            trial_id: The ID of the trial.
+            **kwargs: Additional strategy parameters.
+
+        """
         self.config = copy.deepcopy(
             config
         )  # To avoid overwriting the original config across trials
@@ -77,6 +87,17 @@ class Backtester:
         self.experiment_data_handler.insert_trial(trial_id, experiment_id)
 
     def load_data(self) -> InMemoryOHLCVData:
+        """Load or download the required OHLCV data for backtesting.
+
+        Returns
+        -------
+            InMemoryOHLCVData: The loaded OHLCV data.
+
+        Raises
+        ------
+            DataNotAvailableException: If data cannot be loaded or downloaded.
+
+        """
         # First attempt to load the data
         data = self.ohlcv_data_handler.try_loading_data(
             exchanges=self.strategy.exchanges,
@@ -111,7 +132,7 @@ class Backtester:
         return data
 
     def save_results(self) -> None:
-        """Save the results of the backtest run."""
+        """Save the results of the backtest run to the database."""
         self.experiment_data_handler.persist_performance_data(
             trial_id=self.trial_id,
             performance=self.performance,
@@ -126,6 +147,14 @@ class Backtester:
         self.experiment_data_handler.mark_trial_as_success(self.trial_id)
 
     def run(self) -> None:
+        """Run the backtesting simulation.
+
+        This method executes the backtesting process by:
+        1. Iterating through the configured number of backtesting cycles
+        2. Running the strategy at each cycle
+        3. Executing orders through the trading engine
+        4. Tracking performance metrics
+        """
         logger.info("Starting backtesting...")
         try:
             for i in range(1, self.system_config["max_backtesting_cycles"]):

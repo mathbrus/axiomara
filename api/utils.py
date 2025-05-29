@@ -1,3 +1,9 @@
+"""Utility functions for the DeepAlpha Research API.
+
+This module provides helper functions for database operations and data processing
+used across various API endpoints.
+"""
+
 from typing import List, Dict
 from sqlalchemy import inspect
 from sqlalchemy.engine import Engine
