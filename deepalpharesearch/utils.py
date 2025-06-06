@@ -3,6 +3,17 @@ import secrets
 
 
 def iso8601_to_unix(iso_string: str) -> int:
+    """Convert an ISO 8601 formatted string to Unix timestamp in milliseconds.
+
+    Args:
+    ----
+        iso_string: ISO 8601 formatted string (e.g., "2024-01-01T00:00:00Z")
+
+    Returns:
+    -------
+        int: Unix timestamp in milliseconds
+
+    """
     # Ensure 'Z' is replaced with '+00:00' for proper parsing
     if iso_string.endswith("Z"):
         iso_string = iso_string[:-1] + "+00:00"
@@ -15,6 +26,17 @@ def iso8601_to_unix(iso_string: str) -> int:
 
 
 def unix_to_iso8601(unix_ms: int) -> str:
+    """Convert a Unix timestamp in milliseconds to ISO 8601 formatted string.
+
+    Args:
+    ----
+        unix_ms: Unix timestamp in milliseconds
+
+    Returns:
+    -------
+        str: ISO 8601 formatted string (e.g., "2024-01-01T00:00:00Z")
+
+    """
     # Convert milliseconds to seconds
     unix_seconds = unix_ms / 1000
 
@@ -53,8 +75,30 @@ def generate_random_id(length: int = 16) -> str:
 
 
 def int_timestamp_to_datetime(timestamp: int) -> datetime:
+    """Convert a Unix timestamp in milliseconds to a datetime object.
+
+    Args:
+    ----
+        timestamp: Unix timestamp in milliseconds
+
+    Returns:
+    -------
+        datetime: Datetime object in UTC timezone
+
+    """
     return datetime.fromtimestamp(timestamp / 1000)
 
 
 def datetime_to_int_timestamp(dt: datetime) -> int:
+    """Convert a datetime object to Unix timestamp in milliseconds.
+
+    Args:
+    ----
+        dt: Datetime object
+
+    Returns:
+    -------
+        int: Unix timestamp in milliseconds
+
+    """
     return int(dt.timestamp() * 1000)

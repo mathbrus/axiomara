@@ -2,7 +2,7 @@ from enum import Enum
 
 
 class CandleFocus(Enum):
-    """Elements of an OHLCV Candle"""
+    """Elements of an OHLCV Candle."""
 
     OPEN = "open"
     HIGH = "high"
@@ -15,7 +15,7 @@ class CandleFocus(Enum):
 
 
 class OrderStatus(Enum):
-    """Order status"""
+    """Order status."""
 
     PENDING = "pending"
     SUBMITTED = "submitted"
@@ -27,7 +27,7 @@ class OrderStatus(Enum):
 
 
 class OrderDirection(Enum):
-    """Order direction"""
+    """Order direction."""
 
     LONG = "long"
     SHORT = "short"
@@ -37,7 +37,7 @@ class OrderDirection(Enum):
 
 
 class OrderType(Enum):
-    """Order type"""
+    """Order type."""
 
     LIMIT = "limit"
     MARKET = "market"
@@ -47,7 +47,7 @@ class OrderType(Enum):
 
 
 class OrderTIF(Enum):
-    """Order time in force"""
+    """Order time in force."""
 
     GTC = "gtc"
     day = "day"

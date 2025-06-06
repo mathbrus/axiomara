@@ -1,7 +1,8 @@
 """Request models for the DeepAlpha Research API.
 
-This module defines Pydantic models for validating and structuring incoming API requests.
-These models ensure type safety and data validation for all API endpoints.
+This module defines Pydantic models for validating and structuring incoming API
+requests. These models ensure type safety and data validation for all API
+endpoints.
 """
 
 from pydantic import BaseModel, Field

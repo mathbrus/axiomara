@@ -16,7 +16,7 @@ class OHLCVAvailability(BaseModel):
 
 
 class OHLCVTimeRange(BaseModel):
-    """Model representing the time range of OHLCV data for a specific exchange and pair."""
+    """Model representing the time range of OHLCV data."""
 
     min_timestamp: int
     max_timestamp: int

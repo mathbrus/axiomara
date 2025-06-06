@@ -12,6 +12,12 @@ logger = logging.getLogger(__name__)
 
 
 class Database:
+    """Database management class for handling database operations.
+
+    This class provides methods for creating, reading, updating, and deleting data
+    in the database, supporting both synchronous and asynchronous operations.
+    """
+
     def __init__(self, asynchronous: bool = False) -> None:
         """Initialize the database engine and session factory."""
         self.asynchronous = asynchronous
@@ -33,7 +39,9 @@ class Database:
         table.create(self.engine, checkfirst=True)
 
     async def create_ohlcv_tables_async(self, exchanges: list, pairs: list) -> None:
-        """Create OHLCV tables in the database. Used before inserting tables in asynchronous mode."""
+        """Create OHLCV tables in the database.
+        Used before inserting tables in asynchronous mode.
+        """
         for exchange in exchanges:
             self.initialised_tables[exchange] = {}
             for pair in pairs:
@@ -58,9 +66,10 @@ class Database:
             pair: The pair of the table to insert into
 
         """
-        assert (
-            self.asynchronous
-        ), "Database engine is not asynchronous. Please set asynchronous=True in the constructor."
+        assert self.asynchronous, (
+            "Database engine is not asynchronous. "
+            "Please set asynchronous=True in the constructor."
+        )
 
         # Get the corresponding model class
         model_class = MODEL_MAP.get(TableType.OHLCV)
@@ -91,9 +100,10 @@ class Database:
             **kwargs: Additional arguments needed for table name generation
 
         """
-        assert (
-            not self.asynchronous
-        ), "Database engine is asynchronous. Please set asynchronous=False in the constructor."
+        assert not self.asynchronous, (
+            "Database engine is asynchronous. "
+            "Please set asynchronous=False in the constructor."
+        )
 
         # Get the corresponding model class
         model_class = MODEL_MAP.get(table_type)
@@ -145,7 +155,7 @@ class Database:
         if where_clause:
             query += f" WHERE {where_clause}"
 
-        # This is a hack to make the code work with both synchronous and asynchronous engines
+        # This is a hack to make the code work with both sync and async engines
         if isinstance(self.engine, AsyncEngine):
             engine = create_engine(DB_URL_SYNC, echo=False)
         else:
@@ -190,8 +200,11 @@ class Database:
         Args:
         ----
             table_type: The type of table to update
-            values: Dictionary of column names and values to update (can be a subset of fields)
-            **kwargs: Additional arguments needed for table name generation and where clause
+            values: Dictionary of column names and values
+                to update (can be a subset of fields)
+            where_clause : content of SQL where clause
+            **kwargs: Additional arguments needed for
+                table name generation and where clause
 
         """
         # Get the corresponding model class

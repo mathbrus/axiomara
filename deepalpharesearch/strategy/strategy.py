@@ -103,8 +103,11 @@ class Strategy(ABC):
                     )
 
                     logger.debug(
-                        f"""{unix_to_iso8601(timestamp)} : List of candidate orders updated with long order for pair {pair} on {exchange} at price {latest_value_from_candle} ;
-                        Timestamp delta : {timestamp - ts} milliseconds"""
+                        f"{unix_to_iso8601(timestamp)} : "
+                        f"List of candidate orders updated with "
+                        f"long order for pair {pair} on {exchange} "
+                        f"at price {latest_value_from_candle} ; "
+                        f"Timestamp delta : {timestamp - ts} milliseconds"
                     )
 
                 elif (
@@ -123,11 +126,16 @@ class Strategy(ABC):
                     )
 
                     logger.debug(
-                        f"""{unix_to_iso8601(timestamp)} : List of candidate orders updated with short order for pair {pair} on {exchange} at price {latest_value_from_candle} ;
-                        Timestamp delta : {timestamp - ts} milliseconds"""
+                        f"{unix_to_iso8601(timestamp)} : "
+                        f"List of candidate orders updated with "
+                        f"short order for pair {pair} on {exchange} "
+                        f"at price {latest_value_from_candle} ; "
+                        f"Timestamp delta : {timestamp - ts} milliseconds"
                     )
 
     @abstractmethod
     def _select_new_orders(self) -> List[Order]:
-        """Select the orders from the list of candidate orders that will be added to the orderbook."""
+        """Select the orders from the list of candidate orders
+        that will be added to the orderbook.
+        """
         pass

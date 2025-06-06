@@ -82,9 +82,15 @@ def get_ohlcv(request: OHLCVRequest):
         if not table_exists(engine, table_name):
             # Get available tables for this exchange
             available_tables = get_available_tables(engine, f"ohlcv_{request.exchange}")
-            error_msg = f"No OHLCV data found for exchange '{request.exchange}' and pair '{request.pair}'. "
+            error_msg = (
+                f"No OHLCV data found for exchange '{request.exchange}' "
+                f"and pair '{request.pair}'. "
+            )
             if available_tables:
-                error_msg += f"Available pairs for {request.exchange}: {[t.split('_')[-1] for t in available_tables]}"
+                error_msg += (
+                    f"Available pairs for {request.exchange}: "
+                    f"{[t.split('_')[-1] for t in available_tables]}"
+                )
             raise HTTPException(status_code=404, detail=error_msg)
 
         query = f"""
@@ -101,7 +107,10 @@ def get_ohlcv(request: OHLCVRequest):
             if not rows:
                 raise HTTPException(
                     status_code=404,
-                    detail=f"No data found in the specified time range for {request.exchange} {request.pair}",
+                    detail=(
+                        f"No data found in the specified time range for "
+                        f"{request.exchange} {request.pair}"
+                    ),
                 )
 
             return rows
@@ -113,7 +122,10 @@ def get_ohlcv(request: OHLCVRequest):
 
 @app.get("/api/performance/{trial_id}", response_model=List[PerformanceModel])
 def get_performance(request: PerformanceRequest):
-    """Query performance data for a given trial."""
+    """Query performance data for a given trial.
+
+    Returns performance metrics for the specified trial ID.
+    """
     try:
         table_name = PerformanceModel.get_table_name(trial_id=request.trial_id)
 
@@ -123,7 +135,8 @@ def get_performance(request: PerformanceRequest):
             error_msg = f"No performance data found for trial '{request.trial_id}'. "
             if available_tables:
                 error_msg += (
-                    f"Available trials: {[t.split('.')[1] for t in available_tables]}"
+                    f"Available trials: "
+                    f"{[t.split('.')[1] for t in available_tables]}"
                 )
             raise HTTPException(status_code=404, detail=error_msg)
 
@@ -150,6 +163,7 @@ def get_performance(request: PerformanceRequest):
 @app.get("/api/available/ohlcv/", response_model=OHLCVAvailability)
 def get_available_ohlcv():
     """Get available OHLCV data combinations.
+
     Returns a structured object with exchanges and their available pairs.
     """
     try:
@@ -166,6 +180,7 @@ def get_available_ohlcv():
 @app.get("/api/available/experiments/", response_model=List[ExperimentsModel])
 def get_available_experiments():
     """Get all available experiments.
+
     Returns a list of experiments with their details.
     """
     try:
@@ -194,6 +209,7 @@ def get_available_experiments():
 @app.get("/api/available/trials/{experiment_id}", response_model=List[TrialsModel])
 def get_available_trials(request: TrialsRequest):
     """Get all available trials for a given experiment.
+
     Returns a list of trials with their details.
     """
     try:
@@ -224,7 +240,10 @@ def get_available_trials(request: TrialsRequest):
 
 @app.get("/api/ohlcv/timerange/", response_model=OHLCVTimeRange)
 def get_ohlcv_time_range(request: OHLCVTimeRangeRequest):
-    """Get the minimum and maximum timestamps available in the OHLCV data for a given exchange and pair."""
+    """Get the minimum and maximum timestamps available in the OHLCV data.
+
+    Returns the time range for a given exchange and pair.
+    """
     try:
         table_name = OHLCVModel.get_table_name(
             exchange=request.exchange, pair=request.pair
@@ -233,9 +252,15 @@ def get_ohlcv_time_range(request: OHLCVTimeRangeRequest):
         if not table_exists(engine, table_name):
             # Get available tables for this exchange
             available_tables = get_available_tables(engine, f"ohlcv_{request.exchange}")
-            error_msg = f"No OHLCV data found for exchange '{request.exchange}' and pair '{request.pair}'. "
+            error_msg = (
+                f"No OHLCV data found for exchange '{request.exchange}' "
+                f"and pair '{request.pair}'. "
+            )
             if available_tables:
-                error_msg += f"Available pairs for {request.exchange}: {[t.split('_')[-1] for t in available_tables]}"
+                error_msg += (
+                    f"Available pairs for {request.exchange}: "
+                    f"{[t.split('_')[-1] for t in available_tables]}"
+                )
             raise HTTPException(status_code=404, detail=error_msg)
 
         query = f"""

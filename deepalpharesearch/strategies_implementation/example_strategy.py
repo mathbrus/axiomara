@@ -23,11 +23,19 @@ class ExampleStrategy(Strategy):
     )
 
     def __init__(self, **kwargs):
+        """Initialize the example strategy.
+
+        Args:
+        ----
+            **kwargs: Keyword arguments passed to the parent Strategy class.
+
+        """
         super().__init__(**kwargs)
         # No need to explicitly validate parameters - already done in parent
 
     @property
     def name(self):
+        """Name of the strategy."""
         return "example_strategy"
 
     def _update_context(self, data: InMemoryOHLCVData) -> None:
@@ -35,7 +43,8 @@ class ExampleStrategy(Strategy):
         logger.debug("Strategy data context updated.")
 
     def _update_targets(self) -> None:
-        # Simple trend following strategy : if price is higher than "lookback_periods" candles ago, go long, else go short
+        # Simple trend following strategy : if price is higher than
+        # "lookback_periods" candles ago, go long, else go short
         for exchange in self.exchanges:
             for pair in self.pairs:
                 # Use the lookback parameter from the model
@@ -56,7 +65,8 @@ class ExampleStrategy(Strategy):
 
         new_orders = []
 
-        # We ensure that we do not have more than once open order per pair, and keep only the most profitable one
+        # We ensure that we do not have more than once open order per pair,
+        # and keep only the most profitable one
 
         for pair in self.pairs:
 

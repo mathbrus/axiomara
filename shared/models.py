@@ -7,6 +7,11 @@ from shared.table_types import TableType
 
 # Define OHLCV model with SQLAlchemy configuration
 class OHLCVModel(DBModel):
+    """Model for OHLCV (Open, High, Low, Close, Volume) data.
+
+    This model represents candlestick data with timestamp and price/volume information.
+    """
+
     __table_type__ = TableType.OHLCV
 
     timestamp: datetime = Field(..., sa=SQLAlchemyConfig(primary_key=True))
@@ -18,7 +23,7 @@ class OHLCVModel(DBModel):
 
     @classmethod
     def get_table_name(cls, exchange: str, pair: str) -> str:
-        """Generate OHLCV table name using exchange and pair"""
+        """Generate OHLCV table name using exchange and pair."""
         if not exchange or not pair:
             raise ValueError("Exchange and pair are required for OHLCV table names")
 
@@ -27,6 +32,12 @@ class OHLCVModel(DBModel):
 
 # Define Performance model with SQLAlchemy configuration
 class PerformanceModel(DBModel):
+    """Model for tracking trading performance metrics.
+
+    This model stores performance data including ROI, net profit, and portfolio value
+    over time.
+    """
+
     __table_type__ = TableType.PERFORMANCE
 
     timestamp: datetime = Field(..., sa=SQLAlchemyConfig(primary_key=True))
@@ -36,7 +47,7 @@ class PerformanceModel(DBModel):
 
     @classmethod
     def get_table_name(cls, trial_id: str) -> str:
-        """Generate Performance table name using trial_id"""
+        """Generate Performance table name using trial_id."""
         if not trial_id:
             raise ValueError("Trial ID is required for Performance table names")
 
@@ -45,6 +56,12 @@ class PerformanceModel(DBModel):
 
 # Define Experiments model with SQLAlchemy configuration
 class ExperimentsModel(DBModel):
+    """Model for storing experiment configurations.
+
+    This model tracks experiment metadata including strategy name, number of trials,
+    and creation timestamp.
+    """
+
     __table_type__ = TableType.EXPERIMENTS
 
     id: str = Field(..., sa=SQLAlchemyConfig(primary_key=True))
@@ -54,12 +71,18 @@ class ExperimentsModel(DBModel):
 
     @classmethod
     def get_table_name(cls) -> str:
-        """Generate Experiments table name"""
+        """Generate Experiments table name."""
         return f"{cls.__table_type__.value}"
 
 
 # Define OrderbookHistory model with SQLAlchemy configuration
 class OrderbookHistoryModel(DBModel):
+    """Model for tracking order history.
+
+    This model stores detailed information about orders including their status,
+    prices, quantities, and execution details.
+    """
+
     __table_type__ = TableType.ORDERBOOK_HISTORY
 
     termination_ts: datetime = Field(...)
@@ -73,7 +96,7 @@ class OrderbookHistoryModel(DBModel):
 
     @classmethod
     def get_table_name(cls, trial_id: str) -> str:
-        """Generate OrderbookHistory table name using trial_id"""
+        """Generate OrderbookHistory table name using trial_id."""
         if not trial_id:
             raise ValueError("Trial ID is required for OrderbookHistory table names")
 
@@ -81,6 +104,12 @@ class OrderbookHistoryModel(DBModel):
 
 
 class TrialsModel(DBModel):
+    """Model for tracking individual trials within experiments.
+
+    This model stores trial metadata including status, creation time, and
+    completion time.
+    """
+
     __table_type__ = TableType.TRIALS
 
     id: str = Field(..., sa=SQLAlchemyConfig(primary_key=True))
@@ -93,5 +122,5 @@ class TrialsModel(DBModel):
 
     @classmethod
     def get_table_name(cls) -> str:
-        """Generate Trials table name"""
+        """Generate Trials table name."""
         return f"{cls.__table_type__.value}"

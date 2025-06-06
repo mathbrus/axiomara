@@ -22,7 +22,7 @@ class ExperimentDataHandler:
     """Handler for managing interactions with experiment data."""
 
     def __init__(self):
-        """Initialize the experiment data handler and create necessary database tables."""
+        """Initialize the experiment data handler & create necessary database tables."""
         self.database = Database(asynchronous=False)
 
         # Create the trials table if it doesn't exist
@@ -145,14 +145,15 @@ class ExperimentDataHandler:
 
 
 class OHLCVDataHandler:
-    """Handler for managing interactions with OHLCV (Open, High, Low, Close, Volume) data."""
+    """Handler for managing interactions with OHLCV data."""
 
     def __init__(self, asynchronous: bool = False):
         """Initialize the OHLCV data handler.
 
         Args:
         ----
-            asynchronous: Whether to use asynchronous database operations - used in the data downloader.
+            asynchronous: Whether to use asynchronous database operations.
+                Used in the data downloader.
 
         """
         self.database = Database(asynchronous=asynchronous)
@@ -196,13 +197,15 @@ class OHLCVDataHandler:
 
         if abs(first_ts - start_ts) > candle_interval_ms:
             logger.debug(
-                f"The first timestamp ({first_ts}) is not close enough to the start_ts ({start_ts}), considering the candle_interval"
+                f"The first timestamp ({first_ts}) is not close enough to the "
+                f"start_ts ({start_ts}), considering the candle_interval"
             )
             return False
 
         if abs(last_ts - end_ts) > candle_interval_ms:
             logger.debug(
-                f"The last timestamp ({last_ts}) is not close enough to the end_ts ({end_ts}), considering the candle_interval"
+                f"The last timestamp ({last_ts}) is not close enough to the "
+                f"end_ts ({end_ts}), considering the candle_interval"
             )
             return False
 
@@ -210,7 +213,10 @@ class OHLCVDataHandler:
             1 - margin
         ):  # we keep a margin of X % in the number of rows
             logger.debug(
-                f"The number of rows ({len(candles_data)}) is not close enough to the expected number of candles ({end_ts - start_ts / candle_interval_ms}), considering the candle_interval and the margin of {margin}"
+                f"The number of rows ({len(candles_data)}) is not close enough to "
+                f"the expected number of candles "
+                f"({end_ts - start_ts / candle_interval_ms}), "
+                f"considering the candle_interval and the margin of {margin}"
             )
             return False
 
@@ -252,7 +258,8 @@ class OHLCVDataHandler:
                         table_type=TableType.OHLCV,
                         exchange=exchange,
                         pair=pair,
-                        where_clause=f"timestamp >= '{start_dt}' AND timestamp <= '{end_dt}'",
+                        where_clause=f"timestamp >= '{start_dt}' AND "
+                        f"timestamp <= '{end_dt}'",
                     )
 
                     # Convert timestamp column from datetime to milliseconds timestamp
@@ -262,7 +269,8 @@ class OHLCVDataHandler:
 
                 except ProgrammingError as e:
                     logger.debug(
-                        f"Table does not exist for exchange {exchange} and pair {pair}: {str(e)}"
+                        f"Table does not exist for exchange {exchange} "
+                        f"and pair {pair}: {str(e)}"
                     )
                     return False
 
@@ -270,7 +278,9 @@ class OHLCVDataHandler:
                     candles_data, start_ts, end_ts, candle_interval, margin
                 ):
                     logger.debug(
-                        f"Data completeness check failed for exchange {exchange} and pair {pair} between {start_ts} and {end_ts} with a candle interval of {candle_interval}"
+                        f"Data completeness check failed for exchange {exchange} "
+                        f"and pair {pair} between {start_ts} and {end_ts} "
+                        f"with a candle interval of {candle_interval}"
                     )
                     # TODO : either delete the table or have something smarter.
                     return False

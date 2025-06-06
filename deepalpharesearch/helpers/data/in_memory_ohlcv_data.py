@@ -43,6 +43,14 @@ class InMemoryOHLCVData:
     """
 
     def __init__(self, exchanges: List[str], pairs: List[str]):
+        """Initialize the OHLCV data storage.
+
+        Args:
+        ----
+            exchanges: List of exchange names to track.
+            pairs: List of trading pairs to track.
+
+        """
         # Top-level dictionary of dictionaries of dictionaries
         self.data = NestedDict(level=3)
         self.exchanges = exchanges
@@ -75,7 +83,7 @@ class InMemoryOHLCVData:
         ----
             exchange: Name of the exchange.
             pair: Trading pair.
-            candle_focus: The type of candle value to retrieve (e.g., open, high, low, close).
+            candle_focus: Type of candle value to retrieve (open, high, ...).
             index: Index of the candle to retrieve. Defaults to -1 (latest).
 
         Returns:
@@ -98,7 +106,7 @@ class InMemoryOHLCVData:
 
         Returns:
         -------
-            InMemoryOHLCVData: A new instance containing only data up to the specified timestamp.
+            InMemoryOHLCVData: A new instance with only data up to specified timestamp.
 
         """
         masked_ohlcv_data = InMemoryOHLCVData(
@@ -111,8 +119,9 @@ class InMemoryOHLCVData:
                     > self.data.get(exchange).get(pair)["timestamp"].iloc[-1]
                 ):
                     logger.warning(
-                        f"""Tried to retrieve data up to timestamp {timestamp_to},
-                        which is beyond the latest ({self.data.get(exchange).get(pair)['timestamp'].iloc[-1]})."""
+                        f"Tried to retrieve data up to timestamp {timestamp_to}, "
+                        f"which is beyond the latest "
+                        f"({self.data.get(exchange).get(pair)['timestamp'].iloc[-1]})."
                     )
                 masked_data = self.data.get(exchange).get(pair)[
                     self.data.get(exchange).get(pair)["timestamp"] <= timestamp_to

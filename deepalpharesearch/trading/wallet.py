@@ -56,6 +56,18 @@ class Wallet:
         # TODO: Implement fees (understand in which currency they are paid)
 
     def get_balance(self, exchange: str, symbol: str) -> float:
+        """Get the balance for a specific asset on a specific exchange.
+
+        Args:
+        ----
+            exchange: The exchange name.
+            symbol: The asset symbol.
+
+        Returns:
+        -------
+            float: The current balance of the asset.
+
+        """
         return self._balances[exchange][symbol]
 
     def get_total_value(self, market_prices: Dict[str, float]) -> float:
@@ -63,7 +75,7 @@ class Wallet:
 
         Args:
         ----
-            prices: Dictionary mapping asset symbols to their current market prices.
+            market_prices: Dictionary mapping asset symbols to current market prices.
 
         Returns:
         -------
@@ -77,7 +89,8 @@ class Wallet:
                     total_value += balance * market_prices[symbol]
                 else:
                     raise ValueError(
-                        f"Symbol {symbol} not found in market prices. Cannot calculate total value of wallet."
+                        f"Symbol {symbol} not found in market prices. "
+                        f"Cannot calculate total value of wallet."
                     )
 
         return total_value

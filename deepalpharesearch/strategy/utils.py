@@ -4,7 +4,7 @@ from strategy.strategy import Strategy
 
 
 def get_strategy(config: dict) -> Strategy:
-    """Configuration currently needs to be the backtesting configuration, but needs to be expanded later on.
+    """Loads the Python class of the strategy.
 
     Args:
     ----
@@ -30,5 +30,6 @@ def get_strategy(config: dict) -> Strategy:
         )
     except AttributeError as e:
         raise AttributeError(
-            f"Strategy class '{config['name']}' not found in module '{config['module']}': {str(e)}"
+            f"Strategy class '{config['name']}' not found "
+            f"in module '{config['module']}': {str(e)}"
         )

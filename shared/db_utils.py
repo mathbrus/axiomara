@@ -21,6 +21,7 @@ MODEL_MAP = {
 
 def table_factory(metadata: MetaData, type: TableType, **kwargs) -> Table:
     """Create a SQLAlchemy table based on the table type and details.
+
     Uses Pydantic models for table definition.
     """
     model_class = MODEL_MAP.get(type)

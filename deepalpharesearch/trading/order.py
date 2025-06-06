@@ -44,7 +44,8 @@ class Order:
         self.exchange = exchange
         self.order_id = uuid.uuid4().hex  # 32-character hexadecimal string
 
-        self.order_price = price  # Price in terms of the second symbol of the pair that we want at submit-time
+        # Price in terms of the second symbol of the pair that we want at submit-time
+        self.order_price = price
         self.filled_price = (
             None  # Actual price in terms of the second symbol at trade-time
         )
@@ -59,9 +60,23 @@ class Order:
         self.termination_ts = None
 
     def __repr__(self):
-        return f"{self.direction} {self.qty} {self.pair} at {self.order_price} on {self.exchange} - {self.status}"
+        return (
+            f"{self.direction} {self.qty} {self.pair} at {self.order_price} "
+            f"on {self.exchange} - {self.status}"
+        )
 
     def _change_status(self, new_status: OrderStatus) -> None:
+        """Change the status of the order.
+
+        Args:
+        ----
+            new_status: The new status to set.
+
+        Raises:
+        ------
+            OrderError: If the status change is not allowed based on the current status.
+
+        """
         if new_status == OrderStatus.CANCELED and self.status not in [
             OrderStatus.SUBMITTED,
             OrderStatus.PENDING,
@@ -104,7 +119,7 @@ class Order:
 
         Args:
         ----
-            price: Execution price.
+            filled_price: The actual execution price at which the order was filled.
             fee: Trading fee.
             timestamp: Unix timestamp when the order was filled.
 

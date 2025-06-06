@@ -26,12 +26,31 @@ class Orderbook:
         logger.debug(f"Order for {order.pair} on {order.exchange} added to orderbook.")
 
     def remove_order(self, identifier: str) -> None:
+        """Remove an order from the order book.
+
+        Args:
+        ----
+            identifier: The ID of the order to remove.
+
+        """
         logger.debug(
-            f"Removed order for {self.orders[identifier].pair} on {self.orders[identifier].exchange} from orderbook."
+            f"Removed order for {self.orders[identifier].pair} "
+            f"on {self.orders[identifier].exchange} from orderbook."
         )
         del self.orders[identifier]
 
     def get_order(self, identifier: str) -> Order:
+        """Get an order from the order book.
+
+        Args:
+        ----
+            identifier: The ID of the order to retrieve.
+
+        Returns:
+        -------
+            Order: The requested order.
+
+        """
         return self.orders[identifier]
 
     def list_orders(self) -> Dict[str, Order]:

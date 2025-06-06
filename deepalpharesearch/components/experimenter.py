@@ -38,12 +38,12 @@ class Experimenter:
             if self.number_of_trials > len(parameter_values):
                 raise ValueError(
                     f"Number of trials ({self.number_of_trials}) "
-                    f"not equal to the number of parameter values ({len(parameter_values)}) "
-                    f"of parameter {parameter_name}"
+                    f"not equal to the number of parameter values "
+                    f"({len(parameter_values)}) of parameter {parameter_name}"
                 )
 
     def run(self):
-        """Run the experiment with multiple trials using different parameter combinations."""
+        """Run the experiment with multiple trials using different parameters."""
         logger.info(f"Starting experiment {self.experiment_id} ...")
         for trial_number in range(1, self.number_of_trials + 1):
             params = {
@@ -51,7 +51,8 @@ class Experimenter:
             }
             trial_id = generate_random_id()
             logger.info(
-                f"Launching backtester for trial {trial_id} with parameters {params}"
+                f"Launching backtester for trial {trial_id} "
+                f"with parameters {params}"
             )
             self._run_trial(trial_id, params)
 

@@ -57,7 +57,17 @@ class TradingEngine:
         self.orderbook.clear()
 
     def has_sufficient_funding(self, order: Order) -> bool:
-        """Check if the order is feasible."""
+        """Check if there is sufficient funding to execute the order.
+
+        Args:
+        ----
+            order: The order to check funding for.
+
+        Returns:
+        -------
+            bool: True if there is sufficient funding, False otherwise.
+
+        """
         if order.direction == OrderDirection.LONG:
             if (
                 self.wallet.get_balance(order.exchange, order.credit_symbol)
@@ -66,14 +76,20 @@ class TradingEngine:
                 return True
             else:
                 logger.warning(
-                    f"'{order.direction}' order FAILED :: {self.wallet.get_balance(order.exchange, order.credit_symbol)} {order.credit_symbol} is smaller than available balance of {order.qty * order.order_price}"
+                    f"'{order.direction}' order FAILED :: "
+                    f"{self.wallet.get_balance(order.exchange, order.credit_symbol)} "
+                    f"{order.credit_symbol} is smaller than available balance of "
+                    f"{order.qty * order.order_price}"
                 )
         elif order.direction == OrderDirection.SHORT:
             if self.wallet.get_balance(order.exchange, order.debit_symbol) >= order.qty:
                 return True
             else:
                 logger.warning(
-                    f"'{order.direction}' order FAILED :: {self.wallet.get_balance(order.exchange, order.debit_symbol)} {order.debit_symbol} is smaller than available balance of {order.qty}"
+                    f"'{order.direction}' order FAILED :: "
+                    f"{self.wallet.get_balance(order.exchange, order.debit_symbol)} "
+                    f"{order.debit_symbol} is smaller than available balance of "
+                    f"{order.qty}"
                 )
         return False
 

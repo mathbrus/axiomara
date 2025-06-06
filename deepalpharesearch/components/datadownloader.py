@@ -60,8 +60,8 @@ class DataDownloader:
     def run(self) -> None:
         """Run the data download process for all configured exchanges and pairs."""
         logger.info(
-            f"About to download pairs: {self.pairs}, on exchanges {self.exchanges}, since {self.since}, with a "
-            f"candle_interval: '{self.candle_interval}'."
+            f"About to download pairs: {self.pairs}, on exchanges {self.exchanges}, "
+            f"since {self.since}, with a candle_interval: '{self.candle_interval}'."
         )
 
         async def _run():

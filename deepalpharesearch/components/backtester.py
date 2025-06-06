@@ -109,7 +109,8 @@ class Backtester:
 
         if not data:
             logger.info(
-                "Backtesting data is not available in the database, downloading it..."
+                "Backtesting data is not available in the database, "
+                "downloading it..."
             )
             data_downloader = DataDownloader(config=self.config)
             data_downloader.run()
@@ -125,7 +126,8 @@ class Backtester:
 
             if not data:
                 raise DataNotAvailableException(
-                    "Failed to load data even after downloading. Please check the data source and try again."
+                    "Failed to load data even after downloading."
+                    "Please check the data source and try again."
                 )
 
         logger.info("Backtesting data successfully loaded from the database.")
@@ -185,12 +187,14 @@ class Backtester:
                 )
 
             logger.info(
-                "Backtesting completed with the following condition : reached maximum number of backtesting cycles."
+                "Backtesting completed with the following condition: "
+                "reached maximum number of backtesting cycles"
             )
 
         except IndexError:
             logger.info(
-                "Backtesting completed with the following condition : reached end of dataset."
+                "Backtesting completed with the following condition : "
+                "reached end of dataset."
             )
 
         logger.info(f"Final performance : {self.performance.summary()}")
