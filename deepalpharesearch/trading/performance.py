@@ -8,17 +8,28 @@ class Performance:
     """Tracks and analyzes trading performance metrics.
 
     This class handles the collection and analysis of various performance
-    metrics during trading operations.
+    metrics during trading operations, including ROI, net profit, and
+    portfolio value over time.
+
+    Attributes:
+        initial_investment (float): The initial investment amount.
+        roi (List[float]): List of return on investment values over time.
+        net_profit (List[float]): List of net profit values over time.
+        portfolio_value (List[float]): List of portfolio values over time.
+        timestamps (List[int]): List of timestamps in milliseconds for each measurement.
     """
 
     def __init__(self, initial_investment: float, initial_timestamp: int = 0):
         """Initialize the performance tracker.
 
         Args:
-        ----
-            initial_investment: The initial investment amount.
-            initial_timestamp: The initial timestamp in milliseconds.
+            initial_investment (float): The initial investment amount.
+            initial_timestamp (int, optional): The initial timestamp in milliseconds.
+                Defaults to 0.
 
+        Note:
+            All performance metrics are initialized with their starting values
+            based on the initial investment.
         """
         self.initial_investment = initial_investment
         self.roi = [0.0]
@@ -29,11 +40,16 @@ class Performance:
     def add_snapshot(self, portfolio_value: float, timestamp: int) -> None:
         """Add a snapshot of the performance at a given timestamp.
 
-        Args:
-        ----
-            portfolio_value: The current portfolio value.
-            timestamp: The timestamp in milliseconds.
+        This method updates all performance metrics based on the current
+        portfolio value and timestamp.
 
+        Args:
+            portfolio_value (float): The current portfolio value.
+            timestamp (int): The timestamp in milliseconds.
+
+        Note:
+            ROI and net profit are automatically calculated based on the
+            initial investment and current portfolio value.
         """
         self.portfolio_value.append(portfolio_value)
         self.roi.append(
@@ -45,11 +61,12 @@ class Performance:
     def summary(self) -> Dict[str, Any]:
         """Get a summary of the trading performance.
 
-        Returns
-        -------
-            Dictionary containing performance metrics including returns,
-            drawdowns, and other relevant statistics.
-
+        Returns:
+            Dict[str, Any]: Dictionary containing performance metrics including:
+                - initial_investment: The starting investment amount
+                - portfolio_value: The final portfolio value
+                - roi: The final return on investment as a percentage string
+                - net_profit: The final net profit amount
         """
         return {
             "initial_investment": float(self.initial_investment),
@@ -59,16 +76,20 @@ class Performance:
         }
 
     def to_dataframe(self) -> pd.DataFrame:
-        """Converts the performance data to a pandas DataFrame.
-        Ensures data compatibility with PostgreSQL's constraints:
-        - Timestamps are converted to datetime objects.
-        - ROI is rounded to 6 decimal places.
-        - Portfolio value and net profit are rounded to 2 decimal places.
+        """Convert the performance data to a pandas DataFrame.
 
-        Returns
-        -------
-            DataFrame containing timestamped performance metrics.
+        This method ensures data compatibility with PostgreSQL's constraints:
+        - Timestamps are converted to datetime objects
+        - ROI is rounded to 6 decimal places
+        - Portfolio value and net profit are rounded to 2 decimal places
 
+        Returns:
+            pd.DataFrame: DataFrame containing timestamped performance metrics
+                with columns:
+                - timestamp: Datetime objects
+                - portfolio_value: Float values rounded to 2 decimals
+                - roi: Float values rounded to 6 decimals
+                - net_profit: Float values rounded to 2 decimals
         """
         # Convert millisecond timestamps to datetime objects
         timestamps = [int_timestamp_to_datetime(ts) for ts in self.timestamps]

@@ -18,7 +18,32 @@ logger = logging.getLogger(__name__)
 
 
 class Backtester:
-    """Backtester class that runs the backtest for a given strategy and data."""
+    """Backtester class that runs the backtest for a given strategy and data.
+
+    This class manages the backtesting process for trading strategies, including
+    data loading, strategy execution, order management, and performance tracking.
+
+    Attributes:
+        config (ExperimentConfig): The experiment configuration.
+        trading_config (dict): Trading-specific configuration.
+        time_config (dict): Time-related configuration.
+        system_config (dict): System-level configuration.
+        start_ts (int): Start timestamp for backtesting.
+        end_ts (int): End timestamp for backtesting.
+        candle_interval (str): Interval for OHLCV candles.
+        backtesting_cycle_window (int): Time window for each backtesting cycle.
+        strategy_parameters (dict): Parameters for the trading strategy.
+        strategy: The trading strategy instance.
+        ohlcv_data_handler (OHLCVDataHandler): Handler for OHLCV data.
+        complete_ohlcv_data (InMemoryOHLCVData): The loaded OHLCV data.
+        wallet (Wallet): The trading wallet.
+        orderbook (Orderbook): The order book.
+        engine (TradingEngine): The trading engine.
+        performance (Performance): Performance tracking instance.
+        experiment_data_handler (ExperimentDataHandler): Handler for experiment data.
+        experiment_id (str): ID of the current experiment.
+        trial_id (str): ID of the current trial.
+    """
 
     def __init__(
         self, config: ExperimentConfig, experiment_id: str, trial_id: str, **kwargs
@@ -26,12 +51,10 @@ class Backtester:
         """Initialize the backtester with configuration and experiment details.
 
         Args:
-        ----
-            config: The experiment configuration.
-            experiment_id: The ID of the experiment.
-            trial_id: The ID of the trial.
-            **kwargs: Additional strategy parameters.
-
+            config (ExperimentConfig): The experiment configuration.
+            experiment_id (str): The ID of the experiment.
+            trial_id (str): The ID of the trial.
+            **kwargs: Additional strategy parameters to be passed to the strategy.
         """
         self.config = copy.deepcopy(
             config
@@ -89,14 +112,15 @@ class Backtester:
     def load_data(self) -> InMemoryOHLCVData:
         """Load or download the required OHLCV data for backtesting.
 
-        Returns
-        -------
+        Attempts to load data from the database first. If not available,
+        downloads the data and tries loading again.
+
+        Returns:
             InMemoryOHLCVData: The loaded OHLCV data.
 
-        Raises
-        ------
-            DataNotAvailableException: If data cannot be loaded or downloaded.
-
+        Raises:
+            DataNotAvailableException: If data cannot be loaded or downloaded
+                after attempting both methods.
         """
         # First attempt to load the data
         data = self.ohlcv_data_handler.try_loading_data(
@@ -134,7 +158,13 @@ class Backtester:
         return data
 
     def save_results(self) -> None:
-        """Save the results of the backtest run to the database."""
+        """Save the results of the backtest run to the database.
+
+        This method persists:
+        1. Performance data for the trial
+        2. Order book data for the trial
+        3. Updates the trial status to success
+        """
         self.experiment_data_handler.persist_performance_data(
             trial_id=self.trial_id,
             performance=self.performance,
@@ -156,6 +186,12 @@ class Backtester:
         2. Running the strategy at each cycle
         3. Executing orders through the trading engine
         4. Tracking performance metrics
+
+        The backtesting process continues until either:
+        - The maximum number of backtesting cycles is reached
+        - The end of the dataset is reached
+
+        After completion, the results are saved to the database.
         """
         logger.info("Starting backtesting...")
         try:

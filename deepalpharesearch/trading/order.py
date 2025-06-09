@@ -10,7 +10,25 @@ class Order:
     """Represents a trading order in the system.
 
     This class handles order creation, status management, and execution
-    tracking for trading operations.
+    tracking for trading operations. It maintains the order's state and
+    provides methods to update it according to trading rules.
+
+    Attributes:
+        pair (str): Trading pair symbol (e.g., 'BTC/USD').
+        direction (OrderDirection): Order direction (LONG/SHORT).
+        qty (float): Quantity of the first symbol of the pair to trade.
+        type (OrderType): Order type (LIMIT/MARKET).
+        time_in_force (OrderTIF): Time in force setting.
+        exchange (str): Exchange name.
+        order_id (str): Unique identifier for the order.
+        order_price (float): Price in terms of the second symbol at submit-time.
+        filled_price (float): Actual execution price at trade-time.
+        status (OrderStatus): Current status of the order.
+        previous_status (OrderStatus): Previous status of the order.
+        debit_symbol (str): First symbol in the trading pair.
+        credit_symbol (str): Second symbol in the trading pair.
+        fee (float): Trading fee for the order.
+        termination_ts (int): Timestamp when the order was terminated.
     """
 
     def __init__(
@@ -26,15 +44,13 @@ class Order:
         """Initialize a new order.
 
         Args:
-        ----
-            pair: Trading pair symbol.
-            direction: Order direction (LONG/SHORT).
-            price: Order price.
-            qty: Order quantity.
-            type: Order type (LIMIT/MARKET).
-            time_in_force: Time in force setting.
-            exchange: Exchange name.
-
+            pair (str): Trading pair symbol (e.g., 'BTC/USD').
+            direction (OrderDirection): Order direction (LONG/SHORT).
+            price (float): Order price in terms of the second symbol.
+            qty (float): Order quantity of the first symbol.
+            type (OrderType): Order type (LIMIT/MARKET).
+            time_in_force (OrderTIF): Time in force setting.
+            exchange (str): Exchange name.
         """
         self.pair = pair
         self.direction = direction
@@ -68,14 +84,17 @@ class Order:
     def _change_status(self, new_status: OrderStatus) -> None:
         """Change the status of the order.
 
+        This method enforces valid status transitions for orders:
+        - CANCELED: Only from SUBMITTED or PENDING
+        - SUBMITTED: Only from PENDING
+        - FILLED: Only from SUBMITTED
+
         Args:
-        ----
-            new_status: The new status to set.
+            new_status (OrderStatus): The new status to set.
 
         Raises:
-        ------
-            OrderError: If the status change is not allowed based on the current status.
-
+            OrderError: If the status change is not allowed based on the
+                current status.
         """
         if new_status == OrderStatus.CANCELED and self.status not in [
             OrderStatus.SUBMITTED,
@@ -95,16 +114,27 @@ class Order:
             self.status = new_status
 
     def submit(self) -> None:
-        """Submits the order to the exchange."""
+        """Submit the order to the exchange.
+
+        Changes the order status from PENDING to SUBMITTED.
+        This represents the order being sent to the exchange.
+
+        Raises:
+            OrderError: If the order is not in PENDING status.
+        """
         self._change_status(OrderStatus.SUBMITTED)
 
     def cancel(self, timestamp: int = None) -> None:
         """Cancel the order.
 
-        Args:
-        ----
-            timestamp: Unix timestamp when the order was cancelled.
+        Changes the order status to CANCELED and records the termination time.
 
+        Args:
+            timestamp (int, optional): Unix timestamp when the order was cancelled.
+                If not provided, uses the current time.
+
+        Raises:
+            OrderError: If the order is not in SUBMITTED or PENDING status.
         """
         self._change_status(OrderStatus.CANCELED)
         if timestamp:
@@ -117,12 +147,18 @@ class Order:
     ) -> None:
         """Mark the order as filled.
 
-        Args:
-        ----
-            filled_price: The actual execution price at which the order was filled.
-            fee: Trading fee.
-            timestamp: Unix timestamp when the order was filled.
+        Updates the order with its execution details and changes its status
+        to FILLED.
 
+        Args:
+            filled_price (float): The actual execution price at which the
+                order was filled.
+            fee (float): Trading fee for the order.
+            timestamp (int, optional): Unix timestamp when the order was filled.
+                If not provided, uses the current time.
+
+        Raises:
+            OrderError: If the order is not in SUBMITTED status.
         """
         self.filled_price = filled_price
         self.fee = fee

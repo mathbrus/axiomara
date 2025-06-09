@@ -23,7 +23,18 @@ class OHLCVModel(DBModel):
 
     @classmethod
     def get_table_name(cls, exchange: str, pair: str) -> str:
-        """Generate OHLCV table name using exchange and pair."""
+        """Generate OHLCV table name using exchange and pair.
+
+        Args:
+            exchange (str): The exchange identifier.
+            pair (str): The trading pair identifier.
+
+        Returns:
+            str: The generated table name in the format 'ohlcv.{exchange}.{pair}'.
+
+        Raises:
+            ValueError: If either exchange or pair is empty or None.
+        """
         if not exchange or not pair:
             raise ValueError("Exchange and pair are required for OHLCV table names")
 
@@ -47,7 +58,17 @@ class PerformanceModel(DBModel):
 
     @classmethod
     def get_table_name(cls, trial_id: str) -> str:
-        """Generate Performance table name using trial_id."""
+        """Generate Performance table name using trial_id.
+
+        Args:
+            trial_id (str): The unique identifier for the trial.
+
+        Returns:
+            str: The generated table name in the format 'performance.{trial_id}'.
+
+        Raises:
+            ValueError: If trial_id is empty or None.
+        """
         if not trial_id:
             raise ValueError("Trial ID is required for Performance table names")
 
@@ -71,7 +92,11 @@ class ExperimentsModel(DBModel):
 
     @classmethod
     def get_table_name(cls) -> str:
-        """Generate Experiments table name."""
+        """Generate Experiments table name.
+
+        Returns:
+            str: The table name for experiments.
+        """
         return f"{cls.__table_type__.value}"
 
 
@@ -96,7 +121,17 @@ class OrderbookHistoryModel(DBModel):
 
     @classmethod
     def get_table_name(cls, trial_id: str) -> str:
-        """Generate OrderbookHistory table name using trial_id."""
+        """Generate OrderbookHistory table name using trial_id.
+
+        Args:
+            trial_id (str): The unique identifier for the trial.
+
+        Returns:
+            str: The generated table name in the format 'orderbook_history.{trial_id}'.
+
+        Raises:
+            ValueError: If trial_id is empty or None.
+        """
         if not trial_id:
             raise ValueError("Trial ID is required for OrderbookHistory table names")
 
@@ -122,5 +157,9 @@ class TrialsModel(DBModel):
 
     @classmethod
     def get_table_name(cls) -> str:
-        """Generate Trials table name."""
+        """Generate Trials table name.
+
+        Returns:
+            str: The table name for trials.
+        """
         return f"{cls.__table_type__.value}"

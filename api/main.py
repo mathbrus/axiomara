@@ -58,13 +58,11 @@ def run_experiment(request: ExperimentConfig):
     """Dispatch a new experiment configuration to be processed.
 
     Args:
-    ----
-        request: The experiment configuration containing parameters for the experiment.
+        request (ExperimentConfig): The experiment configuration containing parameters
+            for the experiment.
 
     Returns:
-    -------
         dict: A status message indicating the experiment was dispatched.
-
     """
     body = request.model_dump_json()
     publish_command("run_experiment", body)
@@ -73,7 +71,18 @@ def run_experiment(request: ExperimentConfig):
 
 @app.get("/api/ohlcv/", response_model=List[OHLCVModel])
 def get_ohlcv(request: OHLCVRequest):
-    """Query OHLCV data for a given exchange, pair, and time range."""
+    """Query OHLCV data for a given exchange, pair, and time range.
+
+    Args:
+        request (OHLCVRequest): The request containing exchange, pair, and time range
+            parameters.
+
+    Returns:
+        List[OHLCVModel]: A list of OHLCV data points matching the query parameters.
+
+    Raises:
+        HTTPException: If the requested data is not found or a database error occurs.
+    """
     try:
         table_name = OHLCVModel.get_table_name(
             exchange=request.exchange, pair=request.pair
@@ -124,7 +133,14 @@ def get_ohlcv(request: OHLCVRequest):
 def get_performance(request: PerformanceRequest):
     """Query performance data for a given trial.
 
-    Returns performance metrics for the specified trial ID.
+    Args:
+        request (PerformanceRequest): The request containing the trial ID.
+
+    Returns:
+        List[PerformanceModel]: A list of performance metrics for the specified trial.
+
+    Raises:
+        HTTPException: If the trial data is not found or a database error occurs.
     """
     try:
         table_name = PerformanceModel.get_table_name(trial_id=request.trial_id)
@@ -164,7 +180,12 @@ def get_performance(request: PerformanceRequest):
 def get_available_ohlcv():
     """Get available OHLCV data combinations.
 
-    Returns a structured object with exchanges and their available pairs.
+    Returns:
+        OHLCVAvailability: A structured object containing exchanges and their available
+            pairs.
+
+    Raises:
+        HTTPException: If an unexpected error occurs while retrieving the data.
     """
     try:
         tables = get_available_tables(engine, "ohlcv")
@@ -181,7 +202,11 @@ def get_available_ohlcv():
 def get_available_experiments():
     """Get all available experiments.
 
-    Returns a list of experiments with their details.
+    Returns:
+        List[ExperimentsModel]: A list of all available experiments.
+
+    Raises:
+        HTTPException: If an unexpected error occurs while retrieving the data.
     """
     try:
         table_name = ExperimentsModel.get_table_name()
@@ -210,7 +235,14 @@ def get_available_experiments():
 def get_available_trials(request: TrialsRequest):
     """Get all available trials for a given experiment.
 
-    Returns a list of trials with their details.
+    Args:
+        request (TrialsRequest): The request containing the experiment ID.
+
+    Returns:
+        List[TrialsModel]: A list of trials with their details.
+
+    Raises:
+        HTTPException: If no trials are found or a database error occurs.
     """
     try:
         table_name = TrialsModel.get_table_name()
@@ -242,7 +274,14 @@ def get_available_trials(request: TrialsRequest):
 def get_ohlcv_time_range(request: OHLCVTimeRangeRequest):
     """Get the minimum and maximum timestamps available in the OHLCV data.
 
-    Returns the time range for a given exchange and pair.
+    Args:
+        request (OHLCVTimeRangeRequest): The request containing exchange and pair parameters.
+
+    Returns:
+        OHLCVTimeRange: The time range for the specified exchange and pair.
+
+    Raises:
+        HTTPException: If the data is not found or a database error occurs.
     """
     try:
         table_name = OHLCVModel.get_table_name(

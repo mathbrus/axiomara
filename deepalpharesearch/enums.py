@@ -11,9 +11,7 @@ class State(Enum):
     def __str__(self):
         """Return the string representation of the state.
 
-        Returns
-        -------
+        Returns:
             str: The lowercase name of the state.
-
         """
         return f"{self.name.lower()}"

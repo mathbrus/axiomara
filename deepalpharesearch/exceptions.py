@@ -5,9 +5,7 @@ class DataDownloadFailedException(Exception):
         """Initialize the exception with an error message.
 
         Args:
-        ----
-            message: The error message describing why the data download failed.
-
+            message (str): The error message describing why the data download failed.
         """
         self.message = message
         super().__init__(self.message)
@@ -20,9 +18,7 @@ class DataNotAvailableException(Exception):
         """Initialize the exception with an error message.
 
         Args:
-        ----
-            message: The error message describing why the data is not available.
-
+            message (str): The error message describing why the data is not available.
         """
         self.message = message
         super().__init__(self.message)

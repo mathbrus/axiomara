@@ -18,10 +18,8 @@ def publish_command(command_type: str, payload: dict):
     """Publish a command to the Redis channel for processing.
 
     Args:
-    ----
-        command_type: The type of command to be executed.
-        payload: The command payload containing necessary parameters.
-
+        command_type (str): The type of command to be executed.
+        payload (dict): The command payload containing necessary parameters.
     """
     message = json.dumps({"type": command_type, "payload": payload})
     r.publish("engine_commands_channel", message)

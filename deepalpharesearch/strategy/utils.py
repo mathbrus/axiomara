@@ -4,21 +4,28 @@ from strategy.strategy import Strategy
 
 
 def get_strategy(config: dict) -> Strategy:
-    """Loads the Python class of the strategy.
+    """Load and return a strategy class based on configuration.
+
+    This function dynamically imports a strategy module and retrieves
+    the specified strategy class from it. The strategy class must be
+    a subclass of the base Strategy class.
 
     Args:
-    ----
-        config (dict): Configuration dictionary containing 'module' and 'name' keys
+        config (dict): Configuration dictionary containing:
+            - module (str): The Python module path to import
+            - name (str): The name of the strategy class to load
 
     Returns:
-    -------
-        Strategy: The strategy class
+        Type[Strategy]: The strategy class (not an instance)
 
     Raises:
-    ------
-        ImportError: If the module cannot be imported
-        AttributeError: If the strategy class cannot be found in the module
+        ImportError: If the specified module cannot be imported
+        AttributeError: If the specified strategy class cannot be found
+            in the module
 
+    Example:
+        >>> config = {'module': 'strategies.moving_average', 'name': 'MovingAverageStrategy'}
+        >>> strategy_class = get_strategy(config)
     """
     try:
         module_ = importlib.import_module(config["module"])

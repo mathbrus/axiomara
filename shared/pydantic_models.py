@@ -20,13 +20,11 @@ class SQLAlchemyConfig:
         """Initialize SQLAlchemy column configuration.
 
         Args:
-        ----
-            primary_key: Whether this column is a primary key.
-            foreign_key: Name of the referenced table if this is a foreign key.
-            nullable: Whether this column can contain NULL values.
-            index: Whether to create an index for this column.
-            unique: Whether this column should have a unique constraint.
-
+            primary_key (bool): Whether this column is a primary key.
+            foreign_key (Optional[str]): Name of the referenced table if this is a foreign key.
+            nullable (bool): Whether this column can contain NULL values.
+            index (bool): Whether to create an index for this column.
+            unique (bool): Whether this column should have a unique constraint.
         """
         self.primary_key = primary_key
         self.foreign_key = foreign_key

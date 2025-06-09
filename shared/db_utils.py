@@ -23,6 +23,17 @@ def table_factory(metadata: MetaData, type: TableType, **kwargs) -> Table:
     """Create a SQLAlchemy table based on the table type and details.
 
     Uses Pydantic models for table definition.
+
+    Args:
+        metadata (MetaData): SQLAlchemy MetaData object to which the table will be bound.
+        type (TableType): The type of table to create.
+        **kwargs: Additional keyword arguments passed to the model's table creation method.
+
+    Returns:
+        Table: The created SQLAlchemy Table object.
+
+    Raises:
+        ValueError: If the table type is unknown or not supported.
     """
     model_class = MODEL_MAP.get(type)
     if not model_class:

@@ -9,14 +9,24 @@ from pydantic import BaseModel
 
 
 class OHLCVAvailability(BaseModel):
-    """Model representing available OHLCV data combinations."""
+    """Model representing available OHLCV data combinations.
+
+    Attributes:
+        exchanges (List[str]): List of exchange names.
+        pairs_by_exchange (Dict[str, List[str]]): Mapping of exchange names to their available trading pairs.
+    """
 
     exchanges: List[str]
     pairs_by_exchange: Dict[str, List[str]]
 
 
 class OHLCVTimeRange(BaseModel):
-    """Model representing the time range of OHLCV data."""
+    """Model representing the time range of OHLCV data.
+
+    Attributes:
+        min_timestamp (int): The earliest timestamp available for the OHLCV data.
+        max_timestamp (int): The latest timestamp available for the OHLCV data.
+    """
 
     min_timestamp: int
     max_timestamp: int

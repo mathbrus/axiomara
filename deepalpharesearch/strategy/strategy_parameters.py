@@ -1,7 +1,8 @@
 """Base strategy parameters implementation.
 
 This module provides the base class for strategy parameters, defining
-common configuration options shared across all strategies.
+common configuration options shared across all strategies. It uses
+Pydantic for parameter validation and type checking.
 """
 
 from pydantic import BaseModel, Field
@@ -14,7 +15,16 @@ class BaseStrategyParameters(BaseModel):
     """Base class for strategy parameters.
 
     This class defines the common configuration parameters that all
-    trading strategies must support.
+    trading strategies must support. It provides default values for
+    optional parameters and enforces type validation through Pydantic.
+
+    Attributes:
+        candle_focus (str): Which candle value to use for signals.
+            Defaults to 'close'.
+        order_type (OrderType): Type of orders to place.
+            Defaults to 'limit'.
+        time_in_force (OrderTIF): Time-in-force setting for orders.
+            Defaults to 'gtc' (Good Till Cancelled).
     """
 
     # Required parameters for all strategies
@@ -37,11 +47,16 @@ class BaseStrategyParameters(BaseModel):
         """Initialize base strategy parameters.
 
         Args:
-        ----
-            candle_focus: Which candle price to use for analysis.
-            order_type: Type of orders to place (limit/market).
-            time_in_force: Time in force setting for orders.
+            candle_focus (str, optional): Which candle price to use for analysis.
+                Defaults to 'close'.
+            order_type (str, optional): Type of orders to place.
+                Defaults to 'limit'.
+            time_in_force (str, optional): Time in force setting for orders.
+                Defaults to 'gtc'.
 
+        Note:
+            All parameters are validated through Pydantic's type system
+            and will raise validation errors if invalid values are provided.
         """
         super().__init__(
             candle_focus=candle_focus,

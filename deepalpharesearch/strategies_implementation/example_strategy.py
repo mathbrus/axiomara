@@ -14,7 +14,15 @@ class ExampleStrategy(Strategy):
     """Example trading strategy implementation.
 
     This strategy demonstrates the basic structure and functionality
-    required for implementing a trading strategy in the system.
+    required for implementing a trading strategy in the system. It
+    implements a simple trend-following strategy that goes long when
+    the current price is higher than the price N periods ago, and
+    short when it's lower.
+
+    Attributes:
+        parameters_model (ClassVar[Type[ExampleStrategyParameters]]): The
+            parameter model class for this strategy, which includes
+            additional parameters like lookback_periods.
     """
 
     # Specify the parameters model for this strategy
@@ -26,23 +34,51 @@ class ExampleStrategy(Strategy):
         """Initialize the example strategy.
 
         Args:
-        ----
-            **kwargs: Keyword arguments passed to the parent Strategy class.
+            **kwargs: Keyword arguments passed to the parent Strategy class,
+                including exchanges, pairs, and strategy parameters.
 
+        Note:
+            Parameter validation is handled by the parent Strategy class
+            using the ExampleStrategyParameters model.
         """
         super().__init__(**kwargs)
         # No need to explicitly validate parameters - already done in parent
 
     @property
-    def name(self):
-        """Name of the strategy."""
+    def name(self) -> str:
+        """Get the name of the strategy.
+
+        Returns:
+            str: The unique identifier name of the strategy.
+        """
         return "example_strategy"
 
     def _update_context(self, data: InMemoryOHLCVData) -> None:
+        """Update the strategy's internal context with new market data.
+
+        Args:
+            data (InMemoryOHLCVData): Current market data.
+
+        Note:
+            This implementation simply stores the data and logs a debug
+            message. More complex strategies might perform additional
+            calculations or state updates.
+        """
         self.data = data
         logger.debug("Strategy data context updated.")
 
     def _update_targets(self) -> None:
+        """Update entry and exit targets based on current market conditions.
+
+        This implementation uses a simple trend-following approach:
+        - Entry target is set to the price N periods ago
+        - Exit target is set to the same price
+        - The lookback period is specified in the strategy parameters
+
+        Note:
+            The strategy creates targets for each exchange and pair
+            combination, using the configured candle focus value.
+        """
         # Simple trend following strategy : if price is higher than
         # "lookback_periods" candles ago, go long, else go short
         for exchange in self.exchanges:
@@ -61,6 +97,19 @@ class ExampleStrategy(Strategy):
         logger.debug("Strategy targets updated.")
 
     def _select_new_orders(self) -> List[Order]:
+        """Select which candidate orders to execute.
+
+        This implementation ensures only one order per pair is executed,
+        selecting the most profitable one based on the entry target price.
+
+        Returns:
+            List[Order]: List of orders selected for execution.
+
+        Note:
+            For each pair, if multiple candidate orders exist, the one
+            with the highest potential profit is selected. The profit
+            calculation differs for long and short positions.
+        """
         logger.debug("Selecting new orders out of the list of candidates...")
 
         new_orders = []

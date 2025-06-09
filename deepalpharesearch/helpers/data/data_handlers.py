@@ -19,10 +19,27 @@ logger = logging.getLogger(__name__)
 
 
 class ExperimentDataHandler:
-    """Handler for managing interactions with experiment data."""
+    """Handler for managing interactions with experiment data.
+
+    This class provides methods for storing and retrieving experiment-related
+    data, including trials, experiments, performance metrics, and orderbook
+    history. It manages database interactions for experiment tracking and
+    results storage.
+
+    Attributes:
+        database (Database): Database connection for data persistence.
+    """
 
     def __init__(self):
-        """Initialize the experiment data handler & create necessary database tables."""
+        """Initialize the experiment data handler & create necessary database tables.
+
+        This method sets up the database connection and ensures that the
+        required tables (trials and experiments) exist in the database.
+
+        Note:
+            The database connection is initialized in synchronous mode
+            for immediate operations.
+        """
         self.database = Database(asynchronous=False)
 
         # Create the trials table if it doesn't exist
@@ -35,10 +52,13 @@ class ExperimentDataHandler:
         """Insert a new trial entry with 'running' status.
 
         Args:
-        ----
-            trial_id: Unique identifier for the trial.
-            experiment_id: Identifier of the parent experiment.
+            trial_id (str): Unique identifier for the trial.
+            experiment_id (str): Identifier of the parent experiment.
 
+        Note:
+            The trial is created with a 'running' status and the current
+            timestamp as its creation time. The completion time is set to None
+            until the trial is finished.
         """
         self.database.insert_into_table(
             table_type=TableType.TRIALS,
@@ -59,11 +79,13 @@ class ExperimentDataHandler:
         """Insert a new experiment entry.
 
         Args:
-        ----
-            experiment_id: Unique identifier for the experiment.
-            strategy_name: Name of the strategy being tested.
-            num_trials: Number of trials planned for this experiment.
+            experiment_id (str): Unique identifier for the experiment.
+            strategy_name (str): Name of the strategy being tested.
+            num_trials (int): Number of trials planned for this experiment.
 
+        Note:
+            The experiment is created with the current timestamp as its
+            creation time.
         """
         self.database.insert_into_table(
             table_type=TableType.EXPERIMENTS,
@@ -81,9 +103,11 @@ class ExperimentDataHandler:
         """Mark a trial as successful.
 
         Args:
-        ----
-            trial_id: Identifier of the trial to mark as successful.
+            trial_id (str): Identifier of the trial to mark as successful.
 
+        Note:
+            This method updates the trial's status to 'success' and sets
+            its completion time to the current timestamp.
         """
         self.database.update_table(
             table_type=TableType.TRIALS,
@@ -100,10 +124,13 @@ class ExperimentDataHandler:
         """Save the experiment performance data to the database.
 
         Args:
-        ----
-            trial_id: Identifier of the trial.
-            performance: Performance object containing the trial results.
+            trial_id (str): Identifier of the trial.
+            performance (Performance): Performance object containing the
+                trial results.
 
+        Note:
+            The performance data is converted to a DataFrame before being
+            stored in the database.
         """
         self.database.insert_dataframe_to_table(
             table_type=TableType.PERFORMANCE,
@@ -115,10 +142,13 @@ class ExperimentDataHandler:
         """Save the orderbook history to the database.
 
         Args:
-        ----
-            trial_id: Identifier of the trial.
-            orderbook: Orderbook object containing the order history.
+            trial_id (str): Identifier of the trial.
+            orderbook (Orderbook): Orderbook object containing the order
+                history.
 
+        Note:
+            Only archived orders are saved to the database. The order data
+            is converted to a DataFrame with specific columns before storage.
         """
         # Convert orderbook history to DataFrame
         orderbook_data = []
@@ -145,16 +175,27 @@ class ExperimentDataHandler:
 
 
 class OHLCVDataHandler:
-    """Handler for managing interactions with OHLCV data."""
+    """Handler for managing interactions with OHLCV data.
+
+    This class provides methods for loading, validating, and storing
+    OHLCV (Open, High, Low, Close, Volume) market data. It handles
+    data completeness checks and database interactions.
+
+    Attributes:
+        database (Database): Database connection for data persistence.
+    """
 
     def __init__(self, asynchronous: bool = False):
         """Initialize the OHLCV data handler.
 
         Args:
-        ----
-            asynchronous: Whether to use asynchronous database operations.
-                Used in the data downloader.
+            asynchronous (bool, optional): Whether to use asynchronous
+                database operations. Used in the data downloader.
+                Defaults to False.
 
+        Note:
+            The asynchronous mode is primarily used during data downloading
+            to allow for concurrent operations.
         """
         self.database = Database(asynchronous=asynchronous)
 
@@ -174,17 +215,18 @@ class OHLCVDataHandler:
         3. The number of rows matches the expected number of candles within margin
 
         Args:
-        ----
-            candles_data: DataFrame containing the OHLCV data.
-            start_ts: Start timestamp in milliseconds.
-            end_ts: End timestamp in milliseconds.
-            candle_interval: Interval between candles (e.g., '1m', '1h').
-            margin: Acceptable margin of error for the number of candles.
+            candles_data (pd.DataFrame): DataFrame containing the OHLCV data.
+            start_ts (int): Start timestamp in milliseconds.
+            end_ts (int): End timestamp in milliseconds.
+            candle_interval (str): Interval between candles (e.g., '1m', '1h').
+            margin (float): Acceptable margin of error for the number of candles.
 
         Returns:
-        -------
             bool: True if the data is complete, False otherwise.
 
+        Note:
+            The margin parameter allows for some flexibility in the number
+            of candles, accounting for potential gaps in the data.
         """
         # Ensure the data is sorted by timestamp
         candles_data = candles_data.sort_values(by="timestamp")
@@ -233,19 +275,26 @@ class OHLCVDataHandler:
     ) -> InMemoryOHLCVData | bool:
         """Attempt to load OHLCV data from the database into memory.
 
+        This method tries to load market data for the specified exchanges
+        and pairs, within the given time range. It validates the data
+        completeness before returning it.
+
         Args:
-        ----
-            exchanges: List of exchange names to load data for.
-            pairs: List of trading pairs to load data for.
-            start_ts: Start timestamp in milliseconds.
-            end_ts: End timestamp in milliseconds.
-            candle_interval: Interval between candles (e.g., '1m', '1h').
-            margin: Acceptable margin of error for the number of candles.
+            exchanges (List[str]): List of exchange names to load data for.
+            pairs (List[str]): List of trading pairs to load data for.
+            start_ts (int): Start timestamp in milliseconds.
+            end_ts (int): End timestamp in milliseconds.
+            candle_interval (str): Interval between candles (e.g., '1m', '1h').
+            margin (float, optional): Acceptable margin of error for the
+                number of candles. Defaults to 0.1 (10%).
 
         Returns:
-        -------
-            InMemoryOHLCVData | bool: The loaded data if successful, False otherwise.
+            InMemoryOHLCVData | bool: The loaded data if successful and complete,
+                False if the data is incomplete or unavailable.
 
+        Note:
+            The method checks data completeness using _data_is_complete
+            before returning the data.
         """
         start_dt = int_timestamp_to_datetime(start_ts)
         end_dt = int_timestamp_to_datetime(end_ts)
@@ -293,10 +342,8 @@ class OHLCVDataHandler:
         """Initialize OHLCV tables for the specified exchanges and pairs.
 
         Args:
-        ----
-            exchanges: List of exchange names to create tables for.
-            pairs: List of trading pairs to create tables for.
-
+            exchanges (List[str]): List of exchange names to create tables for.
+            pairs (List[str]): List of trading pairs to create tables for.
         """
         await self.database.create_ohlcv_tables_async(exchanges=exchanges, pairs=pairs)
 
@@ -304,11 +351,9 @@ class OHLCVDataHandler:
         """Save OHLCV data to the database.
 
         Args:
-        ----
-            exchange: Name of the exchange.
-            pair: Trading pair.
-            pdf: DataFrame containing the OHLCV data to save.
-
+            exchange (str): Name of the exchange.
+            pair (str): Trading pair.
+            pdf (pd.DataFrame): DataFrame containing the OHLCV data to save.
         """
         await self.database.insert_ohlcv_dataframe_to_table_async(
             data=pdf, exchange=exchange, pair=pair

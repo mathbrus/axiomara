@@ -1,7 +1,8 @@
 """Trading engine implementation.
 
 This module provides the core trading engine functionality for executing
-trades and managing trading operations.
+trades and managing trading operations. It handles order execution,
+funding checks, and maintains trading statistics.
 """
 
 import logging
@@ -19,17 +20,22 @@ class TradingEngine:
     """Core trading engine for executing and managing trades.
 
     This class handles the execution of trades, order management, and
-    interaction with exchanges.
+    interaction with exchanges. It ensures proper order execution,
+    funding validation, and maintains trading statistics.
+
+    Attributes:
+        orderbook (Orderbook): The orderbook to manage orders.
+        wallet (Wallet): The wallet to manage funds.
+        filled_orders_counts (int): Counter for successfully filled orders.
+        cancelled_orders_counts (int): Counter for cancelled orders.
     """
 
     def __init__(self, orderbook: Orderbook, wallet: Wallet):
         """Initialize the trading engine with configuration.
 
         Args:
-        ----
-            orderbook: The orderbook to manage.
-            wallet: The wallet to manage.
-
+            orderbook (Orderbook): The orderbook to manage orders.
+            wallet (Wallet): The wallet to manage funds.
         """
         self.orderbook = orderbook
         self.wallet = wallet
@@ -38,8 +44,17 @@ class TradingEngine:
 
     def execute_and_clear_orderbook(self, timestamp: int) -> None:
         """Execute the orders in the orderbook and clear the orderbook.
-        In backtesting we provide a timestamp to the engine to be able to set
-        the termination timestamp for the orders.
+
+        This method processes all orders in the orderbook:
+        1. Checks if there is sufficient funding for each order
+        2. Executes orders with sufficient funding
+        3. Cancels orders with insufficient funding
+        4. Updates the wallet balances
+        5. Clears the orderbook
+
+        Args:
+            timestamp (int): The timestamp to use for order execution and
+                cancellation. Used in backtesting to set order termination times.
         """
         for order in self.orderbook.list_orders().values():
             if self.has_sufficient_funding(order):
@@ -59,14 +74,18 @@ class TradingEngine:
     def has_sufficient_funding(self, order: Order) -> bool:
         """Check if there is sufficient funding to execute the order.
 
+        This method verifies if the wallet has enough balance to execute
+        the order based on its direction (LONG or SHORT).
+
         Args:
-        ----
-            order: The order to check funding for.
+            order (Order): The order to check funding for.
 
         Returns:
-        -------
             bool: True if there is sufficient funding, False otherwise.
 
+        Note:
+            For LONG orders, checks if there's enough credit symbol balance.
+            For SHORT orders, checks if there's enough debit symbol balance.
         """
         if order.direction == OrderDirection.LONG:
             if (
@@ -96,12 +115,11 @@ class TradingEngine:
     def summary(self) -> Dict[str, Any]:
         """Get a summary of the trading engine's current state.
 
-        Returns
-        -------
-            Dictionary containing summary information about the engine's
-            current state, including open orders, positions, and performance
-            metrics.
-
+        Returns:
+            Dict[str, Any]: Dictionary containing summary information about
+                the engine's current state, including:
+                - filled_orders: Number of successfully filled orders
+                - cancelled_orders: Number of cancelled orders
         """
         return {
             "filled_orders": self.filled_orders_counts,
