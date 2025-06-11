@@ -1,5 +1,4 @@
-"""
-Base strategy parameters implementation.
+"""Base strategy parameters implementation.
 
 This module provides the base class for strategy parameters, defining common
 configuration options shared across all strategies. It uses Pydantic for parameter
@@ -13,8 +12,7 @@ from deepalpharesearch.trading.order import OrderType, OrderTIF
 
 
 class BaseStrategyParameters(BaseModel):
-    """
-    Base class for strategy parameters.
+    """Base class for strategy parameters.
 
     This class defines the common configuration parameters that all
     trading strategies must support. It provides default values for
@@ -28,6 +26,7 @@ class BaseStrategyParameters(BaseModel):
             Defaults to 'limit'.
         time_in_force: Time-in-force setting for orders.
             Defaults to 'gtc' (Good Till Cancelled).
+
     """
 
     # Required parameters for all strategies
@@ -47,8 +46,7 @@ class BaseStrategyParameters(BaseModel):
         order_type: str = "limit",
         time_in_force: str = "gtc",
     ) -> None:
-        """
-        Initialize base strategy parameters.
+        """Initialize base strategy parameters.
 
         Args:
         ----
@@ -63,6 +61,7 @@ class BaseStrategyParameters(BaseModel):
         ----
             All parameters are validated through Pydantic's type system
             and will raise validation errors if invalid values are provided.
+
         """
         super().__init__(
             candle_focus=candle_focus,

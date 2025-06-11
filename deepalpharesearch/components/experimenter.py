@@ -9,8 +9,7 @@ logger = logging.getLogger(__name__)
 
 
 class Experimenter:
-    """
-    A class to manage and run experiments.
+    """A class to manage and run experiments.
 
     Handles the execution of trading strategy experiments with multiple trials.
     It manages experiment configuration, parameter variations, and trial execution.
@@ -24,11 +23,11 @@ class Experimenter:
         strategy_parameters: Dictionary of strategy parameters and their values.
         strategy_name: Name of the strategy being tested.
         experiment_data_handler: Handler for experiment data storage.
+
     """
 
     def __init__(self, config: ExperimentConfig):
-        """
-        Initialize the experimenter with configuration.
+        """Initialize the experimenter with configuration.
 
         Args:
         ----
@@ -39,6 +38,7 @@ class Experimenter:
         ------
             ValueError: If the number of trials is greater than the number of
                 parameter values for any strategy parameter.
+
         """
         self.config = config
         self.experiment_config = self.config.get_experiment()
@@ -65,8 +65,7 @@ class Experimenter:
                 )
 
     def run(self):
-        """
-        Run the experiment with multiple trials using different parameters.
+        """Run the experiment with multiple trials using different parameters.
 
         This method executes the experiment by running multiple trials with
         different parameter combinations. Each trial is executed using a
@@ -76,6 +75,7 @@ class Experimenter:
         ----
             The number of trials must match the number of parameter values
             for each strategy parameter.
+
         """
         logger.info(f"Starting experiment {self.experiment_id} ...")
         for trial_number in range(1, self.number_of_trials + 1):
@@ -90,8 +90,7 @@ class Experimenter:
             self._run_trial(trial_id, params)
 
     def _run_trial(self, trial_id: str, params: dict):
-        """
-        Run a single trial of the experiment.
+        """Run a single trial of the experiment.
 
         Creates and runs a Backtester instance for a single trial with
         specific strategy parameters.
@@ -101,6 +100,7 @@ class Experimenter:
             trial_id: Unique identifier for the trial.
             params: Dictionary of strategy parameters for this trial.
                 Each parameter should have a single value for this trial.
+
         """
         backtester = Backtester(
             config=self.config,

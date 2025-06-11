@@ -12,8 +12,7 @@ logger = logging.getLogger(__name__)
 
 
 class NestedDict(defaultdict):
-    """
-    A nested defaultdict implementation for multi-level data storage.
+    """A nested defaultdict implementation for multi-level data storage.
 
     This class extends defaultdict to support multiple levels of nesting,
     making it suitable for storing hierarchical data structures. It's
@@ -23,11 +22,11 @@ class NestedDict(defaultdict):
     ----------
         level: Number of nesting levels in the dictionary.
             Defaults to 3 for exchange/pair/data organization.
+
     """
 
     def __init__(self, level: int = 3):
-        """
-        Initialize a nested defaultdict.
+        """Initialize a nested defaultdict.
 
         Args:
         ----
@@ -37,6 +36,7 @@ class NestedDict(defaultdict):
         ----
             The level parameter determines how deep the dictionary nesting
             goes. Each level creates a new defaultdict of the next level.
+
         """
         # Recursively create nested defaultdicts up to the specified level
         super().__init__(NestedDict if level > 1 else dict)
@@ -48,8 +48,7 @@ class NestedDict(defaultdict):
 
 
 class InMemoryOHLCVData:
-    """
-    A class for managing OHLCV data in memory.
+    """A class for managing OHLCV data in memory.
 
     This class provides methods for storing, retrieving, and manipulating
     OHLCV (Open, High, Low, Close, Volume) data for multiple exchanges
@@ -61,11 +60,11 @@ class InMemoryOHLCVData:
         data: Nested dictionary storing OHLCV data organized by exchange and pair.
         exchanges: List of exchange names being tracked.
         pairs: List of trading pairs being tracked.
+
     """
 
     def __init__(self, exchanges: List[str], pairs: List[str]):
-        """
-        Initialize the OHLCV data storage.
+        """Initialize the OHLCV data storage.
 
         Args:
         ----
@@ -76,6 +75,7 @@ class InMemoryOHLCVData:
         ----
             The data structure is initialized as a three-level nested
             dictionary: exchange -> pair -> OHLCV data.
+
         """
         # Top-level dictionary of dictionaries of dictionaries
         self.data = NestedDict(level=3)
@@ -89,8 +89,7 @@ class InMemoryOHLCVData:
         return self.data[key]
 
     def insert(self, exchange: str, pair: str, ohlcv_data: pd.DataFrame) -> None:
-        """
-        Insert OHLCV data for a specific exchange and pair.
+        """Insert OHLCV data for a specific exchange and pair.
 
         Args:
         ----
@@ -103,14 +102,14 @@ class InMemoryOHLCVData:
         ----
             The data is automatically sorted by timestamp to ensure
             chronological order.
+
         """
         self.data[exchange][pair] = ohlcv_data.sort_values("timestamp")
 
     def get_value_from_candle(
         self, exchange: str, pair: str, candle_focus: CandleFocus, index: int = -1
     ) -> Tuple[int, float]:
-        """
-        Get a specific value from a candle at the specified index.
+        """Get a specific value from a candle at the specified index.
 
         Args:
         ----
@@ -130,6 +129,7 @@ class InMemoryOHLCVData:
         ------
             KeyError: If the exchange or pair is not found in the data.
             IndexError: If the specified index is out of range.
+
         """
         return_tuple = (
             self.data.get(exchange).get(pair)["timestamp"].iloc[index],
@@ -138,8 +138,7 @@ class InMemoryOHLCVData:
         return return_tuple
 
     def mask(self, timestamp_to: int) -> "InMemoryOHLCVData":
-        """
-        Create a masked version of the data up to a specific timestamp.
+        """Create a masked version of the data up to a specific timestamp.
 
         This method creates a new instance containing only data up to
         the specified timestamp, effectively creating a historical view
@@ -157,6 +156,7 @@ class InMemoryOHLCVData:
         ----
             If the specified timestamp is beyond the latest available
             data, a warning is logged and the latest available data is used.
+
         """
         masked_ohlcv_data = InMemoryOHLCVData(
             exchanges=self.exchanges, pairs=self.pairs
@@ -180,8 +180,7 @@ class InMemoryOHLCVData:
         return masked_ohlcv_data
 
     def get_market_prices(self) -> Dict[str, float]:
-        """
-        Get current market prices in USDT.
+        """Get current market prices in USDT.
 
         This method retrieves the latest closing prices for all tracked
         pairs that are quoted in USDT, creating a price reference
@@ -196,6 +195,7 @@ class InMemoryOHLCVData:
         ----
             Only pairs with USDT as the quote currency are included
             in the returned dictionary.
+
         """
         market_prices = {"USDT": 1.0}  # USDT is always 1.0
         # Iterate through all exchanges and pairs to get the latest prices

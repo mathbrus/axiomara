@@ -12,8 +12,7 @@ r = redis.Redis(host=redis_host, port=redis_port, decode_responses=True)
 
 
 def subscribe_to_commands():
-    """
-    Subscribe to the engine commands channel.
+    """Subscribe to the engine commands channel.
 
     Creates a Redis PubSub connection and subscribes to the engine commands channel.
     This channel is used for receiving commands that control the trading engine.
@@ -28,6 +27,7 @@ def subscribe_to_commands():
         The Redis connection is configured using environment variables:
         - REDIS_HOST: The host address of the Redis server
         - REDIS_PORT: The port number of the Redis server
+
     """
     pubsub = r.pubsub()
     pubsub.subscribe("engine_commands_channel")

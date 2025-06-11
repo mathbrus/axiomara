@@ -4,8 +4,7 @@ from deepalpharesearch.strategy.strategy import Strategy
 
 
 def get_strategy(config: dict) -> Strategy:
-    """
-    Load and return a strategy class based on configuration.
+    """Load and return a strategy class based on configuration.
 
     This function dynamically imports a strategy module and retrieves
     the specified strategy class from it. The strategy class must be
@@ -26,6 +25,7 @@ def get_strategy(config: dict) -> Strategy:
         ImportError: If the specified module cannot be imported
         AttributeError: If the specified strategy class cannot be found
             in the module
+
     """
     try:
         module_ = importlib.import_module(config["module"])

@@ -6,8 +6,7 @@ logger = logging.getLogger(__name__)
 
 
 class CommandHandler:
-    """
-    A class to handle and register command handlers.
+    """A class to handle and register command handlers.
 
     This class provides a mechanism to register and execute command handlers
     using a decorator pattern. It maintains a registry of command names to
@@ -16,17 +15,16 @@ class CommandHandler:
     Attributes
     ----------
         _commands: Dictionary mapping command names to their handler functions.
+
     """
 
     def __init__(self):
-        """
-        Initialize the command handler with an empty command dictionary.
+        """Initialize the command handler with an empty command dictionary.
         """
         self._commands: Dict[str, Callable] = {}
 
     def register(self, command_name: str) -> Callable:
-        """
-        Register a command handler.
+        """Register a command handler.
 
         This method is used as a decorator to register command handler functions.
         The decorated function will be called when the specified command is handled.
@@ -47,6 +45,7 @@ class CommandHandler:
                 # Handle the command
                 pass
             ```
+
         """
 
         def decorator(func: Callable) -> Callable:
@@ -60,8 +59,7 @@ class CommandHandler:
         return decorator
 
     def handle(self, command_name: str, payload: Any) -> None:
-        """
-        Handle a command with its payload.
+        """Handle a command with its payload.
 
         Executes the registered handler function for the specified command
         with the provided payload. If the command is not registered, logs
@@ -76,6 +74,7 @@ class CommandHandler:
         ----
             If an exception occurs during command handling, it will be logged
             but not re-raised.
+
         """
         if command_name not in self._commands:
             logger.error(f"Unknown command name: {command_name}")

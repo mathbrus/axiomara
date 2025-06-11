@@ -1,5 +1,4 @@
-"""
-Request models for the DeepAlpha Research API.
+"""Request models for the DeepAlpha Research API.
 
 This module defines Pydantic models for validating and structuring incoming API
 requests. These models ensure type safety and data validation for all API endpoints.
@@ -11,8 +10,7 @@ from pydantic import BaseModel, Field
 
 
 class OHLCVRequest(BaseModel):
-    """
-    Request model for OHLCV data retrieval.
+    """Request model for OHLCV data retrieval.
 
     Attributes
     ----------
@@ -20,6 +18,7 @@ class OHLCVRequest(BaseModel):
         pair: The trading pair to retrieve data for.
         start: Start timestamp for the data range (inclusive).
         end: End timestamp for the data range (inclusive).
+
     """
 
     exchange: str = Field(..., description="Exchange name")
@@ -29,13 +28,13 @@ class OHLCVRequest(BaseModel):
 
 
 class OHLCVTimeRangeRequest(BaseModel):
-    """
-    Request model for OHLCV data time range retrieval.
+    """Request model for OHLCV data time range retrieval.
 
     Attributes
     ----------
         exchange: The name of the cryptocurrency exchange.
         pair: The trading pair to retrieve time range for.
+
     """
 
     exchange: str = Field(..., description="Exchange name")
@@ -43,38 +42,38 @@ class OHLCVTimeRangeRequest(BaseModel):
 
 
 class PerformanceRequest(BaseModel):
-    """
-    Request model for performance data retrieval.
+    """Request model for performance data retrieval.
 
     Attributes
     ----------
         trial_id: The unique identifier of the trial to retrieve performance for.
+
     """
 
     trial_id: str = Field(..., description="Trial ID")
 
 
 class TrialsRequest(BaseModel):
-    """
-    Request model for trial data retrieval.
+    """Request model for trial data retrieval.
 
     Attributes
     ----------
         experiment_id: The unique identifier of the experiment to retrieve trials for.
+
     """
 
     experiment_id: str = Field(..., description="Experiment ID")
 
 
 class StrategyConfig(BaseModel):
-    """
-    Configuration model for trading strategy parameters.
+    """Configuration model for trading strategy parameters.
 
     Attributes
     ----------
         module: The Python module path containing the strategy implementation.
         name: The name of the strategy class to use.
         parameters: Dictionary of strategy parameters and their possible values.
+
     """
 
     module: str = Field(..., description="Strategy module path")
@@ -83,14 +82,14 @@ class StrategyConfig(BaseModel):
 
 
 class InitialInvestmentConfig(BaseModel):
-    """
-    Configuration model for initial investment amounts.
+    """Configuration model for initial investment amounts.
 
     Attributes
     ----------
         USDT: Initial USDT balance.
         BTC: Initial BTC balance.
         ETH: Initial ETH balance.
+
     """
 
     USDT: float = Field(default=0.0, description="Initial USDT balance")
@@ -99,14 +98,14 @@ class InitialInvestmentConfig(BaseModel):
 
 
 class TradingConfig(BaseModel):
-    """
-    Configuration model for trading parameters.
+    """Configuration model for trading parameters.
 
     Attributes
     ----------
         exchanges: List of exchanges to use for trading.
         pairs: List of trading pairs to trade.
         initial_investment: Initial investment configuration per exchange.
+
     """
 
     exchanges: List[str] = Field(..., description="List of exchanges to use")
@@ -117,8 +116,7 @@ class TradingConfig(BaseModel):
 
 
 class TimeConfig(BaseModel):
-    """
-    Configuration model for time-related parameters.
+    """Configuration model for time-related parameters.
 
     Attributes
     ----------
@@ -126,6 +124,7 @@ class TimeConfig(BaseModel):
         end: End time in ISO8601 format.
         candle_interval: Candle interval for OHLCV data.
         backtesting_cycle_window: Backtesting cycle window in milliseconds.
+
     """
 
     start: str = Field(..., description="Start time in ISO8601 format")
@@ -137,12 +136,12 @@ class TimeConfig(BaseModel):
 
 
 class SystemConfig(BaseModel):
-    """
-    Configuration model for system parameters.
+    """Configuration model for system parameters.
 
     Attributes
     ----------
         max_backtesting_cycles: Maximum number of backtesting cycles to run.
+
     """
 
     max_backtesting_cycles: int = Field(
@@ -151,12 +150,12 @@ class SystemConfig(BaseModel):
 
 
 class DataConfig(BaseModel):
-    """
-    Configuration model for data parameters.
+    """Configuration model for data parameters.
 
     Attributes
     ----------
         data_consistency_margin: Acceptable percentage of missing data.
+
     """
 
     data_consistency_margin: float = Field(
@@ -165,8 +164,7 @@ class DataConfig(BaseModel):
 
 
 class ExperimentConfig(BaseModel):
-    """
-    Configuration model for experiment parameters.
+    """Configuration model for experiment parameters.
 
     Attributes
     ----------
@@ -176,6 +174,7 @@ class ExperimentConfig(BaseModel):
         time: Time configuration.
         system: System configuration.
         data: Data configuration.
+
     """
 
     experiment: Dict[str, str | int] = Field(

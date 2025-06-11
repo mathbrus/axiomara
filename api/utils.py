@@ -1,5 +1,4 @@
-"""
-Utility functions for the DeepAlpha Research API.
+"""Utility functions for the DeepAlpha Research API.
 
 This module provides helper functions for database operations and data processing used
 across various API endpoints.
@@ -13,8 +12,7 @@ from sqlalchemy.engine import Engine
 
 
 def table_exists(engine: Engine, table_name: str) -> bool:
-    """
-    Check if a table exists in the database.
+    """Check if a table exists in the database.
 
     Args:
     ----
@@ -24,14 +22,14 @@ def table_exists(engine: Engine, table_name: str) -> bool:
     Returns:
     -------
         True if the table exists, False otherwise.
+
     """
     inspector = inspect(engine)
     return table_name in inspector.get_table_names()
 
 
 def get_available_tables(engine: Engine, prefix: str = "") -> List[str]:
-    """
-    Get all available tables that match a given prefix.
+    """Get all available tables that match a given prefix.
 
     Args:
     ----
@@ -41,14 +39,14 @@ def get_available_tables(engine: Engine, prefix: str = "") -> List[str]:
     Returns:
     -------
         List of table names that start with the given prefix.
+
     """
     inspector = inspect(engine)
     return [name for name in inspector.get_table_names() if name.startswith(prefix)]
 
 
 def parse_ohlcv_tables(tables: List[str]) -> Dict[str, List[str]]:
-    """
-    Parse OHLCV table names into exchange and pair combinations.
+    """Parse OHLCV table names into exchange and pair combinations.
 
     Args:
     ----
@@ -57,6 +55,7 @@ def parse_ohlcv_tables(tables: List[str]) -> Dict[str, List[str]]:
     Returns:
     -------
         Dictionary mapping each exchange to a list of its trading pairs.
+
     """
     result = defaultdict(list)
     for table in tables:

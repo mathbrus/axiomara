@@ -7,8 +7,7 @@ from shared.table_types import TableType
 
 # Define OHLCV model with SQLAlchemy configuration
 class OHLCVModel(DBModel):
-    """
-    Model for OHLCV (Open, High, Low, Close, Volume) data.
+    """Model for OHLCV (Open, High, Low, Close, Volume) data.
 
     This model represents candlestick data with timestamp and price/volume information.
     """
@@ -24,8 +23,7 @@ class OHLCVModel(DBModel):
 
     @classmethod
     def get_table_name(cls, exchange: str, pair: str) -> str:
-        """
-        Generate OHLCV table name using exchange and pair.
+        """Generate OHLCV table name using exchange and pair.
 
         Args:
         ----
@@ -39,6 +37,7 @@ class OHLCVModel(DBModel):
         Raises:
         ------
             ValueError: If either exchange or pair is empty or None.
+
         """
         if not exchange or not pair:
             raise ValueError("Exchange and pair are required for OHLCV table names")
@@ -48,8 +47,7 @@ class OHLCVModel(DBModel):
 
 # Define Performance model with SQLAlchemy configuration
 class PerformanceModel(DBModel):
-    """
-    Model for tracking trading performance metrics.
+    """Model for tracking trading performance metrics.
 
     This model stores performance data including ROI, net profit, and portfolio value
     over time.
@@ -64,8 +62,7 @@ class PerformanceModel(DBModel):
 
     @classmethod
     def get_table_name(cls, trial_id: str) -> str:
-        """
-        Generate Performance table name using trial_id.
+        """Generate Performance table name using trial_id.
 
         Args:
         ----
@@ -78,6 +75,7 @@ class PerformanceModel(DBModel):
         Raises:
         ------
             ValueError: If trial_id is empty or None.
+
         """
         if not trial_id:
             raise ValueError("Trial ID is required for Performance table names")
@@ -87,8 +85,7 @@ class PerformanceModel(DBModel):
 
 # Define Experiments model with SQLAlchemy configuration
 class ExperimentsModel(DBModel):
-    """
-    Model for storing experiment configurations.
+    """Model for storing experiment configurations.
 
     This model tracks experiment metadata including strategy name, number of trials, and
     creation timestamp.
@@ -103,20 +100,19 @@ class ExperimentsModel(DBModel):
 
     @classmethod
     def get_table_name(cls) -> str:
-        """
-        Generate Experiments table name.
+        """Generate Experiments table name.
 
         Returns
         -------
             The table name for experiments.
+
         """
         return f"{cls.__table_type__.value}"
 
 
 # Define OrderbookHistory model with SQLAlchemy configuration
 class OrderbookHistoryModel(DBModel):
-    """
-    Model for tracking order history.
+    """Model for tracking order history.
 
     This model stores detailed information about orders including their status, prices,
     quantities, and execution details.
@@ -135,8 +131,7 @@ class OrderbookHistoryModel(DBModel):
 
     @classmethod
     def get_table_name(cls, trial_id: str) -> str:
-        """
-        Generate OrderbookHistory table name using trial_id.
+        """Generate OrderbookHistory table name using trial_id.
 
         Args:
         ----
@@ -149,6 +144,7 @@ class OrderbookHistoryModel(DBModel):
         Raises:
         ------
             ValueError: If trial_id is empty or None.
+
         """
         if not trial_id:
             raise ValueError("Trial ID is required for OrderbookHistory table names")
@@ -157,8 +153,7 @@ class OrderbookHistoryModel(DBModel):
 
 
 class TrialsModel(DBModel):
-    """
-    Model for tracking individual trials within experiments.
+    """Model for tracking individual trials within experiments.
 
     This model stores trial metadata including status, creation time, and completion
     time.
@@ -176,11 +171,11 @@ class TrialsModel(DBModel):
 
     @classmethod
     def get_table_name(cls) -> str:
-        """
-        Generate Trials table name.
+        """Generate Trials table name.
 
         Returns
         -------
             The table name for trials.
+
         """
         return f"{cls.__table_type__.value}"

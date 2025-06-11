@@ -6,8 +6,7 @@ from deepalpharesearch.trading.utils import split_pair
 
 
 class Wallet:
-    """
-    Wallet for managing trading balances.
+    """Wallet for managing trading balances.
 
     This class handles balance tracking, updates, and calculations for
     trading operations. It maintains balances for different assets across
@@ -17,6 +16,7 @@ class Wallet:
     ----------
         _balances: Nested dictionary mapping exchanges to their asset balances.
             The inner dictionary maps asset symbols to their balance amounts.
+
     """
 
     def __init__(
@@ -25,8 +25,7 @@ class Wallet:
         pairs: List[str],
         initial_balances: Dict[str, Dict[str, float]],
     ):
-        """
-        Initialize the wallet with initial balances.
+        """Initialize the wallet with initial balances.
 
         Args:
         ----
@@ -40,6 +39,7 @@ class Wallet:
         ----
             If an exchange or asset symbol is not present in initial_balances,
             it will be initialized with a zero balance.
+
         """
         self._balances = initial_balances
 
@@ -53,8 +53,7 @@ class Wallet:
                         self._balances[exchange][symbol] = 0.0
 
     def account_for_filled_order(self, order: Order) -> None:
-        """
-        Account for a filled order by updating the relevant balances.
+        """Account for a filled order by updating the relevant balances.
 
         This method updates the wallet balances based on the order's:
         - Direction (LONG/SHORT)
@@ -74,6 +73,7 @@ class Wallet:
         Note:
         ----
             Currently, trading fees are not implemented.
+
         """
         assert order.status == OrderStatus.FILLED
 
@@ -91,8 +91,7 @@ class Wallet:
         # TODO: Implement fees (understand in which currency they are paid)
 
     def get_balance(self, exchange: str, symbol: str) -> float:
-        """
-        Get the balance for a specific asset on a specific exchange.
+        """Get the balance for a specific asset on a specific exchange.
 
         Args:
         ----
@@ -106,12 +105,12 @@ class Wallet:
         Raises:
         ------
             KeyError: If the exchange or symbol is not found in the balances.
+
         """
         return self._balances[exchange][symbol]
 
     def get_total_value(self, market_prices: Dict[str, float]) -> float:
-        """
-        Calculate the total value of the wallet based on current market prices.
+        """Calculate the total value of the wallet based on current market prices.
 
         This method calculates the total value of all assets in the wallet
         by multiplying each asset's balance by its current market price.
@@ -129,6 +128,7 @@ class Wallet:
         ------
             ValueError: If any asset symbol in the wallet is not found in
                 the market prices dictionary.
+
         """
         total_value = 0.0
         for exchange in self._balances.keys():

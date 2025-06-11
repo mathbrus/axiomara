@@ -13,8 +13,7 @@ logger = logging.getLogger(__name__)
 
 
 class Database:
-    """
-    Database management class for handling database operations.
+    """Database management class for handling database operations.
 
     This class provides methods for creating, reading, updating, and deleting data
     in the database, supporting both synchronous and asynchronous operations. It
@@ -27,11 +26,11 @@ class Database:
         engine: The SQLAlchemy engine instance.
         metadata: The SQLAlchemy metadata instance.
         initialised_tables: Dictionary of initialized tables for async operations.
+
     """
 
     def __init__(self, asynchronous: bool = False) -> None:
-        """
-        Initialize the database engine and session factory.
+        """Initialize the database engine and session factory.
 
         Args:
         ----
@@ -42,6 +41,7 @@ class Database:
             When asynchronous is True, the engine is created with async support
             and tables are initialized lazily. When False, a standard synchronous
             engine is used.
+
         """
         self.asynchronous = asynchronous
 
@@ -53,8 +53,7 @@ class Database:
         self.metadata = MetaData()
 
     def _reflect_table(self, name: str) -> Table:
-        """
-        Reflect a table from the database.
+        """Reflect a table from the database.
 
         This method loads the table structure from the database into a
         SQLAlchemy Table object.
@@ -70,12 +69,12 @@ class Database:
         Raises:
         ------
             sqlalchemy.exc.NoSuchTableError: If the table doesn't exist.
+
         """
         return Table(name, self.metadata, autoload_with=self.engine)
 
     def maybe_create_table(self, table_type: TableType, **kwargs) -> None:
-        """
-        Create a table if it doesn't exist.
+        """Create a table if it doesn't exist.
 
         This method creates a table based on the specified type and
         additional arguments, but only if it doesn't already exist.
@@ -90,13 +89,13 @@ class Database:
         ----
             The table creation is idempotent - it won't fail if the
             table already exists.
+
         """
         table = table_factory(metadata=self.metadata, type=table_type, **kwargs)
         table.create(self.engine, checkfirst=True)
 
     async def create_ohlcv_tables_async(self, exchanges: list, pairs: list) -> None:
-        """
-        Create OHLCV tables in the database.
+        """Create OHLCV tables in the database.
 
         This method creates tables for storing OHLCV data for each
         exchange and pair combination. It's used before inserting
@@ -111,6 +110,7 @@ class Database:
         ----
             The tables are created with checkfirst=True to avoid
             errors if they already exist.
+
         """
         for exchange in exchanges:
             self.initialised_tables[exchange] = {}
@@ -127,8 +127,7 @@ class Database:
     async def insert_ohlcv_dataframe_to_table_async(
         self, data: pd.DataFrame, exchange: str, pair: str
     ) -> None:
-        """
-        Insert a Pandas dataframe into a specified OHLCV table.
+        """Insert a Pandas dataframe into a specified OHLCV table.
 
         This method validates the data using Pydantic models before
         inserting it into the database.
@@ -143,6 +142,7 @@ class Database:
         ------
             AssertionError: If the database engine is not asynchronous.
             ValidationError: If the data doesn't match the Pydantic model schema.
+
         """
         assert self.asynchronous, (
             "Database engine is not asynchronous. "
@@ -169,8 +169,7 @@ class Database:
     def insert_dataframe_to_table(
         self, table_type: TableType, data: pd.DataFrame, **kwargs
     ) -> None:
-        """
-        Insert a Pandas dataframe into a specified table.
+        """Insert a Pandas dataframe into a specified table.
 
         This method validates the data using Pydantic models before
         inserting it into the database.
@@ -185,6 +184,7 @@ class Database:
         ------
             AssertionError: If the database engine is asynchronous.
             ValidationError: If the data doesn't match the Pydantic model schema.
+
         """
         assert not self.asynchronous, (
             "Database engine is asynchronous. "
@@ -216,8 +216,7 @@ class Database:
     def read_dataframe_from_table(
         self, table_type: TableType, where_clause: str = None, **kwargs
     ) -> pd.DataFrame:
-        """
-        Read a Pandas dataframe from a specified table.
+        """Read a Pandas dataframe from a specified table.
 
         This method reads data from the specified table and returns it
         as a Pandas DataFrame. It supports optional filtering through
@@ -236,6 +235,7 @@ class Database:
         Raises:
         ------
             sqlalchemy.exc.ProgrammingError: If the table does not exist.
+
         """
         # Get the corresponding model class
         model_class = MODEL_MAP.get(table_type)
@@ -256,8 +256,7 @@ class Database:
     def insert_into_table(
         self, table_type: TableType, values: dict[str, Any], **kwargs
     ) -> None:
-        """
-        Execute a generic insert operation using SQLAlchemy.
+        """Execute a generic insert operation using SQLAlchemy.
 
         This method validates the data using Pydantic models before
         inserting it into the database.
@@ -271,6 +270,7 @@ class Database:
         Raises:
         ------
             ValidationError: If the data doesn't match the Pydantic model schema.
+
         """
         # Get the corresponding model class
         model_class = MODEL_MAP.get(table_type)
@@ -292,8 +292,7 @@ class Database:
         values: dict[str, Any],
         **kwargs,
     ) -> None:
-        """
-        Execute a generic update operation using SQLAlchemy.
+        """Execute a generic update operation using SQLAlchemy.
 
         This method validates the update values using Pydantic models
         before applying them to the database.
@@ -308,6 +307,7 @@ class Database:
         Raises:
         ------
             ValidationError: If the update values don't match the Pydantic model schema.
+
         """
         # Get the corresponding model class
         model_class = MODEL_MAP.get(table_type)

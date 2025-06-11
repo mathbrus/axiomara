@@ -1,5 +1,4 @@
-"""
-FastAPI application module for the DeepAlpha Research API.
+"""FastAPI application module for the DeepAlpha Research API.
 
 This module provides the main API endpoints for interacting with the DeepAlpha Research
 platform, including data retrieval, experiment management, and performance tracking.
@@ -57,8 +56,7 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 @app.post("/api/run-experiment")
 def run_experiment(request: ExperimentConfig):
-    """
-    Dispatch a new experiment configuration to be processed.
+    """Dispatch a new experiment configuration to be processed.
 
     Args:
     ----
@@ -67,6 +65,7 @@ def run_experiment(request: ExperimentConfig):
     Returns:
     -------
         dict: A status message indicating the experiment was dispatched.
+
     """
     body = request.model_dump_json()
     publish_command("run_experiment", body)
@@ -75,8 +74,7 @@ def run_experiment(request: ExperimentConfig):
 
 @app.get("/api/ohlcv/", response_model=List[OHLCVModel])
 def get_ohlcv(request: OHLCVRequest):
-    """
-    Query OHLCV data for a given exchange, pair, and time range.
+    """Query OHLCV data for a given exchange, pair, and time range.
 
     Args:
     ----
@@ -89,6 +87,7 @@ def get_ohlcv(request: OHLCVRequest):
     Raises:
     ------
         HTTPException: If the requested data is not found or a database error occurs.
+
     """
     try:
         table_name = OHLCVModel.get_table_name(
@@ -138,8 +137,7 @@ def get_ohlcv(request: OHLCVRequest):
 
 @app.get("/api/performance/{trial_id}", response_model=List[PerformanceModel])
 def get_performance(request: PerformanceRequest):
-    """
-    Query performance data for a given trial.
+    """Query performance data for a given trial.
 
     Args:
     ----
@@ -152,6 +150,7 @@ def get_performance(request: PerformanceRequest):
     Raises:
     ------
         HTTPException: If the trial data is not found or a database error occurs.
+
     """
     try:
         table_name = PerformanceModel.get_table_name(trial_id=request.trial_id)
@@ -189,8 +188,7 @@ def get_performance(request: PerformanceRequest):
 
 @app.get("/api/available/ohlcv/", response_model=OHLCVAvailability)
 def get_available_ohlcv():
-    """
-    Get available OHLCV data combinations.
+    """Get available OHLCV data combinations.
 
     Returns
     -------
@@ -199,6 +197,7 @@ def get_available_ohlcv():
     Raises
     ------
         HTTPException: If an unexpected error occurs while retrieving the data.
+
     """
     try:
         tables = get_available_tables(engine, "ohlcv")
@@ -213,8 +212,7 @@ def get_available_ohlcv():
 
 @app.get("/api/available/experiments/", response_model=List[ExperimentsModel])
 def get_available_experiments():
-    """
-    Get all available experiments.
+    """Get all available experiments.
 
     Returns
     -------
@@ -223,6 +221,7 @@ def get_available_experiments():
     Raises
     ------
         HTTPException: If an unexpected error occurs while retrieving the data.
+
     """
     try:
         table_name = ExperimentsModel.get_table_name()
@@ -249,8 +248,7 @@ def get_available_experiments():
 
 @app.get("/api/available/trials/{experiment_id}", response_model=List[TrialsModel])
 def get_available_trials(request: TrialsRequest):
-    """
-    Get all available trials for a given experiment.
+    """Get all available trials for a given experiment.
 
     Args:
     ----
@@ -258,11 +256,12 @@ def get_available_trials(request: TrialsRequest):
 
     Returns:
     -------
-        List[TrialsModel]: A list of trials with their details.
+        List[TrialsModel]: A list of all available trials for the specified experiment.
 
     Raises:
     ------
-        HTTPException: If no trials are found or a database error occurs.
+        HTTPException: If the experiment data is not found or a database error occurs.
+
     """
     try:
         table_name = TrialsModel.get_table_name()
@@ -292,8 +291,7 @@ def get_available_trials(request: TrialsRequest):
 
 @app.get("/api/ohlcv/timerange/", response_model=OHLCVTimeRange)
 def get_ohlcv_time_range(request: OHLCVTimeRangeRequest):
-    """
-    Get the minimum and maximum timestamps available in the OHLCV data.
+    """Get the time range of available OHLCV data for a given exchange and pair.
 
     Args:
     ----
@@ -301,11 +299,12 @@ def get_ohlcv_time_range(request: OHLCVTimeRangeRequest):
 
     Returns:
     -------
-        OHLCVTimeRange: The time range for the specified exchange and pair.
+        OHLCVTimeRange: The time range of available data.
 
     Raises:
     ------
         HTTPException: If the data is not found or a database error occurs.
+
     """
     try:
         table_name = OHLCVModel.get_table_name(

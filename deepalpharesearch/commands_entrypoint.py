@@ -9,8 +9,7 @@ command_handler = CommandHandler()
 
 @command_handler.register("run_experiment")
 def run_experiment(payload: dict) -> int:
-    """
-    Entry point for experiment mode.
+    """Entry point for experiment mode.
 
     This function handles the execution of trading experiments based on the provided
     configuration. It creates an Experimenter instance and runs the experiment.
@@ -30,6 +29,7 @@ def run_experiment(payload: dict) -> int:
         This function is registered as a command handler for the "run_experiment"
         command type. It is called when a message with this command type is received
         through the command channel.
+
     """
     logger.info("Launching experiment...")
     # Import here to avoid loading module when it's not used

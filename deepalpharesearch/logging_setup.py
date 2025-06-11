@@ -2,8 +2,7 @@ import logging
 
 
 def setup_logging(main_logging_level: str, third_party_logging_level: str):
-    """
-    Configure logging for the application.
+    """Configure logging for the application.
 
     Sets up the main logging configuration and adjusts logging levels for
     third-party libraries. Configures both the main application logging
@@ -23,6 +22,7 @@ def setup_logging(main_logging_level: str, third_party_logging_level: str):
         - urllib3
         - asyncio
         - sqlalchemy
+
     """
     # Configure rich logging
     logging.basicConfig(

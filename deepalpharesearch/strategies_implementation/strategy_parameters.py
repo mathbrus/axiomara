@@ -4,8 +4,7 @@ from deepalpharesearch.strategy.strategy_parameters import BaseStrategyParameter
 
 
 class ExampleStrategyParameters(BaseStrategyParameters):
-    """
-    Parameters for the example trading strategy.
+    """Parameters for the example trading strategy.
 
     This class defines the configuration parameters specific to the
     example strategy implementation. It extends the base parameters
@@ -15,6 +14,7 @@ class ExampleStrategyParameters(BaseStrategyParameters):
     ----------
         lookback_periods: Number of periods to look back for trend analysis.
             Must be at least 1.
+
     """
 
     # Required parameters specific to this strategy
@@ -25,8 +25,7 @@ class ExampleStrategyParameters(BaseStrategyParameters):
     # Add validators for parameters
     @field_validator("lookback_periods")
     def check_lookback_periods(cls, v: int) -> int:
-        """
-        Validate the lookback_periods parameter.
+        """Validate the lookback_periods parameter.
 
         This validator ensures that the lookback period is at least 1,
         as looking back 0 or fewer periods would not make sense for
@@ -49,6 +48,7 @@ class ExampleStrategyParameters(BaseStrategyParameters):
             >>> params = ExampleStrategyParameters(lookback_periods=5)
             >>> # This will raise ValueError
             >>> params = ExampleStrategyParameters(lookback_periods=0)
+
         """
         if v < 1:
             raise ValueError("lookback_periods must be at least 1")

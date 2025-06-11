@@ -12,8 +12,7 @@ logger = logging.getLogger(__name__)
 
 
 class DataDownloader:
-    """
-    A class to handle downloading and storing OHLCV data from exchanges.
+    """A class to handle downloading and storing OHLCV data from exchanges.
 
     This class manages the process of downloading historical OHLCV (Open, High, Low,
     Close, Volume) data from cryptocurrency exchanges and storing it in the database.
@@ -31,16 +30,17 @@ class DataDownloader:
         candle_interval: Interval for OHLCV candles (e.g., '1m', '1h', '1d').
         data_consistency_margin: Margin for data consistency checks.
         ohlcv_data_handler: Handler for OHLCV data operations.
+
     """
 
     def __init__(self, config) -> None:
-        """
-        Initialize the data downloader with configuration.
+        """Initialize the data downloader with configuration.
 
         Args:
         ----
             config: The experiment configuration containing trading, time,
                 and data settings.
+
         """
         self.config = config
         self.trading_config = self.config.get_trading_config()
@@ -56,8 +56,7 @@ class DataDownloader:
         self.ohlcv_data_handler = OHLCVDataHandler(asynchronous=True)
 
     async def download_save_data(self, exchange: str, pair: str) -> None:
-        """
-        Download and save OHLCV data for a specific exchange and pair.
+        """Download and save OHLCV data for a specific exchange and pair.
 
         This method downloads historical OHLCV data for a specific exchange and
         trading pair, then saves it to the database.
@@ -66,6 +65,7 @@ class DataDownloader:
         ----
             exchange: The exchange to download data from.
             pair: The trading pair to download data for.
+
         """
         logger.info(f"Downloading OHLCV data for {exchange} - {pair}.")
 
@@ -81,8 +81,7 @@ class DataDownloader:
         await self.ohlcv_data_handler.save_data(exchange, pair, pdf)
 
     def run(self) -> None:
-        """
-        Run the data download process for all configured exchanges and pairs.
+        """Run the data download process for all configured exchanges and pairs.
 
         This method:
         1. Initializes database tables for all exchanges and pairs
@@ -120,8 +119,7 @@ class DataDownloader:
         since: str,
         candle_interval: str,
     ) -> pd.DataFrame:
-        """
-        Download OHLCV data from an exchange.
+        """Download OHLCV data from an exchange.
 
         This method connects to the specified exchange and downloads historical
         OHLCV data for the given trading pair.
@@ -141,6 +139,7 @@ class DataDownloader:
         Raises:
         ------
             ValueError: If the specified trading pair is not supported by the exchange.
+
         """
         try:
             logger.debug(

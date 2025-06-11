@@ -21,8 +21,7 @@ logger = logging.getLogger(__name__)
 
 
 class ExperimentDataHandler:
-    """
-    Handler for managing interactions with experiment data.
+    """Handler for managing interactions with experiment data.
 
     This class provides methods for storing and retrieving experiment-related
     data, including trials, experiments, performance metrics, and orderbook
@@ -32,11 +31,11 @@ class ExperimentDataHandler:
     Attributes
     ----------
         database: Database connection for data persistence.
+
     """
 
     def __init__(self):
-        """
-        Initialize the experiment data handler & create necessary database tables.
+        """Initialize the experiment data handler & create necessary database tables.
 
         This method sets up the database connection and ensures that the
         required tables (trials and experiments) exist in the database.
@@ -45,6 +44,7 @@ class ExperimentDataHandler:
         ----
             The database connection is initialized in synchronous mode
             for immediate operations.
+
         """
         self.database = Database(asynchronous=False)
 
@@ -55,8 +55,7 @@ class ExperimentDataHandler:
         self.database.maybe_create_table(table_type=TableType.EXPERIMENTS)
 
     def insert_trial(self, trial_id: str, experiment_id: str) -> None:
-        """
-        Insert a new trial entry with 'running' status.
+        """Insert a new trial entry with 'running' status.
 
         Args:
         ----
@@ -68,6 +67,7 @@ class ExperimentDataHandler:
             The trial is created with a 'running' status and the current
             timestamp as its creation time. The completion time is set to None
             until the trial is finished.
+
         """
         self.database.insert_into_table(
             table_type=TableType.TRIALS,
@@ -85,8 +85,7 @@ class ExperimentDataHandler:
     def insert_experiment(
         self, experiment_id: str, strategy_name: str, num_trials: int
     ) -> None:
-        """
-        Insert a new experiment entry.
+        """Insert a new experiment entry.
 
         Args:
         ----
@@ -98,6 +97,7 @@ class ExperimentDataHandler:
         ----
             The experiment is created with the current timestamp as its
             creation time.
+
         """
         self.database.insert_into_table(
             table_type=TableType.EXPERIMENTS,
@@ -112,8 +112,7 @@ class ExperimentDataHandler:
         )
 
     def mark_trial_as_success(self, trial_id: str) -> None:
-        """
-        Mark a trial as successful.
+        """Mark a trial as successful.
 
         Args:
         ----
@@ -123,6 +122,7 @@ class ExperimentDataHandler:
         ----
             This method updates the trial's status to 'success' and sets
             its completion time to the current timestamp.
+
         """
         self.database.update_table(
             table_type=TableType.TRIALS,
@@ -136,8 +136,7 @@ class ExperimentDataHandler:
         )
 
     def persist_performance_data(self, trial_id: str, performance: Performance) -> None:
-        """
-        Save the experiment performance data to the database.
+        """Save the experiment performance data to the database.
 
         Args:
         ----
@@ -148,6 +147,7 @@ class ExperimentDataHandler:
         ----
             The performance data is converted to a DataFrame before being
             stored in the database.
+
         """
         self.database.insert_dataframe_to_table(
             table_type=TableType.PERFORMANCE,
@@ -156,8 +156,7 @@ class ExperimentDataHandler:
         )
 
     def persist_orderbook_data(self, trial_id: str, orderbook: OrderBook) -> None:
-        """
-        Save the orderbook history to the database.
+        """Save the orderbook history to the database.
 
         Args:
         ----
@@ -168,6 +167,7 @@ class ExperimentDataHandler:
         ----
             Only archived orders are saved to the database. The order data
             is converted to a DataFrame with specific columns before storage.
+
         """
         # Convert orderbook history to DataFrame
         orderbook_data = []
@@ -194,8 +194,7 @@ class ExperimentDataHandler:
 
 
 class OHLCVDataHandler:
-    """
-    Handler for managing interactions with OHLCV data.
+    """Handler for managing interactions with OHLCV data.
 
     This class provides methods for loading, validating, and storing
     OHLCV (Open, High, Low, Close, Volume) market data. It handles
@@ -204,11 +203,11 @@ class OHLCVDataHandler:
     Attributes
     ----------
         database: Database connection for data persistence.
+
     """
 
     def __init__(self, asynchronous: bool = False):
-        """
-        Initialize the OHLCV data handler.
+        """Initialize the OHLCV data handler.
 
         Args:
         ----
@@ -219,6 +218,7 @@ class OHLCVDataHandler:
         ----
             The asynchronous mode is primarily used during data downloading
             to allow for concurrent operations.
+
         """
         self.database = Database(asynchronous=asynchronous)
 
@@ -230,8 +230,7 @@ class OHLCVDataHandler:
         candle_interval: str,
         margin: float,
     ) -> bool:
-        """
-        Check if the OHLCV data is complete within the specified time range.
+        """Check if the OHLCV data is complete within the specified time range.
 
         The data is considered complete if:
         1. The first timestamp is close enough to the start timestamp
@@ -254,6 +253,7 @@ class OHLCVDataHandler:
         ----
             The margin parameter allows for some flexibility in the number
             of candles, accounting for potential gaps in the data.
+
         """
         # Ensure the data is sorted by timestamp
         candles_data = candles_data.sort_values(by="timestamp")
@@ -300,8 +300,7 @@ class OHLCVDataHandler:
         candle_interval: str,
         margin: float = 0.1,
     ) -> InMemoryOHLCVData | bool:
-        """
-        Attempt to load OHLCV data from the database into memory.
+        """Attempt to load OHLCV data from the database into memory.
 
         This method tries to load market data for the specified exchanges
         and pairs, within the given time range. It validates the data
@@ -326,6 +325,7 @@ class OHLCVDataHandler:
         ----
             The method checks data completeness using _data_is_complete
             before returning the data.
+
         """
         start_dt = int_timestamp_to_datetime(start_ts)
         end_dt = int_timestamp_to_datetime(end_ts)
@@ -370,25 +370,25 @@ class OHLCVDataHandler:
         return ohlcv_data
 
     async def init_tables(self, exchanges: List[str], pairs: List[str]) -> None:
-        """
-        Initialize OHLCV tables for the specified exchanges and pairs.
+        """Initialize OHLCV tables for the specified exchanges and pairs.
 
         Args:
         ----
             exchanges: List of exchange names to create tables for.
             pairs: List of trading pairs to create tables for.
+
         """
         await self.database.create_ohlcv_tables_async(exchanges=exchanges, pairs=pairs)
 
     async def save_data(self, exchange: str, pair: str, pdf: pd.DataFrame) -> None:
-        """
-        Save OHLCV data to the database.
+        """Save OHLCV data to the database.
 
         Args:
         ----
             exchange: Name of the exchange.
             pair: Trading pair.
             pdf: DataFrame containing the OHLCV data to save.
+
         """
         await self.database.insert_ohlcv_dataframe_to_table_async(
             data=pdf, exchange=exchange, pair=pair

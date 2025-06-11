@@ -7,8 +7,7 @@ from deepalpharesearch.utils import int_timestamp_to_datetime
 
 
 class Performance:
-    """
-    Tracks and analyzes trading performance metrics.
+    """Tracks and analyzes trading performance metrics.
 
     This class handles the collection and analysis of various performance
     metrics during trading operations, including ROI, net profit, and
@@ -21,11 +20,11 @@ class Performance:
         net_profit: List of net profit values over time.
         portfolio_value: List of portfolio values over time.
         timestamps: List of timestamps in milliseconds for each measurement.
+
     """
 
     def __init__(self, initial_investment: float, initial_timestamp: int = 0):
-        """
-        Initialize the performance tracker.
+        """Initialize the performance tracker.
 
         Args:
         ----
@@ -37,6 +36,7 @@ class Performance:
         ----
             All performance metrics are initialized with their starting values
             based on the initial investment.
+
         """
         self.initial_investment = initial_investment
         self.roi = [0.0]
@@ -45,8 +45,7 @@ class Performance:
         self.timestamps = [initial_timestamp]
 
     def add_snapshot(self, portfolio_value: float, timestamp: int) -> None:
-        """
-        Add a snapshot of the performance at a given timestamp.
+        """Add a snapshot of the performance at a given timestamp.
 
         This method updates all performance metrics based on the current
         portfolio value and timestamp.
@@ -60,6 +59,7 @@ class Performance:
         ----
             ROI and net profit are automatically calculated based on the
             initial investment and current portfolio value.
+
         """
         self.portfolio_value.append(portfolio_value)
         self.roi.append(
@@ -69,8 +69,7 @@ class Performance:
         self.timestamps.append(timestamp)
 
     def summary(self) -> Dict[str, Any]:
-        """
-        Get a summary of the trading performance.
+        """Get a summary of the trading performance.
 
         Returns
         -------
@@ -79,6 +78,7 @@ class Performance:
                 - portfolio_value: The final portfolio value
                 - roi: The final return on investment as a percentage string
                 - net_profit: The final net profit amount
+
         """
         return {
             "initial_investment": float(self.initial_investment),
@@ -88,8 +88,7 @@ class Performance:
         }
 
     def to_dataframe(self) -> pd.DataFrame:
-        """
-        Convert the performance data to a pandas DataFrame.
+        """Convert the performance data to a pandas DataFrame.
 
         This method ensures data compatibility with PostgreSQL's constraints:
         - Timestamps are converted to datetime objects
@@ -104,6 +103,7 @@ class Performance:
                 - portfolio_value: Float values rounded to 2 decimals
                 - roi: Float values rounded to 6 decimals
                 - net_profit: Float values rounded to 2 decimals
+
         """
         # Convert millisecond timestamps to datetime objects
         timestamps = [int_timestamp_to_datetime(ts) for ts in self.timestamps]

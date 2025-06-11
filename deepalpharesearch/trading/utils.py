@@ -2,8 +2,7 @@ from typing import Tuple
 
 
 def split_pair(pair: str) -> Tuple[str, str]:
-    """
-    Split a trading pair into its debit and credit components.
+    """Split a trading pair into its debit and credit components.
 
     This function takes a trading pair string in the format "BASE/QUOTE"
     and splits it into its constituent currencies. For example, "BTC/USD"
@@ -28,5 +27,6 @@ def split_pair(pair: str) -> Tuple[str, str]:
     ------
         ValueError: If the pair string does not contain exactly one '/'
             character.
+
     """
     return tuple(pair.split("/"))

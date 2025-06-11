@@ -1,6 +1,5 @@
 class OrderError(Exception):
-    """
-    Exception raised for errors in order operations.
+    """Exception raised for errors in order operations.
 
     This exception is raised when there are issues with order creation,
     modification, or execution. It provides detailed error messages to
@@ -10,11 +9,11 @@ class OrderError(Exception):
     ----------
         message: Detailed error message describing the order
             operation failure.
+
     """
 
     def __init__(self, message: str):
-        """
-        Initialize the order error.
+        """Initialize the order error.
 
         Args:
         ----
@@ -25,5 +24,6 @@ class OrderError(Exception):
         Example:
         -------
             >>> raise OrderError("Insufficient balance for order execution")
+
         """
         super().__init__(message)

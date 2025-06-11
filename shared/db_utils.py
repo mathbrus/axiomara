@@ -20,8 +20,7 @@ MODEL_MAP = {
 
 
 def table_factory(metadata: MetaData, type: TableType, **kwargs) -> Table:
-    """
-    Create a SQLAlchemy table based on the table type and details.
+    """Create a SQLAlchemy table based on the table type and details.
 
     Uses Pydantic models for table definition.
 
@@ -38,6 +37,7 @@ def table_factory(metadata: MetaData, type: TableType, **kwargs) -> Table:
     Raises:
     ------
         ValueError: If the table type is unknown or not supported.
+
     """
     model_class = MODEL_MAP.get(type)
     if not model_class:

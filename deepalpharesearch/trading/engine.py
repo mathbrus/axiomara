@@ -1,5 +1,4 @@
-"""
-Trading engine implementation.
+"""Trading engine implementation.
 
 This module provides the core trading engine functionality for executing trades and
 managing trading operations. It handles order execution, funding checks, and maintains
@@ -18,8 +17,7 @@ logger = logging.getLogger(__name__)
 
 
 class TradingEngine:
-    """
-    Core trading engine for executing and managing trades.
+    """Core trading engine for executing and managing trades.
 
     This class handles the execution of trades, order management, and
     interaction with exchanges. It ensures proper order execution,
@@ -31,16 +29,17 @@ class TradingEngine:
         wallet: The wallet to manage funds.
         filled_orders_counts: Counter for successfully filled orders.
         cancelled_orders_counts: Counter for cancelled orders.
+
     """
 
     def __init__(self, orderbook: Orderbook, wallet: Wallet):
-        """
-        Initialize the trading engine with configuration.
+        """Initialize the trading engine with configuration.
 
         Args:
         ----
             orderbook: The orderbook to manage orders.
             wallet: The wallet to manage funds.
+
         """
         self.orderbook = orderbook
         self.wallet = wallet
@@ -48,8 +47,7 @@ class TradingEngine:
         self.cancelled_orders_counts = 0
 
     def execute_and_clear_orderbook(self, timestamp: int) -> None:
-        """
-        Execute the orders in the orderbook and clear the orderbook.
+        """Execute the orders in the orderbook and clear the orderbook.
 
         This method processes all orders in the orderbook:
         1. Checks if there is sufficient funding for each order
@@ -62,6 +60,7 @@ class TradingEngine:
         ----
             timestamp: The timestamp to use for order execution and
                 cancellation. Used in backtesting to set order termination times.
+
         """
         for order in self.orderbook.list_orders().values():
             if self.has_sufficient_funding(order):
@@ -79,8 +78,7 @@ class TradingEngine:
         self.orderbook.clear()
 
     def has_sufficient_funding(self, order: Order) -> bool:
-        """
-        Check if there is sufficient funding to execute the order.
+        """Check if there is sufficient funding to execute the order.
 
         This method verifies if the wallet has enough balance to execute
         the order based on its direction (LONG or SHORT).
@@ -97,6 +95,7 @@ class TradingEngine:
         ----
             For LONG orders, checks if there's enough credit symbol balance.
             For SHORT orders, checks if there's enough debit symbol balance.
+
         """
         if order.direction == OrderDirection.LONG:
             if (
@@ -124,8 +123,7 @@ class TradingEngine:
         return False
 
     def summary(self) -> Dict[str, Any]:
-        """
-        Get a summary of the trading engine's current state.
+        """Get a summary of the trading engine's current state.
 
         Returns
         -------
@@ -133,6 +131,7 @@ class TradingEngine:
             current state, including:
             - filled_orders: Number of successfully filled orders
             - cancelled_orders: Number of cancelled orders
+
         """
         return {
             "filled_orders": self.filled_orders_counts,

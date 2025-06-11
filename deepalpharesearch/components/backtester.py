@@ -21,8 +21,7 @@ logger = logging.getLogger(__name__)
 
 
 class Backtester:
-    """
-    Backtester class that runs the backtest for a given strategy and data.
+    """Backtester class that runs the backtest for a given strategy and data.
 
     This class manages the backtesting process for trading strategies, including
     data loading, strategy execution, order management, and performance tracking.
@@ -48,13 +47,13 @@ class Backtester:
         experiment_data_handler: Handler for experiment data.
         experiment_id: ID of the current experiment.
         trial_id: ID of the current trial.
+
     """
 
     def __init__(
         self, config: ExperimentConfig, experiment_id: str, trial_id: str, **kwargs
     ):
-        """
-        Initialize the backtester with configuration and experiment details.
+        """Initialize the backtester with configuration and experiment details.
 
         Args:
         ----
@@ -62,6 +61,7 @@ class Backtester:
             experiment_id: The ID of the experiment.
             trial_id: The ID of the trial.
             **kwargs: Additional strategy parameters to be passed to the strategy.
+
         """
         self.config = copy.deepcopy(
             config
@@ -117,8 +117,7 @@ class Backtester:
         self.experiment_data_handler.insert_trial(trial_id, experiment_id)
 
     def load_data(self) -> InMemoryOHLCVData:
-        """
-        Load or download the required OHLCV data for backtesting.
+        """Load or download the required OHLCV data for backtesting.
 
         Attempts to load data from the database first. If not available,
         downloads the data and tries loading again.
@@ -131,6 +130,7 @@ class Backtester:
         ------
             DataNotAvailableException: If data cannot be loaded or downloaded
                 after attempting both methods.
+
         """
         # First attempt to load the data
         data = self.ohlcv_data_handler.try_loading_data(
@@ -168,8 +168,7 @@ class Backtester:
         return data
 
     def save_results(self) -> None:
-        """
-        Save the results of the backtest run to the database.
+        """Save the results of the backtest run to the database.
 
         This method persists:
         1. Performance data for the trial
@@ -190,8 +189,7 @@ class Backtester:
         self.experiment_data_handler.mark_trial_as_success(self.trial_id)
 
     def run(self) -> None:
-        """
-        Run the backtesting simulation.
+        """Run the backtesting simulation.
 
         This method executes the backtesting process by:
         1. Iterating through the configured number of backtesting cycles

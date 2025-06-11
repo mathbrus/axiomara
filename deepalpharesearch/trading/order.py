@@ -12,8 +12,7 @@ from deepalpharesearch.trading.utils import split_pair
 
 
 class Order:
-    """
-    Represents a trading order in the system.
+    """Represents a trading order in the system.
 
     This class handles order creation, status management, and execution
     tracking for trading operations. It maintains the order's state and
@@ -36,6 +35,7 @@ class Order:
         credit_symbol: Second symbol in the trading pair.
         fee: Trading fee for the order.
         termination_ts: Timestamp when the order was terminated.
+
     """
 
     def __init__(
@@ -48,8 +48,7 @@ class Order:
         time_in_force: OrderTIF,
         exchange: str,
     ):
-        """
-        Initialize a new order.
+        """Initialize a new order.
 
         Args:
         ----
@@ -60,6 +59,7 @@ class Order:
             type: Order type (LIMIT/MARKET).
             time_in_force: Time in force setting.
             exchange: Exchange name.
+
         """
         self.pair = pair
         self.direction = direction
@@ -91,8 +91,7 @@ class Order:
         )
 
     def _change_status(self, new_status: OrderStatus) -> None:
-        """
-        Change the status of the order.
+        """Change the status of the order.
 
         This method enforces valid status transitions for orders:
         - CANCELED: Only from SUBMITTED or PENDING
@@ -107,6 +106,7 @@ class Order:
         ------
             OrderError: If the status change is not allowed based on the
                 current status.
+
         """
         if new_status == OrderStatus.CANCELED and self.status not in [
             OrderStatus.SUBMITTED,
@@ -126,8 +126,7 @@ class Order:
             self.status = new_status
 
     def submit(self) -> None:
-        """
-        Submit the order to the exchange.
+        """Submit the order to the exchange.
 
         Changes the order status from PENDING to SUBMITTED.
         This represents the order being sent to the exchange.
@@ -135,12 +134,12 @@ class Order:
         Raises
         ------
             OrderError: If the order is not in PENDING status.
+
         """
         self._change_status(OrderStatus.SUBMITTED)
 
     def cancel(self, timestamp: int = None) -> None:
-        """
-        Cancel the order.
+        """Cancel the order.
 
         Changes the order status to CANCELED and records the termination time.
 
@@ -152,6 +151,7 @@ class Order:
         Raises:
         ------
             OrderError: If the order is not in SUBMITTED or PENDING status.
+
         """
         self._change_status(OrderStatus.CANCELED)
         if timestamp:
@@ -162,8 +162,7 @@ class Order:
     def mark_as_filled(
         self, filled_price: float, fee: float, timestamp: int = None
     ) -> None:
-        """
-        Mark the order as filled.
+        """Mark the order as filled.
 
         Updates the order with its execution details and changes its status
         to FILLED.
@@ -179,6 +178,7 @@ class Order:
         Raises:
         ------
             OrderError: If the order is not in SUBMITTED status.
+
         """
         self.filled_price = filled_price
         self.fee = fee
