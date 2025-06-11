@@ -1,6 +1,6 @@
 import yaml
 
-CONFIG_PATH = "config.yaml"
+CONFIG_PATH = "./deepalpharesearch/config.yaml"
 
 
 class Config:

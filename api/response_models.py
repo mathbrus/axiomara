@@ -7,6 +7,8 @@ consistent response formats across all API endpoints.
 from typing import List, Dict
 from pydantic import BaseModel
 
+from shared.models import OHLCVModel, PerformanceModel, ExperimentsModel, TrialsModel  # noqa
+
 
 class OHLCVAvailability(BaseModel):
     """Model representing available OHLCV data combinations.
