@@ -1,40 +1,44 @@
 import asyncio
 import logging
 
-import ccxt.async_support as ccxt  # Use async version of ccxt
+import ccxt.async_support as ccxt
 import pandas as pd
 
-from helpers.data.data_handlers import OHLCVDataHandler
-from shared.table_types import TableType
+from deepalpharesearch.helpers.data.data_handlers import OHLCVDataHandler
 from shared.db_utils import MODEL_MAP
+from shared.table_types import TableType
 
 logger = logging.getLogger(__name__)
 
 
 class DataDownloader:
-    """A class to handle downloading and storing OHLCV data from exchanges.
+    """
+    A class to handle downloading and storing OHLCV data from exchanges.
 
     This class manages the process of downloading historical OHLCV (Open, High, Low,
     Close, Volume) data from cryptocurrency exchanges and storing it in the database.
 
-    Attributes:
+    Attributes
+    ----------
         config: The experiment configuration.
-        trading_config (dict): Trading-specific configuration.
-        time_config (dict): Time-related configuration.
-        data_config (dict): Data-specific configuration.
-        exchanges (list): List of exchanges to download data from.
-        pairs (list): List of trading pairs to download.
-        since (str): Start time for data download in ISO 8601 format.
-        until (str): End time for data download in ISO 8601 format.
-        candle_interval (str): Interval for OHLCV candles (e.g., '1m', '1h', '1d').
-        data_consistency_margin (int): Margin for data consistency checks.
-        ohlcv_data_handler (OHLCVDataHandler): Handler for OHLCV data operations.
+        trading_config: Trading-specific configuration.
+        time_config: Time-related configuration.
+        data_config: Data-specific configuration.
+        exchanges: List of exchanges to download data from.
+        pairs: List of trading pairs to download.
+        since: Start time for data download in ISO 8601 format.
+        until: End time for data download in ISO 8601 format.
+        candle_interval: Interval for OHLCV candles (e.g., '1m', '1h', '1d').
+        data_consistency_margin: Margin for data consistency checks.
+        ohlcv_data_handler: Handler for OHLCV data operations.
     """
 
     def __init__(self, config) -> None:
-        """Initialize the data downloader with configuration.
+        """
+        Initialize the data downloader with configuration.
 
         Args:
+        ----
             config: The experiment configuration containing trading, time,
                 and data settings.
         """
@@ -52,14 +56,16 @@ class DataDownloader:
         self.ohlcv_data_handler = OHLCVDataHandler(asynchronous=True)
 
     async def download_save_data(self, exchange: str, pair: str) -> None:
-        """Download and save OHLCV data for a specific exchange and pair.
+        """
+        Download and save OHLCV data for a specific exchange and pair.
 
         This method downloads historical OHLCV data for a specific exchange and
         trading pair, then saves it to the database.
 
         Args:
-            exchange (str): The exchange to download data from.
-            pair (str): The trading pair to download data for.
+        ----
+            exchange: The exchange to download data from.
+            pair: The trading pair to download data for.
         """
         logger.info(f"Downloading OHLCV data for {exchange} - {pair}.")
 
@@ -75,7 +81,8 @@ class DataDownloader:
         await self.ohlcv_data_handler.save_data(exchange, pair, pdf)
 
     def run(self) -> None:
-        """Run the data download process for all configured exchanges and pairs.
+        """
+        Run the data download process for all configured exchanges and pairs.
 
         This method:
         1. Initializes database tables for all exchanges and pairs
@@ -113,22 +120,26 @@ class DataDownloader:
         since: str,
         candle_interval: str,
     ) -> pd.DataFrame:
-        """Download OHLCV data from an exchange.
+        """
+        Download OHLCV data from an exchange.
 
         This method connects to the specified exchange and downloads historical
         OHLCV data for the given trading pair.
 
         Args:
-            exchange (str): The exchange to download data from.
-            pair (str): The trading pair to download data for.
-            since (str): The start time for the data in ISO 8601 format.
-            candle_interval (str): The candle interval (e.g., '1m', '1h', '1d').
+        ----
+            exchange: The exchange to download data from.
+            pair: The trading pair to download data for.
+            since: The start time for the data in ISO 8601 format.
+            candle_interval: The candle interval (e.g., '1m', '1h', '1d').
 
         Returns:
-            pd.DataFrame: DataFrame containing the OHLCV data with columns:
+        -------
+            DataFrame containing the OHLCV data with columns:
                 timestamp, open, high, low, close, volume.
 
         Raises:
+        ------
             ValueError: If the specified trading pair is not supported by the exchange.
         """
         try:

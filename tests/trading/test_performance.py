@@ -6,13 +6,17 @@ from deepalpharesearch.trading.performance import Performance
 
 @pytest.fixture
 def empty_performance():
-    """Performance tracker with initial investment of 10000"""
+    """
+    Performance tracker with initial investment of 10000.
+    """
     return Performance(initial_investment=10000.0, initial_timestamp=1000)
 
 
 @pytest.fixture
 def sample_performance():
-    """Performance tracker with some sample data"""
+    """
+    Performance tracker with some sample data.
+    """
     perf = Performance(initial_investment=10000.0, initial_timestamp=1000)
 
     # Add some snapshots
@@ -24,7 +28,9 @@ def sample_performance():
 
 
 def test_performance_initialization(empty_performance):
-    """Test performance tracker initialization"""
+    """
+    Test performance tracker initialization.
+    """
     assert empty_performance.initial_investment == 10000.0
     assert empty_performance.roi == [0.0]
     assert empty_performance.net_profit == [0.0]
@@ -33,7 +39,9 @@ def test_performance_initialization(empty_performance):
 
 
 def test_add_single_snapshot(empty_performance):
-    """Test adding a single snapshot"""
+    """
+    Test adding a single snapshot.
+    """
     empty_performance.add_snapshot(portfolio_value=11000.0, timestamp=1100)
 
     assert len(empty_performance.portfolio_value) == 2
@@ -44,7 +52,9 @@ def test_add_single_snapshot(empty_performance):
 
 
 def test_add_multiple_snapshots(sample_performance):
-    """Test multiple snapshots were added correctly"""
+    """
+    Test multiple snapshots were added correctly.
+    """
     # Check lengths
     assert len(sample_performance.portfolio_value) == 4  # Initial + 3 snapshots
     assert len(sample_performance.timestamps) == 4
@@ -65,7 +75,9 @@ def test_add_multiple_snapshots(sample_performance):
 
 
 def test_performance_summary(sample_performance):
-    """Test performance summary generation"""
+    """
+    Test performance summary generation.
+    """
     summary = sample_performance.summary()
 
     assert isinstance(summary, dict)
@@ -76,7 +88,9 @@ def test_performance_summary(sample_performance):
 
 
 def test_to_dataframe(sample_performance):
-    """Test conversion to DataFrame"""
+    """
+    Test conversion to DataFrame.
+    """
     df = sample_performance.to_dataframe()
 
     # Check DataFrame properties
@@ -92,7 +106,9 @@ def test_to_dataframe(sample_performance):
 
 
 def test_edge_cases():
-    """Test edge cases and potential error conditions"""
+    """
+    Test edge cases and potential error conditions.
+    """
     # Test with zero initial investment
     perf = Performance(initial_investment=0.0, initial_timestamp=0)
     with pytest.raises(ZeroDivisionError):
@@ -111,7 +127,9 @@ def test_edge_cases():
 
 
 def test_floating_point_precision(empty_performance):
-    """Test handling of floating point precision"""
+    """
+    Test handling of floating point precision.
+    """
     # Test with small changes
     empty_performance.add_snapshot(portfolio_value=10000.1, timestamp=1100)
     summary = empty_performance.summary()
@@ -124,7 +142,9 @@ def test_floating_point_precision(empty_performance):
 
 
 def test_summary_formatting(empty_performance):
-    """Test summary formatting"""
+    """
+    Test summary formatting.
+    """
     # Test positive ROI
     empty_performance.add_snapshot(portfolio_value=11000.0, timestamp=1100)
     summary = empty_performance.summary()

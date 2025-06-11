@@ -1,39 +1,44 @@
 import logging
-import pandas as pd
-from sqlalchemy.ext.asyncio import create_async_engine, AsyncEngine
-from sqlalchemy import insert, create_engine, MetaData, update, Table
 from typing import Any
 
-from helpers.db.config import DB_URL_SYNC, DB_URL_ASYNC
+import pandas as pd
+from sqlalchemy import MetaData, Table, create_engine, insert, update
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+
+from deepalpharesearch.helpers.db.config import DB_URL_ASYNC, DB_URL_SYNC
+from shared.db_utils import MODEL_MAP, table_factory
 from shared.models import TableType
-from shared.db_utils import table_factory, MODEL_MAP
 
 logger = logging.getLogger(__name__)
 
 
 class Database:
-    """Database management class for handling database operations.
+    """
+    Database management class for handling database operations.
 
     This class provides methods for creating, reading, updating, and deleting data
     in the database, supporting both synchronous and asynchronous operations. It
     uses SQLAlchemy for database interactions and includes data validation through
     Pydantic models.
 
-    Attributes:
-        asynchronous (bool): Whether to use asynchronous database operations.
-        engine (Union[Engine, AsyncEngine]): The SQLAlchemy engine instance.
-        metadata (MetaData): The SQLAlchemy metadata instance.
-        initialised_tables (dict): Dictionary of initialized tables for async operations.
+    Attributes
+    ----------
+        asynchronous: Whether to use asynchronous database operations.
+        engine: The SQLAlchemy engine instance.
+        metadata: The SQLAlchemy metadata instance.
+        initialised_tables: Dictionary of initialized tables for async operations.
     """
 
     def __init__(self, asynchronous: bool = False) -> None:
-        """Initialize the database engine and session factory.
+        """
+        Initialize the database engine and session factory.
 
         Args:
-            asynchronous (bool, optional): Whether to use asynchronous operations.
-                Defaults to False.
+        ----
+            asynchronous: Whether to use asynchronous operations. Defaults to False.
 
         Note:
+        ----
             When asynchronous is True, the engine is created with async support
             and tables are initialized lazily. When False, a standard synchronous
             engine is used.
@@ -48,34 +53,41 @@ class Database:
         self.metadata = MetaData()
 
     def _reflect_table(self, name: str) -> Table:
-        """Reflect a table from the database.
+        """
+        Reflect a table from the database.
 
         This method loads the table structure from the database into a
         SQLAlchemy Table object.
 
         Args:
-            name (str): The name of the table to reflect.
+        ----
+            name: The name of the table to reflect.
 
         Returns:
-            Table: The reflected SQLAlchemy Table object.
+        -------
+            The reflected SQLAlchemy Table object.
 
         Raises:
+        ------
             sqlalchemy.exc.NoSuchTableError: If the table doesn't exist.
         """
         return Table(name, self.metadata, autoload_with=self.engine)
 
     def maybe_create_table(self, table_type: TableType, **kwargs) -> None:
-        """Create a table if it doesn't exist.
+        """
+        Create a table if it doesn't exist.
 
         This method creates a table based on the specified type and
         additional arguments, but only if it doesn't already exist.
 
         Args:
-            table_type (TableType): The type of table to create.
+        ----
+            table_type: The type of table to create.
             **kwargs: Additional arguments needed for table creation,
                 such as exchange and pair for OHLCV tables.
 
         Note:
+        ----
             The table creation is idempotent - it won't fail if the
             table already exists.
         """
@@ -83,17 +95,20 @@ class Database:
         table.create(self.engine, checkfirst=True)
 
     async def create_ohlcv_tables_async(self, exchanges: list, pairs: list) -> None:
-        """Create OHLCV tables in the database.
+        """
+        Create OHLCV tables in the database.
 
         This method creates tables for storing OHLCV data for each
         exchange and pair combination. It's used before inserting
         data in asynchronous mode.
 
         Args:
-            exchanges (list): List of exchange names.
-            pairs (list): List of trading pairs.
+        ----
+            exchanges: List of exchange names.
+            pairs: List of trading pairs.
 
         Note:
+        ----
             The tables are created with checkfirst=True to avoid
             errors if they already exist.
         """
@@ -112,17 +127,20 @@ class Database:
     async def insert_ohlcv_dataframe_to_table_async(
         self, data: pd.DataFrame, exchange: str, pair: str
     ) -> None:
-        """Insert a Pandas dataframe into a specified OHLCV table.
+        """
+        Insert a Pandas dataframe into a specified OHLCV table.
 
         This method validates the data using Pydantic models before
         inserting it into the database.
 
         Args:
-            data (pd.DataFrame): The Pandas dataframe to insert.
-            exchange (str): The exchange of the table to insert into.
-            pair (str): The pair of the table to insert into.
+        ----
+            data: The Pandas dataframe to insert.
+            exchange: The exchange of the table to insert into.
+            pair: The pair of the table to insert into.
 
         Raises:
+        ------
             AssertionError: If the database engine is not asynchronous.
             ValidationError: If the data doesn't match the Pydantic model schema.
         """
@@ -151,17 +169,20 @@ class Database:
     def insert_dataframe_to_table(
         self, table_type: TableType, data: pd.DataFrame, **kwargs
     ) -> None:
-        """Insert a Pandas dataframe into a specified table.
+        """
+        Insert a Pandas dataframe into a specified table.
 
         This method validates the data using Pydantic models before
         inserting it into the database.
 
         Args:
-            table_type (TableType): The type of table to insert into.
-            data (pd.DataFrame): The Pandas dataframe to insert.
+        ----
+            table_type: The type of table to insert into.
+            data: The Pandas dataframe to insert.
             **kwargs: Additional arguments needed for table name generation.
 
         Raises:
+        ------
             AssertionError: If the database engine is asynchronous.
             ValidationError: If the data doesn't match the Pydantic model schema.
         """
@@ -195,22 +216,25 @@ class Database:
     def read_dataframe_from_table(
         self, table_type: TableType, where_clause: str = None, **kwargs
     ) -> pd.DataFrame:
-        """Read a Pandas dataframe from a specified table.
+        """
+        Read a Pandas dataframe from a specified table.
 
         This method reads data from the specified table and returns it
         as a Pandas DataFrame. It supports optional filtering through
         a WHERE clause.
 
         Args:
-            table_type (TableType): The type of table to read from.
-            where_clause (str, optional): The WHERE clause to apply to the query.
-                Defaults to None.
+        ----
+            table_type: The type of table to read from.
+            where_clause: The WHERE clause to apply to the query. Defaults to None.
             **kwargs: Additional arguments needed for table name generation.
 
         Returns:
-            pd.DataFrame: The data from the table.
+        -------
+            The data from the table.
 
         Raises:
+        ------
             sqlalchemy.exc.ProgrammingError: If the table does not exist.
         """
         # Get the corresponding model class
@@ -232,17 +256,20 @@ class Database:
     def insert_into_table(
         self, table_type: TableType, values: dict[str, Any], **kwargs
     ) -> None:
-        """Execute a generic insert operation using SQLAlchemy.
+        """
+        Execute a generic insert operation using SQLAlchemy.
 
         This method validates the data using Pydantic models before
         inserting it into the database.
 
         Args:
-            table_type (TableType): The type of table to insert into.
-            values (dict[str, Any]): Dictionary of column names and values to insert.
+        ----
+            table_type: The type of table to insert into.
+            values: Dictionary of column names and values to insert.
             **kwargs: Additional arguments needed for table name generation.
 
         Raises:
+        ------
             ValidationError: If the data doesn't match the Pydantic model schema.
         """
         # Get the corresponding model class
@@ -265,19 +292,21 @@ class Database:
         values: dict[str, Any],
         **kwargs,
     ) -> None:
-        """Execute a generic update operation using SQLAlchemy.
+        """
+        Execute a generic update operation using SQLAlchemy.
 
         This method validates the update values using Pydantic models
         before applying them to the database.
 
         Args:
-            table_type (TableType): The type of table to update.
-            where_clause (dict[str, Any]): Dictionary of column names and values
-                for the WHERE clause.
-            values (dict[str, Any]): Dictionary of column names and values to update.
+        ----
+            table_type: The type of table to update.
+            where_clause: Dictionary of column names and values for the WHERE clause.
+            values: Dictionary of column names and values to update.
             **kwargs: Additional arguments needed for table name generation.
 
         Raises:
+        ------
             ValidationError: If the update values don't match the Pydantic model schema.
         """
         # Get the corresponding model class

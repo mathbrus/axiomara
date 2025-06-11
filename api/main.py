@@ -1,20 +1,22 @@
-"""FastAPI application module for the DeepAlpha Research API.
+"""
+FastAPI application module for the DeepAlpha Research API.
 
 This module provides the main API endpoints for interacting with the DeepAlpha Research
 platform, including data retrieval, experiment management, and performance tracking.
 """
 
+import logging
+from typing import List
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from typing import List
 from sqlalchemy import create_engine, text
-from sqlalchemy.orm import sessionmaker
 from sqlalchemy.exc import OperationalError
-import logging
+from sqlalchemy.orm import sessionmaker
 
-from pubsub import publish_command
-from utils import table_exists, get_available_tables, parse_ohlcv_tables
-from response_models import (
+from api.db_config import DB_URL
+from api.pubsub import publish_command
+from api.response_models import (
     OHLCVAvailability,
     OHLCVTimeRange,
     OHLCVModel,
@@ -22,14 +24,14 @@ from response_models import (
     ExperimentsModel,
     TrialsModel,
 )
-from requests_models import (
+from api.requests_models import (
     OHLCVRequest,
     OHLCVTimeRangeRequest,
     PerformanceRequest,
     TrialsRequest,
     ExperimentConfig,
 )
-from db_config import DB_URL
+from api.utils import table_exists, get_available_tables, parse_ohlcv_tables
 
 logger = logging.getLogger(__name__)
 
@@ -55,13 +57,15 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 @app.post("/api/run-experiment")
 def run_experiment(request: ExperimentConfig):
-    """Dispatch a new experiment configuration to be processed.
+    """
+    Dispatch a new experiment configuration to be processed.
 
     Args:
-        request (ExperimentConfig): The experiment configuration containing parameters
-            for the experiment.
+    ----
+        request: The experiment configuration containing parameters for the experiment.
 
     Returns:
+    -------
         dict: A status message indicating the experiment was dispatched.
     """
     body = request.model_dump_json()
@@ -71,16 +75,19 @@ def run_experiment(request: ExperimentConfig):
 
 @app.get("/api/ohlcv/", response_model=List[OHLCVModel])
 def get_ohlcv(request: OHLCVRequest):
-    """Query OHLCV data for a given exchange, pair, and time range.
+    """
+    Query OHLCV data for a given exchange, pair, and time range.
 
     Args:
-        request (OHLCVRequest): The request containing exchange, pair, and time range
-            parameters.
+    ----
+        request: The request containing exchange, pair, and time range parameters.
 
     Returns:
+    -------
         List[OHLCVModel]: A list of OHLCV data points matching the query parameters.
 
     Raises:
+    ------
         HTTPException: If the requested data is not found or a database error occurs.
     """
     try:
@@ -131,15 +138,19 @@ def get_ohlcv(request: OHLCVRequest):
 
 @app.get("/api/performance/{trial_id}", response_model=List[PerformanceModel])
 def get_performance(request: PerformanceRequest):
-    """Query performance data for a given trial.
+    """
+    Query performance data for a given trial.
 
     Args:
-        request (PerformanceRequest): The request containing the trial ID.
+    ----
+        request: The request containing the trial ID.
 
     Returns:
+    -------
         List[PerformanceModel]: A list of performance metrics for the specified trial.
 
     Raises:
+    ------
         HTTPException: If the trial data is not found or a database error occurs.
     """
     try:
@@ -178,13 +189,15 @@ def get_performance(request: PerformanceRequest):
 
 @app.get("/api/available/ohlcv/", response_model=OHLCVAvailability)
 def get_available_ohlcv():
-    """Get available OHLCV data combinations.
+    """
+    Get available OHLCV data combinations.
 
-    Returns:
-        OHLCVAvailability: A structured object containing exchanges and their available
-            pairs.
+    Returns
+    -------
+        OHLCVAvailability: A structured object containing exchanges and available pairs.
 
-    Raises:
+    Raises
+    ------
         HTTPException: If an unexpected error occurs while retrieving the data.
     """
     try:
@@ -200,12 +213,15 @@ def get_available_ohlcv():
 
 @app.get("/api/available/experiments/", response_model=List[ExperimentsModel])
 def get_available_experiments():
-    """Get all available experiments.
+    """
+    Get all available experiments.
 
-    Returns:
+    Returns
+    -------
         List[ExperimentsModel]: A list of all available experiments.
 
-    Raises:
+    Raises
+    ------
         HTTPException: If an unexpected error occurs while retrieving the data.
     """
     try:
@@ -233,15 +249,19 @@ def get_available_experiments():
 
 @app.get("/api/available/trials/{experiment_id}", response_model=List[TrialsModel])
 def get_available_trials(request: TrialsRequest):
-    """Get all available trials for a given experiment.
+    """
+    Get all available trials for a given experiment.
 
     Args:
-        request (TrialsRequest): The request containing the experiment ID.
+    ----
+        request: The request containing the experiment ID.
 
     Returns:
+    -------
         List[TrialsModel]: A list of trials with their details.
 
     Raises:
+    ------
         HTTPException: If no trials are found or a database error occurs.
     """
     try:
@@ -272,15 +292,19 @@ def get_available_trials(request: TrialsRequest):
 
 @app.get("/api/ohlcv/timerange/", response_model=OHLCVTimeRange)
 def get_ohlcv_time_range(request: OHLCVTimeRangeRequest):
-    """Get the minimum and maximum timestamps available in the OHLCV data.
+    """
+    Get the minimum and maximum timestamps available in the OHLCV data.
 
     Args:
-        request (OHLCVTimeRangeRequest): The request containing exchange and pair parameters.
+    ----
+        request: The request containing exchange and pair parameters.
 
     Returns:
+    -------
         OHLCVTimeRange: The time range for the specified exchange and pair.
 
     Raises:
+    ------
         HTTPException: If the data is not found or a database error occurs.
     """
     try:

@@ -1,13 +1,16 @@
-from typing import Optional, List, ClassVar, Any, Union, get_origin, get_args
-from pydantic import BaseModel
-from sqlalchemy import MetaData, Table, Column, Integer, Float, String, DateTime
 from datetime import datetime
+from typing import Any, ClassVar, List, Optional, Union, get_args, get_origin
+
+from pydantic import BaseModel
+from sqlalchemy import Column, DateTime, Float, Integer, MetaData, String, Table
 
 from shared.table_types import TableType
 
 
 class SQLAlchemyConfig:
-    """Configuration for SQLAlchemy columns."""
+    """
+    Configuration for SQLAlchemy columns.
+    """
 
     def __init__(
         self,
@@ -17,14 +20,16 @@ class SQLAlchemyConfig:
         index: bool = False,
         unique: bool = False,
     ):
-        """Initialize SQLAlchemy column configuration.
+        """
+        Initialize SQLAlchemy column configuration.
 
         Args:
-            primary_key (bool): Whether this column is a primary key.
-            foreign_key (Optional[str]): Name of the referenced table if this is a foreign key.
-            nullable (bool): Whether this column can contain NULL values.
-            index (bool): Whether to create an index for this column.
-            unique (bool): Whether this column should have a unique constraint.
+        ----
+            primary_key: Whether this column is a primary key.
+            foreign_key: Name of the referenced table if this is a foreign key.
+            nullable: Whether this column can contain NULL values.
+            index: Whether to create an index for this column.
+            unique: Whether this column should have a unique constraint.
         """
         self.primary_key = primary_key
         self.foreign_key = foreign_key
@@ -34,7 +39,9 @@ class SQLAlchemyConfig:
 
 
 class DBModel(BaseModel):
-    """Base model with functionality to generate SQLAlchemy tables."""
+    """
+    Base model with functionality to generate SQLAlchemy tables.
+    """
 
     # Class variables to control table generation
     __table_type__: ClassVar[TableType]
@@ -44,7 +51,8 @@ class DBModel(BaseModel):
 
     @classmethod
     def get_table_name(cls) -> str:
-        """Generate a table name based on the model type and details.
+        """
+        Generate a table name based on the model type and details.
 
         Each model should override this with specific naming logic.
         """
@@ -52,7 +60,9 @@ class DBModel(BaseModel):
 
     @classmethod
     def _get_base_type(cls, field_type: Any) -> Any:
-        """Extract the base type from Optional or Union types."""
+        """
+        Extract the base type from Optional or Union types.
+        """
         origin = get_origin(field_type)
         if origin in (Optional, Union):
             # Get the first non-None type from the Union
@@ -64,7 +74,9 @@ class DBModel(BaseModel):
 
     @classmethod
     def create_table_object(cls, metadata: MetaData, **kwargs) -> Table:
-        """Create a SQLAlchemy Table instance from this model."""
+        """
+        Create a SQLAlchemy Table instance from this model.
+        """
         table_name = cls.get_table_name(**kwargs)
 
         columns = []
@@ -97,5 +109,7 @@ class DBModel(BaseModel):
 
     @classmethod
     def get_column_names(cls) -> List[str]:
-        """Return a list of column names for this model."""
+        """
+        Return a list of column names for this model.
+        """
         return list(cls.model_fields.keys())

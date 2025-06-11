@@ -1,59 +1,66 @@
 import copy
 import logging
 
-from components.config_parser import ExperimentConfig
-from components.datadownloader import DataDownloader
-from exceptions import DataNotAvailableException
-from helpers.data.data_handlers import OHLCVDataHandler, ExperimentDataHandler
-from helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
-from strategy.utils import get_strategy
-from trading.performance import Performance
-from trading.engine import TradingEngine
-from trading.order_book import Orderbook
-from trading.wallet import Wallet
-from utils import iso8601_to_unix
+from deepalpharesearch.components.config_parser import ExperimentConfig
+from deepalpharesearch.components.datadownloader import DataDownloader
+from deepalpharesearch.exceptions import DataNotAvailableException
+from deepalpharesearch.helpers.data.data_handlers import (
+    ExperimentDataHandler,
+    OHLCVDataHandler,
+)
+from deepalpharesearch.helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
+from deepalpharesearch.strategy.utils import get_strategy
+from deepalpharesearch.trading.engine import TradingEngine
+from deepalpharesearch.trading.order_book import Orderbook
+from deepalpharesearch.trading.performance import Performance
+from deepalpharesearch.trading.wallet import Wallet
+from deepalpharesearch.utils import iso8601_to_unix
 
 
 logger = logging.getLogger(__name__)
 
 
 class Backtester:
-    """Backtester class that runs the backtest for a given strategy and data.
+    """
+    Backtester class that runs the backtest for a given strategy and data.
 
     This class manages the backtesting process for trading strategies, including
     data loading, strategy execution, order management, and performance tracking.
 
-    Attributes:
-        config (ExperimentConfig): The experiment configuration.
-        trading_config (dict): Trading-specific configuration.
-        time_config (dict): Time-related configuration.
-        system_config (dict): System-level configuration.
-        start_ts (int): Start timestamp for backtesting.
-        end_ts (int): End timestamp for backtesting.
-        candle_interval (str): Interval for OHLCV candles.
-        backtesting_cycle_window (int): Time window for each backtesting cycle.
-        strategy_parameters (dict): Parameters for the trading strategy.
+    Attributes
+    ----------
+        config: The experiment configuration.
+        trading_config: Trading-specific configuration.
+        time_config: Time-related configuration.
+        system_config: System-level configuration.
+        start_ts: Start timestamp for backtesting.
+        end_ts: End timestamp for backtesting.
+        candle_interval: Interval for OHLCV candles.
+        backtesting_cycle_window: Time window for each backtesting cycle.
+        strategy_parameters: Parameters for the trading strategy.
         strategy: The trading strategy instance.
-        ohlcv_data_handler (OHLCVDataHandler): Handler for OHLCV data.
-        complete_ohlcv_data (InMemoryOHLCVData): The loaded OHLCV data.
-        wallet (Wallet): The trading wallet.
-        orderbook (Orderbook): The order book.
-        engine (TradingEngine): The trading engine.
-        performance (Performance): Performance tracking instance.
-        experiment_data_handler (ExperimentDataHandler): Handler for experiment data.
-        experiment_id (str): ID of the current experiment.
-        trial_id (str): ID of the current trial.
+        ohlcv_data_handler: Handler for OHLCV data.
+        complete_ohlcv_data: The loaded OHLCV data.
+        wallet: The trading wallet.
+        orderbook: The order book.
+        engine: The trading engine.
+        performance: Performance tracking instance.
+        experiment_data_handler: Handler for experiment data.
+        experiment_id: ID of the current experiment.
+        trial_id: ID of the current trial.
     """
 
     def __init__(
         self, config: ExperimentConfig, experiment_id: str, trial_id: str, **kwargs
     ):
-        """Initialize the backtester with configuration and experiment details.
+        """
+        Initialize the backtester with configuration and experiment details.
 
         Args:
-            config (ExperimentConfig): The experiment configuration.
-            experiment_id (str): The ID of the experiment.
-            trial_id (str): The ID of the trial.
+        ----
+            config: The experiment configuration.
+            experiment_id: The ID of the experiment.
+            trial_id: The ID of the trial.
             **kwargs: Additional strategy parameters to be passed to the strategy.
         """
         self.config = copy.deepcopy(
@@ -110,15 +117,18 @@ class Backtester:
         self.experiment_data_handler.insert_trial(trial_id, experiment_id)
 
     def load_data(self) -> InMemoryOHLCVData:
-        """Load or download the required OHLCV data for backtesting.
+        """
+        Load or download the required OHLCV data for backtesting.
 
         Attempts to load data from the database first. If not available,
         downloads the data and tries loading again.
 
-        Returns:
-            InMemoryOHLCVData: The loaded OHLCV data.
+        Returns
+        -------
+            The loaded OHLCV data.
 
-        Raises:
+        Raises
+        ------
             DataNotAvailableException: If data cannot be loaded or downloaded
                 after attempting both methods.
         """
@@ -158,7 +168,8 @@ class Backtester:
         return data
 
     def save_results(self) -> None:
-        """Save the results of the backtest run to the database.
+        """
+        Save the results of the backtest run to the database.
 
         This method persists:
         1. Performance data for the trial
@@ -179,7 +190,8 @@ class Backtester:
         self.experiment_data_handler.mark_trial_as_success(self.trial_id)
 
     def run(self) -> None:
-        """Run the backtesting simulation.
+        """
+        Run the backtesting simulation.
 
         This method executes the backtesting process by:
         1. Iterating through the configured number of backtesting cycles

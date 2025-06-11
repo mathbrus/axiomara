@@ -26,7 +26,9 @@ def trading_engine(sample_wallet, empty_orderbook):
 
 @pytest.fixture
 def valid_buy_order():
-    """Order to buy 0.1 BTC at 50000 USDT (total 5000 USDT)"""
+    """
+    Order to buy 0.1 BTC at 50000 USDT (total 5000 USDT)
+    """
     return Order(
         pair="BTC/USDT",
         direction=OrderDirection.LONG,
@@ -54,7 +56,9 @@ def invalid_buy_order():
 
 @pytest.fixture
 def valid_sell_order():
-    """Order to sell 0.5 BTC at 50000 USDT"""
+    """
+    Order to sell 0.5 BTC at 50000 USDT.
+    """
     return Order(
         pair="BTC/USDT",
         direction=OrderDirection.SHORT,
@@ -81,7 +85,9 @@ def invalid_sell_order():
 
 
 def test_engine_initialization(trading_engine):
-    """Test trading engine initialization"""
+    """
+    Test trading engine initialization.
+    """
     assert trading_engine.filled_orders_counts == 0
     assert trading_engine.cancelled_orders_counts == 0
     assert isinstance(trading_engine.orderbook, Orderbook)
@@ -89,27 +95,37 @@ def test_engine_initialization(trading_engine):
 
 
 def test_has_sufficient_funding_valid_buy(trading_engine, valid_buy_order):
-    """Test funding check for valid buy order"""
+    """
+    Test funding check for valid buy order.
+    """
     assert trading_engine.has_sufficient_funding(valid_buy_order) is True
 
 
 def test_has_sufficient_funding_invalid_buy(trading_engine, invalid_buy_order):
-    """Test funding check for invalid buy order"""
+    """
+    Test funding check for invalid buy order.
+    """
     assert trading_engine.has_sufficient_funding(invalid_buy_order) is False
 
 
 def test_has_sufficient_funding_valid_sell(trading_engine, valid_sell_order):
-    """Test funding check for valid sell order"""
+    """
+    Test funding check for valid sell order.
+    """
     assert trading_engine.has_sufficient_funding(valid_sell_order) is True
 
 
 def test_has_sufficient_funding_invalid_sell(trading_engine, invalid_sell_order):
-    """Test funding check for invalid sell order"""
+    """
+    Test funding check for invalid sell order.
+    """
     assert trading_engine.has_sufficient_funding(invalid_sell_order) is False
 
 
 def test_execute_single_valid_order(trading_engine, valid_buy_order):
-    """Test execution of a single valid order"""
+    """
+    Test execution of a single valid order.
+    """
     initial_btc = trading_engine.wallet.get_balance("binance", "BTC")
     initial_usdt = trading_engine.wallet.get_balance("binance", "USDT")
 
@@ -134,7 +150,9 @@ def test_execute_single_valid_order(trading_engine, valid_buy_order):
 
 
 def test_execute_single_invalid_order(trading_engine, invalid_buy_order):
-    """Test execution of a single invalid order"""
+    """
+    Test execution of a single invalid order.
+    """
     initial_btc = trading_engine.wallet.get_balance("binance", "BTC")
     initial_usdt = trading_engine.wallet.get_balance("binance", "USDT")
 
@@ -156,7 +174,9 @@ def test_execute_single_invalid_order(trading_engine, invalid_buy_order):
 def test_execute_multiple_mixed_orders(
     trading_engine, valid_buy_order, invalid_buy_order, valid_sell_order
 ):
-    """Test execution of multiple orders with mixed validity"""
+    """
+    Test execution of multiple orders with mixed validity.
+    """
     trading_engine.orderbook.add_order(valid_buy_order)
     trading_engine.orderbook.add_order(invalid_buy_order)
     trading_engine.orderbook.add_order(valid_sell_order)
@@ -172,7 +192,9 @@ def test_execute_multiple_mixed_orders(
 
 
 def test_trading_engine_summary(trading_engine, valid_buy_order, invalid_buy_order):
-    """Test trading engine summary"""
+    """
+    Test trading engine summary.
+    """
     trading_engine.orderbook.add_order(valid_buy_order)
     trading_engine.orderbook.add_order(invalid_buy_order)
 

@@ -1,33 +1,40 @@
 from typing import Dict, Any
-import pandas as pd
+
 import numpy as np
-from utils import int_timestamp_to_datetime
+import pandas as pd
+
+from deepalpharesearch.utils import int_timestamp_to_datetime
 
 
 class Performance:
-    """Tracks and analyzes trading performance metrics.
+    """
+    Tracks and analyzes trading performance metrics.
 
     This class handles the collection and analysis of various performance
     metrics during trading operations, including ROI, net profit, and
     portfolio value over time.
 
-    Attributes:
-        initial_investment (float): The initial investment amount.
-        roi (List[float]): List of return on investment values over time.
-        net_profit (List[float]): List of net profit values over time.
-        portfolio_value (List[float]): List of portfolio values over time.
-        timestamps (List[int]): List of timestamps in milliseconds for each measurement.
+    Attributes
+    ----------
+        initial_investment: The initial investment amount.
+        roi: List of return on investment values over time.
+        net_profit: List of net profit values over time.
+        portfolio_value: List of portfolio values over time.
+        timestamps: List of timestamps in milliseconds for each measurement.
     """
 
     def __init__(self, initial_investment: float, initial_timestamp: int = 0):
-        """Initialize the performance tracker.
+        """
+        Initialize the performance tracker.
 
         Args:
-            initial_investment (float): The initial investment amount.
-            initial_timestamp (int, optional): The initial timestamp in milliseconds.
+        ----
+            initial_investment: The initial investment amount.
+            initial_timestamp: The initial timestamp in milliseconds.
                 Defaults to 0.
 
         Note:
+        ----
             All performance metrics are initialized with their starting values
             based on the initial investment.
         """
@@ -38,16 +45,19 @@ class Performance:
         self.timestamps = [initial_timestamp]
 
     def add_snapshot(self, portfolio_value: float, timestamp: int) -> None:
-        """Add a snapshot of the performance at a given timestamp.
+        """
+        Add a snapshot of the performance at a given timestamp.
 
         This method updates all performance metrics based on the current
         portfolio value and timestamp.
 
         Args:
-            portfolio_value (float): The current portfolio value.
-            timestamp (int): The timestamp in milliseconds.
+        ----
+            portfolio_value: The current portfolio value.
+            timestamp: The timestamp in milliseconds.
 
         Note:
+        ----
             ROI and net profit are automatically calculated based on the
             initial investment and current portfolio value.
         """
@@ -59,10 +69,12 @@ class Performance:
         self.timestamps.append(timestamp)
 
     def summary(self) -> Dict[str, Any]:
-        """Get a summary of the trading performance.
+        """
+        Get a summary of the trading performance.
 
-        Returns:
-            Dict[str, Any]: Dictionary containing performance metrics including:
+        Returns
+        -------
+            Dictionary containing performance metrics including:
                 - initial_investment: The starting investment amount
                 - portfolio_value: The final portfolio value
                 - roi: The final return on investment as a percentage string
@@ -76,16 +88,18 @@ class Performance:
         }
 
     def to_dataframe(self) -> pd.DataFrame:
-        """Convert the performance data to a pandas DataFrame.
+        """
+        Convert the performance data to a pandas DataFrame.
 
         This method ensures data compatibility with PostgreSQL's constraints:
         - Timestamps are converted to datetime objects
         - ROI is rounded to 6 decimal places
         - Portfolio value and net profit are rounded to 2 decimal places
 
-        Returns:
-            pd.DataFrame: DataFrame containing timestamped performance metrics
-                with columns:
+        Returns
+        -------
+            DataFrame containing timestamped performance metrics
+            with columns:
                 - timestamp: Datetime objects
                 - portfolio_value: Float values rounded to 2 decimals
                 - roi: Float values rounded to 6 decimals

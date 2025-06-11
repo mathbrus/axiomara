@@ -2,13 +2,15 @@ from enum import Enum
 
 
 class CandleFocus(Enum):
-    """Elements of an OHLCV (Open, High, Low, Close, Volume) candle.
+    """
+    Elements of an OHLCV (Open, High, Low, Close, Volume) candle.
 
     This enum represents the different price points and volume data
     available in a market candle. Each value corresponds to a specific
     data point in the candle structure.
 
-    Attributes:
+    Attributes
+    ----------
         OPEN (str): Opening price of the candle period.
         HIGH (str): Highest price reached during the candle period.
         LOW (str): Lowest price reached during the candle period.
@@ -27,12 +29,14 @@ class CandleFocus(Enum):
 
 
 class OrderStatus(Enum):
-    """Status of a trading order in its lifecycle.
+    """
+    Status of a trading order in its lifecycle.
 
     This enum represents the different states an order can be in,
     from its creation to its final state (filled or canceled).
 
-    Attributes:
+    Attributes
+    ----------
         PENDING (str): Order has been created but not yet submitted.
         SUBMITTED (str): Order has been submitted to the exchange.
         FILLED (str): Order has been completely filled.
@@ -49,12 +53,14 @@ class OrderStatus(Enum):
 
 
 class OrderDirection(Enum):
-    """Direction of a trading order.
+    """
+    Direction of a trading order.
 
     This enum represents whether an order is to buy (long) or
     sell (short) an asset.
 
-    Attributes:
+    Attributes
+    ----------
         LONG (str): Buy order, expecting price to increase.
         SHORT (str): Sell order, expecting price to decrease.
     """
@@ -67,12 +73,14 @@ class OrderDirection(Enum):
 
 
 class OrderType(Enum):
-    """Type of a trading order.
+    """
+    Type of a trading order.
 
     This enum represents the different types of orders that can be
     placed on an exchange.
 
-    Attributes:
+    Attributes
+    ----------
         LIMIT (str): Order to buy/sell at a specific price or better.
         MARKET (str): Order to buy/sell at the current market price.
     """
@@ -85,12 +93,14 @@ class OrderType(Enum):
 
 
 class OrderTIF(Enum):
-    """Time in force for a trading order.
+    """
+    Time in force for a trading order.
 
     This enum represents how long an order should remain active
     before being automatically canceled.
 
-    Attributes:
+    Attributes
+    ----------
         GTC (str): Good Till Canceled - order remains active until filled
             or manually canceled.
         day (str): Day order - order is canceled at the end of the trading day

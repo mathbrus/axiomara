@@ -50,7 +50,9 @@ def short_order():
 
 
 def test_wallet_initialization(sample_wallet, empty_wallet):
-    """Test wallet initialization with and without initial balances"""
+    """
+    Test wallet initialization with and without initial balances.
+    """
     # Test sample wallet with initial balances
     assert sample_wallet.get_balance("binance", "BTC") == 1.0
     assert sample_wallet.get_balance("binance", "ETH") == 5.0
@@ -69,7 +71,9 @@ def test_wallet_initialization(sample_wallet, empty_wallet):
 
 
 def test_account_for_long_order(sample_wallet, long_order):
-    """Test accounting for a long order"""
+    """
+    Test accounting for a long order.
+    """
     initial_btc = sample_wallet.get_balance("binance", "BTC")
     initial_usdt = sample_wallet.get_balance("binance", "USDT")
 
@@ -86,7 +90,9 @@ def test_account_for_long_order(sample_wallet, long_order):
 
 
 def test_account_for_short_order(sample_wallet, short_order):
-    """Test accounting for a short order"""
+    """
+    Test accounting for a short order.
+    """
     initial_eth = sample_wallet.get_balance("binance", "ETH")
     initial_usdt = sample_wallet.get_balance("binance", "USDT")
 
@@ -103,7 +109,9 @@ def test_account_for_short_order(sample_wallet, short_order):
 
 
 def test_get_total_value(sample_wallet):
-    """Test calculating total wallet value"""
+    """
+    Test calculating total wallet value.
+    """
     market_prices = {"BTC": 50000.0, "ETH": 3000.0, "USDT": 1.0}
 
     expected_value = (
@@ -123,7 +131,9 @@ def test_get_total_value(sample_wallet):
 
 
 def test_get_total_value_missing_price(sample_wallet):
-    """Test total value calculation with missing price"""
+    """
+    Test total value calculation with missing price.
+    """
     market_prices = {
         "BTC": 50000.0,
         "USDT": 1.0,
@@ -135,12 +145,16 @@ def test_get_total_value_missing_price(sample_wallet):
 
 
 def test_get_balance_nonexistent_exchange(sample_wallet):
-    """Test getting balance for nonexistent exchange"""
+    """
+    Test getting balance for nonexistent exchange.
+    """
     with pytest.raises(KeyError):
         sample_wallet.get_balance("nonexistent_exchange", "BTC")
 
 
 def test_get_balance_nonexistent_symbol(sample_wallet):
-    """Test getting balance for nonexistent symbol"""
+    """
+    Test getting balance for nonexistent symbol.
+    """
     with pytest.raises(KeyError):
         sample_wallet.get_balance("binance", "DOGEXX")

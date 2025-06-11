@@ -1,5 +1,6 @@
-"""Core components for the DeepAlphaResearch framework.
+"""
+Core components for the DeepAlphaResearch framework.
 
-This package contains the main components used for backtesting, data downloading,
-and experiment management.
+This package contains the main components used for backtesting, data downloading, and
+experiment management.
 """

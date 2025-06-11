@@ -36,20 +36,26 @@ def sample_order_2():
 
 
 def test_orderbook_initialization(empty_orderbook):
-    """Test if orderbook is initialized with empty dictionaries"""
+    """
+    Test if orderbook is initialized with empty dictionaries.
+    """
     assert empty_orderbook.orders == {}
     assert empty_orderbook.orders_archive == {}
 
 
 def test_add_order(empty_orderbook, sample_order):
-    """Test adding an order to the orderbook"""
+    """
+    Test adding an order to the orderbook.
+    """
     empty_orderbook.add_order(sample_order)
     assert len(empty_orderbook.orders) == 1
     assert empty_orderbook.orders[sample_order.order_id] == sample_order
 
 
 def test_add_multiple_orders(empty_orderbook, sample_order, sample_order_2):
-    """Test adding multiple orders to the orderbook"""
+    """
+    Test adding multiple orders to the orderbook.
+    """
     empty_orderbook.add_order(sample_order)
     empty_orderbook.add_order(sample_order_2)
     assert len(empty_orderbook.orders) == 2
@@ -58,7 +64,9 @@ def test_add_multiple_orders(empty_orderbook, sample_order, sample_order_2):
 
 
 def test_remove_order(empty_orderbook, sample_order):
-    """Test removing an order from the orderbook"""
+    """
+    Test removing an order from the orderbook.
+    """
     empty_orderbook.add_order(sample_order)
     assert len(empty_orderbook.orders) == 1
 
@@ -67,14 +75,18 @@ def test_remove_order(empty_orderbook, sample_order):
 
 
 def test_get_order(empty_orderbook, sample_order):
-    """Test getting an order from the orderbook"""
+    """
+    Test getting an order from the orderbook.
+    """
     empty_orderbook.add_order(sample_order)
     retrieved_order = empty_orderbook.get_order(sample_order.order_id)
     assert retrieved_order == sample_order
 
 
 def test_list_orders(empty_orderbook, sample_order, sample_order_2):
-    """Test listing all orders in the orderbook"""
+    """
+    Test listing all orders in the orderbook.
+    """
     empty_orderbook.add_order(sample_order)
     empty_orderbook.add_order(sample_order_2)
 
@@ -85,7 +97,9 @@ def test_list_orders(empty_orderbook, sample_order, sample_order_2):
 
 
 def test_clear_orderbook(empty_orderbook, sample_order, sample_order_2):
-    """Test clearing the orderbook and checking if orders are archived"""
+    """
+    Test clearing the orderbook and checking if orders are archived.
+    """
     empty_orderbook.add_order(sample_order)
     empty_orderbook.add_order(sample_order_2)
 
@@ -101,12 +115,16 @@ def test_clear_orderbook(empty_orderbook, sample_order, sample_order_2):
 
 
 def test_get_nonexistent_order(empty_orderbook):
-    """Test getting an order that doesn't exist"""
+    """
+    Test getting an order that doesn't exist.
+    """
     with pytest.raises(KeyError):
         empty_orderbook.get_order("nonexistent_id")
 
 
 def test_remove_nonexistent_order(empty_orderbook):
-    """Test removing an order that doesn't exist"""
+    """
+    Test removing an order that doesn't exist.
+    """
     with pytest.raises(KeyError):
         empty_orderbook.remove_order("nonexistent_id")

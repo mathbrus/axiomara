@@ -1,36 +1,42 @@
 import logging
-from components.backtester import Backtester
-from components.config_parser import ExperimentConfig
-from helpers.data.data_handlers import ExperimentDataHandler
-from utils import generate_random_id
+
+from deepalpharesearch.components.backtester import Backtester
+from deepalpharesearch.components.config_parser import ExperimentConfig
+from deepalpharesearch.helpers.data.data_handlers import ExperimentDataHandler
+from deepalpharesearch.utils import generate_random_id
 
 logger = logging.getLogger(__name__)
 
 
 class Experimenter:
-    """A class to manage and run experiments.
+    """
+    A class to manage and run experiments.
 
-    This class handles the execution of trading strategy experiments with multiple trials.
+    Handles the execution of trading strategy experiments with multiple trials.
     It manages experiment configuration, parameter variations, and trial execution.
 
-    Attributes:
-        config (ExperimentConfig): The experiment configuration.
-        experiment_config (dict): The experiment-specific configuration.
-        experiment_id (str): Unique identifier for the experiment.
-        number_of_trials (int): Number of trials to run in the experiment.
-        strategy_parameters (dict): Dictionary of strategy parameters and their values.
-        strategy_name (str): Name of the strategy being tested.
-        experiment_data_handler (ExperimentDataHandler): Handler for experiment data storage.
+    Attributes
+    ----------
+        config: The experiment configuration.
+        experiment_config: The experiment-specific configuration.
+        experiment_id: Unique identifier for the experiment.
+        number_of_trials: Number of trials to run in the experiment.
+        strategy_parameters: Dictionary of strategy parameters and their values.
+        strategy_name: Name of the strategy being tested.
+        experiment_data_handler: Handler for experiment data storage.
     """
 
     def __init__(self, config: ExperimentConfig):
-        """Initialize the experimenter with configuration.
+        """
+        Initialize the experimenter with configuration.
 
         Args:
-            config (ExperimentConfig): The experiment configuration containing
-                experiment settings, strategy parameters, and other configuration.
+        ----
+            config: The experiment configuration containing experiment settings,
+                strategy parameters, and other configuration.
 
         Raises:
+        ------
             ValueError: If the number of trials is greater than the number of
                 parameter values for any strategy parameter.
         """
@@ -59,13 +65,15 @@ class Experimenter:
                 )
 
     def run(self):
-        """Run the experiment with multiple trials using different parameters.
+        """
+        Run the experiment with multiple trials using different parameters.
 
         This method executes the experiment by running multiple trials with
         different parameter combinations. Each trial is executed using a
         Backtester instance with its own unique trial ID.
 
         Note:
+        ----
             The number of trials must match the number of parameter values
             for each strategy parameter.
         """
@@ -82,14 +90,16 @@ class Experimenter:
             self._run_trial(trial_id, params)
 
     def _run_trial(self, trial_id: str, params: dict):
-        """Run a single trial of the experiment.
+        """
+        Run a single trial of the experiment.
 
         Creates and runs a Backtester instance for a single trial with
         specific strategy parameters.
 
         Args:
-            trial_id (str): Unique identifier for the trial.
-            params (dict): Dictionary of strategy parameters for this trial.
+        ----
+            trial_id: Unique identifier for the trial.
+            params: Dictionary of strategy parameters for this trial.
                 Each parameter should have a single value for this trial.
         """
         backtester = Backtester(

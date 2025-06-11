@@ -23,7 +23,9 @@ def sample_order():
 
 
 def test_order_initialization(sample_order):
-    """Test if order is initialized with correct attributes"""
+    """
+    Test if order is initialized with correct attributes.
+    """
     assert sample_order.pair == "BTC/USDT"
     assert sample_order.direction == OrderDirection.LONG
     assert sample_order.qty == 1.0
@@ -40,14 +42,18 @@ def test_order_initialization(sample_order):
 
 
 def test_order_submit(sample_order):
-    """Test order submission"""
+    """
+    Test order submission.
+    """
     sample_order.submit()
     assert sample_order.status == OrderStatus.SUBMITTED
     assert sample_order.previous_status == OrderStatus.PENDING
 
 
 def test_order_cancel(sample_order):
-    """Test order cancellation"""
+    """
+    Test order cancellation.
+    """
     sample_order.submit()
     sample_order.cancel()
     assert sample_order.status == OrderStatus.CANCELED
@@ -55,7 +61,9 @@ def test_order_cancel(sample_order):
 
 
 def test_order_fill(sample_order):
-    """Test order fill"""
+    """
+    Test order fill.
+    """
     sample_order.submit()
     sample_order.mark_as_filled(filled_price=50001.0, fee=0.1)
     assert sample_order.status == OrderStatus.FILLED
@@ -65,7 +73,9 @@ def test_order_fill(sample_order):
 
 
 def test_order_expire(sample_order):
-    """Test order expiration"""
+    """
+    Test order expiration.
+    """
     sample_order.submit()
     sample_order.mark_as_expired()
     assert sample_order.status == OrderStatus.EXPIRED
@@ -73,7 +83,9 @@ def test_order_expire(sample_order):
 
 
 def test_order_fail(sample_order):
-    """Test order failure"""
+    """
+    Test order failure.
+    """
     sample_order.submit()
     sample_order.mark_as_failed()
     assert sample_order.status == OrderStatus.FAILED
@@ -81,7 +93,9 @@ def test_order_fail(sample_order):
 
 
 def test_invalid_status_transitions(sample_order):
-    """Test invalid order status transitions"""
+    """
+    Test invalid order status transitions.
+    """
     # Cannot cancel a filled order
     sample_order.submit()
     sample_order.mark_as_filled(filled_price=50001.0, fee=0.1)

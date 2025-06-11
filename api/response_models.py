@@ -1,7 +1,8 @@
-"""Response models for the DeepAlpha Research API.
+"""
+Response models for the DeepAlpha Research API.
 
-This module defines Pydantic models for structuring API responses.
-These models ensure consistent response formats across all API endpoints.
+This module defines Pydantic models for structuring API responses. These models ensure
+consistent response formats across all API endpoints.
 """
 
 from typing import List, Dict
@@ -9,11 +10,13 @@ from pydantic import BaseModel
 
 
 class OHLCVAvailability(BaseModel):
-    """Model representing available OHLCV data combinations.
+    """
+    Model representing available OHLCV data combinations.
 
-    Attributes:
-        exchanges (List[str]): List of exchange names.
-        pairs_by_exchange (Dict[str, List[str]]): Mapping of exchange names to their available trading pairs.
+    Attributes
+    ----------
+        exchanges : List of exchange names.
+        pairs_by_exchange : Mapping of exchange names to their available trading pairs.
     """
 
     exchanges: List[str]
@@ -21,11 +24,13 @@ class OHLCVAvailability(BaseModel):
 
 
 class OHLCVTimeRange(BaseModel):
-    """Model representing the time range of OHLCV data.
+    """
+    Model representing the time range of OHLCV data.
 
-    Attributes:
-        min_timestamp (int): The earliest timestamp available for the OHLCV data.
-        max_timestamp (int): The latest timestamp available for the OHLCV data.
+    Attributes
+    ----------
+        min_timestamp : The earliest timestamp available for the OHLCV data.
+        max_timestamp : The latest timestamp available for the OHLCV data.
     """
 
     min_timestamp: int

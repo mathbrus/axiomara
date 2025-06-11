@@ -1,23 +1,26 @@
-"""Main entry point for the DeepAlphaResearch trading engine.
+"""
+Main entry point for the DeepAlphaResearch trading engine.
 
-It handles the initialization of the application, sets up logging, and manages the
-main event loop for processing trading commands.
+It handles the initialization of the application, sets up logging, and manages the main
+event loop for processing trading commands.
 """
 
 import json
-import time
 import logging
-from commands_entrypoint import command_handler
-from config_parser import Config
-from logging_setup import setup_logging
-from pubsub import subscribe_to_commands
+import time
+
+from deepalpharesearch.commands_entrypoint import command_handler
+from deepalpharesearch.config_parser import Config
+from deepalpharesearch.logging_setup import setup_logging
+from deepalpharesearch.pubsub import subscribe_to_commands
 
 logger = logging.getLogger(__name__)
 config = Config()
 
 
 def main() -> None:
-    """Initialize and run the main application.
+    """
+    Initialize and run the main application.
 
     This function sets up the application environment, configures logging,
     and starts the main event loop that listens for trading commands.
@@ -29,7 +32,8 @@ def main() -> None:
     4. Handles command parsing and execution
     5. Manages error handling and logging
 
-    Raises:
+    Raises
+    ------
         Exception: Any unhandled exceptions during message processing will be logged
             and the function will be restarted after a delay.
     """

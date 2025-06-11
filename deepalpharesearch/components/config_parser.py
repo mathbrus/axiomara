@@ -1,86 +1,103 @@
-from typing import Dict, Any
+from typing import Any, Dict
 
 
 class ExperimentConfig:
-    """Config class that parses and transforms the config data for an experiment.
+    """
+    Config class that parses and transforms the config data for an experiment.
 
     This class provides methods to access different sections of the experiment
     configuration, including experiment settings, strategy parameters, trading
     configuration, and system settings.
 
-    Attributes:
-        config (Dict[str, Any]): The complete configuration dictionary.
+    Attributes
+    ----------
+        config: The complete configuration dictionary.
     """
 
     def __init__(self, config_data: Dict[str, Any]) -> None:
-        """Initialize the experiment configuration.
+        """
+        Initialize the experiment configuration.
 
         Args:
-            config_data (Dict[str, Any]): Dictionary containing the experiment
-                configuration with all necessary sections.
+        ----
+            config_data: Dictionary containing the experiment configuration
+                with all necessary sections.
         """
         self.config = config_data
 
     def get_experiment(self) -> Dict[str, Any]:
-        """Get the experiment configuration section.
+        """
+        Get the experiment configuration section.
 
-        Returns:
-            Dict[str, Any]: Dictionary containing experiment configuration,
-                including experiment ID, number of trials, and other
-                experiment-specific settings.
+        Returns
+        -------
+            Dictionary containing experiment configuration, including experiment ID,
+            number of trials, and other experiment-specific settings.
         """
         return self.config.get("experiment", {})
 
     def get_strategy(self) -> Dict[str, Any]:
-        """Get the strategy configuration section.
+        """
+        Get the strategy configuration section.
 
-        Returns:
-            Dict[str, Any]: Dictionary containing strategy configuration,
-                including strategy name and parameters.
+        Returns
+        -------
+            Dictionary containing strategy configuration, including strategy name
+            and parameters.
         """
         return self.config.get("strategy", {})
 
     def get_strategy_parameters(self) -> Dict[str, Any]:
-        """Get the strategy parameters configuration section.
+        """
+        Get the strategy parameters configuration section.
 
-        Returns:
-            Dict[str, Any]: Dictionary containing strategy parameters,
-                with parameter names as keys and their values as values.
+        Returns
+        -------
+            Dictionary containing strategy parameters, with parameter names as keys
+            and their values as values.
         """
         return self.config.get("strategy", {}).get("parameters", {})
 
     def get_trading_config(self) -> Dict[str, Any]:
-        """Get the trading configuration section.
+        """
+        Get the trading configuration section.
 
-        Returns:
-            Dict[str, Any]: Dictionary containing trading configuration,
-                including exchanges, pairs, and initial investment settings.
+        Returns
+        -------
+            Dictionary containing trading configuration, including exchanges,
+            pairs, and initial investment settings.
         """
         return self.config.get("trading", {})
 
     def get_time_config(self) -> Dict[str, Any]:
-        """Get the time configuration section.
+        """
+        Get the time configuration section.
 
-        Returns:
-            Dict[str, Any]: Dictionary containing time configuration,
-                including start time, end time, and candle interval settings.
+        Returns
+        -------
+            Dictionary containing time configuration, including start time,
+            end time, and candle interval settings.
         """
         return self.config.get("time", {})
 
     def get_system_config(self) -> Dict[str, Any]:
-        """Get the system configuration section.
+        """
+        Get the system configuration section.
 
-        Returns:
-            Dict[str, Any]: Dictionary containing system configuration,
-                including system-wide settings and limits.
+        Returns
+        -------
+            Dictionary containing system configuration, including system-wide
+            settings and limits.
         """
         return self.config.get("system", {})
 
     def get_data_config(self) -> Dict[str, Any]:
-        """Get the data configuration section.
+        """
+        Get the data configuration section.
 
-        Returns:
-            Dict[str, Any]: Dictionary containing data configuration,
-                including data consistency settings and other data-related parameters.
+        Returns
+        -------
+            Dictionary containing data configuration, including data consistency
+            settings and other data-related parameters.
         """
         return self.config.get("data", {})

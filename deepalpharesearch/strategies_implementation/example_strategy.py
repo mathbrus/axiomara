@@ -1,17 +1,20 @@
 import logging
 from typing import List, ClassVar, Type
 
-from helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
-from strategy.strategy import Strategy
-from strategies_implementation.strategy_parameters import ExampleStrategyParameters
-from trading.order import OrderDirection, Order
-from trading.target import Target
+from deepalpharesearch.helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
+from deepalpharesearch.strategy.strategy import Strategy
+from deepalpharesearch.strategies_implementation.strategy_parameters import (
+    ExampleStrategyParameters,
+)
+from deepalpharesearch.trading.order import Order, OrderDirection
+from deepalpharesearch.trading.target import Target
 
 logger = logging.getLogger(__name__)
 
 
 class ExampleStrategy(Strategy):
-    """Example trading strategy implementation.
+    """
+    Example trading strategy implementation.
 
     This strategy demonstrates the basic structure and functionality
     required for implementing a trading strategy in the system. It
@@ -19,10 +22,10 @@ class ExampleStrategy(Strategy):
     the current price is higher than the price N periods ago, and
     short when it's lower.
 
-    Attributes:
-        parameters_model (ClassVar[Type[ExampleStrategyParameters]]): The
-            parameter model class for this strategy, which includes
-            additional parameters like lookback_periods.
+    Attributes
+    ----------
+        parameters_model: The parameter model class for this strategy, which
+            includes additional parameters like lookback_periods.
     """
 
     # Specify the parameters model for this strategy
@@ -31,13 +34,16 @@ class ExampleStrategy(Strategy):
     )
 
     def __init__(self, **kwargs):
-        """Initialize the example strategy.
+        """
+        Initialize the example strategy.
 
         Args:
+        ----
             **kwargs: Keyword arguments passed to the parent Strategy class,
                 including exchanges, pairs, and strategy parameters.
 
         Note:
+        ----
             Parameter validation is handled by the parent Strategy class
             using the ExampleStrategyParameters model.
         """
@@ -46,20 +52,25 @@ class ExampleStrategy(Strategy):
 
     @property
     def name(self) -> str:
-        """Get the name of the strategy.
+        """
+        Get the name of the strategy.
 
-        Returns:
-            str: The unique identifier name of the strategy.
+        Returns
+        -------
+            The unique identifier name of the strategy.
         """
         return "example_strategy"
 
     def _update_context(self, data: InMemoryOHLCVData) -> None:
-        """Update the strategy's internal context with new market data.
+        """
+        Update the strategy's internal context with new market data.
 
         Args:
-            data (InMemoryOHLCVData): Current market data.
+        ----
+            data: Current market data.
 
         Note:
+        ----
             This implementation simply stores the data and logs a debug
             message. More complex strategies might perform additional
             calculations or state updates.
@@ -68,7 +79,8 @@ class ExampleStrategy(Strategy):
         logger.debug("Strategy data context updated.")
 
     def _update_targets(self) -> None:
-        """Update entry and exit targets based on current market conditions.
+        """
+        Update entry and exit targets based on current market conditions.
 
         This implementation uses a simple trend-following approach:
         - Entry target is set to the price N periods ago
@@ -76,6 +88,7 @@ class ExampleStrategy(Strategy):
         - The lookback period is specified in the strategy parameters
 
         Note:
+        ----
             The strategy creates targets for each exchange and pair
             combination, using the configured candle focus value.
         """
@@ -97,15 +110,18 @@ class ExampleStrategy(Strategy):
         logger.debug("Strategy targets updated.")
 
     def _select_new_orders(self) -> List[Order]:
-        """Select which candidate orders to execute.
+        """
+        Select which candidate orders to execute.
 
         This implementation ensures only one order per pair is executed,
         selecting the most profitable one based on the entry target price.
 
         Returns:
-            List[Order]: List of orders selected for execution.
+        -------
+            List of orders selected for execution.
 
         Note:
+        ----
             For each pair, if multiple candidate orders exist, the one
             with the highest potential profit is selected. The profit
             calculation differs for long and short positions.

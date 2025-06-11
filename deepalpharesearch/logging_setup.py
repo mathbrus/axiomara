@@ -2,19 +2,22 @@ import logging
 
 
 def setup_logging(main_logging_level: str, third_party_logging_level: str):
-    """Configure logging for the application.
+    """
+    Configure logging for the application.
 
     Sets up the main logging configuration and adjusts logging levels for
     third-party libraries. Configures both the main application logging
     and specific third-party library loggers.
 
     Args:
-        main_logging_level (str): Logging level for the main application 
+    ----
+        main_logging_level: Logging level for the main application
             (e.g., 'INFO', 'DEBUG', 'WARNING').
-        third_party_logging_level (str): Logging level for third-party libraries
+        third_party_logging_level: Logging level for third-party libraries
             (e.g., 'INFO', 'DEBUG', 'WARNING').
 
     Note:
+    ----
         The function configures logging for the following third-party libraries:
         - ccxt
         - urllib3
