@@ -1,7 +1,9 @@
 import pytest
 import pandas as pd
 import numpy as np
+
 from deepalpharesearch.trading.performance import Performance
+from deepalpharesearch.utils import int_timestamp_to_datetime
 
 
 @pytest.fixture
@@ -99,7 +101,10 @@ def test_to_dataframe(sample_performance):
     assert list(df.columns) == ["timestamp", "portfolio_value", "roi", "net_profit"]
 
     # Check DataFrame values
-    assert df["timestamp"].tolist() == [1000, 1100, 1200, 1300]
+    expected_timestamps = [
+        int_timestamp_to_datetime(ts) for ts in [1000, 1100, 1200, 1300]
+    ]
+    assert df["timestamp"].tolist() == expected_timestamps
     assert df["portfolio_value"].tolist() == [10000.0, 10500.0, 10800.0, 9800.0]
     assert np.allclose(df["roi"].tolist(), [0.0, 0.05, 0.08, -0.02])
     assert df["net_profit"].tolist() == [0.0, 500.0, 800.0, -200.0]

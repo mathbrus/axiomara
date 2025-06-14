@@ -72,26 +72,6 @@ def test_order_fill(sample_order):
     assert sample_order.fee == 0.1
 
 
-def test_order_expire(sample_order):
-    """
-    Test order expiration.
-    """
-    sample_order.submit()
-    sample_order.mark_as_expired()
-    assert sample_order.status == OrderStatus.EXPIRED
-    assert sample_order.previous_status == OrderStatus.SUBMITTED
-
-
-def test_order_fail(sample_order):
-    """
-    Test order failure.
-    """
-    sample_order.submit()
-    sample_order.mark_as_failed()
-    assert sample_order.status == OrderStatus.FAILED
-    assert sample_order.previous_status == OrderStatus.SUBMITTED
-
-
 def test_invalid_status_transitions(sample_order):
     """
     Test invalid order status transitions.

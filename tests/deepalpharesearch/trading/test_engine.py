@@ -130,7 +130,7 @@ def test_execute_single_valid_order(trading_engine, valid_buy_order):
     initial_usdt = trading_engine.wallet.get_balance("binance", "USDT")
 
     trading_engine.orderbook.add_order(valid_buy_order)
-    trading_engine.execute_and_clear_orderbook()
+    trading_engine.execute_and_clear_orderbook(timestamp=1234567890)
 
     # Check order execution
     assert trading_engine.filled_orders_counts == 1
@@ -157,7 +157,7 @@ def test_execute_single_invalid_order(trading_engine, invalid_buy_order):
     initial_usdt = trading_engine.wallet.get_balance("binance", "USDT")
 
     trading_engine.orderbook.add_order(invalid_buy_order)
-    trading_engine.execute_and_clear_orderbook()
+    trading_engine.execute_and_clear_orderbook(timestamp=1234567890)
 
     # Check order cancellation
     assert trading_engine.filled_orders_counts == 0
@@ -181,7 +181,7 @@ def test_execute_multiple_mixed_orders(
     trading_engine.orderbook.add_order(invalid_buy_order)
     trading_engine.orderbook.add_order(valid_sell_order)
 
-    trading_engine.execute_and_clear_orderbook()
+    trading_engine.execute_and_clear_orderbook(timestamp=1234567890)
 
     # Check execution counts
     assert trading_engine.filled_orders_counts == 2  # valid buy and valid sell
@@ -198,7 +198,7 @@ def test_trading_engine_summary(trading_engine, valid_buy_order, invalid_buy_ord
     trading_engine.orderbook.add_order(valid_buy_order)
     trading_engine.orderbook.add_order(invalid_buy_order)
 
-    trading_engine.execute_and_clear_orderbook()
+    trading_engine.execute_and_clear_orderbook(timestamp=1234567890)
 
     summary = trading_engine.summary()
     assert summary["filled_orders"] == 1
