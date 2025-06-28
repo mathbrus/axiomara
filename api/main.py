@@ -123,8 +123,8 @@ def get_ohlcv(request: OHLCVRequest):
                 raise HTTPException(
                     status_code=404,
                     detail=(
-                        f"No data found in the specified time range for "
-                        f"{request.exchange} {request.pair}"
+                        f"No data found in the specified time range and for exchange "
+                        f"{request.exchange} and pair {request.pair}"
                     ),
                 )
 
