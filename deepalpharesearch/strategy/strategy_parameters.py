@@ -39,32 +39,3 @@ class BaseStrategyParameters(BaseModel):
     time_in_force: OrderTIF = Field(
         OrderTIF.GTC, description="Time-in-force for orders"
     )
-
-    def __init__(
-        self,
-        candle_focus: str = "close",
-        order_type: str = "limit",
-        time_in_force: str = "gtc",
-    ) -> None:
-        """Initialize base strategy parameters.
-
-        Args:
-        ----
-            candle_focus: Which candle price to use for analysis.
-                Defaults to 'close'.
-            order_type: Type of orders to place.
-                Defaults to 'limit'.
-            time_in_force: Time in force setting for orders.
-                Defaults to 'gtc'.
-
-        Note:
-        ----
-            All parameters are validated through Pydantic's type system
-            and will raise validation errors if invalid values are provided.
-
-        """
-        super().__init__(
-            candle_focus=candle_focus,
-            order_type=order_type,
-            time_in_force=time_in_force,
-        )
