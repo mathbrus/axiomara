@@ -3,6 +3,17 @@ import secrets
 
 
 def iso8601_to_unix(iso_string: str) -> int:
+    """Convert an ISO 8601 formatted string to Unix timestamp in milliseconds.
+
+    Args:
+    ----
+        iso_string: ISO 8601 formatted string (e.g., "2024-01-01T00:00:00Z").
+
+    Returns:
+    -------
+        Unix timestamp in milliseconds.
+
+    """
     # Ensure 'Z' is replaced with '+00:00' for proper parsing
     if iso_string.endswith("Z"):
         iso_string = iso_string[:-1] + "+00:00"
@@ -13,7 +24,19 @@ def iso8601_to_unix(iso_string: str) -> int:
     # Convert to Unix timestamp in milliseconds
     return int(dt.timestamp() * 1000)
 
+
 def unix_to_iso8601(unix_ms: int) -> str:
+    """Convert a Unix timestamp in milliseconds to ISO 8601 formatted string.
+
+    Args:
+    ----
+        unix_ms: Unix timestamp in milliseconds.
+
+    Returns:
+    -------
+        ISO 8601 formatted string (e.g., "2024-01-01T00:00:00Z").
+
+    """
     # Convert milliseconds to seconds
     unix_seconds = unix_ms / 1000
 
@@ -23,9 +46,23 @@ def unix_to_iso8601(unix_ms: int) -> str:
     # Return ISO 8601 string ending with 'Z'
     return dt.isoformat().replace("+00:00", "Z")
 
+
 def candle_interval_to_timestamp(candle_interval: str) -> int:
-    """
-    Convert a candle interval to a timestamp.
+    """Convert a candle interval to a timestamp in milliseconds.
+
+    Args:
+    ----
+        candle_interval: Candle interval string (e.g., "1m" for 1 minute,
+            "1h" for 1 hour).
+
+    Returns:
+    -------
+        Timestamp in milliseconds.
+
+    Raises:
+    ------
+        ValueError: If the candle interval format is invalid.
+
     """
     time_unit = candle_interval[-1]
     time_value = int(candle_interval[:-1])
@@ -33,23 +70,50 @@ def candle_interval_to_timestamp(candle_interval: str) -> int:
     if time_unit == "m":
         return time_value * 60 * 1000
     elif time_unit == "h":
-        return time_value * 60 * 60 * 1000 
+        return time_value * 60 * 60 * 1000
     raise ValueError(f"Invalid candle interval: {candle_interval}")
 
+
 def generate_random_id(length: int = 16) -> str:
-    """
-    Generate a random string ID.
-    
+    """Generate a random string ID.
+
     Args:
-        length: Length of the ID in characters (default: 16)
-        
+    ----
+        length: Length of the ID in characters. Defaults to 16.
+
     Returns:
-        str: A random hex string of the specified length
+    -------
+        A random hex string of the specified length.
+
     """
     return secrets.token_hex(length // 2)
 
+
 def int_timestamp_to_datetime(timestamp: int) -> datetime:
+    """Convert a Unix timestamp in milliseconds to a datetime object.
+
+    Args:
+    ----
+        timestamp: Unix timestamp in milliseconds.
+
+    Returns:
+    -------
+        Datetime object in UTC timezone.
+
+    """
     return datetime.fromtimestamp(timestamp / 1000)
 
+
 def datetime_to_int_timestamp(dt: datetime) -> int:
+    """Convert a datetime object to Unix timestamp in milliseconds.
+
+    Args:
+    ----
+        dt: Datetime object.
+
+    Returns:
+    -------
+        Unix timestamp in milliseconds.
+
+    """
     return int(dt.timestamp() * 1000)

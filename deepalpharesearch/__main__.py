@@ -1,9 +1,16 @@
 #!/usr/bin/env python3
-"""
-__main__.py for deepalpharesearch
-To launch deepalpharesearch as a module
+"""Main entry point for deepalpharesearch.
 
-> python -m main (with Python >= 3.10)
+This module serves as the entry point when running deepalpharesearch as a Python module.
+It imports and executes the main function from the main module.
+
+Example:
+-------
+    To launch deepalpharesearch as a module:
+    ```bash
+    python -m main  # with Python >= 3.10
+    ```
+
 """
 
 import main

@@ -1,12 +1,33 @@
 [tool.black]
 line-length = 88
-target-version = ['py39']
+target-version = ['py312']
 
 [tool.ruff]
 line-length = 88
-select = ["E", "F", "W"]  # Error, Warning, and Formatting checks
-extend-select = ["D", "C90"]  # Documentation and PEP 8 issues
-exclude = "tests/*"  # Exclude test files from ruff
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "D", "C90"]
+extend-select = ["D", "C90"]
+exclude = ["tests/*"]
+ignore = [
+  "D203",  # one-blank-line-before-class (Google prefers no blank line)
+  "D213",  # multi-line summary second line (Google puts it on the third line)
+  "D100",  # missing docstring in public module
+  "D105",  # missing docstring in magic method
+  "D200",  # one-line docstring should fit on one line
+  "D205",  # blank line required between summary and description
+  "D401"   # imperative mood; Google style doesn't enforce this strongly
+]
+
+[tool.pydocstyle]
+convention = "google"
+
+[tool.docformatter]
+wrap-summaries = 88
+wrap-descriptions = 88
+pre-summary-newline = true
+make-summary-multi-line = true
+style = "google"
 
 [tool.pytest.ini_options]
 addopts = "--maxfail=3 --disable-warnings --cov=deepalpharesearch --cov-report=html"
