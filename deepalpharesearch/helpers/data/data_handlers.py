@@ -8,7 +8,7 @@ from sqlalchemy.exc import ProgrammingError
 from deepalpharesearch.helpers.db.db import Database
 from deepalpharesearch.helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
 from deepalpharesearch.trading.performance import Performance
-from deepalpharesearch.trading.order_book import OrderBook
+from deepalpharesearch.trading.order_book import Orderbook
 from deepalpharesearch.utils import (
     candle_interval_to_timestamp,
     int_timestamp_to_datetime,
@@ -155,7 +155,7 @@ class ExperimentDataHandler:
             data=performance.to_dataframe(),
         )
 
-    def persist_orderbook_data(self, trial_id: str, orderbook: OrderBook) -> None:
+    def persist_orderbook_data(self, trial_id: str, orderbook: Orderbook) -> None:
         """Save the orderbook history to the database.
 
         Args:
