@@ -26,3 +26,5 @@ repos:
         entry: docker compose --profile test_trading_engine run --rm --no-TTY --build --remove-orphans test_trading_engine
         language: system
         pass_filenames: false
+        env:
+          - PYTHONUNBUFFERED=1
