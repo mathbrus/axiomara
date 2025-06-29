@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { getOHLCV, getAvailableOHLCV } from '../services/experiments';
-import { OHLCVRequest } from '../types/api-types';
+import { getOHLCV, getAvailableOHLCV } from '@/services/experiments';
+import { OHLCVRequest } from '@/types/api-types';
 
 export const useOHLCV = () => {
   const [selectedExchange, setSelectedExchange] = useState<string>('');

@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Layout } from '../../components/layout/Layout';
-import { ExperimentForm } from '../../components/experiment/ExperimentForm';
+import { Layout } from '@/components/layout/Layout';
+import { ExperimentForm } from '@/components/experiment/ExperimentForm';
 
 export default function ExperimentPage() {
   return (

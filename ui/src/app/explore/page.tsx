@@ -1,10 +1,10 @@
 'use client';
 
 import React from 'react';
-import { Layout } from '../../components/layout/Layout';
-import { OHLCVForm } from '../../components/explore/OHLCVForm';
-import { DataDisplay } from '../../components/explore/DataDisplay';
-import { useOHLCV } from '../../hooks/useOHLCV';
+import { Layout } from '@/components/layout/Layout';
+import { OHLCVForm } from '@/components/explore/OHLCVForm';
+import { DataDisplay } from '@/components/explore/DataDisplay';
+import { useOHLCV } from '@/hooks/useOHLCV';
 
 export default function ExplorePage() {
   const {

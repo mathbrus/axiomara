@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Button } from '../ui/Button';
-import { Strategy } from '../../types/strategy-types';
+import { Button } from '@/components/ui/Button';
+import { Strategy } from '@/types/strategy-types';
 
 interface StrategyCardProps {
   strategy: Strategy;

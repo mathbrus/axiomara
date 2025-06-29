@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Layout } from '../../components/layout/Layout';
-import { StrategyList } from '../../components/strategy/StrategyList';
+import { Layout } from '@/components/layout/Layout';
+import { StrategyList } from '@/components/strategy/StrategyList';
 
 export default function StrategyPage() {
   return (

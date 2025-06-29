@@ -1,9 +1,9 @@
 'use client';
 
 import React from 'react';
-import { useExperiments } from '../../hooks/useExperiments';
-import { ExperimentCard } from './ExperimentCard';
-import { Loading } from '../ui/Loading';
+import { useExperiments } from '@/hooks/useExperiments';
+import { ExperimentCard } from '@/components/dashboard/ExperimentCard';
+import { Loading } from '@/components/ui/Loading';
 
 export const ExperimentList: React.FC = () => {
   const {

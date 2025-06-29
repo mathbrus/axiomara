@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { runExperiment } from '../services/experiments';
-import { ExperimentConfig } from '../types/api-types';
+import { runExperiment } from '@/services/experiments';
+import { ExperimentConfig } from '@/types/api-types';
 
 const initialFormState: ExperimentConfig = {
   experiment: {

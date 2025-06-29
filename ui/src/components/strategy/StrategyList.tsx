@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import { StrategyCard } from './StrategyCard';
-import { Strategy } from '../../types/strategy-types';
+import { StrategyCard } from '@/components/strategy/StrategyCard';
+import { Strategy } from '@/types/strategy-types';
 
 // Static strategy data for MVP
 const strategies: Strategy[] = [

@@ -1,9 +1,9 @@
 'use client';
 
 import React from 'react';
-import { Button } from '../ui/Button';
-import { Input } from '../ui/Input';
-import { Loading } from '../ui/Loading';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Loading } from '@/components/ui/Loading';
 
 interface OHLCVFormProps {
   selectedExchange: string;

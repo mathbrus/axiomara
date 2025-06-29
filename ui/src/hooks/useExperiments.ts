@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { getExperiments, getTrials } from '../services/experiments';
+import { getExperiments, getTrials } from '@/services/experiments';
 
 export const useExperiments = () => {
   const [expandedExperimentId, setExpandedExperimentId] = useState<string | null>(null);

@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Layout } from '../../components/layout/Layout';
-import { ExperimentList } from '../../components/dashboard/ExperimentList';
+import { Layout } from '@/components/layout/Layout';
+import { ExperimentList } from '@/components/dashboard/ExperimentList';
 
 export default function DashboardPage() {
   return (

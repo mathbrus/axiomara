@@ -1,4 +1,4 @@
-import apiClient from './api';
+import apiClient from '@/services/api';
 import {
   ExperimentsModel,
   TrialsModel,
@@ -7,7 +7,7 @@ import {
   OHLCVAvailability,
   OHLCVRequest,
   TrialsRequest,
-} from '../types/api-types';
+} from '@/types/api-types';
 
 // Experiments
 export const getExperiments = async (): Promise<ExperimentsModel[]> => {

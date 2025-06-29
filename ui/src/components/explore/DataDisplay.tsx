@@ -2,9 +2,9 @@
 
 import React, { useState } from 'react';
 import { format } from 'date-fns';
-import { OHLCVModel } from '../../types/api-types';
-import { Button } from '../ui/Button';
-import { Loading } from '../ui/Loading';
+import { OHLCVModel } from '@/types/api-types';
+import { Button } from '@/components/ui/Button';
+import { Loading } from '@/components/ui/Loading';
 
 interface DataDisplayProps {
   data: OHLCVModel[] | undefined;
