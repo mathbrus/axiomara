@@ -6,6 +6,7 @@ import {
   OHLCVModel,
   OHLCVAvailability,
   OHLCVRequest,
+  TrialsRequest,
 } from '../types/api-types';
 
 // Experiments
@@ -14,10 +15,8 @@ export const getExperiments = async (): Promise<ExperimentsModel[]> => {
   return response.data;
 };
 
-export const getTrials = async (experimentId: string): Promise<TrialsModel[]> => {
-  const response = await apiClient.get('/api/available/trials/', {
-    params: { experiment_id: experimentId }
-  });
+export const getTrials = async (request: TrialsRequest): Promise<TrialsModel[]> => {
+  const response = await apiClient.get('/api/available/trials/', { params: request });
   return response.data;
 };
 

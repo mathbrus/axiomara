@@ -5,6 +5,7 @@ platform, including data retrieval, experiment management, and performance track
 """
 
 import logging
+from datetime import datetime
 from typing import List
 
 from fastapi import FastAPI, HTTPException, Depends
@@ -73,7 +74,7 @@ def run_experiment(request: ExperimentConfig):
 
 
 @app.get("/api/ohlcv/", response_model=List[OHLCVModel])
-def get_ohlcv(request: OHLCVRequest):
+def get_ohlcv(request: OHLCVRequest = Depends()):
     """Query OHLCV data for a given exchange, pair, and time range.
 
     Args:
@@ -108,6 +109,11 @@ def get_ohlcv(request: OHLCVRequest):
                 )
             raise HTTPException(status_code=404, detail=error_msg)
 
+        # Convert integer timestamps to datetime objects
+        # Assuming timestamps are in milliseconds, convert to seconds first
+        start_dt = datetime.fromtimestamp(request.start / 1000)
+        end_dt = datetime.fromtimestamp(request.end / 1000)
+
         query = f"""
             SELECT * FROM "{table_name}"
             WHERE timestamp >= :start AND timestamp <= :end
@@ -115,9 +121,7 @@ def get_ohlcv(request: OHLCVRequest):
         """
 
         with SessionLocal() as session:
-            result = session.execute(
-                text(query), {"start": request.start, "end": request.end}
-            )
+            result = session.execute(text(query), {"start": start_dt, "end": end_dt})
             rows = result.fetchall()
             if not rows:
                 raise HTTPException(

@@ -21,7 +21,7 @@ export const useExperiments = () => {
     isLoading: trialsLoading,
   } = useQuery({
     queryKey: ['trials', expandedExperimentId],
-    queryFn: () => expandedExperimentId ? getTrials(expandedExperimentId) : Promise.resolve([]),
+    queryFn: () => expandedExperimentId ? getTrials({ experiment_id: expandedExperimentId }) : Promise.resolve([]),
     enabled: !!expandedExperimentId,
   });
 
