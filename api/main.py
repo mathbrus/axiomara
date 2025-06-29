@@ -7,7 +7,7 @@ platform, including data retrieval, experiment management, and performance track
 import logging
 from typing import List
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import OperationalError
@@ -246,8 +246,8 @@ def get_available_experiments():
         raise HTTPException(status_code=500, detail="Database error occurred")
 
 
-@app.get("/api/available/trials/{experiment_id}", response_model=List[TrialsModel])
-def get_available_trials(request: TrialsRequest):
+@app.get("/api/available/trials/", response_model=List[TrialsModel])
+def get_available_trials(request: TrialsRequest = Depends()):
     """Get all available trials for a given experiment.
 
     Args:

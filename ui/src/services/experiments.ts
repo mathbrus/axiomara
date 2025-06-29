@@ -15,7 +15,9 @@ export const getExperiments = async (): Promise<ExperimentsModel[]> => {
 };
 
 export const getTrials = async (experimentId: string): Promise<TrialsModel[]> => {
-  const response = await apiClient.get(`/api/available/trials/${experimentId}`);
+  const response = await apiClient.get('/api/available/trials/', {
+    params: { experiment_id: experimentId }
+  });
   return response.data;
 };
 
