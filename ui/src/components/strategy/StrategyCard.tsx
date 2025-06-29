@@ -2,11 +2,7 @@
 
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/Button';
-import { Strategy } from '@/types/strategy-types';
-
-interface StrategyCardProps {
-  strategy: Strategy;
-}
+import { StrategyCardProps } from '@/types/component-props';
 
 export const StrategyCard: React.FC<StrategyCardProps> = ({ strategy }) => {
   const [isExpanded, setIsExpanded] = useState(false);

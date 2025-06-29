@@ -1,17 +1,11 @@
 'use client';
 
 import React from 'react';
-
-interface LoadingProps {
-  size?: 'small' | 'medium' | 'large';
-  text?: string;
-  className?: string;
-}
+import { LoadingProps } from '@/types/component-props';
 
 export const Loading: React.FC<LoadingProps> = ({
   size = 'medium',
-  text = 'Loading...',
-  className = '',
+  text,
 }) => {
   const sizeClasses = {
     small: 'w-4 h-4',
@@ -20,7 +14,7 @@ export const Loading: React.FC<LoadingProps> = ({
   };
 
   return (
-    <div className={`flex flex-col items-center justify-center ${className}`}>
+    <div className="flex flex-col items-center justify-center">
       <div
         className={`${sizeClasses[size]} border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin`}
       />

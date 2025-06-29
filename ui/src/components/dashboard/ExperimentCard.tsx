@@ -2,17 +2,9 @@
 
 import React from 'react';
 import { format } from 'date-fns';
-import { ExperimentsModel, TrialsModel } from '@/types/api-types';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/ui/Loading';
-
-interface ExperimentCardProps {
-  experiment: ExperimentsModel;
-  trials?: TrialsModel[];
-  trialsLoading?: boolean;
-  isExpanded?: boolean;
-  onToggleExpansion: () => void;
-}
+import { ExperimentCardProps } from '@/types/component-props';
 
 export const ExperimentCard: React.FC<ExperimentCardProps> = ({
   experiment,

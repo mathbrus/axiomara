@@ -4,23 +4,7 @@ import React from 'react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Loading } from '@/components/ui/Loading';
-
-interface OHLCVFormProps {
-  selectedExchange: string;
-  selectedPair: string;
-  startTime: string;
-  endTime: string;
-  availableExchanges: string[];
-  availablePairs: string[];
-  availabilityLoading: boolean;
-  dataLoading: boolean;
-  onExchangeChange: (exchange: string) => void;
-  onPairChange: (pair: string) => void;
-  onStartTimeChange: (time: string) => void;
-  onEndTimeChange: (time: string) => void;
-  onFetchData: () => void;
-  onReset: () => void;
-}
+import { OHLCVFormProps } from '@/types/component-props';
 
 export const OHLCVForm: React.FC<OHLCVFormProps> = ({
   selectedExchange,
