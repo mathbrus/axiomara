@@ -102,15 +102,3 @@ export interface OHLCVTimeRange {
   min_timestamp: number;
   max_timestamp: number;
 }
-
-// Supporting Types
-export interface OrderbookHistoryModel {
-  termination_ts: string;
-  exchange: string;
-  pair: string;
-  direction: string;
-  order_price: number;
-  filled_price: number | null;
-  qty: number;
-  order_id: string;
-}
