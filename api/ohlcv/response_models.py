@@ -1,13 +1,13 @@
-"""Response models for the DeepAlpha Research API.
+"""Response models for the OHLCV API endpoints.
 
-This module defines Pydantic models for structuring API responses. These models ensure
-consistent response formats across all API endpoints.
+This module defines Pydantic models for structuring API responses related to
+OHLCV market data.
 """
 
 from typing import List, Dict
 from pydantic import BaseModel
 
-from shared.models import OHLCVModel, PerformanceModel, ExperimentsModel, TrialsModel  # noqa
+from shared.models import OHLCVModel  # noqa
 
 
 class OHLCVAvailability(BaseModel):
