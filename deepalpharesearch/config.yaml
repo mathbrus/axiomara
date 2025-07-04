@@ -1,3 +1,3 @@
 logging:
-  main_logging_level: DEBUG
+  main_logging_level: INFO
   third_party_logging_level: WARNING
