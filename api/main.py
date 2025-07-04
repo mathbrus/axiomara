@@ -55,6 +55,102 @@ engine = create_engine(DB_URL)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
+# ------ trials ------
+@app.get("/api/performance/{trial_id}", response_model=List[PerformanceModel])
+def get_performance(request: PerformanceRequest):
+    """Query performance data for a given trial.
+
+    Args:
+    ----
+        request: The request containing the trial ID.
+
+    Returns:
+    -------
+        List[PerformanceModel]: A list of performance metrics for the specified trial.
+
+    Raises:
+    ------
+        HTTPException: If the trial data is not found or a database error occurs.
+
+    """
+    try:
+        table_name = PerformanceModel.get_table_name(trial_id=request.trial_id)
+
+        if not table_exists(engine, table_name):
+            # Get available trials
+            available_tables = get_available_tables(engine, "performance")
+            error_msg = f"No performance data found for trial '{request.trial_id}'. "
+            if available_tables:
+                error_msg += (
+                    f"Available trials: "
+                    f"{[t.split('.')[1] for t in available_tables]}"
+                )
+            raise HTTPException(status_code=404, detail=error_msg)
+
+        query = f"""
+            SELECT * FROM "{table_name}"
+            ORDER BY timestamp
+        """
+
+        with SessionLocal() as session:
+            result = session.execute(text(query))
+            rows = result.fetchall()
+            if not rows:
+                raise HTTPException(
+                    status_code=404,
+                    detail=f"No performance data found for trial {request.trial_id}",
+                )
+            return rows
+
+    except OperationalError as e:
+        logger.error(f"Database error while querying performance data: {str(e)}")
+        raise HTTPException(status_code=500, detail="Database error occurred")
+
+
+@app.get("/api/available/trials/", response_model=List[TrialsModel])
+def get_available_trials(request: TrialsRequest = Depends()):
+    """Get all available trials for a given experiment.
+
+    Args:
+    ----
+        request: The request containing the experiment ID.
+
+    Returns:
+    -------
+        List[TrialsModel]: A list of all available trials for the specified experiment.
+
+    Raises:
+    ------
+        HTTPException: If the experiment data is not found or a database error occurs.
+
+    """
+    try:
+        table_name = TrialsModel.get_table_name()
+
+        if not table_exists(engine, table_name):
+            raise HTTPException(
+                status_code=404, detail="No trials found in the database"
+            )
+
+        query = f"""
+            SELECT * FROM "{table_name}"
+            WHERE experiment_id = :experiment_id
+            ORDER BY created_at DESC
+        """
+
+        with SessionLocal() as session:
+            result = session.execute(
+                text(query), {"experiment_id": request.experiment_id}
+            )
+            rows = result.fetchall()
+            return rows
+
+    except OperationalError as e:
+        logger.error(f"Database error while querying trials: {str(e)}")
+        raise HTTPException(status_code=500, detail="Database error occurred")
+
+
+# ------ experiments ------
 @app.post("/api/run-experiment")
 def run_experiment(request: ExperimentConfig):
     """Dispatch a new experiment configuration to be processed.
@@ -73,6 +169,43 @@ def run_experiment(request: ExperimentConfig):
     return {"status": "dispatched"}
 
 
+@app.get("/api/available/experiments/", response_model=List[ExperimentsModel])
+def get_available_experiments():
+    """Get all available experiments.
+
+    Returns
+    -------
+        List[ExperimentsModel]: A list of all available experiments.
+
+    Raises
+    ------
+        HTTPException: If an unexpected error occurs while retrieving the data.
+
+    """
+    try:
+        table_name = ExperimentsModel.get_table_name()
+
+        if not table_exists(engine, table_name):
+            raise HTTPException(
+                status_code=404, detail="No experiments found in the database"
+            )
+
+        query = f"""
+            SELECT * FROM "{table_name}"
+            ORDER BY created_at DESC
+        """
+
+        with SessionLocal() as session:
+            result = session.execute(text(query))
+            rows = result.fetchall()
+            return rows
+
+    except OperationalError as e:
+        logger.error(f"Database error while querying experiments: {str(e)}")
+        raise HTTPException(status_code=500, detail="Database error occurred")
+
+
+# ------ data (ohlcv) ------
 @app.get("/api/ohlcv/", response_model=List[OHLCVModel])
 def get_ohlcv(request: OHLCVRequest = Depends()):
     """Query OHLCV data for a given exchange, pair, and time range.
@@ -139,57 +272,6 @@ def get_ohlcv(request: OHLCVRequest = Depends()):
         raise HTTPException(status_code=500, detail="Database error occurred")
 
 
-@app.get("/api/performance/{trial_id}", response_model=List[PerformanceModel])
-def get_performance(request: PerformanceRequest):
-    """Query performance data for a given trial.
-
-    Args:
-    ----
-        request: The request containing the trial ID.
-
-    Returns:
-    -------
-        List[PerformanceModel]: A list of performance metrics for the specified trial.
-
-    Raises:
-    ------
-        HTTPException: If the trial data is not found or a database error occurs.
-
-    """
-    try:
-        table_name = PerformanceModel.get_table_name(trial_id=request.trial_id)
-
-        if not table_exists(engine, table_name):
-            # Get available trials
-            available_tables = get_available_tables(engine, "performance")
-            error_msg = f"No performance data found for trial '{request.trial_id}'. "
-            if available_tables:
-                error_msg += (
-                    f"Available trials: "
-                    f"{[t.split('.')[1] for t in available_tables]}"
-                )
-            raise HTTPException(status_code=404, detail=error_msg)
-
-        query = f"""
-            SELECT * FROM "{table_name}"
-            ORDER BY timestamp
-        """
-
-        with SessionLocal() as session:
-            result = session.execute(text(query))
-            rows = result.fetchall()
-            if not rows:
-                raise HTTPException(
-                    status_code=404,
-                    detail=f"No performance data found for trial {request.trial_id}",
-                )
-            return rows
-
-    except OperationalError as e:
-        logger.error(f"Database error while querying performance data: {str(e)}")
-        raise HTTPException(status_code=500, detail="Database error occurred")
-
-
 @app.get("/api/available/ohlcv/", response_model=OHLCVAvailability)
 def get_available_ohlcv():
     """Get available OHLCV data combinations.
@@ -212,85 +294,6 @@ def get_available_ohlcv():
     except Exception as e:
         logger.error(f"Error while getting available OHLCV data: {str(e)}")
         raise HTTPException(status_code=500, detail="An unexpected error occurred")
-
-
-@app.get("/api/available/experiments/", response_model=List[ExperimentsModel])
-def get_available_experiments():
-    """Get all available experiments.
-
-    Returns
-    -------
-        List[ExperimentsModel]: A list of all available experiments.
-
-    Raises
-    ------
-        HTTPException: If an unexpected error occurs while retrieving the data.
-
-    """
-    try:
-        table_name = ExperimentsModel.get_table_name()
-
-        if not table_exists(engine, table_name):
-            raise HTTPException(
-                status_code=404, detail="No experiments found in the database"
-            )
-
-        query = f"""
-            SELECT * FROM "{table_name}"
-            ORDER BY created_at DESC
-        """
-
-        with SessionLocal() as session:
-            result = session.execute(text(query))
-            rows = result.fetchall()
-            return rows
-
-    except OperationalError as e:
-        logger.error(f"Database error while querying experiments: {str(e)}")
-        raise HTTPException(status_code=500, detail="Database error occurred")
-
-
-@app.get("/api/available/trials/", response_model=List[TrialsModel])
-def get_available_trials(request: TrialsRequest = Depends()):
-    """Get all available trials for a given experiment.
-
-    Args:
-    ----
-        request: The request containing the experiment ID.
-
-    Returns:
-    -------
-        List[TrialsModel]: A list of all available trials for the specified experiment.
-
-    Raises:
-    ------
-        HTTPException: If the experiment data is not found or a database error occurs.
-
-    """
-    try:
-        table_name = TrialsModel.get_table_name()
-
-        if not table_exists(engine, table_name):
-            raise HTTPException(
-                status_code=404, detail="No trials found in the database"
-            )
-
-        query = f"""
-            SELECT * FROM "{table_name}"
-            WHERE experiment_id = :experiment_id
-            ORDER BY created_at DESC
-        """
-
-        with SessionLocal() as session:
-            result = session.execute(
-                text(query), {"experiment_id": request.experiment_id}
-            )
-            rows = result.fetchall()
-            return rows
-
-    except OperationalError as e:
-        logger.error(f"Database error while querying trials: {str(e)}")
-        raise HTTPException(status_code=500, detail="Database error occurred")
 
 
 @app.get("/api/ohlcv/timerange/", response_model=OHLCVTimeRange)
