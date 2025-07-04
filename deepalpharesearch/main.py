@@ -21,7 +21,7 @@ config = Config()
 should_exit = False
 
 
-def signal_handler():
+def signal_handler(signum, frame):  # noqa
     """Handle shutdown signals gracefully."""
     global should_exit
     logger.info("Received shutdown signal. Initiating graceful shutdown...")
