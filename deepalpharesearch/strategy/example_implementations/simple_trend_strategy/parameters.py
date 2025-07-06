@@ -3,11 +3,11 @@ from pydantic import Field, field_validator
 from deepalpharesearch.strategy.strategy_parameters import BaseStrategyParameters
 
 
-class ExampleStrategyParameters(BaseStrategyParameters):
-    """Parameters for the example trading strategy.
+class SimpleTrendStrategyParameters(BaseStrategyParameters):
+    """Parameters for the simple trend trading strategy.
 
     This class defines the configuration parameters specific to the
-    example strategy implementation. It extends the base parameters
+    simple trend strategy implementation. It extends the base parameters
     with additional fields required for the trend-following logic.
 
     Attributes
@@ -19,7 +19,7 @@ class ExampleStrategyParameters(BaseStrategyParameters):
 
     # Required parameters specific to this strategy
     lookback_periods: int = Field(
-        ..., description="Number of periods to look back for trend analysis"
+        default=10, description="Number of periods to look back for trend analysis"
     )
 
     # Add validators for parameters
@@ -45,9 +45,9 @@ class ExampleStrategyParameters(BaseStrategyParameters):
 
         Example:
         -------
-            >>> params = ExampleStrategyParameters(lookback_periods=5)
+            >>> params = SimpleTrendStrategyParameters(lookback_periods=5)
             >>> # This will raise ValueError
-            >>> params = ExampleStrategyParameters(lookback_periods=0)
+            >>> params = SimpleTrendStrategyParameters(lookback_periods=0)
 
         """
         if v < 1:
