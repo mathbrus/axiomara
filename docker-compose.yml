@@ -50,7 +50,7 @@ services:
       - MINIO_PORT=9000
       - MINIO_ROOT_USER=minioadmin
       - MINIO_ROOT_PASSWORD=minioadmin
-      - BAKED_IN_STRATEGIES_DIR=/app/deepalpharesearch/strategy/example_implementations
+      - BAKED_IN_STRATEGIES_DIR=/app/shared/strategy/example_implementations
       - MINIO_STRATEGIES_BUCKET=strategies
     depends_on:
       minio:

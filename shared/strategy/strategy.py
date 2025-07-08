@@ -11,10 +11,11 @@ import logging
 from typing import ClassVar, List, Type
 
 from deepalpharesearch.helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
-from deepalpharesearch.strategy.strategy_parameters import BaseStrategyParameters
 from deepalpharesearch.trading.enums import CandleFocus, OrderDirection
 from deepalpharesearch.trading.order import Order, OrderType, OrderTIF
 from deepalpharesearch.utils import unix_to_iso8601
+from shared.strategy.strategy_parameters import BaseStrategyParameters
+
 
 DEFAULT_CANDLE_FOCUS = CandleFocus.CLOSE.value
 DEFAULT_ORDER_TYPE = OrderType.LIMIT

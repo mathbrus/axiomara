@@ -3,12 +3,12 @@ import numpy as np
 from typing import List, ClassVar, Type
 
 from deepalpharesearch.helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
-from deepalpharesearch.strategy.strategy import Strategy
-from deepalpharesearch.strategy.example_implementations.mean_reversion_strategy.parameters import (  # noqa: E501
-    MeanReversionStrategyParameters,
-)
 from deepalpharesearch.trading.order import Order, OrderDirection
 from deepalpharesearch.trading.target import Target
+from shared.strategy.example_implementations.mean_reversion_strategy.parameters import (  # noqa: E501
+    MeanReversionStrategyParameters,
+)
+from shared.strategy.strategy import Strategy
 
 logger = logging.getLogger(__name__)
 
