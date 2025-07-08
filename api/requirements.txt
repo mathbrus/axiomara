@@ -1,4 +1,5 @@
 fastapi==0.115.12
+minio==7.2.15
 psycopg[binary]==3.2.9
 pydantic==2.11.3
 pyyaml==6.0.2

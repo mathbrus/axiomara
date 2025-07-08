@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from api.experiments.endpoints import router as experiments_router
 from api.ohlcv.endpoints import router as ohlcv_router
+from api.strategies.endpoints import router as strategies_router
 from api.trials.endpoints import router as trials_router
 
 
@@ -32,3 +33,4 @@ app.add_middleware(
 app.include_router(trials_router)
 app.include_router(experiments_router)
 app.include_router(ohlcv_router)
+app.include_router(strategies_router)
