@@ -6,11 +6,10 @@ from deepalpharesearch.helpers.data.in_memory_ohlcv_data import InMemoryOHLCVDat
 from deepalpharesearch.trading.order import Order, OrderDirection
 from deepalpharesearch.trading.target import Target
 from deepalpharesearch.trading.enums import CandleFocus
-from shared.strategy.example_implementations.momentum_strategy.parameters import (  # noqa
-    MomentumStrategyParameters,
-)
 from shared.strategy.strategy import Strategy
 
+# Use relative import for parameters to support runtime file movement
+from .parameters import MomentumStrategyParameters
 
 logger = logging.getLogger(__name__)
 
@@ -53,17 +52,6 @@ class MomentumStrategy(Strategy):
 
         """
         super().__init__(**kwargs)
-
-    @property
-    def name(self) -> str:
-        """Get the name of the strategy.
-
-        Returns
-        -------
-            The unique identifier name of the strategy.
-
-        """
-        return "momentum_strategy"
 
     def _calculate_ema(self, prices: List[float], period: int) -> List[float]:
         """Calculate Exponential Moving Average."""

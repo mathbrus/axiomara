@@ -4,10 +4,10 @@ from typing import List, ClassVar, Type
 from deepalpharesearch.helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
 from deepalpharesearch.trading.order import Order, OrderDirection
 from deepalpharesearch.trading.target import Target
-from shared.strategy.example_implementations.simple_trend_strategy.parameters import (  # noqa
-    SimpleTrendStrategyParameters,
-)
 from shared.strategy.strategy import Strategy
+
+# Use relative import for parameters to support runtime file movement
+from .parameters import SimpleTrendStrategyParameters
 
 logger = logging.getLogger(__name__)
 
@@ -53,17 +53,6 @@ class SimpleTrendStrategy(Strategy):
         """
         super().__init__(**kwargs)
         # No need to explicitly validate parameters - already done in parent
-
-    @property
-    def name(self) -> str:
-        """Get the name of the strategy.
-
-        Returns
-        -------
-            The unique identifier name of the strategy.
-
-        """
-        return "simple_trend_strategy"
 
     def _update_context(self, data: InMemoryOHLCVData) -> None:
         """Update the strategy's internal context with new market data.

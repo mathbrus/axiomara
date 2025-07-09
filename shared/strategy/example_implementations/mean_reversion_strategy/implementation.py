@@ -5,10 +5,10 @@ from typing import List, ClassVar, Type
 from deepalpharesearch.helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
 from deepalpharesearch.trading.order import Order, OrderDirection
 from deepalpharesearch.trading.target import Target
-from shared.strategy.example_implementations.mean_reversion_strategy.parameters import (  # noqa: E501
-    MeanReversionStrategyParameters,
-)
 from shared.strategy.strategy import Strategy
+
+# Use relative import for parameters to support runtime file movement
+from .parameters import MeanReversionStrategyParameters
 
 logger = logging.getLogger(__name__)
 
@@ -51,17 +51,6 @@ class MeanReversionStrategy(Strategy):
 
         """
         super().__init__(**kwargs)
-
-    @property
-    def name(self) -> str:
-        """Get the name of the strategy.
-
-        Returns
-        -------
-            The unique identifier name of the strategy.
-
-        """
-        return "mean_reversion_strategy"
 
     def _calculate_bollinger_bands(
         self, prices: List[float]

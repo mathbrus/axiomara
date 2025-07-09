@@ -106,18 +106,6 @@ class Strategy(ABC):
 
         return new_orders
 
-    @property
-    @abstractmethod
-    def name(self) -> str:
-        """Get the name of the strategy.
-
-        Returns
-        -------
-            The unique identifier name of the strategy.
-
-        """
-        pass
-
     @abstractmethod
     def _update_context(self, data: InMemoryOHLCVData) -> None:
         """Update the strategy's internal context with new market data.
