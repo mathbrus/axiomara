@@ -1,6 +1,14 @@
+import importlib.util
+import inspect
+import logging
 import os
+from typing import Dict, Any
+
+import yaml
 from minio import Minio
 from minio.error import S3Error
+
+logger = logging.getLogger(__name__)
 
 # All configuration from environment variables
 STRATEGIES_DIR = os.environ["BAKED_IN_STRATEGIES_DIR"]
@@ -16,6 +24,103 @@ client = Minio(
     secret_key=MINIO_SECRET_KEY,
     secure=False,
 )
+
+
+def find_strategy_class_in_module(module) -> type:
+    """Find the strategy class in a module that inherits from Strategy.
+
+    Args:
+    ----
+        module: The imported module
+
+    Returns:
+    -------
+        The strategy class if found
+
+    Raises:
+    ------
+        ValueError: If no strategy class is found
+
+    """
+    from deepalpharesearch.strategy.strategy import Strategy
+
+    for _, obj in inspect.getmembers(module):
+        if inspect.isclass(obj) and issubclass(obj, Strategy) and obj != Strategy:
+            return obj
+
+    raise ValueError("No strategy class found in module")
+
+
+def extract_strategy_metadata(strategy_class: type) -> Dict[str, Any]:
+    """Extract metadata from a strategy class.
+
+    Args:
+    ----
+        strategy_class: The strategy class to extract metadata from
+
+    Returns:
+    -------
+        Dictionary containing strategy metadata
+
+    """
+    # Use class name as strategy name
+    strategy_name = strategy_class.__name__
+
+    # Get parameters model
+    parameters_model = strategy_class.parameters_model
+
+    # Extract parameter information
+    parameters = []
+    for field_name, field_info in parameters_model.model_fields.items():
+        param = {
+            "name": field_name,
+            "type": str(field_info.annotation),
+            "description": field_info.description or "",
+            "default_value": field_info.default,
+            "required": field_info.is_required(),
+        }
+        parameters.append(param)
+
+    return {"strategy_name": strategy_name, "parameters": parameters}
+
+
+def generate_strategy_metadata(strategy_folder: str) -> Dict[str, Any]:
+    """Generate metadata for a strategy by importing and analyzing it.
+
+    Args:
+    ----
+        strategy_folder: Path to the strategy folder
+
+    Returns:
+    -------
+        Strategy metadata dictionary
+
+    Raises:
+    ------
+        ValueError: If strategy cannot be loaded
+
+    """
+    implementation_path = os.path.join(strategy_folder, "implementation.py")
+
+    if not os.path.exists(implementation_path):
+        raise ValueError(f"No implementation.py found in {strategy_folder}")
+
+    try:
+        # Load the module
+        spec = importlib.util.spec_from_file_location(
+            "strategy_implementation", implementation_path
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        # Find the strategy class
+        strategy_class = find_strategy_class_in_module(module)
+
+        # Extract metadata
+        return extract_strategy_metadata(strategy_class)
+
+    except Exception as e:
+        raise ValueError(f"Failed to load strategy from {strategy_folder}: {str(e)}")
 
 
 def upload_directory(client, bucket_name, directory, prefix=""):
@@ -36,20 +141,47 @@ def upload_directory(client, bucket_name, directory, prefix=""):
             if prefix:
                 object_name = f"{prefix}/{object_name}"
             client.fput_object(bucket_name, object_name, file_path)
-            print(f"Uploaded {file_path} to {bucket_name}/{object_name}")
+            logger.debug(f"Uploaded {file_path} to {bucket_name}/{object_name}")
 
 
 def main():
-    """Upload strategy implementations to MinIO bucket.
+    """Upload strategy implementations to MinIO bucket with metadata.
 
     Reads configuration from environment variables and uploads all files
     from the strategies directory to the specified MinIO bucket.
+    Also generates and uploads metadata YAML files for each strategy.
 
     Raises
     ------
         S3Error: If there's an error during MinIO operations.
 
     """
+    logger.info("Starting strategy upload with metadata generation...")
+
+    # First, generate metadata for each strategy
+    for strategy_name in os.listdir(STRATEGIES_DIR):
+        strategy_path = os.path.join(STRATEGIES_DIR, strategy_name)
+
+        if os.path.isdir(strategy_path):
+            logger.debug(f"Processing strategy: {strategy_name}")
+
+            try:
+                # Generate metadata
+                metadata = generate_strategy_metadata(strategy_path)
+
+                # Create metadata YAML file
+                metadata_file_path = os.path.join(strategy_path, "metadata.yaml")
+                with open(metadata_file_path, "w") as f:
+                    yaml.dump(metadata, f, default_flow_style=False, sort_keys=False)
+
+                logger.info(f"Generated metadata for {strategy_name}")
+
+            except Exception as e:
+                logger.warning(f"Failed to generate metadata for {strategy_name}: {e}")
+                continue
+
+    # Then upload all files (including the new metadata files)
+    logger.info("Uploading all files to MinIO...")
     upload_directory(client, BUCKET_NAME, STRATEGIES_DIR)
 
 
@@ -57,5 +189,5 @@ if __name__ == "__main__":
     try:
         main()
     except S3Error as err:
-        print(f"MinIO S3 error: {err}")
+        logger.error(f"MinIO S3 error: {err}")
         exit(1)
