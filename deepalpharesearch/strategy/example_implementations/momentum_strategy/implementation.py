@@ -6,7 +6,7 @@ from deepalpharesearch.helpers.data.in_memory_ohlcv_data import InMemoryOHLCVDat
 from deepalpharesearch.trading.order import Order, OrderDirection
 from deepalpharesearch.trading.target import Target
 from deepalpharesearch.trading.enums import CandleFocus
-from shared.strategy.strategy import Strategy
+from deepalpharesearch.strategy.strategy import Strategy
 
 # Use relative import for parameters to support runtime file movement
 from .parameters import MomentumStrategyParameters

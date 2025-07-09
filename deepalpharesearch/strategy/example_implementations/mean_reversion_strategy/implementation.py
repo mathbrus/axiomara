@@ -5,7 +5,7 @@ from typing import List, ClassVar, Type
 from deepalpharesearch.helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
 from deepalpharesearch.trading.order import Order, OrderDirection
 from deepalpharesearch.trading.target import Target
-from shared.strategy.strategy import Strategy
+from deepalpharesearch.strategy.strategy import Strategy
 
 # Use relative import for parameters to support runtime file movement
 from .parameters import MeanReversionStrategyParameters

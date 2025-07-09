@@ -14,7 +14,7 @@ from deepalpharesearch.trading.order_book import Orderbook
 from deepalpharesearch.trading.performance import Performance
 from deepalpharesearch.trading.wallet import Wallet
 from deepalpharesearch.utils import iso8601_to_unix
-from shared.strategy.utils import get_strategy
+from deepalpharesearch.strategy.utils import get_strategy
 
 logger = logging.getLogger(__name__)
 

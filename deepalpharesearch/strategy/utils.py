@@ -1,6 +1,6 @@
 import importlib
 
-from shared.strategy.strategy import Strategy
+from deepalpharesearch.strategy.strategy import Strategy
 
 
 def get_strategy(config: dict) -> Strategy:
