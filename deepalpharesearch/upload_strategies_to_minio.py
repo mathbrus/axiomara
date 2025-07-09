@@ -2,6 +2,7 @@ import importlib.util
 import inspect
 import logging
 import os
+import sys
 from typing import Dict, Any
 
 import yaml
@@ -105,12 +106,25 @@ def generate_strategy_metadata(strategy_folder: str) -> Dict[str, Any]:
     if not os.path.exists(implementation_path):
         raise ValueError(f"No implementation.py found in {strategy_folder}")
 
+    # Get the strategy folder name and parent directory
+    strategy_folder_abs = os.path.abspath(strategy_folder)
+    strategy_name = os.path.basename(strategy_folder_abs)
+    parent_dir = os.path.dirname(strategy_folder_abs)
+
+    # Temporarily add parent directory to sys.path
+    original_path = sys.path.copy()
+    sys.path.insert(0, parent_dir)
+
     try:
-        # Load the module
+        # Load the module as a package to handle relative imports
         spec = importlib.util.spec_from_file_location(
-            "strategy_implementation", implementation_path
+            f"{strategy_name}.implementation", implementation_path
         )
         module = importlib.util.module_from_spec(spec)
+
+        # Set the module's __package__ attribute to enable relative imports
+        module.__package__ = strategy_name
+
         spec.loader.exec_module(module)
 
         # Find the strategy class
@@ -121,6 +135,9 @@ def generate_strategy_metadata(strategy_folder: str) -> Dict[str, Any]:
 
     except Exception as e:
         raise ValueError(f"Failed to load strategy from {strategy_folder}: {str(e)}")
+    finally:
+        # Restore original sys.path
+        sys.path = original_path
 
 
 def upload_directory(client, bucket_name, directory, prefix=""):
@@ -162,7 +179,13 @@ def main():
     for strategy_name in os.listdir(STRATEGIES_DIR):
         strategy_path = os.path.join(STRATEGIES_DIR, strategy_name)
 
-        if os.path.isdir(strategy_path):
+        # Skip __pycache__ and other non-strategy directories
+        if (
+            os.path.isdir(strategy_path)
+            and not strategy_name.startswith("__")
+            and not strategy_name.startswith(".")
+        ):
+
             logger.debug(f"Processing strategy: {strategy_name}")
 
             try:
