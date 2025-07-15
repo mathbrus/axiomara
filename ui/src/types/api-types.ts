@@ -104,6 +104,8 @@ export interface OHLCVTimeRange {
 }
 
 // Strategy Types
+export type StrategyName = string;
+
 export interface StrategyParameter {
   name: string;
   param_type: string;
@@ -113,6 +115,6 @@ export interface StrategyParameter {
 }
 
 export interface Strategy {
-  name: string;
+  name: StrategyName;
   parameters: StrategyParameter[];
 }

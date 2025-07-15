@@ -1,7 +1,8 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { getAvailableStrategies } from '@/services/strategies';
+import { getAvailableStrategies, getStrategyParameters } from '@/services/strategies';
+import { StrategyName } from '@/types/api-types';
 
 export const useStrategies = () => {
   const {
@@ -17,5 +18,25 @@ export const useStrategies = () => {
     strategies: strategies || [],
     loading,
     error: error?.message,
+  };
+};
+
+export const useStrategyParameters = (strategyName: StrategyName | null) => {
+  const {
+    data: strategy,
+    isLoading: loading,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ['strategy-parameters', strategyName],
+    queryFn: () => getStrategyParameters(strategyName!),
+    enabled: !!strategyName, // Only fetch when strategyName is provided
+  });
+
+  return {
+    strategy,
+    loading,
+    error: error?.message,
+    refetch,
   };
 };

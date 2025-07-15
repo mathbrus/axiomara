@@ -40,8 +40,8 @@ export const StrategyList: React.FC = () => {
         )}
 
         {!loading && !error && strategies.length > 0 && (
-          strategies.map((strategy) => (
-            <StrategyCard key={strategy.name} strategy={strategy} />
+          strategies.map((strategyName) => (
+            <StrategyCard key={strategyName} strategyName={strategyName} />
           ))
         )}
       </div>
