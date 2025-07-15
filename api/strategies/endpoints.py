@@ -4,162 +4,67 @@ This module contains all endpoints related to strategy management.
 """
 
 import logging
-import os
-import tempfile
 from typing import List
 
-import yaml
-from fastapi import APIRouter, HTTPException
-from minio import Minio
-from minio.error import S3Error
+from fastapi import APIRouter
 
-from api.strategies.response_models import StrategyModel, StrategyParameter
+from api.strategies.response_models import StrategyModel
+from api.strategies.utils import get_strategy_metadata, list_strategy_names
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api", tags=["strategies"])
 
-# MinIO configuration from environment variables
-MINIO_HOST = os.environ["MINIO_HOST"]
-MINIO_PORT = os.environ["MINIO_PORT"]
-MINIO_ACCESS_KEY = os.environ["MINIO_ROOT_USER"]
-MINIO_SECRET_KEY = os.environ["MINIO_ROOT_PASSWORD"]
-MINIO_BUCKET = os.environ["MINIO_STRATEGIES_BUCKET"]
 
+@router.get("/strategies/", response_model=List[str])
+def get_strategy_names():
+    """Get all available strategy names.
 
-def get_minio_client() -> Minio:
-    """Create and return a MinIO client instance."""
-    return Minio(
-        f"{MINIO_HOST}:{MINIO_PORT}",
-        access_key=MINIO_ACCESS_KEY,
-        secret_key=MINIO_SECRET_KEY,
-        secure=False,
-    )
-
-
-def download_metadata_files_from_minio(client: Minio, temp_dir: str) -> List[str]:
-    """Download all metadata.yaml files from MinIO to a temporary directory.
-
-    Args:
-    ----
-        client: MinIO client instance
-        temp_dir: Temporary directory to download files to
-
-    Returns:
-    -------
-        List of metadata file paths that were downloaded
-
-    """
-    try:
-        # List all objects in the bucket
-        objects = client.list_objects(MINIO_BUCKET, recursive=True)
-
-        metadata_files = []
-
-        for obj in objects:
-            # Only download metadata.yaml files
-            if obj.object_name.endswith("metadata.yaml"):
-                local_path = os.path.join(temp_dir, obj.object_name)
-                os.makedirs(os.path.dirname(local_path), exist_ok=True)
-
-                client.fget_object(MINIO_BUCKET, obj.object_name, local_path)
-                metadata_files.append(local_path)
-
-                logger.debug(f"Downloaded metadata file: {obj.object_name}")
-
-        return metadata_files
-
-    except S3Error as e:
-        logger.error(f"Error downloading metadata files from MinIO: {e}")
-        raise HTTPException(
-            status_code=500, detail=f"Failed to download metadata files: {str(e)}"
-        )
-
-
-def parse_metadata_file(metadata_file_path: str) -> StrategyModel:
-    """Parse a metadata YAML file and convert it to a StrategyModel.
-
-    Args:
-    ----
-        metadata_file_path: Path to the metadata YAML file
-
-    Returns:
-    -------
-        StrategyModel object
-
-    Raises:
-    ------
-        ValueError: If metadata file cannot be parsed
-
-    """
-    try:
-        with open(metadata_file_path, "r") as f:
-            metadata = yaml.safe_load(f)
-
-        # Convert parameters to StrategyParameter objects
-        parameters = []
-        for param_data in metadata.get("parameters", []):
-            # Direct unpacking since metadata fields now match model fields exactly
-            param = StrategyParameter(**param_data)
-            parameters.append(param)
-
-        # Create StrategyModel
-        strategy_model = StrategyModel(
-            name=metadata["strategy_name"], parameters=parameters
-        )
-
-        return strategy_model
-
-    except Exception as e:
-        logger.error(f"Error parsing metadata file {metadata_file_path}: {e}")
-        raise ValueError(f"Failed to parse metadata file: {str(e)}")
-
-
-@router.get("/available/strategies/", response_model=List[StrategyModel])
-def get_available_strategies():
-    """Get all available strategies.
-
-    Downloads metadata YAML files from MinIO and parses them to return
-    strategy information including names and parameters.
+    Returns a list of strategy names available in MinIO without downloading
+    the full metadata files.
 
     Returns
     -------
-        List[StrategyModel]: A list of all available strategies with their parameters.
+        List[str]: A list of strategy names.
 
     Raises
     ------
-        HTTPException: If there's an error downloading or parsing metadata files.
+        HTTPException: If there's an error connecting to MinIO.
 
     """
-    strategies = []
+    try:
+        strategy_names = list_strategy_names()
+        logger.info(f"Returning {len(strategy_names)} strategy names")
+        return strategy_names
+    except Exception as e:
+        logger.error(f"Error in get_strategy_names: {e}")
+        raise
 
-    # Create temporary directory for downloaded files
-    with tempfile.TemporaryDirectory() as temp_dir:
-        try:
-            # Get MinIO client
-            client = get_minio_client()
 
-            # Download metadata files from MinIO
-            metadata_files = download_metadata_files_from_minio(client, temp_dir)
+@router.get("/strategies/{strategy_name}/parameters", response_model=StrategyModel)
+def get_strategy_parameters(strategy_name: str):
+    """Get parameters for a specific strategy.
 
-            # Parse each metadata file
-            for metadata_file_path in metadata_files:
-                try:
-                    strategy_model = parse_metadata_file(metadata_file_path)
-                    strategies.append(strategy_model)
+    Downloads and parses the metadata file for the specified strategy
+    from MinIO and returns the strategy information with parameters.
 
-                except Exception as e:
-                    logger.warning(
-                        f"Failed to parse metadata file {metadata_file_path}: {e}"
-                    )
-                    # Continue with other strategies instead of failing completely
-                    continue
+    Args:
+    ----
+        strategy_name: Name of the strategy to retrieve parameters for.
 
-        except Exception as e:
-            logger.error(f"Error in get_available_strategies: {e}")
-            raise HTTPException(
-                status_code=500, detail=f"Failed to retrieve strategies: {str(e)}"
-            )
+    Returns:
+    -------
+        StrategyModel: Strategy metadata with parameters
 
-    logger.info(f"Returning {len(strategies)} available strategies")
-    return strategies
+    Raises:
+    ------
+        HTTPException: If strategy doesn't exist or there's an error
+
+    """
+    try:
+        strategy_model = get_strategy_metadata(strategy_name)
+        logger.info(f"Returning parameters for strategy: {strategy_name}")
+        return strategy_model
+    except Exception as e:
+        logger.error(f"Error in get_strategy_parameters for '{strategy_name}': {e}")
+        raise

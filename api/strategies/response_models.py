@@ -41,3 +41,15 @@ class StrategyModel(BaseModel):
 
     name: str = Field(..., description="Strategy name")
     parameters: List[StrategyParameter] = Field(..., description="Strategy parameters")
+
+
+class StrategyNameModel(BaseModel):
+    """Model for strategy name information.
+
+    Attributes
+    ----------
+        name: The name of the strategy.
+
+    """
+
+    name: str = Field(..., description="Strategy name")

@@ -4,4 +4,10 @@ This module defines Pydantic models for validating and structuring incoming API
 requests related to strategy management.
 """
 
-# No request models needed for current endpoints
+from pydantic import BaseModel, Field
+
+
+class StrategyNameRequest(BaseModel):
+    """Request model for strategy name parameter (mirrors StrategyNameModel)."""
+
+    name: str = Field(..., description="Strategy name")
