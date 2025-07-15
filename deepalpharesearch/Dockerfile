@@ -12,8 +12,11 @@ COPY deepalpharesearch ./deepalpharesearch
 # Copy shared content between api and engine
 COPY shared ./shared
 
+# Make entrypoint executable
+RUN chmod +x /app/deepalpharesearch/entrypoint.sh
+
 # Set Python path to include the root directory
 ENV PYTHONPATH=/app
 
-# Run the trading engine
-CMD ["python", "deepalpharesearch/main.py"]
+# Set entrypoint
+ENTRYPOINT ["/app/deepalpharesearch/entrypoint.sh"]

@@ -1,68 +1,12 @@
-"""Request models for the DeepAlpha Research API.
+"""Request models for the experiments API endpoints.
 
 This module defines Pydantic models for validating and structuring incoming API
-requests. These models ensure type safety and data validation for all API endpoints.
+requests related to experiment management.
 """
 
 from typing import List, Dict
 
 from pydantic import BaseModel, Field
-
-
-class OHLCVRequest(BaseModel):
-    """Request model for OHLCV data retrieval.
-
-    Attributes
-    ----------
-        exchange: The name of the cryptocurrency exchange.
-        pair: The trading pair to retrieve data for.
-        start: Start timestamp for the data range (inclusive).
-        end: End timestamp for the data range (inclusive).
-
-    """
-
-    exchange: str = Field(..., description="Exchange name")
-    pair: str = Field(..., description="Trading pair")
-    start: int = Field(..., description="Start timestamp (inclusive)")
-    end: int = Field(..., description="End timestamp (inclusive)")
-
-
-class OHLCVTimeRangeRequest(BaseModel):
-    """Request model for OHLCV data time range retrieval.
-
-    Attributes
-    ----------
-        exchange: The name of the cryptocurrency exchange.
-        pair: The trading pair to retrieve time range for.
-
-    """
-
-    exchange: str = Field(..., description="Exchange name")
-    pair: str = Field(..., description="Trading pair")
-
-
-class PerformanceRequest(BaseModel):
-    """Request model for performance data retrieval.
-
-    Attributes
-    ----------
-        trial_id: The unique identifier of the trial to retrieve performance for.
-
-    """
-
-    trial_id: str = Field(..., description="Trial ID")
-
-
-class TrialsRequest(BaseModel):
-    """Request model for trial data retrieval.
-
-    Attributes
-    ----------
-        experiment_id: The unique identifier of the experiment to retrieve trials for.
-
-    """
-
-    experiment_id: str = Field(..., description="Experiment ID")
 
 
 class StrategyConfig(BaseModel):

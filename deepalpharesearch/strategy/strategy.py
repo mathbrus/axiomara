@@ -11,10 +11,11 @@ import logging
 from typing import ClassVar, List, Type
 
 from deepalpharesearch.helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
-from deepalpharesearch.strategy.strategy_parameters import BaseStrategyParameters
 from deepalpharesearch.trading.enums import CandleFocus, OrderDirection
 from deepalpharesearch.trading.order import Order, OrderType, OrderTIF
 from deepalpharesearch.utils import unix_to_iso8601
+from deepalpharesearch.strategy.strategy_parameters import BaseStrategyParameters
+
 
 DEFAULT_CANDLE_FOCUS = CandleFocus.CLOSE.value
 DEFAULT_ORDER_TYPE = OrderType.LIMIT
@@ -104,18 +105,6 @@ class Strategy(ABC):
         new_orders = self._select_new_orders()
 
         return new_orders
-
-    @property
-    @abstractmethod
-    def name(self) -> str:
-        """Get the name of the strategy.
-
-        Returns
-        -------
-            The unique identifier name of the strategy.
-
-        """
-        pass
 
     @abstractmethod
     def _update_context(self, data: InMemoryOHLCVData) -> None:

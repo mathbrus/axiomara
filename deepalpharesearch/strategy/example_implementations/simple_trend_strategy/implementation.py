@@ -2,24 +2,28 @@ import logging
 from typing import List, ClassVar, Type
 
 from deepalpharesearch.helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
-from deepalpharesearch.strategy.strategy import Strategy
-from deepalpharesearch.strategies_implementation.strategy_parameters import (
-    ExampleStrategyParameters,
-)
 from deepalpharesearch.trading.order import Order, OrderDirection
 from deepalpharesearch.trading.target import Target
+from deepalpharesearch.strategy.strategy import Strategy
+
+# Use relative import for parameters to support runtime file movement
+from .parameters import SimpleTrendStrategyParameters
 
 logger = logging.getLogger(__name__)
 
 
-class ExampleStrategy(Strategy):
-    """Example trading strategy implementation.
+class SimpleTrendStrategy(Strategy):
+    """Simple trend-following trading strategy implementation.
 
-    This strategy demonstrates the basic structure and functionality
-    required for implementing a trading strategy in the system. It
-    implements a simple trend-following strategy that goes long when
-    the current price is higher than the price N periods ago, and
-    short when it's lower.
+    This strategy implements a basic trend-following approach that goes long when
+    the current price is higher than the price N periods ago, and short when it's lower.
+    It's a straightforward implementation that demonstrates the basic structure
+    required for implementing a trading strategy in the system.
+
+    The strategy is useful for:
+    - Educational purposes and understanding strategy structure
+    - Simple trend identification in stable markets
+    - Baseline comparison for more complex strategies
 
     Attributes
     ----------
@@ -29,12 +33,12 @@ class ExampleStrategy(Strategy):
     """
 
     # Specify the parameters model for this strategy
-    parameters_model: ClassVar[Type[ExampleStrategyParameters]] = (
-        ExampleStrategyParameters
+    parameters_model: ClassVar[Type[SimpleTrendStrategyParameters]] = (
+        SimpleTrendStrategyParameters
     )
 
     def __init__(self, **kwargs):
-        """Initialize the example strategy.
+        """Initialize the simple trend strategy.
 
         Args:
         ----
@@ -44,22 +48,11 @@ class ExampleStrategy(Strategy):
         Note:
         ----
             Parameter validation is handled by the parent Strategy class
-            using the ExampleStrategyParameters model.
+            using the SimpleTrendStrategyParameters model.
 
         """
         super().__init__(**kwargs)
         # No need to explicitly validate parameters - already done in parent
-
-    @property
-    def name(self) -> str:
-        """Get the name of the strategy.
-
-        Returns
-        -------
-            The unique identifier name of the strategy.
-
-        """
-        return "example_strategy"
 
     def _update_context(self, data: InMemoryOHLCVData) -> None:
         """Update the strategy's internal context with new market data.
@@ -86,13 +79,11 @@ class ExampleStrategy(Strategy):
         - Exit target is set to the same price
         - The lookback period is specified in the strategy parameters
 
-        Note:
-        ----
-            The strategy creates targets for each exchange and pair
-            combination, using the configured candle focus value.
+        The strategy creates targets for each exchange and pair
+        combination, using the configured candle focus value.
 
         """
-        # Simple trend following strategy : if price is higher than
+        # Simple trend following strategy: if price is higher than
         # "lookback_periods" candles ago, go long, else go short
         for exchange in self.exchanges:
             for pair in self.pairs:
@@ -130,17 +121,15 @@ class ExampleStrategy(Strategy):
 
         new_orders = []
 
-        # We ensure that we do not have more than once open order per pair,
+        # We ensure that we do not have more than one open order per pair,
         # and keep only the most profitable one
 
         for pair in self.pairs:
-
             candidate_orders = [
                 order for order in self.candidate_orders if order.pair == pair
             ]
 
             if len(candidate_orders) > 1:
-
                 # Keep only the most profitable order
                 order_to_keep = max(
                     candidate_orders,
@@ -150,14 +139,15 @@ class ExampleStrategy(Strategy):
                         else x.order_price - self.entry_targets[pair].price
                     ),
                 )
-
-            else:
+            elif len(candidate_orders) == 1:
                 order_to_keep = candidate_orders[0]
+            else:
+                continue
 
             new_orders.append(order_to_keep)
 
         self.candidate_orders = []
 
-        logger.debug(f"Selected new orders : {new_orders}")
+        logger.debug(f"Selected new orders: {new_orders}")
 
         return new_orders
