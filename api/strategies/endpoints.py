@@ -99,13 +99,8 @@ def parse_metadata_file(metadata_file_path: str) -> StrategyModel:
         # Convert parameters to StrategyParameter objects
         parameters = []
         for param_data in metadata.get("parameters", []):
-            param = StrategyParameter(
-                name=param_data["name"],
-                param_type=param_data["type"],
-                description=param_data["description"],
-                default_value=param_data["default_value"],
-                required=param_data["required"],
-            )
+            # Direct unpacking since metadata fields now match model fields exactly
+            param = StrategyParameter(**param_data)
             parameters.append(param)
 
         # Create StrategyModel
@@ -152,8 +147,6 @@ def get_available_strategies():
                 try:
                     strategy_model = parse_metadata_file(metadata_file_path)
                     strategies.append(strategy_model)
-
-                    logger.info(f"Successfully loaded strategy: {strategy_model.name}")
 
                 except Exception as e:
                     logger.warning(
