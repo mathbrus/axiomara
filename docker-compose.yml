@@ -123,8 +123,7 @@ services:
       - MINIO_ROOT_PASSWORD=minioadmin
     volumes:
       - minio_data:/data
-      - ./init-minio.sh:/init-minio.sh:ro
-    entrypoint: ["/init-minio.sh"]
+    command: server /data --console-address ":9001"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
       interval: 30s

@@ -190,6 +190,18 @@ def main():
     setup_logging("INFO", "WARNING")
     logger.info("Starting baked-in strategies upload with metadata generation...")
 
+    # Ensure the bucket exists
+    try:
+        if not client.bucket_exists(BUCKET_NAME):
+            logger.info(f"Creating bucket '{BUCKET_NAME}'...")
+            client.make_bucket(BUCKET_NAME)
+            logger.info(f"Bucket '{BUCKET_NAME}' created successfully")
+        else:
+            logger.info(f"Bucket '{BUCKET_NAME}' already exists")
+    except S3Error as e:
+        logger.error(f"Error checking/creating bucket '{BUCKET_NAME}': {e}")
+        raise
+
     # First, generate metadata for each strategy
     for strategy_name in os.listdir(STRATEGIES_DIR):
         strategy_path = os.path.join(STRATEGIES_DIR, strategy_name)
