@@ -1,5 +1,5 @@
 import apiClient from '@/services/api';
-import { Strategy, StrategyName } from '@/types/api-types';
+import { StrategyMetadata, StrategyName } from '@/types/api-types';
 
 export const getAvailableStrategies = async (): Promise<StrategyName[]> => {
   try {
@@ -11,7 +11,7 @@ export const getAvailableStrategies = async (): Promise<StrategyName[]> => {
   }
 };
 
-export const getStrategyParameters = async (strategyName: StrategyName): Promise<Strategy> => {
+export const getStrategyParameters = async (strategyName: StrategyName): Promise<StrategyMetadata> => {
   try {
     const response = await apiClient.get(`/api/strategies/${strategyName}/parameters`);
     return response.data;

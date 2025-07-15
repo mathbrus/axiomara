@@ -23,7 +23,7 @@ export const useStrategies = () => {
 
 export const useStrategyParameters = (strategyName: StrategyName | null) => {
   const {
-    data: strategy,
+    data: strategyMetadata,
     isLoading: loading,
     error,
     refetch,
@@ -34,7 +34,7 @@ export const useStrategyParameters = (strategyName: StrategyName | null) => {
   });
 
   return {
-    strategy,
+    strategy: strategyMetadata,
     loading,
     error: error?.message,
     refetch,

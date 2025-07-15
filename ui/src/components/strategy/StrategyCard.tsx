@@ -1,15 +1,21 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { StrategyCardProps } from '@/types/component-props';
 import { useStrategyParameters } from '@/hooks/useStrategies';
 
 export const StrategyCard: React.FC<StrategyCardProps> = ({ strategyName }) => {
   const [isExpanded, setIsExpanded] = useState(false);
+  const router = useRouter();
   const { strategy, loading: paramsLoading, error: paramsError } = useStrategyParameters(
     isExpanded ? strategyName : null
   );
+
+  const handleCreateExperiment = () => {
+    router.push(`/experiment?strategy=${encodeURIComponent(strategyName)}`);
+  };
 
   return (
     <div className="bg-white border border-gray-200 rounded-lg shadow-sm">
@@ -79,19 +85,19 @@ export const StrategyCard: React.FC<StrategyCardProps> = ({ strategyName }) => {
                   </div>
                 </div>
 
-                {/* Usage Instructions */}
+                {/* Create Experiment Button */}
                 <div>
-                  <h4 className="text-md font-medium text-gray-900 mb-3">Usage</h4>
+                  <h4 className="text-md font-medium text-gray-900 mb-3">Create Experiment</h4>
                   <div className="bg-white border border-gray-200 rounded-md p-4">
-                    <p className="text-sm text-gray-600 mb-2">
-                      To use this strategy in an experiment:
+                    <p className="text-sm text-gray-600 mb-4">
+                      Ready to test this strategy? Create a new experiment with this strategy pre-selected.
                     </p>
-                    <ol className="text-sm text-gray-600 space-y-1 list-decimal list-inside">
-                      <li>Go to the Experiment page</li>
-                      <li>Select this strategy from the available options</li>
-                      <li>Configure the parameters as needed</li>
-                      <li>Start your experiment</li>
-                    </ol>
+                    <Button
+                      onClick={handleCreateExperiment}
+                      className="w-full"
+                    >
+                      Create Experiment with {strategyName}
+                    </Button>
                   </div>
                 </div>
               </>

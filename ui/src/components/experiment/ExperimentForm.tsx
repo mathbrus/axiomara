@@ -2,8 +2,7 @@
 
 import React from 'react';
 import { useExperimentForm } from '@/hooks/useExperimentForm';
-import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
+import { Button, Input, StrategyParameterInput } from '@/components/ui';
 
 export const ExperimentForm: React.FC = () => {
   const {
@@ -14,11 +13,21 @@ export const ExperimentForm: React.FC = () => {
     updateTimeField,
     updateSystemField,
     updateDataField,
+    updateStrategyParameter,
     submitForm,
     isSubmitting,
     isSuccess,
     error,
+    strategyLoading,
+    strategyData,
+    parameterErrors,
   } = useExperimentForm();
+
+  // Check if strategy is pre-selected from URL
+  const isStrategyPreselected = !!formData.strategy.name;
+
+  // Check if there are any parameter validation errors
+  const hasParameterErrors = Object.keys(parameterErrors).length > 0;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,22 +61,63 @@ export const ExperimentForm: React.FC = () => {
       {/* Strategy Section */}
       <div className="bg-white border border-gray-200 rounded-lg p-6">
         <h3 className="text-lg font-medium text-gray-900 mb-4">Strategy Configuration</h3>
+
+        {strategyLoading && (
+          <div className="text-center text-gray-500 py-4">
+            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600 mx-auto mb-2"></div>
+            Loading strategy parameters...
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Input
-            label="Module"
-            value={formData.strategy.module}
-            onChange={(value) => updateStrategyField('module', value)}
-            placeholder="strategies_implementation.example_strategy"
-            required
-          />
-          <Input
-            label="Strategy Name"
-            value={formData.strategy.name}
-            onChange={(value) => updateStrategyField('name', value)}
-            placeholder="ExampleStrategy"
-            required
-          />
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Strategy Name
+            </label>
+            {isStrategyPreselected ? (
+              <div className="px-3 py-2 bg-gray-100 border border-gray-300 rounded-md text-gray-600">
+                {formData.strategy.name}
+              </div>
+            ) : (
+              <Input
+                label="Strategy Name"
+                value={formData.strategy.name}
+                onChange={(value) => updateStrategyField('name', value)}
+                placeholder="ExampleStrategy"
+                required
+              />
+            )}
+          </div>
         </div>
+
+        {strategyData && (
+          <div className="mt-6">
+            <h4 className="text-md font-medium text-gray-900 mb-3">Strategy Parameters</h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {strategyData.parameters.map((parameter) => (
+                <StrategyParameterInput
+                  key={parameter.name}
+                  parameter={parameter}
+                  value={formData.strategy.parameters[parameter.name]}
+                  onChange={(value) => updateStrategyParameter(parameter.name, value)}
+                  error={parameterErrors[parameter.name]}
+                />
+              ))}
+            </div>
+
+            {/* Parameter Summary */}
+            <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-md">
+              <p className="text-sm text-blue-800">
+                <span className="font-medium">Parameters configured:</span> {strategyData.parameters.length} total
+                {strategyData.parameters.filter(p => p.required).length > 0 && (
+                  <span className="ml-2">
+                    ({strategyData.parameters.filter(p => p.required).length} required)
+                  </span>
+                )}
+              </p>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Trading Section */}
@@ -278,9 +328,21 @@ export const ExperimentForm: React.FC = () => {
       {/* Submit Section */}
       <div className="bg-white border border-gray-200 rounded-lg p-6">
         <div className="flex items-center justify-between">
-          <div>
+          <div className="space-y-2">
             {error && (
               <p className="text-red-600 text-sm">Error: {error}</p>
+            )}
+            {hasParameterErrors && (
+              <div className="text-red-600 text-sm">
+                <p className="font-medium">Please fix the following parameter errors:</p>
+                <ul className="list-disc list-inside mt-1 space-y-1">
+                  {Object.entries(parameterErrors).map(([paramName, errorMessage]) => (
+                    <li key={paramName}>
+                      <span className="font-medium">{paramName}:</span> {errorMessage}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
             {isSuccess && (
               <p className="text-green-600 text-sm">Experiment started successfully!</p>
@@ -289,7 +351,7 @@ export const ExperimentForm: React.FC = () => {
 
           <Button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || hasParameterErrors}
             className="min-w-[120px]"
           >
             {isSubmitting ? 'Starting...' : 'Start Experiment'}
