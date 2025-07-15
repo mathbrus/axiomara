@@ -1,4 +1,4 @@
-import { Strategy } from '@/types/strategy-types';
+import { Strategy } from '@/types/api-types';
 
 export interface StrategyCardProps {
   strategy: Strategy;

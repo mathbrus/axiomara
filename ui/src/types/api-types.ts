@@ -102,3 +102,17 @@ export interface OHLCVTimeRange {
   min_timestamp: number;
   max_timestamp: number;
 }
+
+// Strategy Types
+export interface StrategyParameter {
+  name: string;
+  param_type: string;
+  description: string;
+  default_value: string | number | boolean | null;
+  required: boolean;
+}
+
+export interface Strategy {
+  name: string;
+  parameters: StrategyParameter[];
+}
