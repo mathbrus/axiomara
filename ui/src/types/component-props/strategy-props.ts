@@ -1,5 +1,5 @@
 import { StrategyName } from '@/types/api-types';
 
-export interface StrategyCardProps {
+export interface StrategyTableRowProps {
   strategyName: StrategyName;
 }

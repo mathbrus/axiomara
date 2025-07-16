@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { StrategyCard } from '@/components/strategy/StrategyCard';
+import { StrategyTableRow } from '@/components/strategy/StrategyTableRow';
 import { useStrategies } from '@/hooks/useStrategies';
 
 export const StrategyList: React.FC = () => {
@@ -11,12 +11,9 @@ export const StrategyList: React.FC = () => {
     <div className="space-y-6">
       <div className="mb-6">
         <h2 className="text-xl font-semibold text-gray-900 mb-2">Available Strategies</h2>
-        <p className="text-gray-600">
-          Browse and explore the available trading strategies. Click on any strategy to see detailed information.
-        </p>
       </div>
 
-      <div className="grid gap-6">
+      <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
         {loading && (
           <div className="text-center text-gray-500 py-8">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
@@ -40,9 +37,23 @@ export const StrategyList: React.FC = () => {
         )}
 
         {!loading && !error && strategies.length > 0 && (
-          strategies.map((strategyName) => (
-            <StrategyCard key={strategyName} strategyName={strategyName} />
-          ))
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Strategy Name
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {strategies.map((strategyName) => (
+                <StrategyTableRow key={strategyName} strategyName={strategyName} />
+              ))}
+            </tbody>
+          </table>
         )}
       </div>
     </div>
