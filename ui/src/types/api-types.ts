@@ -28,7 +28,7 @@ export interface TrialsRequest {
 
 export interface StrategyConfig {
   name: string;
-  parameters: Record<string, string | number | boolean | (string | number)[]>;
+  parameters: Record<string, (string | number | boolean)[]>;
 }
 
 export interface InitialInvestmentConfig {

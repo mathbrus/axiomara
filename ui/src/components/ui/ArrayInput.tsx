@@ -9,7 +9,7 @@ interface ArrayInputProps {
   placeholder?: string;
   itemType?: 'string' | 'number';
   className?: string;
-  disabled?: boolean;
+  fixedLength: number;
 }
 
 export const ArrayInput: React.FC<ArrayInputProps> = ({
@@ -18,14 +18,24 @@ export const ArrayInput: React.FC<ArrayInputProps> = ({
   placeholder = 'Enter item',
   itemType = 'string',
   className = '',
-  disabled = false,
+  fixedLength,
 }) => {
   const [items, setItems] = useState<string[]>([]);
 
-  // Sync with external value
+  // Sync with external value and ensure fixed length
   useEffect(() => {
-    setItems(value.map(String));
-  }, [value]);
+    let itemsToSet = value.map(String);
+
+    // Ensure the array has the correct length
+    while (itemsToSet.length < fixedLength) {
+      itemsToSet.push('');
+    }
+    if (itemsToSet.length > fixedLength) {
+      itemsToSet = itemsToSet.slice(0, fixedLength);
+    }
+
+    setItems(itemsToSet);
+  }, [value, fixedLength]);
 
   const handleItemChange = (index: number, itemValue: string) => {
     const newItems = [...items];
@@ -42,31 +52,6 @@ export const ArrayInput: React.FC<ArrayInputProps> = ({
     onChange(convertedItems);
   };
 
-  const addItem = () => {
-    const newItems = [...items, ''];
-    setItems(newItems);
-    onChange([...value, itemType === 'number' ? 0 : '']);
-  };
-
-  const removeItem = (index: number) => {
-    const newItems = items.filter((_, i) => i !== index);
-    setItems(newItems);
-    const newValue = value.filter((_, i) => i !== index);
-    onChange(newValue);
-  };
-
-  const moveItem = (fromIndex: number, toIndex: number) => {
-    const newItems = [...items];
-    const [movedItem] = newItems.splice(fromIndex, 1);
-    newItems.splice(toIndex, 0, movedItem);
-    setItems(newItems);
-
-    const newValue = [...value];
-    const [movedValue] = newValue.splice(fromIndex, 1);
-    newValue.splice(toIndex, 0, movedValue);
-    onChange(newValue);
-  };
-
   return (
     <div className={`space-y-2 ${className}`}>
       {items.map((item, index) => (
@@ -77,55 +62,9 @@ export const ArrayInput: React.FC<ArrayInputProps> = ({
             onChange={(newValue) => handleItemChange(index, newValue)}
             placeholder={`${placeholder} ${index + 1}`}
             className="flex-1"
-            disabled={disabled}
           />
-
-          <div className="flex space-x-1">
-            {index > 0 && (
-              <button
-                type="button"
-                onClick={() => moveItem(index, index - 1)}
-                disabled={disabled}
-                className="px-2 py-1 text-gray-600 hover:text-gray-800 text-sm font-medium disabled:opacity-50"
-                title="Move up"
-              >
-                ↑
-              </button>
-            )}
-
-            {index < items.length - 1 && (
-              <button
-                type="button"
-                onClick={() => moveItem(index, index + 1)}
-                disabled={disabled}
-                className="px-2 py-1 text-gray-600 hover:text-gray-800 text-sm font-medium disabled:opacity-50"
-                title="Move down"
-              >
-                ↓
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => removeItem(index)}
-              disabled={disabled}
-              className="px-2 py-1 text-red-600 hover:text-red-800 text-sm font-medium disabled:opacity-50"
-              title="Remove item"
-            >
-              ×
-            </button>
-          </div>
         </div>
       ))}
-
-      <button
-        type="button"
-        onClick={addItem}
-        disabled={disabled}
-        className="px-3 py-1 text-blue-600 hover:text-blue-800 text-sm font-medium border border-blue-300 rounded hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed"
-      >
-        + Add Item
-      </button>
     </div>
   );
 };

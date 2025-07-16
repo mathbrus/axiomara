@@ -7,22 +7,22 @@ import { runExperiment } from '@/services/experiments';
 import { getStrategyParameters } from '@/services/strategies';
 import { ExperimentConfig, StrategyParameter } from '@/types/api-types';
 
-// Type for parameter values
-type ParameterValue = string | number | boolean | (string | number)[];
+// Type for parameter values - all parameters are now arrays
+type ParameterValue = (string | number | boolean)[];
 
 // Helper function to convert parameter value to the correct type
 const convertParameterValue = (value: unknown, paramType: string): ParameterValue => {
   switch (paramType.toLowerCase()) {
     case 'number':
-      return typeof value === 'number' ? value : parseFloat(String(value)) || 0;
+      return Array.isArray(value) ? value as number[] : [typeof value === 'number' ? value : parseFloat(String(value)) || 0];
     case 'string':
-      return String(value);
+      return Array.isArray(value) ? value as string[] : [String(value)];
     case 'boolean':
-      return typeof value === 'boolean' ? value : Boolean(value);
+      return Array.isArray(value) ? value as boolean[] : [typeof value === 'boolean' ? value : Boolean(value)];
     case 'array':
-      return Array.isArray(value) ? value as (string | number)[] : [String(value)];
+      return Array.isArray(value) ? value as (string | number | boolean)[] : [String(value)];
     default:
-      return String(value);
+      return Array.isArray(value) ? value as string[] : [String(value)];
   }
 };
 
@@ -32,51 +32,94 @@ const getDefaultValue = (parameter: StrategyParameter): ParameterValue => {
     return convertParameterValue(parameter.default_value, parameter.param_type);
   }
 
-  // Return appropriate empty value based on type
+  // Return appropriate empty array based on type
   switch (parameter.param_type.toLowerCase()) {
     case 'number':
-      return 0;
+      return [];
     case 'string':
-      return '';
+      return [];
     case 'boolean':
-      return false;
+      return [];
     case 'array':
       return [];
     default:
-      return '';
+      return [];
+  }
+};
+
+// Helper function to resize parameter array to match new length
+const resizeParameterArray = (value: ParameterValue, newLength: number, parameter: StrategyParameter): ParameterValue => {
+  // Get the parameter's default value
+  const parameterDefaultValue = parameter.default_value;
+
+  // Convert default value to the correct type for this parameter
+  const defaultValue = parameterDefaultValue !== null && parameterDefaultValue !== undefined
+    ? convertParameterValue(parameterDefaultValue, parameter.param_type)[0]
+    : (parameter.param_type.toLowerCase() === 'number' ? 0 :
+       parameter.param_type.toLowerCase() === 'boolean' ? false : '');
+
+  if (!Array.isArray(value)) {
+    // If value is not an array, create a new array with the parameter's default value
+    return Array.from({ length: newLength }, () => defaultValue);
+  }
+
+  const currentLength = value.length;
+
+  if (currentLength === newLength) {
+    return value; // No change needed
+  }
+
+  if (newLength > currentLength) {
+    // Expand array - pad with the parameter's default value
+    const padding = Array.from({ length: newLength - currentLength }, () => defaultValue);
+    return [...value, ...padding];
+  } else {
+    // Shrink array - keep first N values
+    return value.slice(0, newLength);
   }
 };
 
 // Helper function to validate parameter value
-const validateParameterValue = (value: unknown, parameter: StrategyParameter): string | null => {
+const validateParameterValue = (value: unknown, parameter: StrategyParameter, numberOfTrials: number): string | null => {
   // Check if required parameter is empty
   if (parameter.required) {
-    if (value === null || value === undefined || value === '' ||
+    if (value === null || value === undefined ||
         (Array.isArray(value) && value.length === 0)) {
       return `${parameter.name} is required`;
     }
   }
 
-  // Type-specific validation
+  // All parameters must be arrays
+  if (!Array.isArray(value)) {
+    return `${parameter.name} must be an array`;
+  }
+
+  // Check array length matches number of trials
+  if (value.length !== numberOfTrials) {
+    return `${parameter.name} must have exactly ${numberOfTrials} values (one for each trial)`;
+  }
+
+  // Type-specific validation for array elements
   switch (parameter.param_type.toLowerCase()) {
     case 'number':
-      if (typeof value !== 'number' || isNaN(value)) {
-        return `${parameter.name} must be a valid number`;
+      if (!value.every(item => typeof item === 'number' && !isNaN(item))) {
+        return `${parameter.name} must contain only valid numbers`;
       }
       break;
     case 'string':
-      if (typeof value !== 'string') {
-        return `${parameter.name} must be a string`;
+      if (!value.every(item => typeof item === 'string')) {
+        return `${parameter.name} must contain only strings`;
       }
       break;
     case 'boolean':
-      if (typeof value !== 'boolean') {
-        return `${parameter.name} must be a boolean`;
+      if (!value.every(item => typeof item === 'boolean')) {
+        return `${parameter.name} must contain only boolean values`;
       }
       break;
     case 'array':
-      if (!Array.isArray(value)) {
-        return `${parameter.name} must be an array`;
+      // For array type, we accept mixed types but ensure all elements are valid
+      if (!value.every(item => typeof item === 'string' || typeof item === 'number' || typeof item === 'boolean')) {
+        return `${parameter.name} must contain only strings, numbers, or boolean values`;
       }
       break;
   }
@@ -163,6 +206,50 @@ export const useExperimentForm = () => {
     }
   }, [strategyData, strategyNameFromUrl]);
 
+  // Automatic parameter resizing when number of trials changes
+  useEffect(() => {
+    if (strategyData && Object.keys(formData.strategy.parameters).length > 0) {
+      const newNumberOfTrials = Number(formData.experiment.number_of_trials);
+
+      setFormData(prev => {
+        const updatedParameters: Record<string, ParameterValue> = {};
+
+        strategyData.parameters.forEach((parameter: StrategyParameter) => {
+          const currentValue = prev.strategy.parameters[parameter.name] || [];
+          updatedParameters[parameter.name] = resizeParameterArray(
+            currentValue,
+            newNumberOfTrials,
+            parameter
+          );
+        });
+
+        return {
+          ...prev,
+          strategy: {
+            ...prev.strategy,
+            parameters: updatedParameters,
+          },
+        };
+      });
+
+      // Re-validate all parameters after resizing
+      const errors: Record<string, string> = {};
+      strategyData.parameters.forEach((parameter: StrategyParameter) => {
+        const resizedValue = resizeParameterArray(
+          formData.strategy.parameters[parameter.name] || [],
+          newNumberOfTrials,
+          parameter
+        );
+        const error = validateParameterValue(resizedValue, parameter, newNumberOfTrials);
+        if (error) {
+          errors[parameter.name] = error;
+        }
+      });
+
+      setParameterErrors(errors);
+    }
+  }, [formData.experiment.number_of_trials, strategyData]);
+
   const mutation = useMutation({
     mutationFn: runExperiment,
     onSuccess: () => {
@@ -189,7 +276,7 @@ export const useExperimentForm = () => {
     if (strategyData) {
       const parameter = strategyData.parameters.find(p => p.name === parameterName);
       if (parameter) {
-        const error = validateParameterValue(value, parameter);
+        const error = validateParameterValue(value, parameter, Number(formData.experiment.number_of_trials));
         setParameterErrors(prev => ({
           ...prev,
           [parameterName]: error || '',
@@ -207,7 +294,7 @@ export const useExperimentForm = () => {
 
     strategyData.parameters.forEach((parameter: StrategyParameter) => {
       const value = formData.strategy.parameters[parameter.name];
-      const error = validateParameterValue(value, parameter);
+      const error = validateParameterValue(value, parameter, Number(formData.experiment.number_of_trials));
 
       if (error) {
         errors[parameter.name] = error;

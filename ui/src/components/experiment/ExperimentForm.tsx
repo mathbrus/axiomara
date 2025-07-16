@@ -101,6 +101,7 @@ export const ExperimentForm: React.FC = () => {
                   value={formData.strategy.parameters[parameter.name]}
                   onChange={(value) => updateStrategyParameter(parameter.name, value)}
                   error={parameterErrors[parameter.name]}
+                  numberOfTrials={Number(formData.experiment.number_of_trials)}
                 />
               ))}
             </div>

@@ -2,15 +2,15 @@
 
 import React from 'react';
 import { StrategyParameter } from '@/types/api-types';
-import { Input } from './Input';
 import { ArrayInput } from './ArrayInput';
 
 interface StrategyParameterInputProps {
   parameter: StrategyParameter;
-  value: string | number | boolean | (string | number)[];
-  onChange: (value: string | number | boolean | (string | number)[]) => void;
+  value: (string | number | boolean)[];
+  onChange: (value: (string | number | boolean)[]) => void;
   error?: string;
   className?: string;
+  numberOfTrials?: number;
 }
 
 export const StrategyParameterInput: React.FC<StrategyParameterInputProps> = ({
@@ -19,70 +19,80 @@ export const StrategyParameterInput: React.FC<StrategyParameterInputProps> = ({
   onChange,
   error,
   className = '',
+  numberOfTrials = 1,
 }) => {
 
   const renderInput = () => {
     switch (parameter.param_type.toLowerCase()) {
       case 'number':
         return (
-          <Input
-            type="number"
-            value={typeof value === 'number' ? value : ''}
-            onChange={(newValue) => onChange(parseFloat(newValue) || 0)}
+          <ArrayInput
+            value={value as (string | number)[]}
+            onChange={(newValue) => onChange(newValue as (string | number | boolean)[])}
             placeholder={`Enter ${parameter.name}`}
-            required={parameter.required}
+            itemType="number"
             className="w-full"
+            fixedLength={numberOfTrials}
           />
         );
 
       case 'string':
         return (
-          <Input
-            type="text"
-            value={typeof value === 'string' ? value : ''}
-            onChange={(newValue) => onChange(newValue)}
+          <ArrayInput
+            value={value as (string | number)[]}
+            onChange={(newValue) => onChange(newValue as (string | number | boolean)[])}
             placeholder={`Enter ${parameter.name}`}
-            required={parameter.required}
+            itemType="string"
             className="w-full"
+            fixedLength={numberOfTrials}
           />
         );
 
       case 'boolean':
         return (
-          <div className="flex items-center space-x-2">
-            <input
-              type="checkbox"
-              id={parameter.name}
-              checked={Boolean(value)}
-              onChange={(e) => onChange(e.target.checked)}
-              className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-            />
-            <label htmlFor={parameter.name} className="text-sm text-gray-700">
-              Enable {parameter.name}
-            </label>
+          <div className="space-y-2">
+            {Array.from({ length: numberOfTrials }, (_, index) => (
+              <div key={index} className="flex items-center space-x-2">
+                <input
+                  type="checkbox"
+                  id={`${parameter.name}-${index}`}
+                  checked={Array.isArray(value) && value[index] === true}
+                  onChange={(e) => {
+                    const newValue = [...(value as boolean[])];
+                    newValue[index] = e.target.checked;
+                    onChange(newValue as (string | number | boolean)[]);
+                  }}
+                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                />
+                <label htmlFor={`${parameter.name}-${index}`} className="text-sm text-gray-700">
+                  Trial {index + 1}: Enable {parameter.name}
+                </label>
+              </div>
+            ))}
           </div>
         );
 
       case 'array':
         return (
           <ArrayInput
-            value={Array.isArray(value) ? value : []}
-            onChange={onChange}
+            value={value as (string | number)[]}
+            onChange={onChange as (value: (string | number)[]) => void}
             placeholder="Enter array item"
             itemType="string"
             className="w-full"
+            fixedLength={numberOfTrials}
           />
         );
 
       default:
         return (
-          <Input
-            type="text"
-            value={typeof value === 'string' ? value : ''}
-            onChange={(newValue) => onChange(newValue)}
+          <ArrayInput
+            value={value as (string | number)[]}
+            onChange={(newValue) => onChange(newValue as (string | number | boolean)[])}
             placeholder={`Enter ${parameter.name}`}
-            required={parameter.required}
+            itemType="string"
             className="w-full"
+            fixedLength={numberOfTrials}
           />
         );
     }
