@@ -20,14 +20,10 @@ export const ExperimentForm: React.FC = () => {
     error,
     strategyLoading,
     strategyData,
-    parameterErrors,
   } = useExperimentForm();
 
   // Check if strategy is pre-selected from URL
   const isStrategyPreselected = !!formData.strategy.name;
-
-  // Check if there are any parameter validation errors
-  const hasParameterErrors = Object.keys(parameterErrors).length > 0;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,7 +40,6 @@ export const ExperimentForm: React.FC = () => {
             label="Experiment ID"
             value={formData.experiment.id}
             onChange={(value) => updateExperimentField('id', value)}
-            placeholder="my_experiment2"
             required
           />
           <Input
@@ -100,7 +95,6 @@ export const ExperimentForm: React.FC = () => {
                   parameter={parameter}
                   value={formData.strategy.parameters[parameter.name]}
                   onChange={(value) => updateStrategyParameter(parameter.name, value)}
-                  error={parameterErrors[parameter.name]}
                   numberOfTrials={Number(formData.experiment.number_of_trials)}
                 />
               ))}
@@ -265,7 +259,6 @@ export const ExperimentForm: React.FC = () => {
             type="text"
             value={formData.time.start}
             onChange={(value) => updateTimeField('start', value)}
-            placeholder="2025-03-12T00:00:00Z"
             required
           />
           <Input
@@ -273,7 +266,6 @@ export const ExperimentForm: React.FC = () => {
             type="text"
             value={formData.time.end}
             onChange={(value) => updateTimeField('end', value)}
-            placeholder="2025-03-12T10:00:00Z"
             required
           />
           <Input
@@ -333,18 +325,6 @@ export const ExperimentForm: React.FC = () => {
             {error && (
               <p className="text-red-600 text-sm">Error: {error}</p>
             )}
-            {hasParameterErrors && (
-              <div className="text-red-600 text-sm">
-                <p className="font-medium">Please fix the following parameter errors:</p>
-                <ul className="list-disc list-inside mt-1 space-y-1">
-                  {Object.entries(parameterErrors).map(([paramName, errorMessage]) => (
-                    <li key={paramName}>
-                      <span className="font-medium">{paramName}:</span> {errorMessage}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
             {isSuccess && (
               <p className="text-green-600 text-sm">Experiment started successfully!</p>
             )}
@@ -352,7 +332,7 @@ export const ExperimentForm: React.FC = () => {
 
           <Button
             type="submit"
-            disabled={isSubmitting || hasParameterErrors}
+            disabled={isSubmitting}
             className="min-w-[120px]"
           >
             {isSubmitting ? 'Starting...' : 'Start Experiment'}

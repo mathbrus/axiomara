@@ -8,7 +8,6 @@ interface StrategyParameterInputProps {
   parameter: StrategyParameter;
   value: (string | number | boolean)[];
   onChange: (value: (string | number | boolean)[]) => void;
-  error?: string;
   className?: string;
   numberOfTrials?: number;
 }
@@ -17,7 +16,6 @@ export const StrategyParameterInput: React.FC<StrategyParameterInputProps> = ({
   parameter,
   value,
   onChange,
-  error,
   className = '',
   numberOfTrials = 1,
 }) => {
@@ -120,10 +118,6 @@ export const StrategyParameterInput: React.FC<StrategyParameterInputProps> = ({
 
       <div className="space-y-2">
         {renderInput()}
-
-        {error && (
-          <p className="text-red-600 text-xs">{error}</p>
-        )}
       </div>
     </div>
   );

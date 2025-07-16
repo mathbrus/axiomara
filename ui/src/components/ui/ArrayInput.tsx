@@ -45,7 +45,8 @@ export const ArrayInput: React.FC<ArrayInputProps> = ({
     // Convert to proper type and update parent
     const convertedItems = newItems.map(item => {
       if (itemType === 'number') {
-        return parseFloat(item) || 0;
+        const num = parseFloat(item);
+        return isNaN(num) ? 0 : num;
       }
       return item;
     });
@@ -57,7 +58,7 @@ export const ArrayInput: React.FC<ArrayInputProps> = ({
       {items.map((item, index) => (
         <div key={index} className="flex items-center space-x-2">
           <Input
-            type={itemType === 'string' ? 'text' : itemType}
+            type={itemType === 'string' ? 'text' : 'number'}
             value={item}
             onChange={(newValue) => handleItemChange(index, newValue)}
             placeholder={`${placeholder} ${index + 1}`}
