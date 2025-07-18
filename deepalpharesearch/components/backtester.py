@@ -15,8 +15,12 @@ from deepalpharesearch.trading.performance import Performance
 from deepalpharesearch.trading.wallet import Wallet
 from deepalpharesearch.utils import iso8601_to_unix
 from deepalpharesearch.strategy.utils import get_strategy
+from shared.minio import get_minio_client
 
 logger = logging.getLogger(__name__)
+
+# Create MinIO client
+minio_client = get_minio_client()
 
 
 class Backtester:
@@ -79,7 +83,7 @@ class Backtester:
 
         # Initialize strategy
         self.strategy_parameters = kwargs
-        self.strategy = get_strategy(self.config.get_strategy())(
+        self.strategy = get_strategy(self.config.get_strategy(), minio_client)(
             exchanges=self.trading_config["exchanges"],
             pairs=self.trading_config["pairs"],
             **self.strategy_parameters,

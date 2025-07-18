@@ -4,7 +4,7 @@ This module defines Pydantic models for validating and structuring incoming API
 requests related to experiment management.
 """
 
-from typing import List, Dict
+from typing import List, Dict, Union
 
 from pydantic import BaseModel, Field
 
@@ -20,9 +20,10 @@ class StrategyConfig(BaseModel):
 
     """
 
-    module: str = Field(..., description="Strategy module path")
     name: str = Field(..., description="Strategy class name")
-    parameters: Dict[str, List[int]] = Field(..., description="Strategy parameters")
+    parameters: Dict[str, List[Union[str, int, bool]]] = Field(
+        ..., description="Strategy parameters"
+    )
 
 
 class InitialInvestmentConfig(BaseModel):
