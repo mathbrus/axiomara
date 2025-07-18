@@ -1,9 +1,9 @@
 'use client';
 
 import React from 'react';
-import { LoadingProps } from '@/types/component-props';
+import { LoadingDisplayProps } from '@/types/component-props';
 
-export const Loading: React.FC<LoadingProps> = ({
+export const Loading: React.FC<LoadingDisplayProps> = ({
   size = 'medium',
   text,
 }) => {
