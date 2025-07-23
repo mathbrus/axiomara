@@ -107,7 +107,7 @@ const createInitialFormState = (strategyName?: string): ExperimentConfig => {
   };
 };
 
-export const useExperimentForm = () => {
+export const useExperimentForm = (onSuccess?: () => void) => {
   const searchParams = useSearchParams();
   const strategyNameFromUrl = searchParams.get('strategy');
 
@@ -173,8 +173,8 @@ export const useExperimentForm = () => {
   const mutation = useMutation({
     mutationFn: runExperiment,
     onSuccess: () => {
-      // Reset form on success
-      setFormData(createInitialFormState());
+      // Call the success callback instead of resetting form
+      onSuccess?.();
     },
   });
 

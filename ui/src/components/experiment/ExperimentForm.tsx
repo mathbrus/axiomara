@@ -4,7 +4,11 @@ import React from 'react';
 import { useExperimentForm } from '@/hooks/useExperimentForm';
 import { Button, Input, StrategyParameterInput } from '@/components/ui';
 
-export const ExperimentForm: React.FC = () => {
+interface ExperimentFormProps {
+  onSuccess?: () => void;
+}
+
+export const ExperimentForm: React.FC<ExperimentFormProps> = ({ onSuccess }) => {
   const {
     formData,
     updateExperimentField,
@@ -21,7 +25,7 @@ export const ExperimentForm: React.FC = () => {
     strategyLoading,
     strategyData,
     validationError,
-  } = useExperimentForm();
+  } = useExperimentForm(onSuccess);
 
   // Check if strategy is pre-selected from URL
   const isStrategyPreselected = !!formData.strategy.name;

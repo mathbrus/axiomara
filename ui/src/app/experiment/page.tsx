@@ -1,12 +1,44 @@
 'use client';
 
-import React, { Suspense } from 'react';
+import React, { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ExperimentForm } from '@/components/experiment/ExperimentForm';
+import { Button } from '@/components/ui';
 
 function ExperimentContent() {
   const searchParams = useSearchParams();
   const strategyName = searchParams.get('strategy');
+  const [isSubmitted, setIsSubmitted] = useState(false);
+
+  if (isSubmitted) {
+    return (
+      <div className="space-y-6">
+        <div className="bg-green-50 border border-green-200 rounded-lg p-6">
+          <div className="flex items-center">
+            <div className="flex-shrink-0">
+              <svg className="h-5 w-5 text-green-400" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+              </svg>
+            </div>
+            <div className="ml-3">
+              <h2 className="text-lg font-medium text-green-900">Experiment Created Successfully!</h2>
+              <p className="text-green-700 mt-1">
+                Your experiment has been started and is now running. You can monitor its progress from the dashboard.
+              </p>
+            </div>
+          </div>
+          <div className="mt-4">
+            <Button
+              onClick={() => setIsSubmitted(false)}
+              variant="secondary"
+            >
+              Create Another Experiment
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -22,7 +54,7 @@ function ExperimentContent() {
         </p>
       </div>
 
-      <ExperimentForm />
+      <ExperimentForm onSuccess={() => setIsSubmitted(true)} />
     </div>
   );
 }
