@@ -31,15 +31,13 @@ class InitialInvestmentConfig(BaseModel):
 
     Attributes
     ----------
-        USDT: Initial USDT balance.
-        BTC: Initial BTC balance.
-        ETH: Initial ETH balance.
+        symbols: Dictionary mapping symbols to their initial balances.
 
     """
 
-    USDT: float = Field(default=0.0, description="Initial USDT balance")
-    BTC: float = Field(default=0.0, description="Initial BTC balance")
-    ETH: float = Field(default=0.0, description="Initial ETH balance")
+    symbols: Dict[str, float] = Field(
+        default_factory=dict, description="Initial asset balances"
+    )
 
 
 class TradingConfig(BaseModel):

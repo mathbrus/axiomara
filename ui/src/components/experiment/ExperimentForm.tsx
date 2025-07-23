@@ -20,6 +20,7 @@ export const ExperimentForm: React.FC = () => {
     error,
     strategyLoading,
     strategyData,
+    validationError,
   } = useExperimentForm();
 
   // Check if strategy is pre-selected from URL
@@ -124,10 +125,13 @@ export const ExperimentForm: React.FC = () => {
               Exchanges
             </label>
             <select
-              value={formData.trading.exchanges[0]}
+              value={formData.trading.exchanges[0] || ''}
               onChange={(e) => updateTradingField('exchanges', [e.target.value])}
               className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             >
+              <option value="" disabled>
+                Select an exchange...
+              </option>
               <option value="binance">Binance</option>
               <option value="bitfinex">Bitfinex</option>
               <option value="coinbase">Coinbase</option>
@@ -139,114 +143,83 @@ export const ExperimentForm: React.FC = () => {
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Trading Pairs
             </label>
-            <select
-              value={formData.trading.pairs[0]}
-              onChange={(e) => updateTradingField('pairs', [e.target.value])}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            {/* Dynamic trading pairs input */}
+            {formData.trading.pairs.map((pair, idx) => (
+              <div key={idx} className="flex items-center mb-2 gap-2">
+                <Input
+                  label={idx === 0 ? undefined : ''}
+                  value={pair}
+                  onChange={(value) => {
+                    const newPairs = [...formData.trading.pairs];
+                    newPairs[idx] = value;
+                    updateTradingField('pairs', newPairs);
+                  }}
+                  placeholder="e.g. BTC/USDT"
+                  required
+                />
+                <Button
+                  type="button"
+                  onClick={() => {
+                    const newPairs = formData.trading.pairs.filter((_, i) => i !== idx);
+                    updateTradingField('pairs', newPairs);
+                  }}
+                  disabled={formData.trading.pairs.length === 1}
+                  className="px-2 py-1 text-xs"
+                  variant="secondary"
+                >
+                  Remove
+                </Button>
+              </div>
+            ))}
+            <Button
+              type="button"
+              onClick={() => updateTradingField('pairs', [...formData.trading.pairs, ''])}
+              className="mt-2"
+              variant="secondary"
             >
-              <option value="BTC/USDT">BTC/USDT</option>
-              <option value="ETH/USDT">ETH/USDT</option>
-              <option value="ADA/USDT">ADA/USDT</option>
-            </select>
+              Add Pair
+            </Button>
           </div>
 
           {/* Initial Investment for Binance */}
-          <div className="border border-gray-200 rounded-md p-4">
-            <h4 className="text-md font-medium text-gray-900 mb-3">Initial Investment - Binance</h4>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <Input
-                label="Initial USDT"
-                type="number"
-                value={formData.trading.initial_investment.binance.USDT}
-                onChange={(value) => updateTradingField('initial_investment', {
-                  ...formData.trading.initial_investment,
-                  binance: {
-                    ...formData.trading.initial_investment.binance,
-                    USDT: parseFloat(value) || 0,
-                  },
-                })}
-                min={0}
-                step={0.01}
-              />
-              <Input
-                label="Initial BTC"
-                type="number"
-                value={formData.trading.initial_investment.binance.BTC}
-                onChange={(value) => updateTradingField('initial_investment', {
-                  ...formData.trading.initial_investment,
-                  binance: {
-                    ...formData.trading.initial_investment.binance,
-                    BTC: parseFloat(value) || 0,
-                  },
-                })}
-                min={0}
-                step={0.000001}
-              />
-              <Input
-                label="Initial ETH"
-                type="number"
-                value={formData.trading.initial_investment.binance.ETH}
-                onChange={(value) => updateTradingField('initial_investment', {
-                  ...formData.trading.initial_investment,
-                  binance: {
-                    ...formData.trading.initial_investment.binance,
-                    ETH: parseFloat(value) || 0,
-                  },
-                })}
-                min={0}
-                step={0.000001}
-              />
-            </div>
-          </div>
-
-          {/* Initial Investment for Bitfinex */}
-          <div className="border border-gray-200 rounded-md p-4">
-            <h4 className="text-md font-medium text-gray-900 mb-3">Initial Investment - Bitfinex</h4>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <Input
-                label="Initial USDT"
-                type="number"
-                value={formData.trading.initial_investment.bitfinex.USDT}
-                onChange={(value) => updateTradingField('initial_investment', {
-                  ...formData.trading.initial_investment,
-                  bitfinex: {
-                    ...formData.trading.initial_investment.bitfinex,
-                    USDT: parseFloat(value) || 0,
-                  },
-                })}
-                min={0}
-                step={0.01}
-              />
-              <Input
-                label="Initial BTC"
-                type="number"
-                value={formData.trading.initial_investment.bitfinex.BTC}
-                onChange={(value) => updateTradingField('initial_investment', {
-                  ...formData.trading.initial_investment,
-                  bitfinex: {
-                    ...formData.trading.initial_investment.bitfinex,
-                    BTC: parseFloat(value) || 0,
-                  },
-                })}
-                min={0}
-                step={0.000001}
-              />
-              <Input
-                label="Initial ETH"
-                type="number"
-                value={formData.trading.initial_investment.bitfinex.ETH}
-                onChange={(value) => updateTradingField('initial_investment', {
-                  ...formData.trading.initial_investment,
-                  bitfinex: {
-                    ...formData.trading.initial_investment.bitfinex,
-                    ETH: parseFloat(value) || 0,
-                  },
-                })}
-                min={0}
-                step={0.000001}
-              />
-            </div>
-          </div>
+          {/* DYNAMIC INITIAL INVESTMENT FIELDS START */}
+          {formData.trading.exchanges.map((exchange) => {
+            // Extract unique assets from pairs
+            const assetSet = new Set<string>();
+            formData.trading.pairs.forEach((pair) => {
+              const [base, quote] = pair.split('/');
+              if (base) assetSet.add(base.trim());
+              if (quote) assetSet.add(quote.trim());
+            });
+            const assets = Array.from(assetSet);
+            return (
+              <div key={exchange} className="border border-gray-200 rounded-md p-4 mb-4">
+                <h4 className="text-md font-medium text-gray-900 mb-3">Initial Investment - {exchange.charAt(0).toUpperCase() + exchange.slice(1)}</h4>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {assets.map((asset) => (
+                    <Input
+                      key={asset}
+                      label={`Initial ${asset}`}
+                      type="number"
+                      value={formData.trading.initial_investment?.[exchange]?.[asset] ?? ''}
+                      onChange={(value) => {
+                        updateTradingField('initial_investment', {
+                          ...formData.trading.initial_investment,
+                          [exchange]: {
+                            ...formData.trading.initial_investment[exchange],
+                            [asset]: parseFloat(value) || 0,
+                          },
+                        });
+                      }}
+                      min={0}
+                      step={0.000001}
+                    />
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+          {/* DYNAMIC INITIAL INVESTMENT FIELDS END */}
         </div>
       </div>
 
@@ -322,6 +295,9 @@ export const ExperimentForm: React.FC = () => {
       <div className="bg-white border border-gray-200 rounded-lg p-6">
         <div className="flex items-center justify-between">
           <div className="space-y-2">
+            {validationError && (
+              <p className="text-red-600 text-sm">{validationError}</p>
+            )}
             {error && (
               <p className="text-red-600 text-sm">Error: {error}</p>
             )}

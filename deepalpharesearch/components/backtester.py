@@ -97,7 +97,7 @@ class Backtester:
         self.wallet = Wallet(
             exchanges=self.trading_config["exchanges"],
             pairs=self.trading_config["pairs"],
-            initial_balances=self.trading_config["initial_investment"],
+            initial_balances=self.config.get_initial_investment(),
         )
 
         # Initialize engine

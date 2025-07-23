@@ -32,9 +32,7 @@ export interface StrategyConfig {
 }
 
 export interface InitialInvestmentConfig {
-  USDT: number;
-  BTC: number;
-  ETH: number;
+  [asset: string]: number;
 }
 
 export interface TradingConfig {
