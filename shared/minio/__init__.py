@@ -18,7 +18,7 @@ from .strategy import (
     load_strategy_from_minio,
     list_available_strategies,
     get_strategy_metadata,
-    generate_and_upload_strategy_metadata,
+    generate_metadata_and_upload,
 )
 
 __all__ = [
@@ -35,5 +35,5 @@ __all__ = [
     "load_strategy_from_minio",
     "list_available_strategies",
     "get_strategy_metadata",
-    "generate_and_upload_strategy_metadata",
+    "generate_metadata_and_upload",
 ]

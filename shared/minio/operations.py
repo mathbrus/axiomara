@@ -73,7 +73,7 @@ def download_directory(
 
         logger.debug(f"Downloaded {obj.object_name} to {local_file_path}")
 
-    logger.info(f"Downloaded {len(downloaded_files)} files from {bucket_name}")
+    logger.debug(f"Downloaded {len(downloaded_files)} files from {bucket_name}")
     return downloaded_files
 
 
@@ -183,13 +183,17 @@ def list_objects(
     return object_names
 
 
-def ensure_bucket_exists(minio_client: Minio, bucket_name: str) -> None:
+def ensure_bucket_exists(minio_client: Minio, bucket_name: str) -> bool:
     """Ensure a MinIO bucket exists, creating it if necessary.
 
     Args:
     ----
         minio_client: MinIO client instance
         bucket_name: Name of the bucket to ensure exists
+
+    Returns:
+    -------
+        bool: True if bucket was created, False if it already existed
 
     Raises:
     ------
@@ -198,6 +202,6 @@ def ensure_bucket_exists(minio_client: Minio, bucket_name: str) -> None:
     """
     if not minio_client.bucket_exists(bucket_name):
         minio_client.make_bucket(bucket_name)
-        logger.info(f"Created bucket {bucket_name}")
+        return False
     else:
-        logger.debug(f"Bucket {bucket_name} already exists")
+        return True

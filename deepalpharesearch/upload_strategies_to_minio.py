@@ -6,9 +6,8 @@ from minio.error import S3Error
 from deepalpharesearch.logging_setup import setup_logging
 from shared.minio import (
     get_minio_client,
-    upload_directory,
     ensure_bucket_exists,
-    generate_and_upload_strategy_metadata,
+    generate_metadata_and_upload,
 )
 
 logger = logging.getLogger(__name__)
@@ -23,9 +22,9 @@ client = get_minio_client()
 def main():
     """Upload baked-in strategy implementations to MinIO bucket with metadata.
 
-    Reads configuration from environment variables and uploads all files
-    from the strategies directory to the specified MinIO bucket.
-    Also generates and uploads metadata for each strategy using shared functions.
+    Reads configuration from environment variables and uploads each strategy
+    individually to the specified MinIO bucket. Each strategy upload includes
+    both metadata generation and file uploads in a single atomic operation.
 
     Raises
     ------
@@ -34,10 +33,11 @@ def main():
     """
     # Since we do not enter this script through the main entry point
     setup_logging("INFO", "WARNING")
-    logger.info("Starting baked-in strategies upload with metadata generation...")
+    logger.info("Starting strategies upload to MinIO...")
 
     # Ensure the bucket exists
-    ensure_bucket_exists(client, BUCKET_NAME)
+    _bucket_exists = ensure_bucket_exists(client, BUCKET_NAME)
+    logger.info(f"Bucket '{BUCKET_NAME}' already exists: {_bucket_exists}")
 
     # Process each strategy directory
     for strategy_name in os.listdir(BAKED_IN_STRATEGIES_DIR):
@@ -50,19 +50,25 @@ def main():
             and not strategy_name.startswith(".")
         ):
             try:
-                # Generate and upload metadata using shared function
-                logger.debug(f"Generating and uploading metadata for {strategy_name}")
-                generate_and_upload_strategy_metadata(
+                # Upload strategy (metadata + files) using shared function
+                logger.debug(f"Uploading strategy {strategy_name}...")
+                success = generate_metadata_and_upload(
                     client, BUCKET_NAME, strategy_path, strategy_name
                 )
 
-            except Exception as e:
-                logger.warning(f"Failed to generate metadata for {strategy_name}: {e}")
-                continue
+                if success:
+                    logger.info(
+                        f"✓ Successfully uploaded strategy '{strategy_name}'"
+                        + " (metadata + files)"
+                    )
+                else:
+                    logger.warning(f"✗ Failed to upload strategy '{strategy_name}'")
 
-    # Upload all strategy files
-    logger.info("Uploading all strategy files to MinIO...")
-    upload_directory(client, BUCKET_NAME, BAKED_IN_STRATEGIES_DIR, "")
+            except Exception as e:
+                logger.warning(
+                    f"✗ Exception while uploading strategy '{strategy_name}': {e}"
+                )
+                continue
 
 
 if __name__ == "__main__":

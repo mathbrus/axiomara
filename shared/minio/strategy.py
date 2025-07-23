@@ -13,6 +13,7 @@ from .operations import (
     download_directory,
     list_objects,
     download_file,
+    upload_directory,
     upload_file,
 )
 
@@ -236,14 +237,15 @@ def get_strategy_metadata(
             shutil.rmtree(temp_dir)
 
 
-def generate_and_upload_strategy_metadata(
+def generate_metadata_and_upload(
     minio_client: Minio, bucket_name: str, strategy_path: str, strategy_name: str
-) -> Dict[str, Any]:
-    """Generate metadata for a strategy and upload it to MinIO.
+) -> bool:
+    """Generate metadata for a strategy and upload all files to MinIO.
 
-    This function loads the strategy class and extracts metadata in the expected format:
-    - strategy_name: The name of the strategy class
-    - parameters: List of parameter objects
+    This function handles the complete upload of a single strategy:
+    - Generates metadata for the strategy
+    - Uploads the metadata to MinIO
+    - Uploads all files from the strategy directory to MinIO
 
     Args:
     ----
@@ -254,7 +256,7 @@ def generate_and_upload_strategy_metadata(
 
     Returns:
     -------
-        Dict[str, Any]: Generated metadata in the expected format
+        bool: True if upload was successful, False otherwise
 
     Raises:
     ------
@@ -270,7 +272,7 @@ def generate_and_upload_strategy_metadata(
         module = _load_strategy_module_from_path(strategy_path, strategy_name)
 
         # Find the strategy class that inherits from Strategy
-        # We import here to avoid issues in the backend that no strategy module
+        # We import here to avoid issues in the backend
         from deepalpharesearch.strategy.strategy import Strategy  # noqa
 
         strategy_class = None
@@ -323,8 +325,13 @@ def generate_and_upload_strategy_metadata(
         metadata_object_path = f"{strategy_name}/metadata.json"
         upload_file(minio_client, bucket_name, metadata_object_path, metadata_file_path)
 
-        logger.info(f"Generated and uploaded metadata for strategy {strategy_name}")
-        return metadata
+        # Upload all strategy files
+        upload_directory(minio_client, bucket_name, strategy_path, strategy_name)
+
+        return True
+
+    except Exception:
+        return False
 
     finally:
         # Clean up temporary directory
