@@ -104,10 +104,9 @@ class Backtester:
         self.orderbook = Orderbook()
         self.engine = TradingEngine(orderbook=self.orderbook, wallet=self.wallet)
 
-        # Initialize performance tracking
         self.performance = Performance(
             initial_investment=self.wallet.get_total_value(
-                market_prices=self.complete_ohlcv_data.get_market_prices()
+                market_prices=self.complete_ohlcv_data.get_market_prices(index=0)
             )
         )
 

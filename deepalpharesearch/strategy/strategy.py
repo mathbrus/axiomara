@@ -168,21 +168,21 @@ class Strategy(ABC):
 
                     logger.debug(
                         f"{unix_to_iso8601(timestamp)} : "
-                        f"List of candidate orders updated with "
-                        f"long order for pair {pair} on {exchange} "
+                        f"New long order for pair {pair} on {exchange} "
                         f"at price {latest_value_from_candle} ; "
+                        f"Entry target : {self.entry_targets[pair].price} ; "
                         f"Timestamp delta : {timestamp - ts} milliseconds"
                     )
 
                 elif (
-                    latest_value_from_candle <= self.entry_targets[pair].price
+                    latest_value_from_candle <= self.exit_targets[pair].price
                 ):  # Price in action territory
                     self.candidate_orders.append(
                         Order(
                             pair=pair,
                             direction=OrderDirection.SHORT,
                             price=latest_value_from_candle,
-                            qty=self.entry_targets[pair].qty,
+                            qty=self.exit_targets[pair].qty,
                             type=self.params.order_type,
                             time_in_force=self.params.time_in_force,
                             exchange=exchange,
@@ -191,9 +191,9 @@ class Strategy(ABC):
 
                     logger.debug(
                         f"{unix_to_iso8601(timestamp)} : "
-                        f"List of candidate orders updated with "
-                        f"short order for pair {pair} on {exchange} "
+                        f"New short order for pair {pair} on {exchange} "
                         f"at price {latest_value_from_candle} ; "
+                        f"Exit target : {self.exit_targets[pair].price} ; "
                         f"Timestamp delta : {timestamp - ts} milliseconds"
                     )
 

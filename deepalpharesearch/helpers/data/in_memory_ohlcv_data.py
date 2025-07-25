@@ -179,7 +179,7 @@ class InMemoryOHLCVData:
 
         return masked_ohlcv_data
 
-    def get_market_prices(self) -> Dict[str, float]:
+    def get_market_prices(self, index: int = -1) -> Dict[str, float]:
         """Get current market prices in USDT.
 
         This method retrieves the latest closing prices for all tracked
@@ -204,7 +204,7 @@ class InMemoryOHLCVData:
                 debit_symbol, credit_symbol = split_pair(pair)
                 if credit_symbol == "USDT":
                     market_prices[debit_symbol] = (
-                        self.data.get(exchange).get(pair)["close"].iloc[-1]
+                        self.data.get(exchange).get(pair)["close"].iloc[index]
                     )
 
         return market_prices

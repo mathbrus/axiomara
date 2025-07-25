@@ -92,13 +92,11 @@ class SimpleTrendStrategy(Strategy):
                     exchange,
                     pair,
                     self.params.candle_focus,
-                    index=-self.params.lookback_periods,
+                    index=-(self.params.lookback_periods + 1),
                 )
 
                 self.entry_targets[pair] = Target(target_value, 1, timestamp)
                 self.exit_targets[pair] = Target(target_value, 1, timestamp)
-
-        logger.debug("Strategy targets updated.")
 
     def _select_new_orders(self) -> List[Order]:
         """Select which candidate orders to execute.
@@ -117,7 +115,9 @@ class SimpleTrendStrategy(Strategy):
             calculation differs for long and short positions.
 
         """
-        logger.debug("Selecting new orders out of the list of candidates...")
+        logger.debug(
+            f"Selecting new orders out of candidate orders : {self.candidate_orders}"
+        )
 
         new_orders = []
 
