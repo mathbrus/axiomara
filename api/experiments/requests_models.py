@@ -26,20 +26,6 @@ class StrategyConfig(BaseModel):
     )
 
 
-class InitialInvestmentConfig(BaseModel):
-    """Configuration model for initial investment amounts.
-
-    Attributes
-    ----------
-        symbols: Dictionary mapping symbols to their initial balances.
-
-    """
-
-    symbols: Dict[str, float] = Field(
-        default_factory=dict, description="Initial asset balances"
-    )
-
-
 class TradingConfig(BaseModel):
     """Configuration model for trading parameters.
 
@@ -53,7 +39,7 @@ class TradingConfig(BaseModel):
 
     exchanges: List[str] = Field(..., description="List of exchanges to use")
     pairs: List[str] = Field(..., description="List of trading pairs")
-    initial_investment: Dict[str, InitialInvestmentConfig] = Field(
+    initial_investment: Dict[str, Dict[str, float]] = Field(
         ..., description="Initial investment per exchange"
     )
 

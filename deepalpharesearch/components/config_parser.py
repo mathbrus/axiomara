@@ -117,6 +117,6 @@ class ExperimentConfig:
         processed_initial_investment = {}
 
         for exchange, balances in initial_investment.items():
-            processed_initial_investment[exchange] = balances["symbols"]
+            processed_initial_investment[exchange] = balances
 
         return processed_initial_investment
