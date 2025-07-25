@@ -142,33 +142,7 @@ export const useExperimentForm = (onSuccess?: () => void) => {
     }
   }, [strategyData, strategyNameFromUrl]);
 
-  // Automatic parameter resizing when number of trials changes
-  useEffect(() => {
-    if (strategyData && Object.keys(formData.strategy.parameters).length > 0) {
-      const newNumberOfTrials = Number(formData.experiment.number_of_trials);
 
-      setFormData(prev => {
-        const updatedParameters: Record<string, ParameterValue> = {};
-
-        strategyData.parameters.forEach((parameter: StrategyParameter) => {
-          const currentValue = prev.strategy.parameters[parameter.name] || [];
-          updatedParameters[parameter.name] = resizeParameterArray(
-            currentValue,
-            newNumberOfTrials,
-            parameter
-          );
-        });
-
-        return {
-          ...prev,
-          strategy: {
-            ...prev.strategy,
-            parameters: updatedParameters,
-          },
-        };
-      });
-    }
-  }, [formData.experiment.number_of_trials, strategyData]);
 
   const mutation = useMutation({
     mutationFn: runExperiment,
@@ -193,13 +167,37 @@ export const useExperimentForm = (onSuccess?: () => void) => {
   };
 
   const updateExperimentField = (field: string, value: string | number) => {
-    setFormData(prev => ({
-      ...prev,
-      experiment: {
-        ...prev.experiment,
-        [field]: value,
-      },
-    }));
+    setFormData(prev => {
+      const updated = {
+        ...prev,
+        experiment: {
+          ...prev.experiment,
+          [field]: value,
+        },
+      };
+
+      // If we're updating number_of_trials, resize parameters immediately
+      if (field === 'number_of_trials' && strategyData) {
+        const newNumberOfTrials = Number(value);
+        const updatedParameters: Record<string, ParameterValue> = {};
+
+        strategyData.parameters.forEach((parameter: StrategyParameter) => {
+          const currentValue = prev.strategy.parameters[parameter.name] || [];
+          updatedParameters[parameter.name] = resizeParameterArray(
+            currentValue,
+            newNumberOfTrials,
+            parameter
+          );
+        });
+
+        updated.strategy = {
+          ...updated.strategy,
+          parameters: updatedParameters,
+        };
+      }
+
+      return updated;
+    });
   };
 
   const updateStrategyField = (field: string, value: string | Record<string, number[]>) => {
