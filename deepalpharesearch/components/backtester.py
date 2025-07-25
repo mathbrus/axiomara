@@ -222,6 +222,8 @@ class Backtester:
                     data=masked_ohlcv_data, timestamp=current_timestamp
                 )
 
+                logger.debug(f"New orders for cycle {i}: {new_orders}")
+
                 # TODO avoid this loop by adding a method to add multiple orders at once
                 for new_order in new_orders:
                     self.orderbook.add_order(new_order)
