@@ -4,7 +4,7 @@ This module defines Pydantic models for validating and structuring incoming API
 requests related to experiment management.
 """
 
-from typing import List, Dict
+from typing import List, Dict, Union
 
 from pydantic import BaseModel, Field
 
@@ -20,25 +20,10 @@ class StrategyConfig(BaseModel):
 
     """
 
-    module: str = Field(..., description="Strategy module path")
     name: str = Field(..., description="Strategy class name")
-    parameters: Dict[str, List[int]] = Field(..., description="Strategy parameters")
-
-
-class InitialInvestmentConfig(BaseModel):
-    """Configuration model for initial investment amounts.
-
-    Attributes
-    ----------
-        USDT: Initial USDT balance.
-        BTC: Initial BTC balance.
-        ETH: Initial ETH balance.
-
-    """
-
-    USDT: float = Field(default=0.0, description="Initial USDT balance")
-    BTC: float = Field(default=0.0, description="Initial BTC balance")
-    ETH: float = Field(default=0.0, description="Initial ETH balance")
+    parameters: Dict[str, List[Union[str, int, bool]]] = Field(
+        ..., description="Strategy parameters"
+    )
 
 
 class TradingConfig(BaseModel):
@@ -54,7 +39,7 @@ class TradingConfig(BaseModel):
 
     exchanges: List[str] = Field(..., description="List of exchanges to use")
     pairs: List[str] = Field(..., description="List of trading pairs")
-    initial_investment: Dict[str, InitialInvestmentConfig] = Field(
+    initial_investment: Dict[str, Dict[str, float]] = Field(
         ..., description="Initial investment per exchange"
     )
 

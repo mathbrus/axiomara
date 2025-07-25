@@ -101,3 +101,14 @@ class ExperimentConfig:
 
         """
         return self.config.get("data", {})
+
+    def get_initial_investment(self) -> Dict[str, Dict[str, float]]:
+        """Get the initial investment configuration.
+
+        Returns
+        -------
+            Dictionary mapping exchange names to their asset balances.
+            Format: {exchange: {symbol: balance}}
+
+        """
+        return self.get_trading_config().get("initial_investment", {})

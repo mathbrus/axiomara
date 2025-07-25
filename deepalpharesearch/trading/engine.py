@@ -105,20 +105,22 @@ class TradingEngine:
                 return True
             else:
                 logger.warning(
-                    f"'{order.direction}' order FAILED :: "
+                    f"'{order.direction}' order failed : "
+                    f"Available balance of "
                     f"{self.wallet.get_balance(order.exchange, order.credit_symbol)} "
-                    f"{order.credit_symbol} is smaller than available balance of "
-                    f"{order.qty * order.order_price}"
+                    f"{order.credit_symbol} is smaller than required amount of "
+                    f"{order.qty * order.order_price}."
                 )
         elif order.direction == OrderDirection.SHORT:
             if self.wallet.get_balance(order.exchange, order.debit_symbol) >= order.qty:
                 return True
             else:
                 logger.warning(
-                    f"'{order.direction}' order FAILED :: "
+                    f"'{order.direction}' order failed : "
+                    f"Available balance of "
                     f"{self.wallet.get_balance(order.exchange, order.debit_symbol)} "
-                    f"{order.debit_symbol} is smaller than available balance of "
-                    f"{order.qty}"
+                    f"{order.debit_symbol} is smaller than required amount of "
+                    f"{order.qty}."
                 )
         return False
 

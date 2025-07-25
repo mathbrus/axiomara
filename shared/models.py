@@ -110,7 +110,6 @@ class ExperimentsModel(DBModel):
         return f"{cls.__table_type__.value}"
 
 
-# Define OrderbookHistory model with SQLAlchemy configuration
 class OrderbookHistoryModel(DBModel):
     """Model for tracking order history.
 
@@ -125,7 +124,7 @@ class OrderbookHistoryModel(DBModel):
     pair: str = Field(...)
     direction: str = Field(...)  # 'long' or 'short'
     order_price: float = Field(...)
-    filled_price: float = Field(None, sa=SQLAlchemyConfig(nullable=True))
+    filled_price: Union[float, None] = Field(None, sa=SQLAlchemyConfig(nullable=True))
     qty: float = Field(...)
     order_id: str = Field(..., sa=SQLAlchemyConfig(index=True))
 

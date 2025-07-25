@@ -15,8 +15,12 @@ from deepalpharesearch.trading.performance import Performance
 from deepalpharesearch.trading.wallet import Wallet
 from deepalpharesearch.utils import iso8601_to_unix
 from deepalpharesearch.strategy.utils import get_strategy
+from shared.minio import get_minio_client
 
 logger = logging.getLogger(__name__)
+
+# Create MinIO client
+minio_client = get_minio_client()
 
 
 class Backtester:
@@ -79,7 +83,7 @@ class Backtester:
 
         # Initialize strategy
         self.strategy_parameters = kwargs
-        self.strategy = get_strategy(self.config.get_strategy())(
+        self.strategy = get_strategy(self.config.get_strategy(), minio_client)(
             exchanges=self.trading_config["exchanges"],
             pairs=self.trading_config["pairs"],
             **self.strategy_parameters,
@@ -93,17 +97,16 @@ class Backtester:
         self.wallet = Wallet(
             exchanges=self.trading_config["exchanges"],
             pairs=self.trading_config["pairs"],
-            initial_balances=self.trading_config["initial_investment"],
+            initial_balances=self.config.get_initial_investment(),
         )
 
         # Initialize engine
         self.orderbook = Orderbook()
         self.engine = TradingEngine(orderbook=self.orderbook, wallet=self.wallet)
 
-        # Initialize performance tracking
         self.performance = Performance(
             initial_investment=self.wallet.get_total_value(
-                market_prices=self.complete_ohlcv_data.get_market_prices()
+                market_prices=self.complete_ohlcv_data.get_market_prices(index=0)
             )
         )
 
@@ -217,6 +220,8 @@ class Backtester:
                 new_orders = self.strategy.run(
                     data=masked_ohlcv_data, timestamp=current_timestamp
                 )
+
+                logger.debug(f"New orders for cycle {i}: {new_orders}")
 
                 # TODO avoid this loop by adding a method to add multiple orders at once
                 for new_order in new_orders:

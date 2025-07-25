@@ -1,4 +1,7 @@
-// Request Types
+// =============================================================================
+// REQUEST TYPES - Used for API requests and form submissions
+// =============================================================================
+
 export interface OHLCVRequest {
   exchange: string;
   pair: string;
@@ -19,16 +22,17 @@ export interface TrialsRequest {
   experiment_id: string;
 }
 
+// =============================================================================
+// CONFIGURATION TYPES - Used for experiment setup and execution
+// =============================================================================
+
 export interface StrategyConfig {
-  module: string;
   name: string;
-  parameters: Record<string, number[]>;
+  parameters: Record<string, (string | number | boolean)[]>;
 }
 
 export interface InitialInvestmentConfig {
-  USDT: number;
-  BTC: number;
-  ETH: number;
+  [asset: string]: number;
 }
 
 export interface TradingConfig {
@@ -61,7 +65,10 @@ export interface ExperimentConfig {
   data: DataConfig;
 }
 
-// Response Types
+// =============================================================================
+// RESPONSE TYPES - Used for API responses and data display
+// =============================================================================
+
 export interface OHLCVModel {
   timestamp: string;
   open: number;
@@ -103,7 +110,12 @@ export interface OHLCVTimeRange {
   max_timestamp: number;
 }
 
-// Strategy Types
+// =============================================================================
+// STRATEGY TYPES - Used for strategy discovery and metadata
+// =============================================================================
+
+export type StrategyName = string;
+
 export interface StrategyParameter {
   name: string;
   param_type: string;
@@ -112,7 +124,7 @@ export interface StrategyParameter {
   required: boolean;
 }
 
-export interface Strategy {
-  name: string;
+export interface StrategyMetadata {
+  name: StrategyName;
   parameters: StrategyParameter[];
 }
