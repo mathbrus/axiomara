@@ -4,7 +4,7 @@ from typing import Any, ClassVar, List, Optional, Union, get_args, get_origin
 from pydantic import BaseModel
 from sqlalchemy import Column, DateTime, Float, Integer, MetaData, String, Table
 
-from shared.table_types import TableType
+from shared.postgres.table_types import TableType
 
 
 class SQLAlchemyConfig:

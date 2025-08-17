@@ -1,0 +1,401 @@
+import logging
+from typing import List
+
+import pandas as pd
+import time
+from sqlalchemy.exc import ProgrammingError
+
+from deepalpharesearch.data.market_data import MultiLevelMarketData
+from deepalpharesearch.trading.performance import Performance
+from deepalpharesearch.trading.order_book import Orderbook
+from deepalpharesearch.utils import (
+    datetime_to_int_timestamp,
+    generate_random_id,
+    int_timestamp_to_datetime,
+)
+from shared.postgres.db_utils import table_factory
+from shared.postgres.operations import (
+    get_database_engine, 
+    get_database_metadata, 
+    insert_into_table, 
+    update_table,
+    read_from_table,
+    read_dataframe_from_table
+)
+from shared.postgres.table_types import TableType
+
+
+logger = logging.getLogger(__name__)
+
+
+class ExperimentDataHandler:
+    """Handler for managing interactions with experiment data.
+
+    This class provides methods for storing and retrieving experiment-related
+    data, including trials, experiments, performance metrics, and orderbook
+    history. It manages database interactions for experiment tracking and
+    results storage.
+
+    Attributes
+    ----------
+        database: Database connection for data persistence.
+
+    """
+
+    def __init__(self):
+        """Initialize the experiment data handler & create necessary database tables.
+
+        This method sets up the database connection and ensures that the
+        required tables (trials and experiments) exist in the database.
+
+        Note:
+        ----
+            The database connection is initialized in synchronous mode
+            for immediate operations.
+
+        """
+        self.database = Database(asynchronous=False)
+
+        # Create the trials table if it doesn't exist
+        self.database.maybe_create_table(table_type=TableType.TRIALS)
+
+        # Create the experiments table if it doesn't exist
+        self.database.maybe_create_table(table_type=TableType.EXPERIMENTS)
+
+    def insert_trial(self, trial_id: str, experiment_id: str) -> None:
+        """Insert a new trial entry with 'running' status.
+
+        Args:
+        ----
+            trial_id: Unique identifier for the trial.
+            experiment_id: Identifier of the parent experiment.
+
+        Note:
+        ----
+            The trial is created with a 'running' status and the current
+            timestamp as its creation time. The completion time is set to None
+            until the trial is finished.
+
+        """
+        self.database.insert_into_table(
+            table_type=TableType.TRIALS,
+            values={
+                "id": trial_id,
+                "experiment_id": experiment_id,
+                "status": "running",
+                "created_at": int_timestamp_to_datetime(
+                    int(time.time() * 1000)
+                ),  # time.time() returns seconds
+                "completed_at": None,
+            },
+        )
+
+    def insert_experiment(
+        self, experiment_id: str, strategy_name: str, num_trials: int
+    ) -> None:
+        """Insert a new experiment entry.
+
+        Args:
+        ----
+            experiment_id: Unique identifier for the experiment.
+            strategy_name: Name of the strategy being tested.
+            num_trials: Number of trials planned for this experiment.
+
+        Note:
+        ----
+            The experiment is created with the current timestamp as its
+            creation time.
+
+        """
+        self.database.insert_into_table(
+            table_type=TableType.EXPERIMENTS,
+            values={
+                "id": experiment_id,
+                "strategy_name": strategy_name,
+                "num_trials": num_trials,
+                "created_at": int_timestamp_to_datetime(
+                    int(time.time() * 1000)
+                ),  # time.time() returns seconds
+            },
+        )
+
+    def mark_trial_as_success(self, trial_id: str) -> None:
+        """Mark a trial as successful.
+
+        Args:
+        ----
+            trial_id: Identifier of the trial to mark as successful.
+
+        Note:
+        ----
+            This method updates the trial's status to 'success' and sets
+            its completion time to the current timestamp.
+
+        """
+        self.database.update_table(
+            table_type=TableType.TRIALS,
+            values={
+                "status": "success",
+                "completed_at": int_timestamp_to_datetime(
+                    int(time.time() * 1000)
+                ),  # time.time() returns seconds
+            },
+            where_clause={"id": trial_id},
+        )
+
+    def persist_performance_data(self, trial_id: str, performance: Performance) -> None:
+        """Save the experiment performance data to the database.
+
+        Args:
+        ----
+            trial_id: Identifier of the trial.
+            performance: Performance object containing the trial results.
+
+        Note:
+        ----
+            The performance data is converted to a DataFrame before being
+            stored in the database.
+
+        """
+        self.database.insert_dataframe_to_table(
+            table_type=TableType.PERFORMANCE,
+            trial_id=trial_id,
+            data=performance.to_dataframe(),
+        )
+
+    def persist_orderbook_data(self, trial_id: str, orderbook: Orderbook) -> None:
+        """Save the orderbook history to the database.
+
+        Args:
+        ----
+            trial_id: Identifier of the trial.
+            orderbook: Orderbook object containing the order history.
+
+        Note:
+        ----
+            Only archived orders are saved to the database. The order data
+            is converted to a DataFrame with specific columns before storage.
+
+        """
+        # Convert orderbook history to DataFrame
+        orderbook_data = []
+
+        # Process archived orders
+        for order in orderbook.orders_archive.values():
+            order_data = {
+                "termination_ts": int_timestamp_to_datetime(order.termination_ts),
+                "exchange": order.exchange,
+                "pair": order.pair,
+                "direction": str(order.direction),
+                "order_price": order.order_price,
+                "filled_price": order.filled_price,
+                "qty": order.qty,
+                "order_id": order.order_id,
+            }
+            orderbook_data.append(order_data)
+
+        if orderbook_data:
+            df = pd.DataFrame(orderbook_data)
+            self.database.insert_dataframe_to_table(
+                table_type=TableType.ORDERBOOK_HISTORY, trial_id=trial_id, data=df
+            )
+
+
+class MarketDataHandler:
+    """Handler for managing interactions with market data.
+
+    This class provides methods for loading, interacting with, and storing
+    OHLCV (Open, High, Low, Close, Volume) market data. It handles
+    data completeness checks and database interactions.
+
+    Attributes
+    ----------
+        database: Database connection for data persistence.
+
+    """
+
+    def __init__(self):
+        """Initialize the market data handler.
+        """
+        self.engine = get_database_engine()
+        self.metadata = get_database_metadata()
+
+    def create_master_table_entry(
+            self,
+            exchange: str, 
+            pair: str, 
+            since: int, 
+            until: int, 
+            candle_interval: str, 
+            data_consistency_margin: float
+        ) -> str:
+            """
+            Create a master table entry for the market data.
+
+            Args:
+            ----
+                exchange: Exchange to download data from.
+                pair: Trading pair to download.
+                since: Start time for data download in ISO 8601 format.
+                until: End time for data download in ISO 8601 format.
+                candle_interval: Interval for OHLCV candles (e.g., '1m', '1h', '1d').
+                data_consistency_margin: Margin for data consistency checks.
+
+            Returns:
+            -------
+                The market data object unique identifier.
+            """
+            market_data_id = generate_random_id()
+
+            insert_into_table(
+                table_type=TableType.MARKET_DATA,
+                values={
+                    "id": market_data_id,
+                    "exchange": exchange,
+                    "pair": pair,
+                    "since": since,
+                    "until": until,
+                    "candle_interval": candle_interval,
+                    "data_consistency_margin": data_consistency_margin
+                },
+                engine=self.engine,
+                metadata=self.metadata
+            )
+            return market_data_id
+
+    def save_data(self, market_data_id: str, data: pd.DataFrame) -> None:
+        """Persist the market data to the database.
+
+        Args:
+        ----
+            market_data_id: Unique identifier for the market data object.
+            data: Pandas dataframe containing the market data.
+        """
+        insert_into_table(
+            table_type=TableType.MARKET_DATA,
+            values=data,
+            engine=self.engine,
+            metadata=self.metadata,
+            **{"id": market_data_id}
+        )
+
+    def update_master_table_metadata(self, market_data_id: str, metadata: dict) -> None:
+        """Update the master table metadata.
+
+        Args:
+        ----
+            market_data_id: Unique identifier for the market data object.
+            metadata: Dictionary containing the metadata to update.
+        """
+        # Create table object for SQLAlchemy expression
+        table = table_factory(metadata=self.metadata, type=TableType.MARKET_DATA)
+        
+        update_table(
+            table_type=TableType.MARKET_DATA,
+            values=metadata,
+            where_condition=table.c.id == market_data_id,
+            engine=self.engine,
+            metadata=self.metadata
+        )
+
+    def mark_download_as_success(self, market_data_id: str) -> None:
+        """Mark the market data download as successful.
+
+        Args:
+        ----
+            market_data_id: Unique identifier for the market data object.
+        """
+        # Create table object for SQLAlchemy expression
+        table = table_factory(metadata=self.metadata, type=TableType.MARKET_DATA)
+        
+        update_table(
+            table_type=TableType.MARKET_DATA,
+            values={"status": "success"},
+            where_condition=table.c.id == market_data_id,
+            engine=self.engine,
+            metadata=self.metadata
+        )
+    
+    def mark_download_as_failed(self, market_data_id: str) -> None: 
+        """Mark the market data download as failed.
+
+        Args:
+        ----
+            market_data_id: Unique identifier for the market data object.
+        """
+        # Create table object for SQLAlchemy expression
+        table = table_factory(metadata=self.metadata, type=TableType.MARKET_DATA)
+        
+        update_table(
+            table_type=TableType.MARKET_DATA,
+            values={"status": "failed"},
+            where_condition=table.c.id == market_data_id,
+            engine=self.engine,
+            metadata=self.metadata
+        )
+
+    def load_data(
+        self,
+        market_data_ids: List[str]
+    ) -> MultiLevelMarketData:
+        """Load persisted market data from the database into memory.
+
+        Args:
+        ----
+            market_data_ids: List of market data objects unique identifiers.
+
+        Returns:
+        -------
+            The loaded data.
+
+        """
+        # Note : this could be simplified a lot if the MultiLevelMarketData class 
+        # was refactored to not require the exchanges and pairs to be passed 
+        # in the constructor.
+
+        # Create read_dataframe_from_table object for SQLAlchemy expression
+        table = table_factory(metadata=self.metadata, type=TableType.MARKET_DATA)
+
+        mapping = {}
+
+        for market_data_id in market_data_ids:
+            master_table_entry = read_from_table(
+                table_type=TableType.MASTER_MARKET_DATA,
+                where_condition=table.c.id == market_data_id,
+                engine=self.engine,
+                metadata=self.metadata
+            )
+            mapping[master_table_entry["id"]] = master_table_entry
+
+        exchanges = []
+        pairs = []
+
+        for market_data_id in market_data_ids:
+            exchanges.append(mapping[market_data_id]["exchange"])
+            pairs.append(mapping[market_data_id]["pair"])
+
+        market_data = MultiLevelMarketData(exchanges=exchanges, pairs=pairs)
+
+        for identifier, master_table_entry in mapping.items():
+            try:
+                candles_data = read_dataframe_from_table(
+                    table_type=TableType.MARKET_DATA,
+                    engine=self.engine,
+                    metadata=self.metadata,
+                    **{"id": identifier}
+                )
+
+                # Convert timestamp column from datetime to milliseconds timestamp
+                candles_data["timestamp"] = candles_data["timestamp"].apply(
+                    datetime_to_int_timestamp
+                )
+
+            except ProgrammingError as e:
+                logger.debug(
+                    f"Table does not exist for identifier {identifier}: {str(e)}"
+                )
+                continue
+
+            market_data.insert(master_table_entry["exchange"], master_table_entry["pair"], candles_data)
+
+        return market_data

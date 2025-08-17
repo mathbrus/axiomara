@@ -47,8 +47,8 @@ def unix_to_iso8601(unix_ms: int) -> str:
     return dt.isoformat().replace("+00:00", "Z")
 
 
-def candle_interval_to_timestamp(candle_interval: str) -> int:
-    """Convert a candle interval to a timestamp in milliseconds.
+def candle_interval_to_unix(candle_interval: str) -> int:
+    """Convert a candle interval to a Unix timestamp in milliseconds.
 
     Args:
     ----

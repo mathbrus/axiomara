@@ -1,22 +1,7 @@
 from sqlalchemy import MetaData, Table
 
-from shared.table_types import TableType
-from shared.models import (
-    OHLCVModel,
-    PerformanceModel,
-    ExperimentsModel,
-    OrderbookHistoryModel,
-    TrialsModel,
-)
-
-# Mapping from TableType to Pydantic model class
-MODEL_MAP = {
-    TableType.OHLCV: OHLCVModel,
-    TableType.PERFORMANCE: PerformanceModel,
-    TableType.EXPERIMENTS: ExperimentsModel,
-    TableType.ORDERBOOK_HISTORY: OrderbookHistoryModel,
-    TableType.TRIALS: TrialsModel,
-}
+from shared.postgres.model_mapping import MODEL_MAP
+from shared.postgres.table_types import TableType
 
 
 def table_factory(metadata: MetaData, type: TableType, **kwargs) -> Table:
