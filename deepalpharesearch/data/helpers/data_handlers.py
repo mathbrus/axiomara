@@ -403,15 +403,12 @@ class MarketDataHandler:
 
         Returns:
         -------
-            The loaded data.
+            The loaded data as a MultiLevelMarketData object.
 
         """
-        # Note : this could be simplified a lot if the MultiLevelMarketData class
-        # was refactored to not require the exchanges and pairs to be passed
-        # in the constructor.
 
-        # Create read_dataframe_from_table object for SQLAlchemy expression
-        table = table_factory(metadata=self.metadata, type=TableType.MARKET_DATA)
+        # Create table object for SQLAlchemy expression
+        table = table_factory(metadata=self.metadata, type=TableType.MASTER_MARKET_DATA)
 
         mapping = {}
 
@@ -424,14 +421,7 @@ class MarketDataHandler:
             )
             mapping[master_table_entry["id"]] = master_table_entry
 
-        exchanges = []
-        pairs = []
-
-        for market_data_id in market_data_ids:
-            exchanges.append(mapping[market_data_id]["exchange"])
-            pairs.append(mapping[market_data_id]["pair"])
-
-        market_data = MultiLevelMarketData(exchanges=exchanges, pairs=pairs)
+        market_data = MultiLevelMarketData()
 
         for identifier, master_table_entry in mapping.items():
             try:

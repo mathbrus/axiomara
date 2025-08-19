@@ -12,39 +12,14 @@ logger = logging.getLogger(__name__)
 
 
 class NestedDict(defaultdict):
-    """A nested defaultdict implementation for multi-level data storage.
-
-    This class extends defaultdict to support multiple levels of nesting,
-    making it suitable for storing hierarchical data structures. It's
-    particularly useful for organizing market data by exchange and pair.
-
-    Attributes
-    ----------
-        level: Number of nesting levels in the dictionary.
-            Defaults to 3 for exchange/pair/data organization.
-
-    """
-
-    def __init__(self, level: int = 3):
-        """Initialize a nested defaultdict.
-
-        Args:
-        ----
-            level: Number of nesting levels. Defaults to 3.
-
-        Note:
-        ----
-            The level parameter determines how deep the dictionary nesting
-            goes. Each level creates a new defaultdict of the next level.
-
-        """
-        # Recursively create nested defaultdicts up to the specified level
-        super().__init__(NestedDict if level > 1 else dict)
-        self.level = level
+    """A 2-level defaultdict implementation for multi-level data storage."""
+    def __init__(self):
+        """Initialize a 2-level defaultdict."""
+        super().__init__(dict)  # second level is just a plain dict
 
     def __repr__(self):
-        # Custom representation for better readability
         return dict(self).__repr__()
+
 
 
 class MultiLevelMarketData:
@@ -63,30 +38,17 @@ class MultiLevelMarketData:
 
     """
 
-    def __init__(self, exchanges: List[str], pairs: List[str]):
-        """Initialize the object.
-
-        Args:
-        ----
-            exchanges: List of exchange names to track.
-            pairs: List of trading pairs to track.
-
-        Note:
-        ----
-            The data structure is initialized as a three-level nested
-            dictionary: exchange -> pair -> market data.
-
+    def __init__(self):
+        self.data = NestedDict()
+    
+    def _get_exchange_pair_combinations(self) -> List[Tuple[str, str]]:
+        """Get all exchange-pair combinations from the data.
+        
+        Returns:
+        -------
+            A list of tuples, each containing an exchange and pair.
         """
-        # Top-level dictionary of dictionaries of dictionaries
-        self.data = NestedDict(level=3)
-        self.exchanges = exchanges
-        self.pairs = pairs
-
-    def __repr__(self):
-        return repr(self.data)
-
-    def __getitem__(self, key):
-        return self.data[key]
+        return [(exchange, pair) for exchange in self.data.keys() for pair in self.data[exchange].keys()]
 
     def insert(self, exchange: str, pair: str, market_data: pd.DataFrame) -> None:
         """Insert market data for a specific exchange and pair.
@@ -137,7 +99,7 @@ class MultiLevelMarketData:
         )
         return return_tuple
 
-    def mask(self, timestamp_to: int) -> "MarketData":
+    def mask(self, timestamp_to: int) -> "MultiLevelMarketData":
         """Create a masked version of the data, up to a specific timestamp.
 
         This method creates a new instance containing only data up to
@@ -158,9 +120,8 @@ class MultiLevelMarketData:
             data, a warning is logged and the latest available data is used.
 
         """
-        masked_market_data = MarketData(exchanges=self.exchanges, pairs=self.pairs)
-        for exchange in self.exchanges:
-            for pair in self.pairs:
+        masked_market_data = MultiLevelMarketData()
+        for exchange, pair in self._get_exchange_pair_combinations():
                 if (
                     timestamp_to
                     > self.data.get(exchange).get(pair)["timestamp"].iloc[-1]
@@ -197,8 +158,7 @@ class MultiLevelMarketData:
         """
         market_prices = {"USDT": 1.0}  # USDT is always 1.0
         # Iterate through all exchanges and pairs to get the latest prices
-        for exchange in self.exchanges:
-            for pair in self.pairs:
+        for exchange, pair in self._get_exchange_pair_combinations():
                 debit_symbol, credit_symbol = split_pair(pair)
                 if credit_symbol == "USDT":
                     market_prices[debit_symbol] = (
