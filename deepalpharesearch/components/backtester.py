@@ -4,11 +4,12 @@ import logging
 from deepalpharesearch.components.config_parser import ExperimentConfig
 from deepalpharesearch.components.datadownloader import DataDownloader
 from deepalpharesearch.exceptions import DataNotAvailableException
-from deepalpharesearch.helpers.data.data_handlers import (
+from deepalpharesearch.data.helpers.data_handlers import (
     ExperimentDataHandler,
-    OHLCVDataHandler,
+    MarketDataHandler,
+    TrialDataHandler,
 )
-from deepalpharesearch.helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
+from deepalpharesearch.data.market_data import MultiLevelMarketData
 from deepalpharesearch.trading.engine import TradingEngine
 from deepalpharesearch.trading.order_book import Orderbook
 from deepalpharesearch.trading.performance import Performance
@@ -41,13 +42,14 @@ class Backtester:
         backtesting_cycle_window: Time window for each backtesting cycle.
         strategy_parameters: Parameters for the trading strategy.
         strategy: The trading strategy instance.
-        ohlcv_data_handler: Handler for OHLCV data.
-        complete_ohlcv_data: The loaded OHLCV data.
+        market_data_handler: Handler for market data.
+        complete_market_data: The loaded market data.
         wallet: The trading wallet.
         orderbook: The order book.
         engine: The trading engine.
         performance: Performance tracking instance.
         experiment_data_handler: Handler for experiment data.
+        trial_data_handler: Handler for trial data.
         experiment_id: ID of the current experiment.
         trial_id: ID of the current trial.
 
@@ -89,9 +91,9 @@ class Backtester:
             **self.strategy_parameters,
         )
 
-        # Initialize data handlers
-        self.ohlcv_data_handler = OHLCVDataHandler()
-        self.complete_ohlcv_data: InMemoryOHLCVData = self.load_data()
+        # Load market data
+        self.market_data_handler = MarketDataHandler()
+        self.complete_market_data: MultiLevelMarketData = self.load_data()
 
         # Initialize trading components
         self.wallet = Wallet(
@@ -100,73 +102,43 @@ class Backtester:
             initial_balances=self.config.get_initial_investment(),
         )
 
-        # Initialize engine
+        # Initialize trading engine
         self.orderbook = Orderbook()
         self.engine = TradingEngine(orderbook=self.orderbook, wallet=self.wallet)
 
         self.performance = Performance(
             initial_investment=self.wallet.get_total_value(
-                market_prices=self.complete_ohlcv_data.get_market_prices(index=0)
+                market_prices=self.complete_market_data.get_market_prices(index=0)
             )
         )
 
-        # Setup experiment tracking
-        self.experiment_data_handler = ExperimentDataHandler()
-        self.experiment_id = experiment_id
-        self.trial_id = trial_id
+        # Setup experiment and trial data handlers
+        self.experiment_data_handler = ExperimentDataHandler(
+            experiment_id=experiment_id
+        )
+        self.trial_data_handler = TrialDataHandler(
+            trial_id=trial_id,
+            experiment_id=experiment_id,
+        )
 
-        # Create trial record
-        self.experiment_data_handler.insert_trial(trial_id, experiment_id)
+        # We start by inserting the trial in the database
+        self.trial_data_handler.insert_trial()
 
-    def load_data(self) -> InMemoryOHLCVData:
-        """Load or download the required OHLCV data for backtesting.
-
-        Attempts to load data from the database first. If not available,
-        downloads the data and tries loading again.
+    def load_data(self) -> MultiLevelMarketData:
+        """Load required market data for backtesting.
 
         Returns
         -------
-            The loaded OHLCV data.
-
-        Raises
-        ------
-            DataNotAvailableException: If data cannot be loaded or downloaded
-                after attempting both methods.
+            The loaded market data.
 
         """
-        # First attempt to load the data
-        data = self.ohlcv_data_handler.try_loading_data(
-            exchanges=self.strategy.exchanges,
-            pairs=self.strategy.pairs,
-            start_ts=self.start_ts,
-            end_ts=self.end_ts,
-            candle_interval=self.candle_interval,
-        )
 
-        if not data:
-            logger.info(
-                "Backtesting data is not available in the database, "
-                "downloading it..."
-            )
-            data_downloader = DataDownloader(config=self.config)
-            data_downloader.run()
+        # Get market data ids
+        market_data_ids = self.experiment_data_handler.get_market_data_ids()
 
-            # Second attempt after downloading
-            data = self.ohlcv_data_handler.try_loading_data(
-                exchanges=self.strategy.exchanges,
-                pairs=self.strategy.pairs,
-                start_ts=self.start_ts,
-                end_ts=self.end_ts,
-                candle_interval=self.candle_interval,
-            )
+        data = self.market_data_handler.load_data(market_data_ids=market_data_ids)
 
-            if not data:
-                raise DataNotAvailableException(
-                    "Failed to load data even after downloading."
-                    "Please check the data source and try again."
-                )
-
-        logger.info("Backtesting data successfully loaded from the database.")
+        logger.info("Data loaded successfully.")
         return data
 
     def save_results(self) -> None:
@@ -177,18 +149,16 @@ class Backtester:
         2. Order book data for the trial
         3. Updates the trial status to success
         """
-        self.experiment_data_handler.persist_performance_data(
-            trial_id=self.trial_id,
+        self.trial_data_handler.persist_performance_data(
             performance=self.performance,
         )
 
-        self.experiment_data_handler.persist_orderbook_data(
-            trial_id=self.trial_id,
+        self.trial_data_handler.persist_orderbook_data(
             orderbook=self.orderbook,
         )
 
         # Update trial status to success
-        self.experiment_data_handler.mark_trial_as_success(self.trial_id)
+        self.trial_data_handler.mark_trial_as_success()
 
     def run(self) -> None:
         """Run the backtesting simulation.
@@ -213,12 +183,12 @@ class Backtester:
 
                 current_timestamp = self.start_ts + i * self.backtesting_cycle_window
 
-                masked_ohlcv_data = self.complete_ohlcv_data.mask(
+                masked_market_data = self.complete_market_data.mask(
                     timestamp_to=current_timestamp
                 )
 
                 new_orders = self.strategy.run(
-                    data=masked_ohlcv_data, timestamp=current_timestamp
+                    data=masked_market_data, timestamp=current_timestamp
                 )
 
                 logger.debug(f"New orders for cycle {i}: {new_orders}")
@@ -231,7 +201,7 @@ class Backtester:
 
                 self.performance.add_snapshot(
                     self.wallet.get_total_value(
-                        market_prices=masked_ohlcv_data.get_market_prices()
+                        market_prices=masked_market_data.get_market_prices()
                     ),
                     current_timestamp,
                 )

@@ -38,12 +38,19 @@ class ExperimentDataHandler:
     Attributes
     ----------
         experiment_id: Unique identifier for the experiment.
-        strategy_name: Name of the strategy being tested.
-        num_trials: Number of trials planned for this experiment.
+        strategy_name: Name of the strategy being tested 
+            (optional when reading existing experiment).
+        num_trials: Number of trials planned for this experiment 
+            (optional when reading existing experiment).
 
     """
 
-    def __init__(self, experiment_id: str, strategy_name: str, num_trials: int):
+    def __init__(
+        self,
+        experiment_id: str,
+        strategy_name: str | None = None,
+        num_trials: int | None = None,
+    ):
         """Initialize the experiment data handler."""
         self.engine = get_database_engine()
         self.metadata = get_database_metadata()
@@ -60,6 +67,11 @@ class ExperimentDataHandler:
             creation time.
 
         """
+        if self.strategy_name is None or self.num_trials is None:
+            raise ValueError(
+                "Strategy name and number of trials are required when creating a new experiment"
+            )
+
         insert_into_table(
             table_type=TableType.EXPERIMENTS,
             values={
@@ -70,6 +82,23 @@ class ExperimentDataHandler:
                     int(time.time() * 1000)
                 ),  # time.time() returns seconds
             },
+            engine=self.engine,
+            metadata=self.metadata,
+        )
+
+    def get_market_data_ids(self) -> List[str]:
+        """Get the market data ids for the experiment.
+
+        Returns:
+        -------
+            List of market data ids.
+        """
+        # Create table object for SQLAlchemy expression
+        table = table_factory(metadata=self.metadata, type=TableType.MASTER_MARKET_DATA)
+
+        return read_from_table(
+            table_type=TableType.MASTER_MARKET_DATA,
+            where_condition=table.c.experiment_id == self.experiment_id,
             engine=self.engine,
             metadata=self.metadata,
         )
@@ -217,6 +246,8 @@ class MarketDataHandler:
     OHLCV (Open, High, Low, Close, Volume) market data. It handles
     data completeness checks and database interactions.
 
+    NOTE : this class is stateless besides the engine and metadata.
+
     Attributes
     ----------
         database: Database connection for data persistence.
@@ -300,6 +331,8 @@ class MarketDataHandler:
         Returns:
         -------
             The market data object unique identifier.
+
+        NOTE: The table_id and market_data_id are the same for new market data objects.
 
         """
         market_data_id = generate_random_id()
