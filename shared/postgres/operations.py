@@ -50,6 +50,47 @@ def maybe_create_table(
     table = table_factory(metadata=metadata, type=table_type)
     table.create(engine, checkfirst=True)
 
+def read_from_table(
+    table_type: TableType,
+    engine: Engine,
+    metadata: MetaData,
+    where_condition: Any | None = None,
+    **kwargs,
+) -> pd.DataFrame:
+    """Read from a specified table.
+
+    This method reads data from the specified table and returns all rows. 
+    It supports optional filtering through SQLAlchemy expressions.
+
+    Args:
+    ----
+        table_type: The type of table to read from.
+        engine: The database engine to use for the query.
+        metadata: The database metadata.
+        where_condition: SQLAlchemy expression for filtering (e.g., table.c.column == value).
+                        Defaults to None.
+        **kwargs: Additional arguments needed for table name generation.
+
+    Returns:
+    -------
+        The rows from the table.
+
+    """
+    table = table_factory(metadata=metadata, type=table_type, **kwargs)
+
+    # Build the query using SQLAlchemy select
+    stmt = select(table)
+
+    if where_condition:
+        stmt = stmt.where(where_condition)
+
+    # Execute the query using SQLAlchemy
+    with engine.connect() as conn:
+        result = conn.execute(stmt)
+        rows = result.fetchall()
+
+    return rows
+
 
 def read_dataframe_from_table(
     table_type: TableType,
@@ -90,7 +131,7 @@ def read_dataframe_from_table(
     return pd.read_sql(stmt, engine)
 
 
-def read_from_table(
+def read_row_from_table(
     table_type: TableType,
     engine: Engine,
     metadata: MetaData,
@@ -128,9 +169,6 @@ def read_from_table(
     with engine.connect() as conn:
         result = conn.execute(stmt)
         row = result.fetchone()
-
-        if row is None:
-            raise ValueError(f"No data found in table {table.name}")
 
         # Convert the row to a dictionary
         return dict(row._mapping)

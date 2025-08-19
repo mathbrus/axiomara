@@ -19,7 +19,7 @@ from shared.postgres.operations import (
     get_database_metadata,
     insert_into_table,
     update_table,
-    read_from_table,
+    read_row_from_table,
     read_dataframe_from_table,
 )
 from shared.postgres.table_types import TableType
@@ -96,12 +96,14 @@ class ExperimentDataHandler:
         # Create table object for SQLAlchemy expression
         table = table_factory(metadata=self.metadata, type=TableType.MASTER_MARKET_DATA)
 
-        return read_from_table(
+        row = read_row_from_table(
             table_type=TableType.MASTER_MARKET_DATA,
             where_condition=table.c.experiment_id == self.experiment_id,
             engine=self.engine,
             metadata=self.metadata,
         )
+
+        return row["market_data_ids"]
 
 
 class TrialDataHandler:
@@ -286,7 +288,7 @@ class MarketDataHandler:
         table = table_factory(metadata=self.metadata, type=TableType.MARKET_DATA)
         
         # Read the market data object from the database
-        master_market_data_entry = read_from_table(
+        master_market_data_entry = read_row_from_table(
             table_type=TableType.MASTER_MARKET_DATA,
             where_condition=(
                 table.c.exchange == exchange 
@@ -455,7 +457,7 @@ class MarketDataHandler:
         mapping = {}
 
         for market_data_id in market_data_ids:
-            master_table_entry = read_from_table(
+            master_table_entry = read_row_from_table(
                 table_type=TableType.MASTER_MARKET_DATA,
                 where_condition=table.c.id == market_data_id,
                 engine=self.engine,

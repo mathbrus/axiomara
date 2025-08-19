@@ -1,6 +1,6 @@
-"""OHLCV API endpoints.
+"""Market Data API endpoints.
 
-This module contains all endpoints related to OHLCV market data.
+This module contains all endpoints related to market data.
 """
 
 import logging
@@ -11,31 +11,32 @@ from fastapi import APIRouter, HTTPException, Depends
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 
-from api.db_utils import (
-    get_db_session,
-    table_exists,
-    get_available_tables,
-    parse_ohlcv_tables,
-)
-from api.ohlcv.requests_models import OHLCVRequest, OHLCVTimeRangeRequest
-from api.ohlcv.response_models import OHLCVModel, OHLCVAvailability, OHLCVTimeRange
+from api.market_data.requests_models import MarketDataRequest
+from api.market_data.response_models import MarketDataModel, MarketDataAvailability
+from shared.postgres.db_utils import get_database_engine, get_database_metadata
+from shared.postgres.operations import read_from_table
+from shared.postgres.table_types import TableType
+
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api", tags=["ohlcv"])
+router = APIRouter(prefix="/api", tags=["market_data"])
+
+engine = get_database_engine()
+metadata = get_database_metadata()
 
 
-@router.get("/ohlcv/", response_model=List[OHLCVModel])
-def get_ohlcv(request: OHLCVRequest = Depends()):
-    """Query OHLCV data for a given exchange, pair, and time range.
+@router.get("/market_data/", response_model=List[MarketDataModel])
+def get_market_data(request: MarketDataRequest = Depends()):
+    """Query market data for a given market data id.
 
     Args:
     ----
-        request: The request containing exchange, pair, and time range parameters.
+        request: The request containing market data id.
 
     Returns:
     -------
-        List[OHLCVModel]: A list of OHLCV data points matching the query parameters.
+        List[MarketDataModel]: A list of market data points matching the query parameters.
 
     Raises:
     ------
@@ -43,51 +44,18 @@ def get_ohlcv(request: OHLCVRequest = Depends()):
 
     """
     try:
-        table_name = OHLCVModel.get_table_name(
-            exchange=request.exchange, pair=request.pair
+        rows = read_from_table(
+            table_type=TableType.MARKET_DATA,
+            engine=engine,
+            metadata=metadata,
+            id=request.market_data_id,
         )
 
-        if not table_exists(table_name):
-            # Get available tables for this exchange
-            available_tables = get_available_tables(f"ohlcv_{request.exchange}")
-            error_msg = (
-                f"No OHLCV data found for exchange '{request.exchange}' "
-                f"and pair '{request.pair}'. "
-            )
-            if available_tables:
-                error_msg += (
-                    f"Available pairs for {request.exchange}: "
-                    f"{[t.split('_')[-1] for t in available_tables]}"
-                )
-            raise HTTPException(status_code=404, detail=error_msg)
 
-        # Convert integer timestamps to datetime objects
-        # Assuming timestamps are in milliseconds, convert to seconds first
-        start_dt = datetime.fromtimestamp(request.start / 1000)
-        end_dt = datetime.fromtimestamp(request.end / 1000)
-
-        query = f"""
-            SELECT * FROM "{table_name}"
-            WHERE timestamp >= :start AND timestamp <= :end
-            ORDER BY timestamp
-        """
-
-        with get_db_session() as session:
-            result = session.execute(text(query), {"start": start_dt, "end": end_dt})
-            rows = result.fetchall()
-            if not rows:
-                raise HTTPException(
-                    status_code=404,
-                    detail=(
-                        f"No data found in the specified time range and for exchange "
-                        f"{request.exchange} and pair {request.pair}"
-                    ),
-                )
-
-            return rows
+        return rows
 
     except OperationalError as e:
-        logger.error(f"Database error while querying OHLCV data: {str(e)}")
+        logger.error(f"Database error while querying market data table: {str(e)}")
         raise HTTPException(status_code=500, detail="Database error occurred")
 
 

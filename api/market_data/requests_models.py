@@ -7,22 +7,16 @@ requests related to OHLCV market data.
 from pydantic import BaseModel, Field
 
 
-class OHLCVRequest(BaseModel):
-    """Request model for OHLCV data retrieval.
+class MarketDataRequest(BaseModel):
+    """Request model for market data retrieval.
 
     Attributes
     ----------
-        exchange: The name of the cryptocurrency exchange.
-        pair: The trading pair to retrieve data for.
-        start: Start timestamp for the data range (inclusive).
-        end: End timestamp for the data range (inclusive).
+        market_data_id: The unique identifier of the market data object.
 
     """
 
-    exchange: str = Field(..., description="Exchange name")
-    pair: str = Field(..., description="Trading pair")
-    start: int = Field(..., description="Start timestamp (inclusive)")
-    end: int = Field(..., description="End timestamp (inclusive)")
+    market_data_id: str = Field(..., description="Market data id")
 
 
 class OHLCVTimeRangeRequest(BaseModel):
