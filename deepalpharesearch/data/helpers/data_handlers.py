@@ -31,25 +31,74 @@ logger = logging.getLogger(__name__)
 class ExperimentDataHandler:
     """Handler for managing interactions with experiment data.
 
-    This class provides methods for storing and retrieving experiment-related
-    data, including trials, experiments, performance metrics, and orderbook
-    history. It manages database interactions for experiment tracking and
-    results storage.
+    This class provides methods for storing and retrieving experiment-level
+    data. It manages database interactions for experiment tracking and
+    metadata storage.
+
+    Attributes
+    ----------
+        experiment_id: Unique identifier for the experiment.
+        strategy_name: Name of the strategy being tested.
+        num_trials: Number of trials planned for this experiment.
 
     """
 
-    def __init__(self):
+    def __init__(self, experiment_id: str, strategy_name: str, num_trials: int):
         """Initialize the experiment data handler."""
         self.engine = get_database_engine()
         self.metadata = get_database_metadata()
+        self.experiment_id = experiment_id
+        self.strategy_name = strategy_name
+        self.num_trials = num_trials
 
-    def insert_trial(self, trial_id: str, experiment_id: str) -> None:
-        """Insert a new trial entry with 'running' status.
+    def insert_experiment(self) -> None:
+        """Insert a new experiment entry.
 
-        Args:
+        Note:
         ----
-            trial_id: Unique identifier for the trial.
-            experiment_id: Identifier of the parent experiment.
+            The experiment is created with the current timestamp as its
+            creation time.
+
+        """
+        insert_into_table(
+            table_type=TableType.EXPERIMENTS,
+            values={
+                "id": self.experiment_id,
+                "strategy_name": self.strategy_name,
+                "num_trials": self.num_trials,
+                "created_at": int_timestamp_to_datetime(
+                    int(time.time() * 1000)
+                ),  # time.time() returns seconds
+            },
+            engine=self.engine,
+            metadata=self.metadata,
+        )
+
+
+class TrialDataHandler:
+    """Handler for managing interactions with trial data.
+
+    This class provides methods for storing and retrieving trial-related
+    data, including trial metadata, performance metrics, and orderbook
+    history. It manages database interactions for trial tracking and
+    results storage.
+
+    Attributes
+    ----------
+        trial_id: Unique identifier for the trial.
+        experiment_id: Identifier of the parent experiment.
+
+    """
+
+    def __init__(self, trial_id: str, experiment_id: str):
+        """Initialize the trial data handler."""
+        self.engine = get_database_engine()
+        self.metadata = get_database_metadata()
+        self.trial_id = trial_id
+        self.experiment_id = experiment_id
+
+    def insert_trial(self) -> None:
+        """Insert a new trial entry with 'running' status.
 
         Note:
         ----
@@ -61,8 +110,8 @@ class ExperimentDataHandler:
         insert_into_table(
             table_type=TableType.TRIALS,
             values={
-                "id": trial_id,
-                "experiment_id": experiment_id,
+                "id": self.trial_id,
+                "experiment_id": self.experiment_id,
                 "status": TrialStatus.RUNNING,
                 "created_at": int_timestamp_to_datetime(
                     int(time.time() * 1000)
@@ -73,43 +122,8 @@ class ExperimentDataHandler:
             metadata=self.metadata,
         )
 
-    def insert_experiment(
-        self, experiment_id: str, strategy_name: str, num_trials: int
-    ) -> None:
-        """Insert a new experiment entry.
-
-        Args:
-        ----
-            experiment_id: Unique identifier for the experiment.
-            strategy_name: Name of the strategy being tested.
-            num_trials: Number of trials planned for this experiment.
-
-        Note:
-        ----
-            The experiment is created with the current timestamp as its
-            creation time.
-
-        """
-        insert_into_table(
-            table_type=TableType.EXPERIMENTS,
-            values={
-                "id": experiment_id,
-                "strategy_name": strategy_name,
-                "num_trials": num_trials,
-                "created_at": int_timestamp_to_datetime(
-                    int(time.time() * 1000)
-                ),  # time.time() returns seconds
-            },
-            engine=self.engine,
-            metadata=self.metadata,
-        )
-
-    def mark_trial_as_success(self, trial_id: str) -> None:
+    def mark_trial_as_success(self) -> None:
         """Mark a trial as successful.
-
-        Args:
-        ----
-            trial_id: Identifier of the trial to mark as successful.
 
         Note:
         ----
@@ -129,17 +143,16 @@ class ExperimentDataHandler:
                     int(time.time() * 1000)
                 ),  # time.time() returns seconds
             },
-            where_condition=table.c.id == trial_id,
+            where_condition=table.c.id == self.trial_id,
             engine=self.engine,
             metadata=self.metadata,
         )
 
-    def persist_performance_data(self, trial_id: str, performance: Performance) -> None:
+    def persist_performance_data(self, performance: Performance) -> None:
         """Save the experiment performance data to the database.
 
         Args:
         ----
-            trial_id: Identifier of the trial.
             performance: Performance object containing the trial results.
 
         Note:
@@ -150,18 +163,17 @@ class ExperimentDataHandler:
         """
         insert_into_table(
             table_type=TableType.PERFORMANCE,
-            trial_id=trial_id,
+            trial_id=self.trial_id,
             data=performance.to_dataframe(),
             engine=self.engine,
             metadata=self.metadata,
         )
 
-    def persist_orderbook_data(self, trial_id: str, orderbook: Orderbook) -> None:
+    def persist_orderbook_data(self, orderbook: Orderbook) -> None:
         """Save the orderbook history to the database.
 
         Args:
         ----
-            trial_id: Identifier of the trial.
             orderbook: Orderbook object containing the order history.
 
         Note:
@@ -191,7 +203,7 @@ class ExperimentDataHandler:
             df = pd.DataFrame(orderbook_data)
             insert_into_table(
                 table_type=TableType.ORDERBOOK_HISTORY,
-                trial_id=trial_id,
+                trial_id=self.trial_id,
                 data=df,
                 engine=self.engine,
                 metadata=self.metadata,
