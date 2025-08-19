@@ -23,7 +23,7 @@ from shared.postgres.operations import (
     read_dataframe_from_table,
 )
 from shared.postgres.table_types import TableType
-from shared.types.data import MarketDataType, MarketDataStatus
+from shared.types.data import MarketDataType, MarketDataStatus, TrialStatus
 
 logger = logging.getLogger(__name__)
 
@@ -36,31 +36,12 @@ class ExperimentDataHandler:
     history. It manages database interactions for experiment tracking and
     results storage.
 
-    Attributes
-    ----------
-        database: Database connection for data persistence.
-
     """
 
     def __init__(self):
-        """Initialize the experiment data handler & create necessary database tables.
-
-        This method sets up the database connection and ensures that the
-        required tables (trials and experiments) exist in the database.
-
-        Note:
-        ----
-            The database connection is initialized in synchronous mode
-            for immediate operations.
-
-        """
-        self.database = Database(asynchronous=False)
-
-        # Create the trials table if it doesn't exist
-        self.database.maybe_create_table(table_type=TableType.TRIALS)
-
-        # Create the experiments table if it doesn't exist
-        self.database.maybe_create_table(table_type=TableType.EXPERIMENTS)
+        """Initialize the experiment data handler."""
+        self.engine = get_database_engine()
+        self.metadata = get_database_metadata()
 
     def insert_trial(self, trial_id: str, experiment_id: str) -> None:
         """Insert a new trial entry with 'running' status.
@@ -77,17 +58,19 @@ class ExperimentDataHandler:
             until the trial is finished.
 
         """
-        self.database.insert_into_table(
+        insert_into_table(
             table_type=TableType.TRIALS,
             values={
                 "id": trial_id,
                 "experiment_id": experiment_id,
-                "status": "running",
+                "status": TrialStatus.RUNNING,
                 "created_at": int_timestamp_to_datetime(
                     int(time.time() * 1000)
                 ),  # time.time() returns seconds
                 "completed_at": None,
             },
+            engine=self.engine,
+            metadata=self.metadata,
         )
 
     def insert_experiment(
@@ -107,7 +90,7 @@ class ExperimentDataHandler:
             creation time.
 
         """
-        self.database.insert_into_table(
+        insert_into_table(
             table_type=TableType.EXPERIMENTS,
             values={
                 "id": experiment_id,
@@ -117,6 +100,8 @@ class ExperimentDataHandler:
                     int(time.time() * 1000)
                 ),  # time.time() returns seconds
             },
+            engine=self.engine,
+            metadata=self.metadata,
         )
 
     def mark_trial_as_success(self, trial_id: str) -> None:
@@ -132,15 +117,21 @@ class ExperimentDataHandler:
             its completion time to the current timestamp.
 
         """
-        self.database.update_table(
+
+        # Create table object for SQLAlchemy expression
+        table = table_factory(metadata=self.metadata, type=TableType.TRIALS)
+
+        update_table(
             table_type=TableType.TRIALS,
             values={
-                "status": "success",
+                "status": TrialStatus.SUCCESS,
                 "completed_at": int_timestamp_to_datetime(
                     int(time.time() * 1000)
                 ),  # time.time() returns seconds
             },
-            where_clause={"id": trial_id},
+            where_condition=table.c.id == trial_id,
+            engine=self.engine,
+            metadata=self.metadata,
         )
 
     def persist_performance_data(self, trial_id: str, performance: Performance) -> None:
@@ -157,10 +148,12 @@ class ExperimentDataHandler:
             stored in the database.
 
         """
-        self.database.insert_dataframe_to_table(
+        insert_into_table(
             table_type=TableType.PERFORMANCE,
             trial_id=trial_id,
             data=performance.to_dataframe(),
+            engine=self.engine,
+            metadata=self.metadata,
         )
 
     def persist_orderbook_data(self, trial_id: str, orderbook: Orderbook) -> None:
@@ -196,8 +189,12 @@ class ExperimentDataHandler:
 
         if orderbook_data:
             df = pd.DataFrame(orderbook_data)
-            self.database.insert_dataframe_to_table(
-                table_type=TableType.ORDERBOOK_HISTORY, trial_id=trial_id, data=df
+            insert_into_table(
+                table_type=TableType.ORDERBOOK_HISTORY,
+                trial_id=trial_id,
+                data=df,
+                engine=self.engine,
+                metadata=self.metadata,
             )
 
 

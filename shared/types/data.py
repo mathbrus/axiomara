@@ -41,3 +41,23 @@ class MarketDataStatus(Enum):
     def __str__(self):
         return f"{self.name.lower()}"
     
+
+class TrialStatus(Enum):
+    """Status of a trial.
+
+    This enum represents the different statuses of a trial that can be stored in the database.
+
+    Attributes
+    ----------
+        RUNNING (str): Running trial.
+        SUCCESS (str): Success trial.   
+        FAILED (str): Failed trial.
+
+    """
+
+    RUNNING = "running"
+    SUCCESS = "success"
+    FAILED = "failed"
+
+    def __str__(self):
+        return f"{self.name.lower()}"

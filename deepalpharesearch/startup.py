@@ -9,6 +9,12 @@ from shared.minio import (
     ensure_bucket_exists,
     generate_metadata_and_upload,
 )
+from shared.postgres.operations import (
+    maybe_create_table, 
+    get_database_metadata, 
+    get_database_engine
+)
+from shared.postgres.table_types import TableType
 
 logger = logging.getLogger(__name__)
 
@@ -20,11 +26,10 @@ client = get_minio_client()
 
 
 def main():
-    """Upload baked-in strategy implementations to MinIO bucket with metadata.
+    """Startup script to run prior to the application launch.
 
-    Reads configuration from environment variables and uploads each strategy
-    individually to the specified MinIO bucket. Each strategy upload includes
-    both metadata generation and file uploads in a single atomic operation.
+    Creates the database tables if they don't exist.
+    Uploads baked-in strategy implementations to MinIO bucket with metadata.
 
     Raises
     ------
@@ -33,7 +38,13 @@ def main():
     """
     # Since we do not enter this script through the main entry point
     setup_logging("INFO", "WARNING")
-    logger.info("Starting strategies upload to MinIO...")
+
+    engine = get_database_engine()
+    metadata = get_database_metadata()
+
+    # Create the database tables if they don't exist
+    maybe_create_table(engine, metadata, TableType.TRIALS)
+    maybe_create_table(engine, metadata, TableType.EXPERIMENTS)
 
     # Ensure the bucket exists
     _bucket_exists = ensure_bucket_exists(client, BUCKET_NAME)
