@@ -15,15 +15,15 @@ from deepalpharesearch.utils import (
 )
 from shared.postgres.db_utils import table_factory
 from shared.postgres.operations import (
-    get_database_engine, 
-    get_database_metadata, 
-    insert_into_table, 
+    get_database_engine,
+    get_database_metadata,
+    insert_into_table,
     update_table,
     read_from_table,
-    read_dataframe_from_table
+    read_dataframe_from_table,
 )
 from shared.postgres.table_types import TableType
-
+from shared.types.data import MarketDataType, MarketDataStatus
 
 logger = logging.getLogger(__name__)
 
@@ -215,53 +215,109 @@ class MarketDataHandler:
     """
 
     def __init__(self):
-        """Initialize the market data handler.
-        """
+        """Initialize the market data handler."""
         self.engine = get_database_engine()
         self.metadata = get_database_metadata()
 
-    def create_master_table_entry(
-            self,
+    def verify_if_master_table_entry_exists(
+            self, 
             exchange: str, 
             pair: str, 
             since: int, 
             until: int, 
-            candle_interval: str, 
-            data_consistency_margin: float
-        ) -> str:
-            """
-            Create a master table entry for the market data.
+            candle_interval: str) -> str | None:
+        """Verify if a market data object already exists in the database 
+        and return the master market data entry if it exists.
 
-            Args:
-            ----
-                exchange: Exchange to download data from.
-                pair: Trading pair to download.
-                since: Start time for data download in ISO 8601 format.
-                until: End time for data download in ISO 8601 format.
-                candle_interval: Interval for OHLCV candles (e.g., '1m', '1h', '1d').
-                data_consistency_margin: Margin for data consistency checks.
+        Args:
+        ----
+            exchange: Exchange to download data from.
+            pair: Trading pair to download.
+            since: Start time for data download in ISO 8601 format.
+            until: End time for data download in ISO 8601 format.
+            candle_interval: Interval for OHLCV candles (e.g., '1m', '1h', '1d').
 
-            Returns:
-            -------
-                The market data object unique identifier.
-            """
-            market_data_id = generate_random_id()
+        Returns:
+        -------
+            The master market data entry if it exists, otherwise None.
 
-            insert_into_table(
-                table_type=TableType.MARKET_DATA,
-                values={
-                    "id": market_data_id,
-                    "exchange": exchange,
-                    "pair": pair,
-                    "since": since,
-                    "until": until,
-                    "candle_interval": candle_interval,
-                    "data_consistency_margin": data_consistency_margin
-                },
-                engine=self.engine,
-                metadata=self.metadata
-            )
-            return market_data_id
+        """
+        # Create table object for SQLAlchemy expression
+        table = table_factory(metadata=self.metadata, type=TableType.MARKET_DATA)
+        
+        # Read the market data object from the database
+        master_market_data_entry = read_from_table(
+            table_type=TableType.MASTER_MARKET_DATA,
+            where_condition=(
+                table.c.exchange == exchange 
+                and table.c.pair == pair 
+                and table.c.since == since 
+                and table.c.until == until 
+                and table.c.candle_interval == candle_interval
+            ),
+            engine=self.engine,
+            metadata=self.metadata,
+        )
+        if master_market_data_entry:
+            return master_market_data_entry
+        else:
+            return None
+
+    def create_master_table_entry(
+        self,
+        exchange: str,
+        pair: str,
+        since: int,
+        until: int,
+        candle_interval: str,
+        data_consistency_margin: float,
+        market_data_type: MarketDataType,
+        table_id: str = None,
+    ) -> str:
+        """Create a master table entry for the market data.
+
+        Args:
+        ----
+            exchange: Exchange to download data from.
+            pair: Trading pair to download.
+            since: Start time for data download in ISO 8601 format.
+            until: End time for data download in ISO 8601 format.
+            candle_interval: Interval for OHLCV candles (e.g., '1m', '1h', '1d').
+            data_consistency_margin: Margin for data consistency checks.
+            market_data_type: Type of market data.
+            table_id: Table identifier of the market data object to reference 
+                in the DB (only provide if reusing existing market data).
+
+        Returns:
+        -------
+            The market data object unique identifier.
+
+        """
+        market_data_id = generate_random_id()
+        if not table_id:
+            table_id = market_data_id
+            status = MarketDataStatus.DOWNLOADING
+        else:
+            status = MarketDataStatus.REUSED
+
+        insert_into_table(
+            table_type=TableType.MARKET_DATA,
+            values={
+                "id": market_data_id,
+                "table_id": table_id,
+                "status": status,
+                "exchange": exchange,
+                "pair": pair,
+                "since": since,
+                "until": until,
+                "candle_interval": candle_interval,
+                "data_consistency_margin": data_consistency_margin,
+                "market_data_type": market_data_type,
+            },
+            engine=self.engine,
+            metadata=self.metadata,
+        )
+        return market_data_id
 
     def save_data(self, market_data_id: str, data: pd.DataFrame) -> None:
         """Persist the market data to the database.
@@ -270,13 +326,14 @@ class MarketDataHandler:
         ----
             market_data_id: Unique identifier for the market data object.
             data: Pandas dataframe containing the market data.
+
         """
         insert_into_table(
             table_type=TableType.MARKET_DATA,
             values=data,
             engine=self.engine,
             metadata=self.metadata,
-            **{"id": market_data_id}
+            **{"id": market_data_id},
         )
 
     def update_master_table_metadata(self, market_data_id: str, metadata: dict) -> None:
@@ -286,16 +343,17 @@ class MarketDataHandler:
         ----
             market_data_id: Unique identifier for the market data object.
             metadata: Dictionary containing the metadata to update.
+
         """
         # Create table object for SQLAlchemy expression
         table = table_factory(metadata=self.metadata, type=TableType.MARKET_DATA)
-        
+
         update_table(
             table_type=TableType.MARKET_DATA,
             values=metadata,
             where_condition=table.c.id == market_data_id,
             engine=self.engine,
-            metadata=self.metadata
+            metadata=self.metadata,
         )
 
     def mark_download_as_success(self, market_data_id: str) -> None:
@@ -304,40 +362,39 @@ class MarketDataHandler:
         Args:
         ----
             market_data_id: Unique identifier for the market data object.
+
         """
         # Create table object for SQLAlchemy expression
         table = table_factory(metadata=self.metadata, type=TableType.MARKET_DATA)
-        
+
         update_table(
             table_type=TableType.MARKET_DATA,
-            values={"status": "success"},
+            values={"status": MarketDataStatus.SUCCESS},
             where_condition=table.c.id == market_data_id,
             engine=self.engine,
-            metadata=self.metadata
+            metadata=self.metadata,
         )
-    
-    def mark_download_as_failed(self, market_data_id: str) -> None: 
+
+    def mark_download_as_failed(self, market_data_id: str) -> None:
         """Mark the market data download as failed.
 
         Args:
         ----
             market_data_id: Unique identifier for the market data object.
+
         """
         # Create table object for SQLAlchemy expression
         table = table_factory(metadata=self.metadata, type=TableType.MARKET_DATA)
-        
+
         update_table(
             table_type=TableType.MARKET_DATA,
-            values={"status": "failed"},
+            values={"status": MarketDataStatus.FAILED},
             where_condition=table.c.id == market_data_id,
             engine=self.engine,
-            metadata=self.metadata
+            metadata=self.metadata,
         )
 
-    def load_data(
-        self,
-        market_data_ids: List[str]
-    ) -> MultiLevelMarketData:
+    def load_data(self, market_data_ids: List[str]) -> MultiLevelMarketData:
         """Load persisted market data from the database into memory.
 
         Args:
@@ -349,8 +406,8 @@ class MarketDataHandler:
             The loaded data.
 
         """
-        # Note : this could be simplified a lot if the MultiLevelMarketData class 
-        # was refactored to not require the exchanges and pairs to be passed 
+        # Note : this could be simplified a lot if the MultiLevelMarketData class
+        # was refactored to not require the exchanges and pairs to be passed
         # in the constructor.
 
         # Create read_dataframe_from_table object for SQLAlchemy expression
@@ -363,7 +420,7 @@ class MarketDataHandler:
                 table_type=TableType.MASTER_MARKET_DATA,
                 where_condition=table.c.id == market_data_id,
                 engine=self.engine,
-                metadata=self.metadata
+                metadata=self.metadata,
             )
             mapping[master_table_entry["id"]] = master_table_entry
 
@@ -382,7 +439,7 @@ class MarketDataHandler:
                     table_type=TableType.MARKET_DATA,
                     engine=self.engine,
                     metadata=self.metadata,
-                    **{"id": identifier}
+                    **{"id": identifier},
                 )
 
                 # Convert timestamp column from datetime to milliseconds timestamp
@@ -396,6 +453,8 @@ class MarketDataHandler:
                 )
                 continue
 
-            market_data.insert(master_table_entry["exchange"], master_table_entry["pair"], candles_data)
+            market_data.insert(
+                master_table_entry["exchange"], master_table_entry["pair"], candles_data
+            )
 
         return market_data

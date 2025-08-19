@@ -8,8 +8,7 @@ from shared.postgres.table_types import TableType
 
 
 class SQLAlchemyConfig:
-    """Configuration for SQLAlchemy columns.
-    """
+    """Configuration for SQLAlchemy columns."""
 
     def __init__(
         self,
@@ -38,8 +37,7 @@ class SQLAlchemyConfig:
 
 
 class DBModel(BaseModel):
-    """Base model with functionality to generate SQLAlchemy tables.
-    """
+    """Base model with functionality to generate SQLAlchemy tables."""
 
     # Class variables to control table generation
     __table_type__: ClassVar[TableType]
@@ -57,8 +55,7 @@ class DBModel(BaseModel):
 
     @classmethod
     def _get_base_type(cls, field_type: Any) -> Any:
-        """Extract the base type from Optional or Union types.
-        """
+        """Extract the base type from Optional or Union types."""
         origin = get_origin(field_type)
         if origin in (Optional, Union):
             # Get the first non-None type from the Union
@@ -70,8 +67,7 @@ class DBModel(BaseModel):
 
     @classmethod
     def create_table_object(cls, metadata: MetaData, **kwargs) -> Table:
-        """Create a SQLAlchemy Table instance from this model.
-        """
+        """Create a SQLAlchemy Table instance from this model."""
         table_name = cls.get_table_name(**kwargs)
 
         columns = []
@@ -104,6 +100,5 @@ class DBModel(BaseModel):
 
     @classmethod
     def get_column_names(cls) -> List[str]:
-        """Return a list of column names for this model.
-        """
+        """Return a list of column names for this model."""
         return list(cls.model_fields.keys())

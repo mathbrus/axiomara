@@ -4,26 +4,28 @@ from datetime import datetime
 
 from shared.postgres.pydantic_models import DBModel, SQLAlchemyConfig
 from shared.postgres.table_types import TableType
+from shared.types.data import MarketDataType, MarketDataStatus
 
 
 class MasterMarketDataModel(DBModel):
-    """Model for storing master table of market data.
-
-    """
+    """Model for storing master table of market data."""
 
     __table_type__ = TableType.MASTER_MARKET_DATA
 
     id: str = Field(..., sa=SQLAlchemyConfig(primary_key=True))
+    table_id: str = Field(...)
     exchange: str = Field(...)
     pair: str = Field(...)
     candle_interval: str = Field(...)
     timestamp_from: datetime = Field(...)
     timestamp_to: datetime = Field(...)
-    market_data_type: str = Field(...)  # new, reused, extended
-    status: str = Field(...)
+    market_data_type: MarketDataType = Field(...)  # new, reused, extended
+    status: MarketDataStatus = Field(...)
     created_at: datetime = Field(...)
     rows_count: Union[int, None] = Field(None, sa=SQLAlchemyConfig(nullable=True))
-    rows_number_delta: Union[int, None] = Field(None, sa=SQLAlchemyConfig(nullable=True))
+    rows_number_delta: Union[int, None] = Field(
+        None, sa=SQLAlchemyConfig(nullable=True)
+    )
     is_consistent: Union[bool, None] = Field(None, sa=SQLAlchemyConfig(nullable=True))
 
     @classmethod
@@ -36,6 +38,7 @@ class MasterMarketDataModel(DBModel):
 
         """
         return f"{cls.__table_type__.value}"
+
 
 class ExperimentsModel(DBModel):
     """Model for storing experiment configurations.
@@ -61,7 +64,6 @@ class ExperimentsModel(DBModel):
 
         """
         return f"{cls.__table_type__.value}"
-
 
 
 class TrialsModel(DBModel):
@@ -91,6 +93,7 @@ class TrialsModel(DBModel):
 
         """
         return f"{cls.__table_type__.value}"
+
 
 class MarketDataModel(DBModel):
     """Model for market data.
@@ -131,8 +134,7 @@ class MarketDataModel(DBModel):
 
 
 class TrialPerformanceModel(DBModel):
-    """Model for tracking trading performance metrics of a trial.
-    """
+    """Model for tracking trading performance metrics of a trial."""
 
     __table_type__ = TableType.TRIAL_PERFORMANCE
 

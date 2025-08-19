@@ -7,6 +7,7 @@ from deepalpharesearch.data.helpers.data_handlers import MarketDataHandler
 from deepalpharesearch.utils import candle_interval_to_unix, iso8601_to_unix
 from shared.postgres.db_utils import MODEL_MAP
 from shared.postgres.table_types import TableType
+from shared.types.data import MarketDataType, MarketDataStatus
 
 logger = logging.getLogger(__name__)
 
@@ -27,14 +28,14 @@ class DataDownloader:
     """
 
     def __init__(
-            self, 
-            exchange: str, 
-            pair: str, 
-            since: str, 
-            until: str, 
-            candle_interval: str, 
-            data_consistency_margin: float
-        ) -> None:
+        self,
+        exchange: str,
+        pair: str,
+        since: str,
+        until: str,
+        candle_interval: str,
+        data_consistency_margin: float,
+    ) -> None:
         """Initialize the data downloader.
 
         Args:
@@ -56,43 +57,86 @@ class DataDownloader:
 
         self.market_data_handler = MarketDataHandler()
 
-
     def run(self) -> None:
         """Run the data download process for the desired exchange and pair.
 
+        Before downloading new data, 
+        we check if the data already exists in the DB 
+        and instead reuse it by creating an entry in the master market data table 
+        that references an existing market data object.
+
         This method:
-        1. Creates entry in the master market data table for the new market data object
-        2. Downloads the data for the desired exchange and pair
-        3. Persists the downloaded data in the DB table
+        1. Verify if we download a new market data object or reuse an existing one
+        2. Creates entry in the master market data table for the new market data object
+        3. If necessary, downloads the data for the desired exchange and pair
+        4. If necessary, persists the downloaded data in the DB table
+        5. Updates the master market data table with the metadata of the downloaded data
+        6. Marks the download as successful or failed
 
         """
         logger.info(
-            f"Downloading pair: {self.pair}, on exchange {self.exchange}, "
+            f"Creating market data object for pair: {self.pair}, on exchange {self.exchange}, "
             f"since {self.since}, with a candle_interval: '{self.candle_interval}'."
         )
-        
+
+        # Verify if we download a new market data object or reuse an existing one
+        market_data_entry = self.market_data_handler.verify_if_master_table_entry_exists(
+            exchange=self.exchange,
+            pair=self.pair,
+            since=self.since,
+            until=self.until,
+            candle_interval=self.candle_interval,
+        )
+
+        if market_data_entry:
+            logger.info(f"A compatible market data object already exists, reusing it.")
+
+            table_id = market_data_entry["table_id"]
+            market_data_type = MarketDataType.REUSED
+            rows_count = market_data_entry["rows_count"]
+            is_consistent = market_data_entry["is_consistent"]
+            rows_number_delta = market_data_entry["rows_number_delta"]
+
+        else:
+            logger.info(f"No compatible market data object found, creating a new one.")
+
+            table_id = None
+            market_data_type = MarketDataType.NEW
+            rows_count = None
+            is_consistent = None
+            rows_number_delta = None
+
         market_data_id = self.market_data_handler.create_master_table_entry(
             exchange=self.exchange,
             pair=self.pair,
             since=self.since,
             until=self.until,
             candle_interval=self.candle_interval,
-            data_consistency_margin=self.data_consistency_margin
+            data_consistency_margin=self.data_consistency_margin,
+            market_data_type=market_data_type,
+            table_id=table_id,
+            rows_count=rows_count,
+            is_consistent=is_consistent,
+            rows_number_delta=rows_number_delta,
         )
 
-        try:
-            pdf = self._download_market_data()
-            self.market_data_handler.save_data(market_data_id, pdf)
+        if market_data_type == MarketDataType.NEW:
+            try:
+                pdf = self._download_market_data()
+                self.market_data_handler.save_data(market_data_id, pdf)
 
-            metadata = self._get_market_data_metadata(pdf)
-            self.market_data_handler.update_master_table_metadata(market_data_id, metadata)
+                metadata = self._get_market_data_metadata(pdf)
+                self.market_data_handler.update_master_table_metadata(
+                    market_data_id, metadata
+                )
 
-            self.market_data_handler.mark_download_as_success(market_data_id)
-            logger.info("Data downloaded and persisted successfully.")
+                self.market_data_handler.mark_download_as_success(market_data_id)
+                logger.info("Data downloaded and persisted successfully.")
 
-        except Exception as e:
-            self.market_data_handler.mark_download_as_failed(market_data_id)
-            logger.error(f"Error downloading and persisting data: {e}")
+            except Exception as e:
+                self.market_data_handler.mark_download_as_failed(market_data_id)
+                logger.error(f"Error downloading and persisting data: {e}")
+            
 
     def _download_market_data(self) -> pd.DataFrame:
         """Download OHLCV market data from an exchange.
@@ -100,12 +144,12 @@ class DataDownloader:
         This method connects to the specified exchange and downloads historical
         OHLCV data for the given trading pair.
 
-        Returns:
+        Returns
         -------
             DataFrame containing the OHLCV data with columns:
                 timestamp, open, high, low, close, volume.
 
-        Raises:
+        Raises
         ------
             ValueError: If the specified trading pair is not supported by the exchange.
 
@@ -121,10 +165,10 @@ class DataDownloader:
             parsed_since = exchange.parse8601(self.since)
 
             data = exchange.fetch_ohlcv(
-                symbol=self.pair, 
-                timeframe=self.candle_interval, 
-                since=parsed_since, 
-                limit=1000  # TODO: investigate and make this dynamic
+                symbol=self.pair,
+                timeframe=self.candle_interval,
+                since=parsed_since,
+                limit=1000,  # TODO: investigate and make this dynamic
             )
 
             columns = MODEL_MAP.get(TableType.MARKET_DATA).get_column_names()
@@ -135,7 +179,7 @@ class DataDownloader:
             exchange.close()
 
         return dataframe
-    
+
     def _verify_consistency(
         self,
         candles_data: pd.DataFrame,
@@ -196,13 +240,14 @@ class DataDownloader:
             return False
 
         return True
-    
+
     def _get_theoretical_rows_count(self) -> int:
         """Get the theoretical number of rows that a market data object should have.
 
-        Returns:
+        Returns
         -------
             The theoretical number of rows.
+
         """
         candle_interval_ms = candle_interval_to_unix(self.candle_interval)
         start_ts = iso8601_to_unix(self.since)
@@ -219,6 +264,7 @@ class DataDownloader:
         Returns:
         -------
             Dictionary containing the metadata.
+
         """
         metadata = {}
         metadata["rows_count"] = len(pdf)

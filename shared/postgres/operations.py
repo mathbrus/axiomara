@@ -11,26 +11,32 @@ from shared.postgres.table_types import TableType
 
 logger = logging.getLogger(__name__)
 
+
 def get_database_engine() -> Engine:
     """Get the database engine.
 
-    Returns:
+    Returns
     -------
         The database engine.
+
     """
     return create_engine(DB_URL_SYNC, echo=False)
+
 
 def get_database_metadata() -> MetaData:
     """Get the database metadata.
 
-    Returns:
+    Returns
     -------
         The database metadata.
+
     """
     return MetaData()
 
 
-def maybe_create_table(engine: Engine, metadata: MetaData, table_type: TableType) -> None:
+def maybe_create_table(
+    engine: Engine, metadata: MetaData, table_type: TableType
+) -> None:
     """Create a table if it doesn't exist.
 
     This method creates a table based on the specified type and
@@ -46,11 +52,11 @@ def maybe_create_table(engine: Engine, metadata: MetaData, table_type: TableType
 
 
 def read_dataframe_from_table(
-    table_type: TableType, 
-    engine: Engine, 
+    table_type: TableType,
+    engine: Engine,
     metadata: MetaData,
-    where_condition: Any | None = None, 
-    **kwargs
+    where_condition: Any | None = None,
+    **kwargs,
 ) -> pd.DataFrame:
     """Read a Pandas dataframe from a specified table.
 
@@ -76,19 +82,20 @@ def read_dataframe_from_table(
 
     # Build the query using SQLAlchemy select
     stmt = select(table)
-    
+
     if where_condition:
         stmt = stmt.where(where_condition)
 
     # Execute the query using SQLAlchemy and convert to DataFrame
     return pd.read_sql(stmt, engine)
 
+
 def read_from_table(
     table_type: TableType,
     engine: Engine,
     metadata: MetaData,
     where_condition: Any | None = None,
-    **kwargs
+    **kwargs,
 ) -> dict[str, Any]:
     """Read from a specified table.
 
@@ -109,12 +116,11 @@ def read_from_table(
         The first row from the table as a dictionary.
 
     """
-
     table = table_factory(metadata=metadata, type=table_type, **kwargs)
 
     # Build the query using SQLAlchemy select
     stmt = select(table).limit(1)
-    
+
     if where_condition:
         stmt = stmt.where(where_condition)
 
@@ -122,17 +128,21 @@ def read_from_table(
     with engine.connect() as conn:
         result = conn.execute(stmt)
         row = result.fetchone()
-        
+
         if row is None:
             raise ValueError(f"No data found in table {table.name}")
-        
+
         # Convert the row to a dictionary
         return dict(row._mapping)
 
+
 def insert_into_table(
-        table_type: TableType, values: dict[str, Any] | pd.DataFrame, 
-        engine: Engine, metadata: MetaData, **kwargs
-    ) -> None:
+    table_type: TableType,
+    values: dict[str, Any] | pd.DataFrame,
+    engine: Engine,
+    metadata: MetaData,
+    **kwargs,
+) -> None:
     """Insert into a specified table.
 
     This method validates the data using Pydantic models before
@@ -175,6 +185,7 @@ def insert_into_table(
         # conn.commit()  # Do we need this ?
         logger.debug(f"Inserted into {table_type} table for {kwargs}.")
 
+
 def update_table(
     table_type: TableType,
     where_condition: Any,
@@ -210,11 +221,7 @@ def update_table(
 
     table = table_factory(metadata=metadata, type=table_type, **kwargs)
 
-    stmt = (
-        update(table)
-        .where(where_condition)
-        .values(**validated_record)
-    )
+    stmt = update(table).where(where_condition).values(**validated_record)
 
     with engine.begin() as conn:
         conn.execute(stmt)

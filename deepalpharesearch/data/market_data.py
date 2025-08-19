@@ -158,9 +158,7 @@ class MultiLevelMarketData:
             data, a warning is logged and the latest available data is used.
 
         """
-        masked_market_data = MarketData(
-            exchanges=self.exchanges, pairs=self.pairs
-        )
+        masked_market_data = MarketData(exchanges=self.exchanges, pairs=self.pairs)
         for exchange in self.exchanges:
             for pair in self.pairs:
                 if (
