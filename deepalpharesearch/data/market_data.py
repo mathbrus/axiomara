@@ -13,13 +13,13 @@ logger = logging.getLogger(__name__)
 
 class NestedDict(defaultdict):
     """A 2-level defaultdict implementation for multi-level data storage."""
+
     def __init__(self):
         """Initialize a 2-level defaultdict."""
         super().__init__(dict)  # second level is just a plain dict
 
     def __repr__(self):
         return dict(self).__repr__()
-
 
 
 class MultiLevelMarketData:
@@ -39,16 +39,22 @@ class MultiLevelMarketData:
     """
 
     def __init__(self):
+        """Initialize the MultiLevelMarketData class."""
         self.data = NestedDict()
-    
+
     def _get_exchange_pair_combinations(self) -> List[Tuple[str, str]]:
         """Get all exchange-pair combinations from the data.
-        
-        Returns:
+
+        Returns
         -------
             A list of tuples, each containing an exchange and pair.
+
         """
-        return [(exchange, pair) for exchange in self.data.keys() for pair in self.data[exchange].keys()]
+        return [
+            (exchange, pair)
+            for exchange in self.data.keys()
+            for pair in self.data[exchange].keys()
+        ]
 
     def insert(self, exchange: str, pair: str, market_data: pd.DataFrame) -> None:
         """Insert market data for a specific exchange and pair.
@@ -122,19 +128,16 @@ class MultiLevelMarketData:
         """
         masked_market_data = MultiLevelMarketData()
         for exchange, pair in self._get_exchange_pair_combinations():
-                if (
-                    timestamp_to
-                    > self.data.get(exchange).get(pair)["timestamp"].iloc[-1]
-                ):
-                    logger.warning(
-                        f"Tried to retrieve data up to timestamp {timestamp_to}, "
-                        f"which is beyond the latest "
-                        f"({self.data.get(exchange).get(pair)['timestamp'].iloc[-1]})."
-                    )
-                masked_data = self.data.get(exchange).get(pair)[
-                    self.data.get(exchange).get(pair)["timestamp"] <= timestamp_to
-                ]
-                masked_market_data.insert(exchange, pair, masked_data)
+            if timestamp_to > self.data.get(exchange).get(pair)["timestamp"].iloc[-1]:
+                logger.warning(
+                    f"Tried to retrieve data up to timestamp {timestamp_to}, "
+                    f"which is beyond the latest "
+                    f"({self.data.get(exchange).get(pair)['timestamp'].iloc[-1]})."
+                )
+            masked_data = self.data.get(exchange).get(pair)[
+                self.data.get(exchange).get(pair)["timestamp"] <= timestamp_to
+            ]
+            masked_market_data.insert(exchange, pair, masked_data)
 
         return masked_market_data
 
@@ -159,10 +162,10 @@ class MultiLevelMarketData:
         market_prices = {"USDT": 1.0}  # USDT is always 1.0
         # Iterate through all exchanges and pairs to get the latest prices
         for exchange, pair in self._get_exchange_pair_combinations():
-                debit_symbol, credit_symbol = split_pair(pair)
-                if credit_symbol == "USDT":
-                    market_prices[debit_symbol] = (
-                        self.data.get(exchange).get(pair)["close"].iloc[index]
-                    )
+            debit_symbol, credit_symbol = split_pair(pair)
+            if credit_symbol == "USDT":
+                market_prices[debit_symbol] = (
+                    self.data.get(exchange).get(pair)["close"].iloc[index]
+                )
 
         return market_prices
