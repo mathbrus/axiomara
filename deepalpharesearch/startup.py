@@ -49,8 +49,7 @@ def main():
     maybe_create_table(engine, metadata, TableType.EXPERIMENTS)
 
     # Ensure the bucket exists
-    _bucket_exists = ensure_bucket_exists(client, BUCKET_NAME)
-    logger.info(f"Bucket '{BUCKET_NAME}' already exists: {_bucket_exists}")
+    _ = ensure_bucket_exists(client, BUCKET_NAME)
 
     # Process each strategy directory
     for strategy_name in os.listdir(BAKED_IN_STRATEGIES_DIR):
