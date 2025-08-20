@@ -35,7 +35,11 @@ class CreateMarketDataObjectRequest(BaseModel):
 
     exchange: str = Field(..., description="Exchange name")
     pair: str = Field(..., description="Trading pair")
-    since: str = Field(..., description="Start time for data download in ISO 8601 format.")
-    until: str = Field(..., description="End time for data download in ISO 8601 format.")
+    since: str = Field(
+        ..., description="Start time for data download in ISO 8601 format."
+    )
+    until: str = Field(
+        ..., description="End time for data download in ISO 8601 format."
+    )
     candle_interval: str = Field(..., description="Candle interval")
     data_consistency_margin: float = Field(..., description="Data consistency margin")
