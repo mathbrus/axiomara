@@ -33,8 +33,8 @@ def run_experiment(payload: dict) -> int:
     """
     logger.info("Launching experiment...")
     # Import here to avoid loading module when it's not used
-    from components.experimenter import Experimenter
-    from components.config_parser import ExperimentConfig
+    from deepalpharesearch.components.experimenter import Experimenter
+    from deepalpharesearch.config_parser import ExperimentConfig
 
     try:
         config = ExperimentConfig(config_data=payload)
@@ -47,3 +47,30 @@ def run_experiment(payload: dict) -> int:
         return 1
 
     return 0
+
+
+@command_handler.register("create_market_data_object")
+def create_market_data_object(payload: dict) -> int:
+    """Entry point for market data object creation.
+
+    This function handles the creation of market data objects based on the provided
+    configuration. It creates a DataDownloader instance and runs the data download.
+
+    """
+    logger.info("Creating market data object...")
+    # Import here to avoid loading module when it's not used
+    from deepalpharesearch.components.datadownloader import DataDownloader
+
+    try:
+        data_downloader = DataDownloader(
+            exchange=payload["exchange"],
+            pair=payload["pair"],
+            since=payload["since"],
+            until=payload["until"],
+            candle_interval=payload["candle_interval"],
+            data_consistency_margin=payload["data_consistency_margin"],
+        )
+        data_downloader.run()
+    except Exception as e:
+        logger.exception(f"Failed to create market data object. {e}")
+        return 1

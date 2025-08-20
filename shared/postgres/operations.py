@@ -56,7 +56,7 @@ def read_from_table(
     metadata: MetaData,
     where_condition: Any | None = None,
     **kwargs,
-) -> pd.DataFrame:
+) -> list[Any]:
     """Read from a specified table.
 
     This method reads data from the specified table and returns all rows. 
