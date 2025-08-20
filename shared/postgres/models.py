@@ -8,7 +8,7 @@ from shared.types.data import MarketDataType, MarketDataStatus
 
 
 class MasterMarketDataModel(DBModel):
-    """Model for storing master table of market data."""
+    """Model for master market data table."""
 
     __table_type__ = TableType.MASTER_MARKET_DATA
 
