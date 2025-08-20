@@ -7,7 +7,7 @@ from deepalpharesearch.data.helpers.data_handlers import MarketDataHandler
 from deepalpharesearch.utils import candle_interval_to_unix, iso8601_to_unix
 from shared.postgres.db_utils import MODEL_MAP
 from shared.postgres.table_types import TableType
-from shared.types.data import MarketDataType, MarketDataStatus
+from shared.types.data import MarketDataType
 
 logger = logging.getLogger(__name__)
 
@@ -60,9 +60,9 @@ class DataDownloader:
     def run(self) -> None:
         """Run the data download process for the desired exchange and pair.
 
-        Before downloading new data, 
-        we check if the data already exists in the DB 
-        and instead reuse it by creating an entry in the master market data table 
+        Before downloading new data,
+        we check if the data already exists in the DB
+        and instead reuse it by creating an entry in the master market data table
         that references an existing market data object.
 
         This method:
@@ -75,21 +75,26 @@ class DataDownloader:
 
         """
         logger.info(
-            f"Creating market data object for pair: {self.pair}, on exchange {self.exchange}, "
-            f"since {self.since}, with a candle_interval: '{self.candle_interval}'."
+            f"Creating market data object for pair: {self.pair}, "
+            f"on exchange {self.exchange}, "
+            f"since {self.since}, "
+            f"until {self.until}, "
+            f"with a candle_interval: '{self.candle_interval}'."
         )
 
         # Verify if we download a new market data object or reuse an existing one
-        market_data_entry = self.market_data_handler.verify_if_master_table_entry_exists(
-            exchange=self.exchange,
-            pair=self.pair,
-            since=self.since,
-            until=self.until,
-            candle_interval=self.candle_interval,
+        market_data_entry = (
+            self.market_data_handler.verify_if_master_table_entry_exists(
+                exchange=self.exchange,
+                pair=self.pair,
+                since=self.since,
+                until=self.until,
+                candle_interval=self.candle_interval,
+            )
         )
 
         if market_data_entry:
-            logger.info(f"A compatible market data object already exists, reusing it.")
+            logger.info("A compatible market data object already exists, reusing it.")
 
             table_id = market_data_entry["table_id"]
             market_data_type = MarketDataType.REUSED
@@ -98,7 +103,7 @@ class DataDownloader:
             rows_number_delta = market_data_entry["rows_number_delta"]
 
         else:
-            logger.info(f"No compatible market data object found, creating a new one.")
+            logger.info("No compatible market data object found, creating a new one.")
 
             table_id = None
             market_data_type = MarketDataType.NEW
@@ -136,7 +141,6 @@ class DataDownloader:
             except Exception as e:
                 self.market_data_handler.mark_download_as_failed(market_data_id)
                 logger.error(f"Error downloading and persisting data: {e}")
-            
 
     def _download_market_data(self) -> pd.DataFrame:
         """Download OHLCV market data from an exchange.
@@ -155,7 +159,7 @@ class DataDownloader:
 
         """
         try:
-            exchange = getattr(ccxt, exchange)()  # Initialize exchange instance
+            exchange = getattr(ccxt, self.exchange)()  # Initialize exchange instance
 
             # Preload all markets from exchange
             exchange.load_markets()
@@ -210,7 +214,7 @@ class DataDownloader:
         first_ts = candles_data.iloc[0]["timestamp"]
         last_ts = candles_data.iloc[-1]["timestamp"]
 
-        # Transform the start and end timestamps from ISO 8601 to milliseconds timestamps
+        # Transform the start and end timestamps from ISO 8601 to ms timestamps
         start_ts = iso8601_to_unix(self.since)
         end_ts = iso8601_to_unix(self.until)
 
@@ -235,7 +239,8 @@ class DataDownloader:
                 f"The number of rows ({len(candles_data)}) is not close enough to "
                 f"the expected number of candles "
                 f"({end_ts - start_ts / candle_interval_ms}), "
-                f"considering the candle_interval and the margin of {self.data_consistency_margin}"
+                f"considering the candle_interval and the margin of "
+                f"{self.data_consistency_margin}"
             )
             return False
 
