@@ -2,7 +2,16 @@ from datetime import datetime
 from typing import Any, ClassVar, List, Optional, Union, get_args, get_origin
 
 from pydantic import BaseModel
-from sqlalchemy import Column, DateTime, Float, Integer, MetaData, String, Table
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    Float,
+    Integer,
+    MetaData,
+    String,
+    Table,
+)
 
 from shared.postgres.table_types import TableType
 
@@ -43,7 +52,13 @@ class DBModel(BaseModel):
     __table_type__: ClassVar[TableType]
 
     # Dictionary mapping Pydantic types to SQLAlchemy types
-    __sa_type_mapping__ = {int: Integer, float: Float, str: String, datetime: DateTime}
+    __sa_type_mapping__ = {
+        int: Integer,
+        float: Float,
+        str: String,
+        datetime: DateTime,
+        bool: Boolean,
+    }
 
     @classmethod
     def get_table_name(cls) -> str:

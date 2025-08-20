@@ -4,7 +4,6 @@ from datetime import datetime
 
 from shared.postgres.pydantic_models import DBModel, SQLAlchemyConfig
 from shared.postgres.table_types import TableType
-from shared.types.data import MarketDataType, MarketDataStatus
 
 
 class MasterMarketDataModel(DBModel):
@@ -19,8 +18,8 @@ class MasterMarketDataModel(DBModel):
     candle_interval: str = Field(...)
     timestamp_from: datetime = Field(...)
     timestamp_to: datetime = Field(...)
-    market_data_type: MarketDataType = Field(...)  # new, reused, extended
-    status: MarketDataStatus = Field(...)
+    market_data_type: str = Field(...)  # new, reused, extended
+    status: str = Field(...)
     created_at: datetime = Field(...)
     rows_count: Union[int, None] = Field(None, sa=SQLAlchemyConfig(nullable=True))
     rows_number_delta: Union[int, None] = Field(

@@ -284,7 +284,7 @@ class MarketDataHandler:
 
         """
         # Create table object for SQLAlchemy expression
-        table = table_factory(metadata=self.metadata, type=TableType.MARKET_DATA)
+        table = table_factory(metadata=self.metadata, type=TableType.MASTER_MARKET_DATA)
 
         # Read the market data object from the database
         master_market_data_entry = read_row_from_table(
