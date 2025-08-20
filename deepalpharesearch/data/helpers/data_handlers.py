@@ -38,9 +38,9 @@ class ExperimentDataHandler:
     Attributes
     ----------
         experiment_id: Unique identifier for the experiment.
-        strategy_name: Name of the strategy being tested 
+        strategy_name: Name of the strategy being tested
             (optional when reading existing experiment).
-        num_trials: Number of trials planned for this experiment 
+        num_trials: Number of trials planned for this experiment
             (optional when reading existing experiment).
 
     """
@@ -69,7 +69,8 @@ class ExperimentDataHandler:
         """
         if self.strategy_name is None or self.num_trials is None:
             raise ValueError(
-                "Strategy name and number of trials are required when creating a new experiment"
+                "Strategy name and number of trials are required when "
+                "creating a new experiment"
             )
 
         insert_into_table(
@@ -89,9 +90,10 @@ class ExperimentDataHandler:
     def get_market_data_ids(self) -> List[str]:
         """Get the market data ids for the experiment.
 
-        Returns:
+        Returns
         -------
             List of market data ids.
+
         """
         # Create table object for SQLAlchemy expression
         table = table_factory(metadata=self.metadata, type=TableType.MASTER_MARKET_DATA)
@@ -162,7 +164,6 @@ class TrialDataHandler:
             its completion time to the current timestamp.
 
         """
-
         # Create table object for SQLAlchemy expression
         table = table_factory(metadata=self.metadata, type=TableType.TRIALS)
 
@@ -262,13 +263,9 @@ class MarketDataHandler:
         self.metadata = get_database_metadata()
 
     def verify_if_master_table_entry_exists(
-            self, 
-            exchange: str, 
-            pair: str, 
-            since: int, 
-            until: int, 
-            candle_interval: str) -> str | None:
-        """Verify if a market data object already exists in the database 
+        self, exchange: str, pair: str, since: int, until: int, candle_interval: str
+    ) -> str | None:
+        """Verify if a market data object already exists in the database
         and return the master market data entry if it exists.
 
         Args:
@@ -286,15 +283,15 @@ class MarketDataHandler:
         """
         # Create table object for SQLAlchemy expression
         table = table_factory(metadata=self.metadata, type=TableType.MARKET_DATA)
-        
+
         # Read the market data object from the database
         master_market_data_entry = read_row_from_table(
             table_type=TableType.MASTER_MARKET_DATA,
             where_condition=(
-                table.c.exchange == exchange 
-                and table.c.pair == pair 
-                and table.c.since == since 
-                and table.c.until == until 
+                table.c.exchange == exchange
+                and table.c.pair == pair
+                and table.c.since == since
+                and table.c.until == until
                 and table.c.candle_interval == candle_interval
             ),
             engine=self.engine,
@@ -327,7 +324,7 @@ class MarketDataHandler:
             candle_interval: Interval for OHLCV candles (e.g., '1m', '1h', '1d').
             data_consistency_margin: Margin for data consistency checks.
             market_data_type: Type of market data.
-            table_id: Table identifier of the market data object to reference 
+            table_id: Table identifier of the market data object to reference
                 in the DB (only provide if reusing existing market data).
 
         Returns:
@@ -450,7 +447,6 @@ class MarketDataHandler:
             The loaded data as a MultiLevelMarketData object.
 
         """
-
         # Create table object for SQLAlchemy expression
         table = table_factory(metadata=self.metadata, type=TableType.MASTER_MARKET_DATA)
 
