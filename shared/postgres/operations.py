@@ -1,7 +1,6 @@
 import logging
 from typing import Any
 
-import pandas as pd
 from sqlalchemy import Engine, MetaData, insert, update, select
 
 from shared.postgres.db_utils import table_factory
@@ -78,7 +77,7 @@ def read_dataframe_from_table(
     metadata: MetaData,
     where_condition: Any | None = None,
     **kwargs,
-) -> pd.DataFrame:
+) -> Any:  # We use Any here to avoid issues in the API that doesn't have pandas.
     """Read a Pandas dataframe from a specified table.
 
     This method reads data from the specified table and returns it
@@ -99,6 +98,9 @@ def read_dataframe_from_table(
         The data from the table as a Pandas DataFrame.
 
     """
+    # We import pd here to avoid issues in the API that doesn't have it.
+    import pandas as pd
+
     table = table_factory(metadata=metadata, type=table_type, **kwargs)
 
     # Build the query using SQLAlchemy select
@@ -156,7 +158,8 @@ def read_row_from_table(
 
 def insert_into_table(
     table_type: TableType,
-    values: dict[str, Any] | pd.DataFrame,
+    # We use Any for the values to avoid import issues in the API.
+    values: dict[str, Any] | Any,
     engine: Engine,
     metadata: MetaData,
     **kwargs,
@@ -181,6 +184,9 @@ def insert_into_table(
         ValueError: If the data type is not supported.
 
     """
+    # We import pd here to avoid issues in the API that doesn't have it.
+    import pandas as pd
+
     # Get the corresponding model class
     model_class = MODEL_MAP.get(table_type)
 
