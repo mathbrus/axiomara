@@ -2,7 +2,7 @@ from enum import Enum
 
 
 class TableType(Enum):
-    """Types of database tables."""
+    """Types of DB tables."""
 
     EXPERIMENTS = "experiments"
     MARKET_DATA = "market_data"
