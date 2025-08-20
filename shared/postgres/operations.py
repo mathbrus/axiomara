@@ -44,11 +44,14 @@ def maybe_create_table(
 
     Args:
     ----
+        engine: The database engine to use for the query.
+        metadata: The database metadata.
         table_type: The type of table to create.
 
     """
     table = table_factory(metadata=metadata, type=table_type)
     table.create(engine, checkfirst=True)
+
 
 def read_from_table(
     table_type: TableType,
@@ -59,7 +62,7 @@ def read_from_table(
 ) -> list[Any]:
     """Read from a specified table.
 
-    This method reads data from the specified table and returns all rows. 
+    This method reads data from the specified table and returns all rows.
     It supports optional filtering through SQLAlchemy expressions.
 
     Args:
@@ -67,8 +70,8 @@ def read_from_table(
         table_type: The type of table to read from.
         engine: The database engine to use for the query.
         metadata: The database metadata.
-        where_condition: SQLAlchemy expression for filtering (e.g., table.c.column == value).
-                        Defaults to None.
+        where_condition: SQLAlchemy expression for filtering
+            (e.g., table.c.column == value). Defaults to None.
         **kwargs: Additional arguments needed for table name generation.
 
     Returns:
@@ -110,8 +113,8 @@ def read_dataframe_from_table(
         table_type: The type of table to read from.
         engine: The database engine to use for the query.
         metadata: The database metadata.
-        where_condition: SQLAlchemy expression for filtering (e.g., table.c.column == value).
-                        Defaults to None.
+        where_condition: SQLAlchemy expression for filtering
+        (e.g., table.c.column == value). Defaults to None.
         **kwargs: Additional arguments needed for table name generation.
 
     Returns:
@@ -148,8 +151,8 @@ def read_row_from_table(
         table_type: The type of table to read from.
         engine: The database engine to use for the query.
         metadata: The database metadata.
-        where_condition: SQLAlchemy expression for filtering (e.g., table.c.column == value).
-                        Defaults to None.
+        where_condition: SQLAlchemy expression for filtering
+            (e.g., table.c.column == value). Defaults to None.
         **kwargs: Additional arguments needed for table name generation.
 
     Returns:
@@ -189,7 +192,10 @@ def insert_into_table(
     Args:
     ----
         table_type: The type of table to insert into.
-        values: Can be either a dictionary of column names and values or a Pandas dataframe to insert.
+        values: Can be either a dictionary of column names and values or
+            a Pandas dataframe to insert.
+        engine: The database engine to use for the query.
+        metadata: The database metadata.
         **kwargs: Additional arguments needed for table name generation.
 
     Raises:
@@ -240,8 +246,11 @@ def update_table(
     Args:
     ----
         table_type: The type of table to update.
-        where_condition: SQLAlchemy expression for filtering (e.g., table.c.column == value).
+        where_condition: SQLAlchemy expression for filtering
+            (e.g., table.c.column == value).
         values: Dictionary of column names and values to update.
+        engine: The database engine to use for the query.
+        metadata: The database metadata.
         **kwargs: Additional arguments needed for table name generation.
 
     Raises:
