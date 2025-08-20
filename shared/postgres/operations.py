@@ -2,36 +2,13 @@ import logging
 from typing import Any
 
 import pandas as pd
-from sqlalchemy import Engine, MetaData, create_engine, insert, update, select
+from sqlalchemy import Engine, MetaData, insert, update, select
 
-from shared.postgres.config import DB_URL_SYNC
 from shared.postgres.db_utils import table_factory
 from shared.postgres.model_mapping import MODEL_MAP
 from shared.postgres.table_types import TableType
 
 logger = logging.getLogger(__name__)
-
-
-def get_database_engine() -> Engine:
-    """Get the database engine.
-
-    Returns
-    -------
-        The database engine.
-
-    """
-    return create_engine(DB_URL_SYNC, echo=False)
-
-
-def get_database_metadata() -> MetaData:
-    """Get the database metadata.
-
-    Returns
-    -------
-        The database metadata.
-
-    """
-    return MetaData()
 
 
 def maybe_create_table(

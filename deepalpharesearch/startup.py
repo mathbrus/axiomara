@@ -9,10 +9,12 @@ from shared.minio import (
     ensure_bucket_exists,
     generate_metadata_and_upload,
 )
+from shared.postgres.db_utils import (
+    get_database_engine,
+    get_database_metadata,
+)
 from shared.postgres.operations import (
-    maybe_create_table, 
-    get_database_metadata, 
-    get_database_engine
+    maybe_create_table,
 )
 from shared.postgres.table_types import TableType
 

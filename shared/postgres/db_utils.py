@@ -1,7 +1,30 @@
-from sqlalchemy import MetaData, Table
+from sqlalchemy import Engine, MetaData, Table, create_engine
 
+from shared.postgres.config import DB_URL_SYNC
 from shared.postgres.model_mapping import MODEL_MAP
 from shared.postgres.table_types import TableType
+
+
+def get_database_engine() -> Engine:
+    """Get the database engine.
+
+    Returns
+    -------
+        The database engine.
+
+    """
+    return create_engine(DB_URL_SYNC, echo=False)
+
+
+def get_database_metadata() -> MetaData:
+    """Get the database metadata.
+
+    Returns
+    -------
+        The database metadata.
+
+    """
+    return MetaData()
 
 
 def table_factory(metadata: MetaData, type: TableType, **kwargs) -> Table:

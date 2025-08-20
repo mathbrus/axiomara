@@ -13,10 +13,12 @@ from deepalpharesearch.utils import (
     generate_random_id,
     int_timestamp_to_datetime,
 )
-from shared.postgres.db_utils import table_factory
-from shared.postgres.operations import (
+from shared.postgres.db_utils import (
+    table_factory,
     get_database_engine,
     get_database_metadata,
+)
+from shared.postgres.operations import (
     insert_into_table,
     update_table,
     read_row_from_table,
