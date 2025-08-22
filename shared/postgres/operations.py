@@ -212,7 +212,6 @@ def insert_into_table(
 
     with engine.begin() as conn:
         conn.execute(stmt, validated_records)
-        # conn.commit()  # Do we need this ?
         logger.debug(f"Inserted into {table_type} table for {kwargs}.")
 
 

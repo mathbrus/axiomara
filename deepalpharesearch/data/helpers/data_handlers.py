@@ -366,6 +366,7 @@ class MarketDataHandler:
                 "candle_interval": candle_interval,
                 "data_consistency_margin": data_consistency_margin,
                 "market_data_type": market_data_type,
+                "created_at": int_timestamp_to_datetime(int(time.time() * 1000)),
                 "rows_count": rows_count,
                 "is_consistent": is_consistent,
                 "rows_number_delta": rows_number_delta,

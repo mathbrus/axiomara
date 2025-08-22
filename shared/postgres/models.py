@@ -16,8 +16,8 @@ class MasterMarketDataModel(DBModel):
     exchange: str = Field(...)
     pair: str = Field(...)
     candle_interval: str = Field(...)
-    timestamp_from: datetime = Field(...)
-    timestamp_to: datetime = Field(...)
+    since: str = Field(...)
+    until: str = Field(...)
     market_data_type: str = Field(...)  # new, reused, extended
     status: str = Field(...)
     created_at: datetime = Field(...)
