@@ -152,8 +152,11 @@ def read_row_from_table(
         result = conn.execute(stmt)
         row = result.fetchone()
 
-        # Convert the row to a dictionary
-        return dict(row._mapping)
+        if row:
+            # Convert the row to a dictionary
+            return dict(row._mapping)
+        else:
+            return None
 
 
 def insert_into_table(

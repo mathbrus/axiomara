@@ -264,11 +264,10 @@ class MarketDataHandler:
         self.engine = get_database_engine()
         self.metadata = get_database_metadata()
 
-    def verify_if_master_table_entry_exists(
+    def get_master_table_entry(
         self, exchange: str, pair: str, since: int, until: int, candle_interval: str
     ) -> str | None:
-        """Verify if a market data object already exists in the database
-        and return the master market data entry if it exists.
+        """Get the master market data entry if it exists.
 
         Args:
         ----
@@ -314,6 +313,9 @@ class MarketDataHandler:
         data_consistency_margin: float,
         market_data_type: MarketDataType,
         table_id: str = None,
+        rows_count: int = None,
+        is_consistent: bool = None,
+        rows_number_delta: int = None,
     ) -> str:
         """Create a master table entry for the market data.
 
@@ -328,25 +330,33 @@ class MarketDataHandler:
             market_data_type: Type of market data.
             table_id: Table identifier of the market data object to reference
                 in the DB (only provide if reusing existing market data).
+            rows_count: Number of rows in the market data object (only provide if
+                reusing existing market data).
+            is_consistent: Whether the market data object is consistent (only provide
+                if reusing existing market data).
+            rows_number_delta: Delta between the theoretical number of rows and the
+                actual number of rows in the market data object (only provide if
+                reusing existing market data).
 
         Returns:
         -------
             The market data object unique identifier.
 
-        NOTE: The table_id and market_data_id are the same for new market data objects.
+        NOTE: The table_id and market_data_object_id are the same
+        for new market data objects.
 
         """
-        market_data_id = generate_random_id()
+        market_data_object_id = generate_random_id()
         if not table_id:
-            table_id = market_data_id
+            table_id = market_data_object_id
             status = MarketDataStatus.DOWNLOADING
         else:
             status = MarketDataStatus.REUSED
 
         insert_into_table(
-            table_type=TableType.MARKET_DATA,
+            table_type=TableType.MASTER_MARKET_DATA,
             values={
-                "id": market_data_id,
+                "id": market_data_object_id,
                 "table_id": table_id,
                 "status": status,
                 "exchange": exchange,
@@ -356,11 +366,14 @@ class MarketDataHandler:
                 "candle_interval": candle_interval,
                 "data_consistency_margin": data_consistency_margin,
                 "market_data_type": market_data_type,
+                "rows_count": rows_count,
+                "is_consistent": is_consistent,
+                "rows_number_delta": rows_number_delta,
             },
             engine=self.engine,
             metadata=self.metadata,
         )
-        return market_data_id
+        return market_data_object_id
 
     def save_data(self, market_data_id: str, data: pd.DataFrame) -> None:
         """Persist the market data to the database.

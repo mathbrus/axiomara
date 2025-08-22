@@ -45,6 +45,7 @@ def main():
     metadata = get_database_metadata()
 
     # Create the database tables if they don't exist
+    maybe_create_table(engine, metadata, TableType.MASTER_MARKET_DATA)
     maybe_create_table(engine, metadata, TableType.TRIALS)
     maybe_create_table(engine, metadata, TableType.EXPERIMENTS)
 

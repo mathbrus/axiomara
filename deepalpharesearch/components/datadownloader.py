@@ -82,17 +82,15 @@ class DataDownloader:
             f"with a candle_interval: '{self.candle_interval}'."
         )
 
-        # Verify if we download a new market data object or reuse an existing one
-        market_data_entry = (
-            self.market_data_handler.verify_if_master_table_entry_exists(
-                exchange=self.exchange,
-                pair=self.pair,
-                since=self.since,
-                until=self.until,
-                candle_interval=self.candle_interval,
-            )
+        market_data_entry = self.market_data_handler.get_master_table_entry(
+            exchange=self.exchange,
+            pair=self.pair,
+            since=self.since,
+            until=self.until,
+            candle_interval=self.candle_interval,
         )
 
+        # Verify if we download a new market data object or reuse an existing one
         if market_data_entry:
             logger.info("A compatible market data object already exists, reusing it.")
 
