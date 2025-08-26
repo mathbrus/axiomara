@@ -51,7 +51,7 @@ def table_factory(metadata: MetaData, type: TableType, **kwargs) -> Table:
     if not model_class:
         raise ValueError(f"Unknown table type: {type}")
 
-    table_name = model_class.get_table_name()
+    table_name = model_class.get_table_name(**kwargs)
     if table_name in metadata.tables:
         return metadata.tables[table_name]
 

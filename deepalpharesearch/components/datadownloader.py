@@ -156,29 +156,27 @@ class DataDownloader:
             ValueError: If the specified trading pair is not supported by the exchange.
 
         """
-        try:
-            exchange = getattr(ccxt, self.exchange)()  # Initialize exchange instance
+        exchange = getattr(ccxt, self.exchange)()  # Initialize exchange instance
 
-            # Preload all markets from exchange
-            exchange.load_markets()
-            if self.pair not in exchange.symbols:
-                raise ValueError(f"Pair {self.pair} not supported on {self.exchange}")
+        # Preload all markets from exchange
+        exchange.load_markets()
+        if self.pair not in exchange.symbols:
+            raise ValueError(f"Pair {self.pair} not supported on {self.exchange}")
 
-            parsed_since = exchange.parse8601(self.since)
+        parsed_since = exchange.parse8601(self.since)
 
-            data = exchange.fetch_ohlcv(
-                symbol=self.pair,
-                timeframe=self.candle_interval,
-                since=parsed_since,
-                limit=1000,  # TODO: investigate and make this dynamic
-            )
+        data = exchange.fetch_ohlcv(
+            symbol=self.pair,
+            timeframe=self.candle_interval,
+            since=parsed_since,
+            limit=1000,  # TODO: investigate and make this dynamic
+        )
 
-            columns = MODEL_MAP.get(TableType.MARKET_DATA).get_column_names()
-            dataframe = pd.DataFrame(data, columns=columns)
-            dataframe["timestamp"] = pd.to_datetime(dataframe["timestamp"], unit="ms")
+        columns = MODEL_MAP.get(TableType.MARKET_DATA).get_column_names()
+        dataframe = pd.DataFrame(data, columns=columns)
+        dataframe["timestamp"] = pd.to_datetime(dataframe["timestamp"], unit="ms")
 
-        finally:
-            exchange.close()
+        logger.info(f"Downloaded {len(dataframe)} rows of market data.")
 
         return dataframe
 
@@ -206,7 +204,7 @@ class DataDownloader:
         # Ensure the data is sorted by timestamp
         candles_data = candles_data.sort_values(by="timestamp")
 
-        candle_interval_ms = candle_interval_to_unix(self.candle_interval)
+        candle_interval_ts = candle_interval_to_unix(self.candle_interval)
 
         # Get first and last timestamps found in the data
         first_ts = candles_data.iloc[0]["timestamp"]
@@ -216,27 +214,27 @@ class DataDownloader:
         start_ts = iso8601_to_unix(self.since)
         end_ts = iso8601_to_unix(self.until)
 
-        if abs(first_ts - start_ts) > candle_interval_ms:
+        if abs(first_ts - start_ts) > candle_interval_ts:
             logger.debug(
                 f"The first timestamp ({first_ts}) is not close enough to the "
                 f"start_ts ({start_ts}), considering the candle_interval"
             )
             return False
 
-        if abs(last_ts - end_ts) > candle_interval_ms:
+        if abs(last_ts - end_ts) > candle_interval_ts:
             logger.debug(
                 f"The last timestamp ({last_ts}) is not close enough to the "
                 f"end_ts ({end_ts}), considering the candle_interval"
             )
             return False
 
-        if len(candles_data) < ((end_ts - start_ts) / candle_interval_ms) * (
+        if len(candles_data) < ((end_ts - start_ts) / candle_interval_ts) * (
             1 - self.data_consistency_margin
         ):  # we keep a margin of X % in the number of rows
             logger.debug(
                 f"The number of rows ({len(candles_data)}) is not close enough to "
                 f"the expected number of candles "
-                f"({end_ts - start_ts / candle_interval_ms}), "
+                f"({end_ts - start_ts / candle_interval_ts}), "
                 f"considering the candle_interval and the margin of "
                 f"{self.data_consistency_margin}"
             )
@@ -252,10 +250,10 @@ class DataDownloader:
             The theoretical number of rows.
 
         """
-        candle_interval_ms = candle_interval_to_unix(self.candle_interval)
+        candle_interval_ts = candle_interval_to_unix(self.candle_interval)
         start_ts = iso8601_to_unix(self.since)
         end_ts = iso8601_to_unix(self.until)
-        return (end_ts - start_ts) / candle_interval_ms
+        return (end_ts - start_ts) / candle_interval_ts
 
     def _get_market_data_metadata(self, pdf: pd.DataFrame) -> dict:
         """Get metadata for the market data.
