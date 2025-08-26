@@ -24,7 +24,6 @@ class MasterMarketDataModel(DBModel):
     rows_count_theoretical: Union[int, None] = Field(
         None, sa=SQLAlchemyConfig(nullable=True)
     )
-    rows_count_delta: Union[int, None] = Field(None, sa=SQLAlchemyConfig(nullable=True))
     is_consistent: Union[bool, None] = Field(None, sa=SQLAlchemyConfig(nullable=True))
 
     @classmethod

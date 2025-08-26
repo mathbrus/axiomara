@@ -313,7 +313,6 @@ class MarketDataHandler:
         market_data_type: MarketDataType,
         rows_count_theoretical: int,
         table_id: str = None,
-        rows_count_delta: int = None,
         is_consistent: bool = None,
     ) -> str:
         """Create a master table entry for the market data.
@@ -330,9 +329,6 @@ class MarketDataHandler:
                 in the DB (only provide if reusing existing market data).
             rows_count_theoretical: Theoretical number of rows that a
                 market data object should have.
-            rows_count_delta: Delta between the theoretical number of rows and the
-                actual number of rows in the market data object (only provide if
-                reusing existing market data).
             is_consistent: Whether the market data object is consistent (only provide
                 if reusing existing market data).
 
@@ -365,7 +361,6 @@ class MarketDataHandler:
                 "market_data_type": market_data_type,
                 "created_at": int_timestamp_to_datetime(int(time.time() * 1000)),
                 "rows_count_theoretical": rows_count_theoretical,
-                "rows_count_delta": rows_count_delta,
                 "is_consistent": is_consistent,
             },
             engine=self.engine,

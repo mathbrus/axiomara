@@ -1,8 +1,10 @@
 import logging
+import time
 
 import ccxt
 import pandas as pd
 
+from deepalpharesearch.config_parser import Config
 from deepalpharesearch.data.helpers.data_handlers import MarketDataHandler
 from deepalpharesearch.utils import (
     candle_interval_to_unix,
@@ -26,6 +28,7 @@ class DataDownloader:
         since: Start time for data download in ISO 8601 format.
         until: End time for data download in ISO 8601 format.
         candle_interval: Interval for OHLCV candles (e.g., '1m', '1h', '1d').
+        candle_interval_ts: Interval for OHLCV candles in milliseconds.
         rows_count_theoretical: Theoretical number of rows that a
             market data object should have.
         market_data_handler: Handler for market data operations.
@@ -56,9 +59,12 @@ class DataDownloader:
         self.since = since
         self.until = until
         self.candle_interval = candle_interval
+        self.candle_interval_ts = candle_interval_to_unix(candle_interval)
         self.rows_count_theoretical = self._get_theoretical_rows_count()
 
         self.market_data_handler = MarketDataHandler()
+
+        self.config = Config().get_data_downloader_config()
 
     def run(self) -> None:
         """Run the data download process for the desired exchange and pair.
@@ -100,7 +106,6 @@ class DataDownloader:
             table_id = market_data_entry["table_id"]
             market_data_type = MarketDataType.REUSED
             rows_count_theoretical = market_data_entry["rows_count_theoretical"]
-            rows_count_delta = market_data_entry["rows_count_delta"]
             is_consistent = market_data_entry["is_consistent"]
 
         else:
@@ -109,7 +114,6 @@ class DataDownloader:
             table_id = None
             market_data_type = MarketDataType.NEW
             rows_count_theoretical = self.rows_count_theoretical
-            rows_count_delta = None
             is_consistent = None
 
         market_data_id = self.market_data_handler.create_master_table_entry(
@@ -121,7 +125,6 @@ class DataDownloader:
             market_data_type=market_data_type,
             table_id=table_id,
             rows_count_theoretical=rows_count_theoretical,
-            rows_count_delta=rows_count_delta,
             is_consistent=is_consistent,
         )
 
@@ -146,7 +149,8 @@ class DataDownloader:
         """Download OHLCV market data from an exchange.
 
         This method connects to the specified exchange and downloads historical
-        OHLCV data for the given trading pair.
+        OHLCV data for the given trading pair using pagination to avoid
+        downloading too much data at once.
 
         Returns
         -------
@@ -165,20 +169,54 @@ class DataDownloader:
         if self.pair not in exchange.symbols:
             raise ValueError(f"Pair {self.pair} not supported on {self.exchange}")
 
-        parsed_since = exchange.parse8601(self.since)
+        # Calculate pagination parameters
+        batch_size = self.config["batch_size"]
+        total_rows_needed = self.rows_count_theoretical
+        num_batches = (total_rows_needed) // batch_size + 1  # Floor division
 
-        data = exchange.fetch_ohlcv(
-            symbol=self.pair,
-            timeframe=self.candle_interval,
-            since=parsed_since,
-            limit=1000,  # TODO: investigate and make this dynamic
+        logger.debug(
+            f"Downloading {total_rows_needed} rows in "
+            f"{num_batches} batches of max {batch_size} rows each"
         )
 
+        all_data = []
+        current_since = exchange.parse8601(self.since)
+
+        for batch_num in range(num_batches):
+            logger.debug(f"Downloading batch {batch_num + 1}/{num_batches}")
+
+            data = exchange.fetch_ohlcv(
+                symbol=self.pair,
+                timeframe=self.candle_interval,
+                since=current_since,
+                limit=min(batch_size, total_rows_needed - len(all_data)),
+            )
+
+            # Update the since timestamp for the next batch
+            if data:
+                all_data.extend(data)
+
+                last_timestamp = data[-1][0]  # First column is timestamp, a bit ugly
+                # Start from the next candle
+                current_since = last_timestamp + self.candle_interval_ts
+
+            else:
+                logger.warning(
+                    f"No data returned for batch {batch_num + 1}, stopping pagination"
+                )
+                break
+
+            # Sleep between batches (except for the last batch)
+            if batch_num < num_batches - 1 and data:
+                time.sleep(self.config["sleep_between_batches"])
+            else:
+                break
+
         columns = MODEL_MAP.get(TableType.MARKET_DATA).get_column_names()
-        dataframe = pd.DataFrame(data, columns=columns)
+        dataframe = pd.DataFrame(all_data, columns=columns)
         dataframe["timestamp"] = pd.to_datetime(dataframe["timestamp"], unit="ms")
 
-        logger.debug(f"Downloaded {len(dataframe)} rows of market data.")
+        logger.debug(f"Downloaded {len(dataframe)} rows of market data in total.")
 
         return dataframe
 
@@ -234,10 +272,9 @@ class DataDownloader:
             The theoretical number of rows.
 
         """
-        candle_interval_ts = candle_interval_to_unix(self.candle_interval)
         start_ts = iso8601_to_unix(self.since)
         end_ts = iso8601_to_unix(self.until)
-        return round((end_ts - start_ts) / candle_interval_ts)
+        return round((end_ts - start_ts) / self.candle_interval_ts)
 
     def _get_market_data_metadata(self, pdf: pd.DataFrame) -> dict:
         """Get metadata for the market data.
@@ -252,6 +289,5 @@ class DataDownloader:
 
         """
         metadata = {}
-        metadata["rows_count_delta"] = self.rows_count_theoretical - len(pdf)
         metadata["is_consistent"] = self._verify_consistency(pdf)
         return metadata
