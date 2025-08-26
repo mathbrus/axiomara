@@ -25,7 +25,12 @@ from shared.postgres.operations import (
     read_dataframe_from_table,
 )
 from shared.postgres.table_types import TableType
-from shared.types.data import MarketDataType, MarketDataStatus, TrialStatus
+from shared.types.data import (
+    MarketDataType,
+    MarketDataStatus,
+    TrialStatus,
+    ExperimentStatus,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -39,29 +44,27 @@ class ExperimentDataHandler:
 
     Attributes
     ----------
-        experiment_id: Unique identifier for the experiment.
-        strategy_name: Name of the strategy being tested
-            (optional when reading existing experiment).
-        num_trials: Number of trials planned for this experiment
-            (optional when reading existing experiment).
+        engine: Database engine for data persistence.
+        metadata: Database metadata for data persistence.
 
     """
 
-    def __init__(
-        self,
-        experiment_id: str,
-        strategy_name: str | None = None,
-        num_trials: int | None = None,
-    ):
+    def __init__(self):
         """Initialize the experiment data handler."""
         self.engine = get_database_engine()
         self.metadata = get_database_metadata()
-        self.experiment_id = experiment_id
-        self.strategy_name = strategy_name
-        self.num_trials = num_trials
 
-    def insert_experiment(self) -> None:
-        """Insert a new experiment entry.
+    def create_experiments_table_entry(
+        self,
+        experiment_id: str,
+        strategy_name: str,
+        num_trials: int,
+        benchmark_market_data_id: str,
+        required_market_data_ids: List[str],
+        since: str,
+        until: str,
+    ) -> None:
+        """Create a new experiments table entry.
 
         Note:
         ----
@@ -69,21 +72,19 @@ class ExperimentDataHandler:
             creation time.
 
         """
-        if self.strategy_name is None or self.num_trials is None:
-            raise ValueError(
-                "Strategy name and number of trials are required when "
-                "creating a new experiment"
-            )
-
         insert_into_table(
             table_type=TableType.EXPERIMENTS,
             values={
-                "id": self.experiment_id,
-                "strategy_name": self.strategy_name,
-                "num_trials": self.num_trials,
-                "created_at": int_timestamp_to_datetime(
-                    int(time.time() * 1000)
-                ),  # time.time() returns seconds
+                "id": experiment_id,
+                "strategy_name": strategy_name,
+                "num_trials": num_trials,
+                "created_at": int_timestamp_to_datetime(int(time.time() * 1000)),
+                "completed_at": None,
+                "status": ExperimentStatus.RUNNING.value,
+                "benchmark_market_data_id": benchmark_market_data_id,
+                "required_market_data_ids": required_market_data_ids,
+                "since": since,
+                "until": until,
             },
             engine=self.engine,
             metadata=self.metadata,
@@ -255,7 +256,8 @@ class MarketDataHandler:
 
     Attributes
     ----------
-        database: Database connection for data persistence.
+        engine: Database engine for data persistence.
+        metadata: Database metadata for data persistence.
 
     """
 

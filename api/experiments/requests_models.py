@@ -56,7 +56,7 @@ class ExperimentConfig(BaseModel):
     backtesting_cycle_window: int = Field(
         ...,
         description="Backtesting cycle window in milliseconds. "
-        "Must be a multiple of the candle interval.",
+        "Must be larger than the candle interval.",
     )
     max_backtesting_cycles: int = Field(
         ..., description="Maximum number of backtesting cycles"

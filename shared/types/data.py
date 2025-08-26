@@ -1,9 +1,8 @@
 from enum import Enum
 
+
 class MarketDataType(Enum):
     """Type of market data.
-
-    This enum represents the different types of market data that can be stored in the database.
 
     Attributes
     ----------
@@ -19,12 +18,10 @@ class MarketDataType(Enum):
 
     def __str__(self):
         return f"{self.name.lower()}"
-    
+
 
 class MarketDataStatus(Enum):
     """Status of market data.
-
-    This enum represents the different statuses of market data that can be stored in the database.
 
     Attributes
     ----------
@@ -40,18 +37,35 @@ class MarketDataStatus(Enum):
 
     def __str__(self):
         return f"{self.name.lower()}"
-    
+
 
 class TrialStatus(Enum):
     """Status of a trial.
 
-    This enum represents the different statuses of a trial that can be stored in the database.
-
     Attributes
     ----------
         RUNNING (str): Running trial.
-        SUCCESS (str): Success trial.   
+        SUCCESS (str): Success trial.
         FAILED (str): Failed trial.
+
+    """
+
+    RUNNING = "running"
+    SUCCESS = "success"
+    FAILED = "failed"
+
+    def __str__(self):
+        return f"{self.name.lower()}"
+
+
+class ExperimentStatus(Enum):
+    """Status of an experiment.
+
+    Attributes
+    ----------
+        RUNNING (str): Running experiment.
+        SUCCESS (str): Success experiment.
+        FAILED (str): Failed experiment.
 
     """
 
