@@ -212,7 +212,9 @@ def insert_into_table(
 
     with engine.begin() as conn:
         conn.execute(stmt, validated_records)
-        logger.debug(f"Inserted into {table_type} table for {kwargs}.")
+        logger.debug(
+            f"Inserted {len(validated_records)} row(s) into {table_type} table."
+        )
 
 
 def update_table(
@@ -257,4 +259,7 @@ def update_table(
 
     with engine.begin() as conn:
         conn.execute(stmt)
-        logger.debug(f"Updated {table_type} table.")
+        logger.debug(
+            f"Updated {table_type} table "
+            f"where {where_condition} with values: {values}."
+        )

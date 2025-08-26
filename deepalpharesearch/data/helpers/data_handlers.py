@@ -349,9 +349,9 @@ class MarketDataHandler:
         market_data_object_id = generate_random_id()
         if not table_id:
             table_id = market_data_object_id
-            status = MarketDataStatus.DOWNLOADING
+            status = MarketDataStatus.DOWNLOADING.value
         else:
-            status = MarketDataStatus.REUSED
+            status = MarketDataStatus.SUCCESS.value
 
         insert_into_table(
             table_type=TableType.MASTER_MARKET_DATA,
@@ -426,7 +426,7 @@ class MarketDataHandler:
 
         update_table(
             table_type=TableType.MARKET_DATA,
-            values={"status": MarketDataStatus.SUCCESS},
+            values={"status": MarketDataStatus.SUCCESS.value},
             where_condition=table.c.id == market_data_id,
             engine=self.engine,
             metadata=self.metadata,
@@ -441,11 +441,11 @@ class MarketDataHandler:
 
         """
         # Create table object for SQLAlchemy expression
-        table = table_factory(metadata=self.metadata, type=TableType.MARKET_DATA)
+        table = table_factory(metadata=self.metadata, type=TableType.MASTER_MARKET_DATA)
 
         update_table(
-            table_type=TableType.MARKET_DATA,
-            values={"status": MarketDataStatus.FAILED},
+            table_type=TableType.MASTER_MARKET_DATA,
+            values={"status": MarketDataStatus.FAILED.value},
             where_condition=table.c.id == market_data_id,
             engine=self.engine,
             metadata=self.metadata,
