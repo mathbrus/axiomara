@@ -2,14 +2,22 @@ from datetime import datetime
 from typing import Any, ClassVar, List, Optional, Union, get_args, get_origin
 
 from pydantic import BaseModel
-from sqlalchemy import Column, DateTime, Float, Integer, MetaData, String, Table
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    Float,
+    Integer,
+    MetaData,
+    String,
+    Table,
+)
 
-from shared.table_types import TableType
+from shared.postgres.table_types import TableType
 
 
 class SQLAlchemyConfig:
-    """Configuration for SQLAlchemy columns.
-    """
+    """Configuration for SQLAlchemy columns."""
 
     def __init__(
         self,
@@ -38,14 +46,19 @@ class SQLAlchemyConfig:
 
 
 class DBModel(BaseModel):
-    """Base model with functionality to generate SQLAlchemy tables.
-    """
+    """Base model with functionality to generate SQLAlchemy tables."""
 
     # Class variables to control table generation
     __table_type__: ClassVar[TableType]
 
     # Dictionary mapping Pydantic types to SQLAlchemy types
-    __sa_type_mapping__ = {int: Integer, float: Float, str: String, datetime: DateTime}
+    __sa_type_mapping__ = {
+        int: Integer,
+        float: Float,
+        str: String,
+        datetime: DateTime,
+        bool: Boolean,
+    }
 
     @classmethod
     def get_table_name(cls) -> str:
@@ -57,8 +70,7 @@ class DBModel(BaseModel):
 
     @classmethod
     def _get_base_type(cls, field_type: Any) -> Any:
-        """Extract the base type from Optional or Union types.
-        """
+        """Extract the base type from Optional or Union types."""
         origin = get_origin(field_type)
         if origin in (Optional, Union):
             # Get the first non-None type from the Union
@@ -70,8 +82,7 @@ class DBModel(BaseModel):
 
     @classmethod
     def create_table_object(cls, metadata: MetaData, **kwargs) -> Table:
-        """Create a SQLAlchemy Table instance from this model.
-        """
+        """Create a SQLAlchemy Table instance from this model."""
         table_name = cls.get_table_name(**kwargs)
 
         columns = []
@@ -104,6 +115,5 @@ class DBModel(BaseModel):
 
     @classmethod
     def get_column_names(cls) -> List[str]:
-        """Return a list of column names for this model.
-        """
+        """Return a list of column names for this model."""
         return list(cls.model_fields.keys())

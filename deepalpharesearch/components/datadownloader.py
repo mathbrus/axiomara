@@ -1,170 +1,293 @@
-import asyncio
 import logging
+import time
 
-import ccxt.async_support as ccxt
+import ccxt
 import pandas as pd
 
-from deepalpharesearch.helpers.data.data_handlers import OHLCVDataHandler
-from shared.db_utils import MODEL_MAP
-from shared.table_types import TableType
+from deepalpharesearch.config_parser import Config
+from deepalpharesearch.data.helpers.data_handlers import MarketDataHandler
+from deepalpharesearch.utils import (
+    candle_interval_to_unix,
+    datetime_to_unix,
+    iso8601_to_unix,
+)
+from shared.postgres.db_utils import MODEL_MAP
+from shared.postgres.table_types import TableType
+from shared.types.data import MarketDataType
 
 logger = logging.getLogger(__name__)
 
 
 class DataDownloader:
-    """A class to handle downloading and storing OHLCV data from exchanges.
-
-    This class manages the process of downloading historical OHLCV (Open, High, Low,
-    Close, Volume) data from cryptocurrency exchanges and storing it in the database.
+    """A class to handle downloading and storing of market data.
 
     Attributes
     ----------
-        config: The experiment configuration.
-        trading_config: Trading-specific configuration.
-        time_config: Time-related configuration.
-        data_config: Data-specific configuration.
-        exchanges: List of exchanges to download data from.
-        pairs: List of trading pairs to download.
+        exchange: Exchange to download data from.
+        pairs: Trading pair to download.
         since: Start time for data download in ISO 8601 format.
         until: End time for data download in ISO 8601 format.
         candle_interval: Interval for OHLCV candles (e.g., '1m', '1h', '1d').
-        data_consistency_margin: Margin for data consistency checks.
-        ohlcv_data_handler: Handler for OHLCV data operations.
+        candle_interval_ts: Interval for OHLCV candles in milliseconds.
+        rows_count_theoretical: Theoretical number of rows that a
+            market data object should have.
+        market_data_handler: Handler for market data operations.
 
     """
 
-    def __init__(self, config) -> None:
-        """Initialize the data downloader with configuration.
-
-        Args:
-        ----
-            config: The experiment configuration containing trading, time,
-                and data settings.
-
-        """
-        self.config = config
-        self.trading_config = self.config.get_trading_config()
-        self.time_config = self.config.get_time_config()
-        self.data_config = self.config.get_data_config()
-        self.exchanges = self.trading_config["exchanges"]
-        self.pairs = self.trading_config["pairs"]
-        self.since = self.time_config["start"]
-        self.until = self.time_config["end"]
-        self.candle_interval = self.time_config["candle_interval"]
-        self.data_consistency_margin = self.data_config["data_consistency_margin"]
-
-        self.ohlcv_data_handler = OHLCVDataHandler(asynchronous=True)
-
-    async def download_save_data(self, exchange: str, pair: str) -> None:
-        """Download and save OHLCV data for a specific exchange and pair.
-
-        This method downloads historical OHLCV data for a specific exchange and
-        trading pair, then saves it to the database.
-
-        Args:
-        ----
-            exchange: The exchange to download data from.
-            pair: The trading pair to download data for.
-
-        """
-        logger.info(f"Downloading OHLCV data for {exchange} - {pair}.")
-
-        pdf = await self.download_ohlcv_data(
-            exchange=exchange,
-            pair=pair,
-            since=self.since,
-            candle_interval=self.candle_interval,
-        )
-
-        logger.info(f"Storing OHLCV data of {exchange} - {pair}.")
-
-        await self.ohlcv_data_handler.save_data(exchange, pair, pdf)
-
-    def run(self) -> None:
-        """Run the data download process for all configured exchanges and pairs.
-
-        This method:
-        1. Initializes database tables for all exchanges and pairs
-        2. Downloads data for each exchange-pair combination concurrently
-        3. Saves the downloaded data to the database
-
-        The downloads are performed asynchronously to improve performance.
-        """
-        logger.info(
-            f"About to download pairs: {self.pairs}, on exchanges {self.exchanges}, "
-            f"since {self.since}, with a candle_interval: '{self.candle_interval}'."
-        )
-
-        async def _run():
-            tasks = []
-            tasks.append(
-                self.ohlcv_data_handler.init_tables(self.exchanges, self.pairs)
-            )  # Initialize tables
-
-            for exchange in self.exchanges:
-                for pair in self.pairs:
-                    tasks.append(self.download_save_data(exchange, pair))
-            await asyncio.gather(*tasks)  # Run all downloads concurrently
-
-            logger.info("Done downloading and storing data.")
-
-        asyncio.run(_run())
-
-        logger.info("All data downloaded and saved.")
-
-    async def download_ohlcv_data(
+    def __init__(
         self,
         exchange: str,
         pair: str,
         since: str,
+        until: str,
         candle_interval: str,
-    ) -> pd.DataFrame:
-        """Download OHLCV data from an exchange.
-
-        This method connects to the specified exchange and downloads historical
-        OHLCV data for the given trading pair.
+    ) -> None:
+        """Initialize the data downloader.
 
         Args:
         ----
-            exchange: The exchange to download data from.
-            pair: The trading pair to download data for.
-            since: The start time for the data in ISO 8601 format.
-            candle_interval: The candle interval (e.g., '1m', '1h', '1d').
+            exchange: Exchange to download data from.
+            pair: Trading pair to download.
+            since: Start time for data download in ISO 8601 format.
+            until: End time for data download in ISO 8601 format.
+            candle_interval: Interval for OHLCV candles (e.g., '1m', '1h', '1d').
 
-        Returns:
+        """
+        self.exchange = exchange
+        self.pair = pair
+        self.since = since
+        self.until = until
+        self.candle_interval = candle_interval
+        self.candle_interval_ts = candle_interval_to_unix(candle_interval)
+        self.rows_count_theoretical = self._get_theoretical_rows_count()
+
+        self.market_data_handler = MarketDataHandler()
+
+        self.config = Config().get_data_downloader_config()
+
+    def run(self) -> None:
+        """Run the data download process for the desired exchange and pair.
+
+        Before downloading new data,
+        we check if the data already exists in the DB
+        and instead reuse it by creating an entry in the master market data table
+        that references an existing market data object.
+
+        This method:
+        1. Verify if we download a new market data object or reuse an existing one
+        2. Creates entry in the master market data table for the new market data object
+        3. If necessary, downloads the data for the desired exchange and pair
+        4. If necessary, persists the downloaded data in the DB table
+        5. Updates the master market data table with the metadata of the downloaded data
+        6. Marks the download as successful or failed
+
+        """
+        logger.info(
+            f"Creating market data object for pair: {self.pair}, "
+            f"on exchange {self.exchange}, "
+            f"since {self.since}, "
+            f"until {self.until}, "
+            f"with a candle_interval: '{self.candle_interval}'."
+        )
+
+        market_data_entry = self.market_data_handler.get_master_table_entry(
+            exchange=self.exchange,
+            pair=self.pair,
+            since=self.since,
+            until=self.until,
+            candle_interval=self.candle_interval,
+        )
+
+        # Verify if we download a new market data object or reuse an existing one
+        if market_data_entry:
+            logger.info("A compatible market data object already exists, reusing it.")
+
+            table_id = market_data_entry["table_id"]
+            market_data_type = MarketDataType.REUSED
+            rows_count_theoretical = market_data_entry["rows_count_theoretical"]
+            is_consistent = market_data_entry["is_consistent"]
+
+        else:
+            logger.info("No compatible market data object found, creating a new one.")
+
+            table_id = None
+            market_data_type = MarketDataType.NEW
+            rows_count_theoretical = self.rows_count_theoretical
+            is_consistent = None
+
+        market_data_id = self.market_data_handler.create_master_table_entry(
+            exchange=self.exchange,
+            pair=self.pair,
+            since=self.since,
+            until=self.until,
+            candle_interval=self.candle_interval,
+            market_data_type=market_data_type,
+            table_id=table_id,
+            rows_count_theoretical=rows_count_theoretical,
+            is_consistent=is_consistent,
+        )
+
+        if market_data_type == MarketDataType.NEW:
+            try:
+                pdf = self._download_market_data()
+                self.market_data_handler.save_data(market_data_id, pdf)
+
+                metadata = self._get_market_data_metadata(pdf)
+                self.market_data_handler.update_master_table_metadata(
+                    market_data_id, metadata
+                )
+
+                self.market_data_handler.mark_download_as_success(market_data_id)
+                logger.info("Data downloaded and persisted successfully.")
+
+            except Exception as e:
+                self.market_data_handler.mark_download_as_failed(market_data_id)
+                logger.exception(f"Error downloading and persisting data: {e}")
+
+    def _download_market_data(self) -> pd.DataFrame:
+        """Download OHLCV market data from an exchange.
+
+        This method connects to the specified exchange and downloads historical
+        OHLCV data for the given trading pair using pagination to avoid
+        downloading too much data at once.
+
+        Returns
         -------
             DataFrame containing the OHLCV data with columns:
                 timestamp, open, high, low, close, volume.
 
-        Raises:
+        Raises
         ------
             ValueError: If the specified trading pair is not supported by the exchange.
 
         """
-        try:
-            logger.debug(
-                f"Starting download of pair '{pair}' on exchange '{exchange}'."
+        exchange = getattr(ccxt, self.exchange)()  # Initialize exchange instance
+
+        # Preload all markets from exchange
+        exchange.load_markets()
+        if self.pair not in exchange.symbols:
+            raise ValueError(f"Pair {self.pair} not supported on {self.exchange}")
+
+        # Calculate pagination parameters
+        batch_size = self.config["batch_size"]
+        total_rows_needed = self.rows_count_theoretical
+        num_batches = (total_rows_needed) // batch_size + 1  # Floor division
+
+        logger.debug(
+            f"Downloading {total_rows_needed} rows in "
+            f"{num_batches} batches of max {batch_size} rows each"
+        )
+
+        all_data = []
+        current_since = exchange.parse8601(self.since)
+
+        for batch_num in range(num_batches):
+            logger.debug(f"Downloading batch {batch_num + 1}/{num_batches}")
+
+            data = exchange.fetch_ohlcv(
+                symbol=self.pair,
+                timeframe=self.candle_interval,
+                since=current_since,
+                limit=min(batch_size, total_rows_needed - len(all_data)),
             )
-            exchange = getattr(ccxt, exchange)()  # Initialize exchange instance
 
-            # Preload all markets from exchange
-            await exchange.load_markets()
-            if pair not in exchange.symbols:
-                raise ValueError(f"Pair {pair} not supported on {exchange}")
+            # Update the since timestamp for the next batch
+            if data:
+                all_data.extend(data)
 
-            parsed_since = exchange.parse8601(since)
+                last_timestamp = data[-1][0]  # First column is timestamp, a bit ugly
+                # Start from the next candle
+                current_since = last_timestamp + self.candle_interval_ts
 
-            data = await exchange.fetch_ohlcv(
-                symbol=pair, timeframe=candle_interval, since=parsed_since, limit=1000
-            )
+            else:
+                logger.warning(
+                    f"No data returned for batch {batch_num + 1}, stopping pagination"
+                )
+                break
 
-            columns = MODEL_MAP.get(TableType.OHLCV).get_column_names()
-            dataframe = pd.DataFrame(data, columns=columns)
-            dataframe["timestamp"] = pd.to_datetime(dataframe["timestamp"], unit="ms")
+            # Sleep between batches (except for the last batch)
+            if batch_num < num_batches - 1 and data:
+                time.sleep(self.config["sleep_between_batches"])
+            else:
+                break
 
-            logger.debug(f"Done downloading of pair '{pair}' on exchange '{exchange}'.")
+        columns = MODEL_MAP.get(TableType.MARKET_DATA).get_column_names()
+        dataframe = pd.DataFrame(all_data, columns=columns)
+        dataframe["timestamp"] = pd.to_datetime(dataframe["timestamp"], unit="ms")
 
-        finally:
-            await exchange.close()  # Close the connection
+        logger.debug(f"Downloaded {len(dataframe)} rows of market data in total.")
 
         return dataframe
+
+    def _verify_consistency(
+        self,
+        candles_data: pd.DataFrame,
+    ) -> bool:
+        """Check if the OHLCV data is complete within the specified time range.
+
+        The data is considered complete if:
+        1. The first timestamp is close enough to the start timestamp
+        2. The last timestamp is close enough to the end timestamp
+
+        Returns
+        -------
+            True if the data is complete, False otherwise.
+
+        """
+        # Ensure the data is sorted by timestamp
+        candles_data = candles_data.sort_values(by="timestamp")
+
+        candle_interval_ts = candle_interval_to_unix(self.candle_interval)
+
+        # Get first and last timestamps found in the data
+        first_ts = datetime_to_unix(candles_data.iloc[0]["timestamp"])
+        last_ts = datetime_to_unix(candles_data.iloc[-1]["timestamp"])
+
+        # Transform the start and end timestamps from ISO 8601 to ms timestamps
+        start_ts = iso8601_to_unix(self.since)
+        end_ts = iso8601_to_unix(self.until)
+
+        if abs(first_ts - start_ts) > candle_interval_ts:
+            logger.debug(
+                f"The first timestamp ({first_ts}) is not close enough to the "
+                f"start_ts ({start_ts}), considering the candle_interval"
+            )
+            return False
+
+        if abs(last_ts - end_ts) > candle_interval_ts:
+            logger.debug(
+                f"The last timestamp ({last_ts}) is not close enough to the "
+                f"end_ts ({end_ts}), considering the candle_interval"
+            )
+            return False
+
+        return True
+
+    def _get_theoretical_rows_count(self) -> int:
+        """Get the theoretical number of rows that a market data object should have.
+
+        Returns
+        -------
+            The theoretical number of rows.
+
+        """
+        start_ts = iso8601_to_unix(self.since)
+        end_ts = iso8601_to_unix(self.until)
+        return round((end_ts - start_ts) / self.candle_interval_ts)
+
+    def _get_market_data_metadata(self, pdf: pd.DataFrame) -> dict:
+        """Get metadata for the market data.
+
+        Args:
+        ----
+            pdf: Pandas DataFrame containing the market data.
+
+        Returns:
+        -------
+            Dictionary containing the metadata.
+
+        """
+        metadata = {}
+        metadata["is_consistent"] = self._verify_consistency(pdf)
+        return metadata

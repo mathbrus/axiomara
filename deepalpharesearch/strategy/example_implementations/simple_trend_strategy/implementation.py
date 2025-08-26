@@ -1,7 +1,7 @@
 import logging
 from typing import List, ClassVar, Type
 
-from deepalpharesearch.helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
+from deepalpharesearch.data.market_data import MultiLevelMarketData
 from deepalpharesearch.trading.order import Order, OrderDirection
 from deepalpharesearch.trading.target import Target
 from deepalpharesearch.strategy.strategy import Strategy
@@ -54,7 +54,7 @@ class SimpleTrendStrategy(Strategy):
         super().__init__(**kwargs)
         # No need to explicitly validate parameters - already done in parent
 
-    def _update_context(self, data: InMemoryOHLCVData) -> None:
+    def _update_context(self, data: MultiLevelMarketData) -> None:
         """Update the strategy's internal context with new market data.
 
         Args:
