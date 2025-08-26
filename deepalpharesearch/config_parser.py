@@ -58,3 +58,13 @@ class Config:
 
         """
         return self.config["logging"]
+
+    def get_data_downloader_config(self) -> dict:
+        """Get the data downloader configuration from the config file.
+
+        Returns
+        -------
+            The data downloader configuration settings.
+
+        """
+        return self.config["data_downloader"]

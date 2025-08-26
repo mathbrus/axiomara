@@ -10,7 +10,7 @@ from abc import ABC, abstractmethod
 import logging
 from typing import ClassVar, List, Type
 
-from deepalpharesearch.helpers.data.in_memory_ohlcv_data import InMemoryOHLCVData
+from deepalpharesearch.data.market_data import MultiLevelMarketData
 from deepalpharesearch.trading.enums import CandleFocus, OrderDirection
 from deepalpharesearch.trading.order import Order, OrderType, OrderTIF
 from deepalpharesearch.utils import unix_to_iso8601
@@ -80,7 +80,7 @@ class Strategy(ABC):
         self.entry_targets = {}
         self.exit_targets = {}
 
-    def run(self, data: InMemoryOHLCVData, timestamp: int) -> List[Order]:
+    def run(self, data: MultiLevelMarketData, timestamp: int) -> List[Order]:
         """Run one iteration of the strategy.
 
         This method executes the main strategy logic in sequence:
@@ -107,7 +107,7 @@ class Strategy(ABC):
         return new_orders
 
     @abstractmethod
-    def _update_context(self, data: InMemoryOHLCVData) -> None:
+    def _update_context(self, data: MultiLevelMarketData) -> None:
         """Update the strategy's internal context with new market data.
 
         This method should be implemented by subclasses to update any
