@@ -7,22 +7,27 @@ import logging
 from typing import List
 
 from fastapi import APIRouter, HTTPException
-from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 
-from api.db_utils import get_db_session, table_exists
 from api.experiments.requests_models import ExperimentConfig
 from api.experiments.response_models import ExperimentsModel
 from api.pubsub import publish_command
+
+from shared.postgres.db_utils import get_database_engine, get_database_metadata
+from shared.postgres.table_types import TableType
+from shared.postgres.operations import read_from_table
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api", tags=["experiments"])
 
+engine = get_database_engine()
+metadata = get_database_metadata()
 
-@router.post("/run-experiment")
-def run_experiment(request: ExperimentConfig):
-    """Dispatch a new experiment configuration to be processed.
+
+@router.post("/experiments/")
+def create_experiment(request: ExperimentConfig):
+    """Create a new experiment with a given configuration.
 
     Args:
     ----
@@ -30,17 +35,17 @@ def run_experiment(request: ExperimentConfig):
 
     Returns:
     -------
-        dict: A status message indicating the experiment was dispatched.
+        dict: A status message indicating the experiment was created.
 
     """
-    body = request.model_dump_json()
-    publish_command("run_experiment", body)
-    return {"status": "dispatched"}
+    experiment = request.model_dump()
+    publish_command("create_experiment", experiment)
+    return {"status": "experiment_creation_submitted"}
 
 
-@router.get("/available/experiments/", response_model=List[ExperimentsModel])
-def get_available_experiments():
-    """Get all available experiments.
+@router.get("experiments/", response_model=List[ExperimentsModel])
+def list_experiments():
+    """List all available experiments.
 
     Returns
     -------
@@ -52,22 +57,18 @@ def get_available_experiments():
 
     """
     try:
-        table_name = ExperimentsModel.get_table_name()
+        rows = read_from_table(
+            table_type=TableType.EXPERIMENTS,
+            engine=engine,
+            metadata=metadata,
+        )
 
-        if not table_exists(table_name):
-            raise HTTPException(
-                status_code=404, detail="No experiments found in the database"
-            )
+        experiments = []
+        for row in rows:
+            row_dict = dict(row._mapping)
+            experiments.append(ExperimentsModel(**row_dict))
 
-        query = f"""
-            SELECT * FROM "{table_name}"
-            ORDER BY created_at DESC
-        """
-
-        with get_db_session() as session:
-            result = session.execute(text(query))
-            rows = result.fetchall()
-            return rows
+        return experiments
 
     except OperationalError as e:
         logger.error(f"Database error while querying experiments: {str(e)}")

@@ -1,7 +1,7 @@
 """Request models for the experiments API endpoints.
 
 This module defines Pydantic models for validating and structuring incoming API
-requests related to experiment management.
+requests related to experiments management.
 """
 
 from typing import List, Dict, Union
@@ -9,108 +9,55 @@ from typing import List, Dict, Union
 from pydantic import BaseModel, Field
 
 
-class StrategyConfig(BaseModel):
-    """Configuration model for trading strategy parameters.
+class ExperimentConfig(BaseModel):
+    """Configuration model for experiments creation.
 
     Attributes
     ----------
-        module: The Python module path containing the strategy implementation.
-        name: The name of the strategy class to use.
-        parameters: Dictionary of strategy parameters and their possible values.
+        number_of_trials: Number of trials to run for this experiment
+        strategy_name: The name of the strategy class to use
+        strategy_parameters: Dictionary of strategy parameters and their possible values
+        pairs: Combination of exchange and pair to trade
+        benchmark: Combination of exchange and pair for the benchmark
+        since: Start time in ISO8601 format
+        until: End time in ISO8601 format
+        candle_interval: Candle interval for OHLCV data
+        initial_investment: Initial investment configuration per exchange and pair
+        backtesting_cycle_window: Backtesting cycle window in milliseconds
+        max_backtesting_cycles: Maximum number of backtesting cycles to run
+
 
     """
 
-    name: str = Field(..., description="Strategy class name")
-    parameters: Dict[str, List[Union[str, int, bool]]] = Field(
+    # Experiment metadata
+    number_of_trials: int = Field(..., description="Number of trials to run")
+
+    # Strategy configuration
+    strategy_name: str = Field(..., description="Strategy class name")
+    strategy_parameters: Dict[str, List[Union[str, int, bool]]] = Field(
         ..., description="Strategy parameters"
     )
 
-
-class TradingConfig(BaseModel):
-    """Configuration model for trading parameters.
-
-    Attributes
-    ----------
-        exchanges: List of exchanges to use for trading.
-        pairs: List of trading pairs to trade.
-        initial_investment: Initial investment configuration per exchange.
-
-    """
-
-    exchanges: List[str] = Field(..., description="List of exchanges to use")
-    pairs: List[str] = Field(..., description="List of trading pairs")
-    initial_investment: Dict[str, Dict[str, float]] = Field(
-        ..., description="Initial investment per exchange"
+    # Data configuration
+    pairs: Dict[str, str] = Field(..., description="Combination of exchange and pair")
+    benchmark: tuple[str, str] = Field(
+        ..., description="Combination of exchange and pair for the benchmark"
     )
-
-
-class TimeConfig(BaseModel):
-    """Configuration model for time-related parameters.
-
-    Attributes
-    ----------
-        start: Start time in ISO8601 format.
-        end: End time in ISO8601 format.
-        candle_interval: Candle interval for OHLCV data.
-        backtesting_cycle_window: Backtesting cycle window in milliseconds.
-
-    """
-
-    start: str = Field(..., description="Start time in ISO8601 format")
-    end: str = Field(..., description="End time in ISO8601 format")
+    since: str = Field(..., description="Start time in ISO8601 format")
+    until: str = Field(..., description="End time in ISO8601 format")
     candle_interval: str = Field(..., description="Candle interval (e.g., '1m', '1h')")
-    backtesting_cycle_window: int = Field(
-        ..., description="Backtesting cycle window in milliseconds"
+
+    # Investment configuration
+    initial_investment: Dict[str, Dict[str, float]] = Field(
+        ..., description="Initial investment per exchange and pair"
     )
 
-
-class SystemConfig(BaseModel):
-    """Configuration model for system parameters.
-
-    Attributes
-    ----------
-        max_backtesting_cycles: Maximum number of backtesting cycles to run.
-
-    """
-
+    # Backtesting configuration
+    backtesting_cycle_window: int = Field(
+        ...,
+        description="Backtesting cycle window in milliseconds. "
+        "Must be a multiple of the candle interval.",
+    )
     max_backtesting_cycles: int = Field(
         ..., description="Maximum number of backtesting cycles"
     )
-
-
-class DataConfig(BaseModel):
-    """Configuration model for data parameters.
-
-    Attributes
-    ----------
-        data_consistency_margin: Acceptable percentage of missing data.
-
-    """
-
-    data_consistency_margin: float = Field(
-        ..., description="Acceptable percentage of missing data"
-    )
-
-
-class ExperimentConfig(BaseModel):
-    """Configuration model for experiment parameters.
-
-    Attributes
-    ----------
-        experiment: General experiment configuration.
-        strategy: Strategy configuration.
-        trading: Trading configuration.
-        time: Time configuration.
-        system: System configuration.
-        data: Data configuration.
-
-    """
-
-    experiment: Dict[str, str | int] = Field(
-        ..., description="Experiment configuration"
-    )
-    strategy: StrategyConfig = Field(..., description="Strategy configuration")
-    trading: TradingConfig = Field(..., description="Trading configuration")
-    time: TimeConfig = Field(..., description="Time configuration")
-    system: SystemConfig = Field(..., description="System configuration")
-    data: DataConfig = Field(..., description="Data configuration")
