@@ -7,18 +7,6 @@ requests related to OHLCV market data.
 from pydantic import BaseModel, Field
 
 
-class GetMarketDataObjectRequest(BaseModel):
-    """Request model for market data object retrieval.
-
-    Attributes
-    ----------
-        market_data_object_id: The unique identifier of the market data object.
-
-    """
-
-    market_data_object_id: str = Field(..., description="Market data object id")
-
-
 class CreateMarketDataObjectRequest(BaseModel):
     """Request model for market data object creation.
 

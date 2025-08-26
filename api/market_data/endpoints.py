@@ -10,7 +10,6 @@ from fastapi import APIRouter, HTTPException
 from sqlalchemy.exc import OperationalError
 
 from api.market_data.requests_models import (
-    GetMarketDataObjectRequest,
     CreateMarketDataObjectRequest,
 )
 from api.market_data.response_models import (
@@ -19,7 +18,7 @@ from api.market_data.response_models import (
 )
 from api.pubsub import publish_command
 from shared.postgres.db_utils import get_database_engine, get_database_metadata
-from shared.postgres.operations import read_from_table, read_row_from_table
+from shared.postgres.operations import read_from_table
 from shared.postgres.table_types import TableType
 
 
@@ -46,7 +45,7 @@ def list_market_data_objects():
     """
     try:
         rows = read_from_table(
-            table_type=TableType.MARKET_DATA,
+            table_type=TableType.MASTER_MARKET_DATA,
             engine=engine,
             metadata=metadata,
         )
@@ -59,12 +58,12 @@ def list_market_data_objects():
 
 
 @router.get("/market_data/{market_data_object_id}", response_model=MarketDataModel)
-def get_market_data_object(request: GetMarketDataObjectRequest):
+def get_market_data_object(market_data_object_id: str):
     """Get a market data object.
 
     Args:
     ----
-        request: The request containing the market data id.
+        market_data_object_id: The unique identifier of the market data object.
 
     Returns:
     -------
@@ -76,13 +75,11 @@ def get_market_data_object(request: GetMarketDataObjectRequest):
 
     """
     try:
-        identifier = request.market_data_object_id
-
-        market_data_object = read_row_from_table(
+        market_data_object = read_from_table(
             table_type=TableType.MARKET_DATA,
             engine=engine,
             metadata=metadata,
-            **{"id": identifier},
+            **{"id": market_data_object_id},
         )
         if not market_data_object:
             raise HTTPException(status_code=404, detail="Market data object not found")
