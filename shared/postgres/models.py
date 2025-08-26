@@ -39,11 +39,7 @@ class MasterMarketDataModel(DBModel):
 
 
 class ExperimentsModel(DBModel):
-    """Model for storing experiment configurations.
-
-    This model tracks experiment metadata including strategy name, number of trials, and
-    creation timestamp.
-    """
+    """Model for the experiments table."""
 
     __table_type__ = TableType.EXPERIMENTS
 
@@ -51,6 +47,14 @@ class ExperimentsModel(DBModel):
     strategy_name: str = Field(...)
     num_trials: int = Field(...)
     created_at: datetime = Field(...)
+    completed_at: Union[datetime, None] = Field(
+        None, sa=SQLAlchemyConfig(nullable=True)
+    )
+    status: str = Field(...)
+    benchmark_market_data_id: str = Field(...)
+    required_market_data_ids: list[str] = Field(...)
+    since: str = Field(...)
+    until: str = Field(...)
 
     @classmethod
     def get_table_name(cls) -> str:
@@ -65,17 +69,13 @@ class ExperimentsModel(DBModel):
 
 
 class TrialsModel(DBModel):
-    """Model for tracking individual trials within experiments.
-
-    This model stores trial metadata including status, creation time, and completion
-    time.
-    """
+    """Model for the trials table."""
 
     __table_type__ = TableType.TRIALS
 
     id: str = Field(..., sa=SQLAlchemyConfig(primary_key=True))
     experiment_id: str = Field(..., sa=SQLAlchemyConfig(index=True))
-    status: str = Field(...)  # 'running' or 'success'
+    status: str = Field(...)
     created_at: datetime = Field(...)
     completed_at: Union[datetime, None] = Field(
         None, sa=SQLAlchemyConfig(nullable=True)
@@ -94,10 +94,7 @@ class TrialsModel(DBModel):
 
 
 class MarketDataModel(DBModel):
-    """Model for market data.
-
-    This model represents candlestick data with timestamp and price/volume information.
-    """
+    """Model for market data table."""
 
     __table_type__ = TableType.MARKET_DATA
 
@@ -132,7 +129,7 @@ class MarketDataModel(DBModel):
 
 
 class TrialPerformanceModel(DBModel):
-    """Model for tracking trading performance metrics of a trial."""
+    """Model for trial performance tables."""
 
     __table_type__ = TableType.TRIAL_PERFORMANCE
 
