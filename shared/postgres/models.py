@@ -21,10 +21,10 @@ class MasterMarketDataModel(DBModel):
     market_data_type: str = Field(...)  # new, reused, extended
     status: str = Field(...)
     created_at: datetime = Field(...)
-    rows_count: Union[int, None] = Field(None, sa=SQLAlchemyConfig(nullable=True))
-    rows_number_delta: Union[int, None] = Field(
+    rows_count_theoretical: Union[int, None] = Field(
         None, sa=SQLAlchemyConfig(nullable=True)
     )
+    rows_count_delta: Union[int, None] = Field(None, sa=SQLAlchemyConfig(nullable=True))
     is_consistent: Union[bool, None] = Field(None, sa=SQLAlchemyConfig(nullable=True))
 
     @classmethod

@@ -310,12 +310,11 @@ class MarketDataHandler:
         since: int,
         until: int,
         candle_interval: str,
-        data_consistency_margin: float,
         market_data_type: MarketDataType,
+        rows_count_theoretical: int,
         table_id: str = None,
-        rows_count: int = None,
+        rows_count_delta: int = None,
         is_consistent: bool = None,
-        rows_number_delta: int = None,
     ) -> str:
         """Create a master table entry for the market data.
 
@@ -326,17 +325,16 @@ class MarketDataHandler:
             since: Start time for data download in ISO 8601 format.
             until: End time for data download in ISO 8601 format.
             candle_interval: Interval for OHLCV candles (e.g., '1m', '1h', '1d').
-            data_consistency_margin: Margin for data consistency checks.
             market_data_type: Type of market data.
             table_id: Table identifier of the market data object to reference
                 in the DB (only provide if reusing existing market data).
-            rows_count: Number of rows in the market data object (only provide if
+            rows_count_theoretical: Theoretical number of rows that a
+                market data object should have.
+            rows_count_delta: Delta between the theoretical number of rows and the
+                actual number of rows in the market data object (only provide if
                 reusing existing market data).
             is_consistent: Whether the market data object is consistent (only provide
                 if reusing existing market data).
-            rows_number_delta: Delta between the theoretical number of rows and the
-                actual number of rows in the market data object (only provide if
-                reusing existing market data).
 
         Returns:
         -------
@@ -364,12 +362,11 @@ class MarketDataHandler:
                 "since": since,
                 "until": until,
                 "candle_interval": candle_interval,
-                "data_consistency_margin": data_consistency_margin,
                 "market_data_type": market_data_type,
                 "created_at": int_timestamp_to_datetime(int(time.time() * 1000)),
-                "rows_count": rows_count,
+                "rows_count_theoretical": rows_count_theoretical,
+                "rows_count_delta": rows_count_delta,
                 "is_consistent": is_consistent,
-                "rows_number_delta": rows_number_delta,
             },
             engine=self.engine,
             metadata=self.metadata,
@@ -403,10 +400,10 @@ class MarketDataHandler:
 
         """
         # Create table object for SQLAlchemy expression
-        table = table_factory(metadata=self.metadata, type=TableType.MARKET_DATA)
+        table = table_factory(metadata=self.metadata, type=TableType.MASTER_MARKET_DATA)
 
         update_table(
-            table_type=TableType.MARKET_DATA,
+            table_type=TableType.MASTER_MARKET_DATA,
             values=metadata,
             where_condition=table.c.id == market_data_id,
             engine=self.engine,
@@ -422,10 +419,10 @@ class MarketDataHandler:
 
         """
         # Create table object for SQLAlchemy expression
-        table = table_factory(metadata=self.metadata, type=TableType.MARKET_DATA)
+        table = table_factory(metadata=self.metadata, type=TableType.MASTER_MARKET_DATA)
 
         update_table(
-            table_type=TableType.MARKET_DATA,
+            table_type=TableType.MASTER_MARKET_DATA,
             values={"status": MarketDataStatus.SUCCESS.value},
             where_condition=table.c.id == market_data_id,
             engine=self.engine,

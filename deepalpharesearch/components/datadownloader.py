@@ -4,7 +4,11 @@ import ccxt
 import pandas as pd
 
 from deepalpharesearch.data.helpers.data_handlers import MarketDataHandler
-from deepalpharesearch.utils import candle_interval_to_unix, iso8601_to_unix
+from deepalpharesearch.utils import (
+    candle_interval_to_unix,
+    datetime_to_unix,
+    iso8601_to_unix,
+)
 from shared.postgres.db_utils import MODEL_MAP
 from shared.postgres.table_types import TableType
 from shared.types.data import MarketDataType
@@ -22,8 +26,9 @@ class DataDownloader:
         since: Start time for data download in ISO 8601 format.
         until: End time for data download in ISO 8601 format.
         candle_interval: Interval for OHLCV candles (e.g., '1m', '1h', '1d').
-        data_consistency_margin: Margin for data consistency checks.
-        ohlcv_data_handler: Handler for OHLCV data operations.
+        rows_count_theoretical: Theoretical number of rows that a
+            market data object should have.
+        market_data_handler: Handler for market data operations.
 
     """
 
@@ -34,7 +39,6 @@ class DataDownloader:
         since: str,
         until: str,
         candle_interval: str,
-        data_consistency_margin: float,
     ) -> None:
         """Initialize the data downloader.
 
@@ -45,7 +49,6 @@ class DataDownloader:
             since: Start time for data download in ISO 8601 format.
             until: End time for data download in ISO 8601 format.
             candle_interval: Interval for OHLCV candles (e.g., '1m', '1h', '1d').
-            data_consistency_margin: Margin for data consistency checks.
 
         """
         self.exchange = exchange
@@ -53,7 +56,7 @@ class DataDownloader:
         self.since = since
         self.until = until
         self.candle_interval = candle_interval
-        self.data_consistency_margin = data_consistency_margin
+        self.rows_count_theoretical = self._get_theoretical_rows_count()
 
         self.market_data_handler = MarketDataHandler()
 
@@ -96,18 +99,18 @@ class DataDownloader:
 
             table_id = market_data_entry["table_id"]
             market_data_type = MarketDataType.REUSED
-            rows_count = market_data_entry["rows_count"]
+            rows_count_theoretical = market_data_entry["rows_count_theoretical"]
+            rows_count_delta = market_data_entry["rows_count_delta"]
             is_consistent = market_data_entry["is_consistent"]
-            rows_number_delta = market_data_entry["rows_number_delta"]
 
         else:
             logger.info("No compatible market data object found, creating a new one.")
 
             table_id = None
             market_data_type = MarketDataType.NEW
-            rows_count = None
+            rows_count_theoretical = self.rows_count_theoretical
+            rows_count_delta = None
             is_consistent = None
-            rows_number_delta = None
 
         market_data_id = self.market_data_handler.create_master_table_entry(
             exchange=self.exchange,
@@ -115,12 +118,11 @@ class DataDownloader:
             since=self.since,
             until=self.until,
             candle_interval=self.candle_interval,
-            data_consistency_margin=self.data_consistency_margin,
             market_data_type=market_data_type,
             table_id=table_id,
-            rows_count=rows_count,
+            rows_count_theoretical=rows_count_theoretical,
+            rows_count_delta=rows_count_delta,
             is_consistent=is_consistent,
-            rows_number_delta=rows_number_delta,
         )
 
         if market_data_type == MarketDataType.NEW:
@@ -138,7 +140,7 @@ class DataDownloader:
 
             except Exception as e:
                 self.market_data_handler.mark_download_as_failed(market_data_id)
-                logger.error(f"Error downloading and persisting data: {e}")
+                logger.exception(f"Error downloading and persisting data: {e}")
 
     def _download_market_data(self) -> pd.DataFrame:
         """Download OHLCV market data from an exchange.
@@ -176,7 +178,7 @@ class DataDownloader:
         dataframe = pd.DataFrame(data, columns=columns)
         dataframe["timestamp"] = pd.to_datetime(dataframe["timestamp"], unit="ms")
 
-        logger.info(f"Downloaded {len(dataframe)} rows of market data.")
+        logger.debug(f"Downloaded {len(dataframe)} rows of market data.")
 
         return dataframe
 
@@ -189,16 +191,10 @@ class DataDownloader:
         The data is considered complete if:
         1. The first timestamp is close enough to the start timestamp
         2. The last timestamp is close enough to the end timestamp
-        3. The number of rows matches the expected number of candles within margin
 
-        Returns:
+        Returns
         -------
             True if the data is complete, False otherwise.
-
-        Note:
-        ----
-            The margin parameter allows for some flexibility in the number
-            of candles, accounting for potential gaps in the data.
 
         """
         # Ensure the data is sorted by timestamp
@@ -207,8 +203,8 @@ class DataDownloader:
         candle_interval_ts = candle_interval_to_unix(self.candle_interval)
 
         # Get first and last timestamps found in the data
-        first_ts = candles_data.iloc[0]["timestamp"]
-        last_ts = candles_data.iloc[-1]["timestamp"]
+        first_ts = datetime_to_unix(candles_data.iloc[0]["timestamp"])
+        last_ts = datetime_to_unix(candles_data.iloc[-1]["timestamp"])
 
         # Transform the start and end timestamps from ISO 8601 to ms timestamps
         start_ts = iso8601_to_unix(self.since)
@@ -228,18 +224,6 @@ class DataDownloader:
             )
             return False
 
-        if len(candles_data) < ((end_ts - start_ts) / candle_interval_ts) * (
-            1 - self.data_consistency_margin
-        ):  # we keep a margin of X % in the number of rows
-            logger.debug(
-                f"The number of rows ({len(candles_data)}) is not close enough to "
-                f"the expected number of candles "
-                f"({end_ts - start_ts / candle_interval_ts}), "
-                f"considering the candle_interval and the margin of "
-                f"{self.data_consistency_margin}"
-            )
-            return False
-
         return True
 
     def _get_theoretical_rows_count(self) -> int:
@@ -253,7 +237,7 @@ class DataDownloader:
         candle_interval_ts = candle_interval_to_unix(self.candle_interval)
         start_ts = iso8601_to_unix(self.since)
         end_ts = iso8601_to_unix(self.until)
-        return (end_ts - start_ts) / candle_interval_ts
+        return round((end_ts - start_ts) / candle_interval_ts)
 
     def _get_market_data_metadata(self, pdf: pd.DataFrame) -> dict:
         """Get metadata for the market data.
@@ -268,8 +252,6 @@ class DataDownloader:
 
         """
         metadata = {}
-        metadata["rows_count"] = len(pdf)
+        metadata["rows_count_delta"] = self.rows_count_theoretical - len(pdf)
         metadata["is_consistent"] = self._verify_consistency(pdf)
-        theoretical_rows_count = self._get_theoretical_rows_count()
-        metadata["rows_number_delta"] = theoretical_rows_count - metadata["rows_count"]
         return metadata

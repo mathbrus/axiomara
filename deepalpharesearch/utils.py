@@ -74,6 +74,21 @@ def candle_interval_to_unix(candle_interval: str) -> int:
     raise ValueError(f"Invalid candle interval: {candle_interval}")
 
 
+def datetime_to_unix(dt: datetime) -> int:
+    """Convert a datetime object to Unix timestamp in milliseconds.
+
+    Args:
+    ----
+        dt: Datetime object.
+
+    Returns:
+    -------
+        Unix timestamp in milliseconds.
+
+    """
+    return int(dt.timestamp() * 1000)
+
+
 def generate_random_id(length: int = 16) -> str:
     """Generate a random string ID.
 

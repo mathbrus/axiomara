@@ -68,7 +68,6 @@ def create_market_data_object(payload: dict) -> int:
             since=payload["since"],
             until=payload["until"],
             candle_interval=payload["candle_interval"],
-            data_consistency_margin=payload["data_consistency_margin"],
         )
         data_downloader.run()
     except Exception as e:

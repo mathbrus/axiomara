@@ -29,7 +29,6 @@ class CreateMarketDataObjectRequest(BaseModel):
         since: The start timestamp.
         until: The end timestamp.
         candle_interval: The candle interval.
-        data_consistency_margin: The data consistency margin.
 
     """
 
@@ -42,4 +41,3 @@ class CreateMarketDataObjectRequest(BaseModel):
         ..., description="End time for data download in ISO 8601 format."
     )
     candle_interval: str = Field(..., description="Candle interval")
-    data_consistency_margin: float = Field(..., description="Data consistency margin")
