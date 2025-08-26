@@ -50,14 +50,23 @@ def list_market_data_objects():
             metadata=metadata,
         )
 
-        return rows
+        # Convert raw rows to Pydantic models
+        market_data_objects = []
+        for row in rows:
+            # Convert SQLAlchemy Row to dict and create Pydantic model
+            row_dict = dict(row._mapping)
+            market_data_objects.append(MasterMarketDataModel(**row_dict))
+
+        return market_data_objects
 
     except OperationalError as e:
         logger.error(f"Database error while querying market data table: {str(e)}")
         raise HTTPException(status_code=500, detail="Database error occurred")
 
 
-@router.get("/market_data/{market_data_object_id}", response_model=MarketDataModel)
+@router.get(
+    "/market_data/{market_data_object_id}", response_model=List[MarketDataModel]
+)
 def get_market_data_object(market_data_object_id: str):
     """Get a market data object.
 
@@ -67,7 +76,7 @@ def get_market_data_object(market_data_object_id: str):
 
     Returns:
     -------
-        MarketDataModel: The market data object.
+        List[MarketDataModel]: The market data object.
 
     Raises:
     ------
@@ -75,15 +84,24 @@ def get_market_data_object(market_data_object_id: str):
 
     """
     try:
-        market_data_object = read_from_table(
+        raw_rows = read_from_table(
             table_type=TableType.MARKET_DATA,
             engine=engine,
             metadata=metadata,
             **{"id": market_data_object_id},
         )
-        if not market_data_object:
+
+        if not raw_rows:
             raise HTTPException(status_code=404, detail="Market data object not found")
-        return market_data_object
+
+        # Convert raw rows to Pydantic models
+        market_data_objects = []
+        for row in raw_rows:
+            # Convert SQLAlchemy Row to dict and create Pydantic model
+            row_dict = dict(row._mapping)
+            market_data_objects.append(MarketDataModel(**row_dict))
+
+        return market_data_objects
 
     except OperationalError as e:
         logger.error(f"Database error while querying market data table: {str(e)}")
