@@ -39,7 +39,9 @@ class ExperimentConfig(BaseModel):
     )
 
     # Data configuration
-    pairs: Dict[str, str] = Field(..., description="Combination of exchange and pair")
+    exchange_pairs: Dict[str, str] = Field(
+        ..., description="Combination of exchange and pair"
+    )
     benchmark: tuple[str, str] = Field(
         ..., description="Combination of exchange and pair for the benchmark"
     )

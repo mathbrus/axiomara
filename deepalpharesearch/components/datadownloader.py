@@ -66,7 +66,7 @@ class DataDownloader:
 
         self.config = Config().get_data_downloader_config()
 
-    def run(self) -> None:
+    def run(self) -> str:
         """Run the data download process for the desired exchange and pair.
 
         Before downloading new data,
@@ -81,6 +81,10 @@ class DataDownloader:
         4. If necessary, persists the downloaded data in the DB table
         5. Updates the master market data table with the metadata of the downloaded data
         6. Marks the download as successful or failed
+
+        Returns
+        -------
+            The market data object unique identifier.
 
         """
         logger.info(
@@ -144,6 +148,8 @@ class DataDownloader:
             except Exception as e:
                 self.market_data_handler.mark_download_as_failed(market_data_id)
                 logger.exception(f"Error downloading and persisting data: {e}")
+
+        return market_data_id
 
     def _download_market_data(self) -> pd.DataFrame:
         """Download OHLCV market data from an exchange.

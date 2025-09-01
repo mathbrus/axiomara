@@ -17,33 +17,30 @@ minio_client = get_minio_client()
 
 
 class Backtester:
-    """Backtester class that runs the backtest for a given strategy and data.
+    """Backtester class that runs the backtest for a given trial.
 
     This class manages the backtesting process for trading strategies, including
-    data loading, strategy execution, order management, and performance tracking.
+    strategy execution, order management, and performance tracking.
 
     Attributes
     ----------
-        config: The experiment configuration.
-        trading_config: Trading-specific configuration.
-        time_config: Time-related configuration.
-        system_config: System-level configuration.
-        start_ts: Start timestamp for backtesting.
-        end_ts: End timestamp for backtesting.
-        candle_interval: Interval for OHLCV candles.
-        backtesting_cycle_window: Time window for each backtesting cycle.
-        strategy_parameters: Parameters for the trading strategy.
+        since: Start time in ISO8601 format.
+        until: End time in ISO8601 format.
+        candle_interval: Candle interval (e.g., '1m', '1h').
+        backtesting_cycle_window: Backtesting cycle window in milliseconds.
+        max_backtesting_cycles: Maximum number of backtesting cycles.
+        exchanges: List of exchange names to trade on.
+        pairs: List of trading pair names to trade.
+        initial_investment: Initial investment per exchange and pair.
+        strategy_name: The name of the strategy.
+        strategy_parameters: The parameters of the strategy.
         strategy: The trading strategy instance.
-        market_data_handler: Handler for market data.
-        complete_market_data: The loaded market data.
+        data: The market data.
         wallet: The trading wallet.
         orderbook: The order book.
-        engine: The trading engine.
-        performance: Performance tracking instance.
-        experiment_data_handler: Handler for experiment data.
-        trial_data_handler: Handler for trial data.
-        experiment_id: ID of the current experiment.
-        trial_id: ID of the current trial.
+        trading_engine: The trading engine.
+        performance: The performance tracker.
+        trial_data_handler: The trial data handler.
 
     """
 

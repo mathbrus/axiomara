@@ -90,26 +90,6 @@ class ExperimentDataHandler:
             metadata=self.metadata,
         )
 
-    def get_market_data_ids(self) -> List[str]:
-        """Get the market data ids for the experiment.
-
-        Returns
-        -------
-            List of market data ids.
-
-        """
-        # Create table object for SQLAlchemy expression
-        table = table_factory(metadata=self.metadata, type=TableType.MASTER_MARKET_DATA)
-
-        row = read_row_from_table(
-            table_type=TableType.MASTER_MARKET_DATA,
-            where_condition=table.c.experiment_id == self.experiment_id,
-            engine=self.engine,
-            metadata=self.metadata,
-        )
-
-        return row["market_data_ids"]
-
 
 class TrialDataHandler:
     """Handler for managing interactions with trial data.

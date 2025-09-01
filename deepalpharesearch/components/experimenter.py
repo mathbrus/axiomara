@@ -1,7 +1,11 @@
 import logging
 
 from deepalpharesearch.components.backtester import Backtester
-from deepalpharesearch.data.helpers.data_handlers import ExperimentDataHandler
+from deepalpharesearch.components.datadownloader import DataDownloader
+from deepalpharesearch.data.helpers.data_handlers import (
+    MarketDataHandler,
+    ExperimentDataHandler,
+)
 from deepalpharesearch.utils import generate_random_id
 
 logger = logging.getLogger(__name__)
@@ -17,7 +21,7 @@ class Experimenter:
         number_of_trials: Number of trials to run in the experiment.
         strategy_name: Name of the strategy being tested.
         strategy_parameters: Dictionary of strategy parameters and their values.
-        pairs: Dictionary of pairs to trade.
+        exchange_pairs: Dictionary of exchanges and pairs to trade.
         benchmark: Tuple of exchange and pair for the benchmark.
         since: Start time in ISO8601 format.
         until: End time in ISO8601 format.
@@ -27,6 +31,9 @@ class Experimenter:
         max_backtesting_cycles: Maximum number of backtesting cycles to run.
         experiment_id: Unique identifier for the experiment.
         experiment_data_handler: Handler for experiment data storage.
+        market_data_handler: Handler for market data storage.
+        data: Market data.
+        benchmark_data: Benchmark data.
 
     """
 
@@ -35,7 +42,7 @@ class Experimenter:
         number_of_trials: int,
         strategy_name: str,
         strategy_parameters: dict,
-        pairs: dict,
+        exchange_pairs: dict,
         benchmark: tuple[str, str],
         since: str,
         until: str,
@@ -51,7 +58,7 @@ class Experimenter:
             number_of_trials: Number of trials to run in the experiment.
             strategy_name: Name of the strategy being tested.
             strategy_parameters: Dictionary of strategy parameters and their values.
-            pairs: Dictionary of pairs to trade.
+            exchange_pairs: Dictionary of exchanges and pairs to trade.
             benchmark: Tuple of exchange and pair for the benchmark.
             since: Start time in ISO8601 format.
             until: End time in ISO8601 format.
@@ -70,7 +77,7 @@ class Experimenter:
         self.number_of_trials = number_of_trials
         self.strategy_name = strategy_name
         self.strategy_parameters = strategy_parameters
-        self.pairs = pairs
+        self.exchange_pairs = exchange_pairs
         self.benchmark = benchmark
         self.since = since
         self.until = until
@@ -98,16 +105,36 @@ class Experimenter:
 
         # Initialize experiment data handler
         self.experiment_data_handler = ExperimentDataHandler()
+        self.market_data_handler = MarketDataHandler()
 
-        # Create experiments table entry
-        self.experiment_data_handler.create_experiments_table_entry(
-            experiment_id=self.experiment_id,
-            strategy_name=self.strategy_name,
-            num_trials=self.number_of_trials,
-            benchmark_market_data_id=self.benchmark_market_data_id,
-            required_market_data_ids=self.required_market_data_ids,
+        # Prepare data, download if necessary
+        self.required_market_data_ids = []
+        for exchange, pair in self.exchange_pairs.items():
+            data_downloader = DataDownloader(
+                exchange=exchange,
+                pair=pair,
+                since=self.since,
+                until=self.until,
+                candle_interval=self.candle_interval,
+            )
+            self.required_market_data_ids.append(data_downloader.run())
+
+        # Load data
+        self.data = self.market_data_handler.load_data(
+            market_data_ids=self.required_market_data_ids
+        )
+
+        # Prepare benchmark data
+        data_downloader = DataDownloader(
+            exchange=self.benchmark[0],
+            pair=self.benchmark[1],
             since=self.since,
             until=self.until,
+            candle_interval=self.candle_interval,
+        )
+        self.benchmark_market_data_id = data_downloader.run()
+        self.benchmark_data = self.market_data_handler.load_data(
+            market_data_ids=[self.benchmark_market_data_id]
         )
 
     def run(self):
@@ -124,6 +151,18 @@ class Experimenter:
 
         """
         logger.info(f"Starting experiment {self.experiment_id} ...")
+
+        # Create experiments table entry
+        self.experiment_data_handler.create_experiments_table_entry(
+            experiment_id=self.experiment_id,
+            strategy_name=self.strategy_name,
+            num_trials=self.number_of_trials,
+            benchmark_market_data_id=self.benchmark_market_data_id,
+            required_market_data_ids=self.required_market_data_ids,
+            since=self.since,
+            until=self.until,
+        )
+
         for trial_number in range(1, self.number_of_trials + 1):
             params = {
                 k: v[trial_number - 1] for k, v in self.strategy_parameters.items()
@@ -149,9 +188,18 @@ class Experimenter:
 
         """
         backtester = Backtester(
-            config=self.config,
+            since=self.since,
+            until=self.until,
+            candle_interval=self.candle_interval,
+            backtesting_cycle_window=self.backtesting_cycle_window,
+            max_backtesting_cycles=self.max_backtesting_cycles,
+            exchanges=self.exchanges,
+            pairs=self.pairs,
+            initial_investment=self.initial_investment,
+            strategy_name=self.strategy_name,
+            strategy_parameters=params,
             experiment_id=self.experiment_id,
             trial_id=trial_id,
-            **params,
+            data=self.data,
         )
         backtester.run()
