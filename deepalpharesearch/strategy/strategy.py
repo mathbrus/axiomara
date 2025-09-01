@@ -51,6 +51,7 @@ class Strategy(ABC):
     # Each subclass should override this with its own parameter model
     parameters_model: ClassVar[Type[BaseStrategyParameters]] = BaseStrategyParameters
 
+    # TODO : remove exchanges and pairs from the constructor
     def __init__(self, exchanges: List[str], pairs: List[str], **kwargs):
         """Initialize the strategy with configuration parameters.
 

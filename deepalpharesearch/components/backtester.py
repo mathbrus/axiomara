@@ -1,14 +1,6 @@
-import copy
 import logging
 
-from deepalpharesearch.components.config_parser import ExperimentConfig
-from deepalpharesearch.components.datadownloader import DataDownloader
-from deepalpharesearch.exceptions import DataNotAvailableException
-from deepalpharesearch.data.helpers.data_handlers import (
-    ExperimentDataHandler,
-    MarketDataHandler,
-    TrialDataHandler,
-)
+from deepalpharesearch.data.helpers.data_handlers import TrialDataHandler
 from deepalpharesearch.data.market_data import MultiLevelMarketData
 from deepalpharesearch.trading.engine import TradingEngine
 from deepalpharesearch.trading.order_book import Orderbook
@@ -56,55 +48,72 @@ class Backtester:
     """
 
     def __init__(
-        self, config: ExperimentConfig, experiment_id: str, trial_id: str, **kwargs
+        self,
+        since: str,
+        until: str,
+        candle_interval: str,
+        backtesting_cycle_window: int,
+        max_backtesting_cycles: int,
+        exchanges: list[str],
+        pairs: list[str],
+        initial_investment: dict,
+        strategy_name: str,
+        strategy_parameters: dict,
+        experiment_id: str,
+        trial_id: str,
+        data: MultiLevelMarketData,
     ):
         """Initialize the backtester with configuration and experiment details.
 
         Args:
         ----
-            config: The experiment configuration.
+            since: Start time in ISO8601 format.
+            until: End time in ISO8601 format.
+            candle_interval: Candle interval (e.g., '1m', '1h').
+            backtesting_cycle_window: Backtesting cycle window in milliseconds.
+            max_backtesting_cycles: Maximum number of backtesting cycles.
+            exchanges: List of exchange names to trade on.
+            pairs: List of trading pair names to trade.
+            initial_investment: Initial investment per exchange and pair.
+            strategy_name: The name of the strategy.
+            strategy_parameters: The parameters of the strategy.
             experiment_id: The ID of the experiment.
             trial_id: The ID of the trial.
-            **kwargs: Additional strategy parameters to be passed to the strategy.
+            data: The market data.
 
         """
-        self.config = copy.deepcopy(
-            config
-        )  # To avoid overwriting the original config across trials
+        # Setup experiment parameters
+        self.start_ts = iso8601_to_unix(since)
+        self.end_ts = iso8601_to_unix(until)
+        self.candle_interval = candle_interval
+        self.backtesting_cycle_window = backtesting_cycle_window
+        self.max_backtesting_cycles = max_backtesting_cycles
+        self.initial_investment = initial_investment
 
-        # Get configuration sections
-        self.trading_config = self.config.get_trading_config()
-        self.time_config = self.config.get_time_config()
-        self.system_config = self.config.get_system_config()
-
-        # Setup time parameters
-        self.start_ts = iso8601_to_unix(self.time_config["start"])
-        self.end_ts = iso8601_to_unix(self.time_config["end"])
-        self.candle_interval = self.time_config["candle_interval"]
-        self.backtesting_cycle_window = self.time_config["backtesting_cycle_window"]
+        # Temporary workaround
+        self.exchanges = exchanges
+        self.pairs = pairs
 
         # Initialize strategy
-        self.strategy_parameters = kwargs
-        self.strategy = get_strategy(self.config.get_strategy(), minio_client)(
-            exchanges=self.trading_config["exchanges"],
-            pairs=self.trading_config["pairs"],
+        self.strategy_name = strategy_name
+        self.strategy_parameters = strategy_parameters
+        self.strategy = get_strategy(self.strategy_name, minio_client)(
+            exchanges=self.exchanges,
+            pairs=self.pairs,
             **self.strategy_parameters,
         )
 
         # Load market data
-        self.market_data_handler = MarketDataHandler()
-        self.complete_market_data: MultiLevelMarketData = self.load_data()
+        self.complete_market_data: MultiLevelMarketData = data
 
         # Initialize trading components
-        self.wallet = Wallet(
-            exchanges=self.trading_config["exchanges"],
-            pairs=self.trading_config["pairs"],
-            initial_balances=self.config.get_initial_investment(),
-        )
+        self.wallet = Wallet(initial_balances=self.initial_investment)
 
         # Initialize trading engine
         self.orderbook = Orderbook()
-        self.engine = TradingEngine(orderbook=self.orderbook, wallet=self.wallet)
+        self.trading_engine = TradingEngine(
+            orderbook=self.orderbook, wallet=self.wallet
+        )
 
         self.performance = Performance(
             initial_investment=self.wallet.get_total_value(
@@ -112,10 +121,7 @@ class Backtester:
             )
         )
 
-        # Setup experiment and trial data handlers
-        self.experiment_data_handler = ExperimentDataHandler(
-            experiment_id=experiment_id
-        )
+        # Setup trial data handler
         self.trial_data_handler = TrialDataHandler(
             trial_id=trial_id,
             experiment_id=experiment_id,
@@ -123,23 +129,6 @@ class Backtester:
 
         # We start by inserting the trial in the database
         self.trial_data_handler.insert_trial()
-
-    def load_data(self) -> MultiLevelMarketData:
-        """Load required market data for backtesting.
-
-        Returns
-        -------
-            The loaded market data.
-
-        """
-
-        # Get market data ids
-        market_data_ids = self.experiment_data_handler.get_market_data_ids()
-
-        data = self.market_data_handler.load_data(market_data_ids=market_data_ids)
-
-        logger.info("Data loaded successfully.")
-        return data
 
     def save_results(self) -> None:
         """Save the results of the backtest run to the database.
@@ -177,7 +166,7 @@ class Backtester:
         """
         logger.info("Starting backtesting...")
         try:
-            for i in range(1, self.system_config["max_backtesting_cycles"]):
+            for i in range(1, self.max_backtesting_cycles):
 
                 logger.debug(f"Backtesting iteration number : {i}")
 
@@ -197,7 +186,9 @@ class Backtester:
                 for new_order in new_orders:
                     self.orderbook.add_order(new_order)
 
-                self.engine.execute_and_clear_orderbook(timestamp=current_timestamp)
+                self.trading_engine.execute_and_clear_orderbook(
+                    timestamp=current_timestamp
+                )
 
                 self.performance.add_snapshot(
                     self.wallet.get_total_value(
@@ -218,6 +209,6 @@ class Backtester:
             )
 
         logger.info(f"Final performance : {self.performance.summary()}")
-        logger.info(f"Trading engine statistics : {self.engine.summary()}")
+        logger.info(f"Trading engine statistics : {self.trading_engine.summary()}")
 
         self.save_results()
