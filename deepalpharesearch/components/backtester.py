@@ -95,16 +95,14 @@ class Backtester:
 
         This method persists:
         1. Performance data for the trial
-        2. Order book data for the trial
+        2. Logs
         3. Updates the trial status to success
         """
         self.trial_data_handler.persist_performance_data(
             performance=self.performance,
         )
 
-        self.trial_data_handler.persist_orderbook_data(
-            orderbook=self.orderbook,
-        )
+        # TODO : persist logs (including orderbook history)
 
         # Update trial status to success
         self.trial_data_handler.mark_trial_as_success()

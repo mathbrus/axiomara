@@ -7,7 +7,6 @@ from sqlalchemy.exc import ProgrammingError
 
 from deepalpharesearch.data.market_data import MultiLevelMarketData
 from deepalpharesearch.trading.performance import Performance
-from deepalpharesearch.trading.order_book import Orderbook
 from deepalpharesearch.utils import (
     datetime_to_int_timestamp,
     generate_random_id,
@@ -164,7 +163,7 @@ class TrialDataHandler:
         )
 
     def persist_performance_data(self, performance: Performance) -> None:
-        """Save the experiment performance data to the database.
+        """Save the trial performance data to the database.
 
         Args:
         ----
@@ -177,52 +176,12 @@ class TrialDataHandler:
 
         """
         insert_into_table(
-            table_type=TableType.PERFORMANCE,
+            table_type=TableType.TRIAL_PERFORMANCE,
             trial_id=self.trial_id,
             data=performance.to_dataframe(),
             engine=self.engine,
             metadata=self.metadata,
         )
-
-    def persist_orderbook_data(self, orderbook: Orderbook) -> None:
-        """Save the orderbook history to the database.
-
-        Args:
-        ----
-            orderbook: Orderbook object containing the order history.
-
-        Note:
-        ----
-            Only archived orders are saved to the database. The order data
-            is converted to a DataFrame with specific columns before storage.
-
-        """
-        # Convert orderbook history to DataFrame
-        orderbook_data = []
-
-        # Process archived orders
-        for order in orderbook.orders_archive.values():
-            order_data = {
-                "termination_ts": int_timestamp_to_datetime(order.termination_ts),
-                "exchange": order.exchange,
-                "pair": order.pair,
-                "direction": str(order.direction),
-                "order_price": order.order_price,
-                "filled_price": order.filled_price,
-                "qty": order.qty,
-                "order_id": order.order_id,
-            }
-            orderbook_data.append(order_data)
-
-        if orderbook_data:
-            df = pd.DataFrame(orderbook_data)
-            insert_into_table(
-                table_type=TableType.ORDERBOOK_HISTORY,
-                trial_id=self.trial_id,
-                data=df,
-                engine=self.engine,
-                metadata=self.metadata,
-            )
 
 
 class MarketDataHandler:
