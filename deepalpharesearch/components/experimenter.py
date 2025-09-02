@@ -8,6 +8,7 @@ from deepalpharesearch.data.helpers.data_handlers import (
 )
 from deepalpharesearch.trading.performance import Performance
 from deepalpharesearch.utils import generate_random_id, iso8601_to_unix
+from shared.types.data import ExperimentStatus, TrialStatus
 
 logger = logging.getLogger(__name__)
 
@@ -104,7 +105,10 @@ class Experimenter:
             )
 
         # Initialize experiment data handler
-        self.experiment_data_handler = ExperimentDataHandler()
+        self.experiment_data_handler = ExperimentDataHandler(
+            experiment_id=self.experiment_id,
+            experiment_config=self.experiment_config,
+        )
         self.market_data_handler = MarketDataHandler()
 
         # Prepare data, download if necessary
@@ -170,30 +174,34 @@ class Experimenter:
         logger.info(f"Starting experiment {self.experiment_id} ...")
 
         # Create experiments table entry
-        self.experiment_data_handler.create_experiments_table_entry(
-            experiment_id=self.experiment_id,
-            strategy_name=self.experiment_config["strategy_name"],
-            num_trials=self.experiment_config["number_of_trials"],
-            benchmark_market_data_id=self.benchmark_market_data_id,
-            required_market_data_ids=self.required_market_data_ids,
-            since=self.experiment_config["since"],
-            until=self.experiment_config["until"],
-        )
+        self.experiment_data_handler.insert_experiment()
 
-        for trial_number in range(1, self.experiment_config["number_of_trials"] + 1):
-            params = {
-                k: v[trial_number - 1]
-                for k, v in self.experiment_config["strategy_parameters"].items()
-            }
-            trial_id = generate_random_id()
-            logger.info(
-                f"Launching backtester for trial {trial_id} "
-                f"with parameters {params}"
-            )
-            self._run_trial(trial_id, params)
+        experiment_status = ExperimentStatus.SUCCESS
 
-        logger.info("Computing performance of benchmark...")
-        self._compute_performance_of_benchmark()
+        try:
+            for trial_number in range(
+                1, self.experiment_config["number_of_trials"] + 1
+            ):
+                params = {
+                    k: v[trial_number - 1]
+                    for k, v in self.experiment_config["strategy_parameters"].items()
+                }
+                trial_id = generate_random_id()
+                logger.info(
+                    f"Launching backtester for trial {trial_id} "
+                    f"with parameters {params}"
+                )
+                trial_status = self._run_trial(trial_id, params)
+                if trial_status == TrialStatus.FAILED:
+                    experiment_status = ExperimentStatus.FAILED
+
+            logger.info("Computing performance of benchmark...")
+            self._compute_performance_of_benchmark()
+        except Exception as e:
+            logger.error(f"Error during experiment execution. {e}")
+            experiment_status = ExperimentStatus.FAILED
+        finally:
+            self.experiment_data_handler.complete_experiment(status=experiment_status)
 
     def _run_trial(self, trial_id: str, params: dict):
         """Run a single trial of the experiment.

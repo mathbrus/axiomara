@@ -45,25 +45,29 @@ class ExperimentDataHandler:
     ----------
         engine: Database engine for data persistence.
         metadata: Database metadata for data persistence.
+        experiment_id: Unique identifier for the experiment.
+        experiment_config: Configuration for the experiment.
 
     """
 
-    def __init__(self):
+    def __init__(
+        self,
+        experiment_id: str,
+        experiment_config: dict,
+    ):
         """Initialize the experiment data handler."""
         self.engine = get_database_engine()
         self.metadata = get_database_metadata()
+        self.experiment_id = experiment_id
+        self.strategy_name = experiment_config["strategy_name"]
+        self.num_trials = experiment_config["number_of_trials"]
+        self.benchmark_market_data_id = experiment_config["benchmark_market_data_id"]
+        self.required_market_data_ids = experiment_config["required_market_data_ids"]
+        self.since = experiment_config["since"]
+        self.until = experiment_config["until"]
 
-    def create_experiments_table_entry(
-        self,
-        experiment_id: str,
-        strategy_name: str,
-        num_trials: int,
-        benchmark_market_data_id: str,
-        required_market_data_ids: List[str],
-        since: str,
-        until: str,
-    ) -> None:
-        """Create a new experiments table entry.
+    def insert_experiment(self) -> None:
+        """Insert a new experiment entry with 'running' status.
 
         Note:
         ----
@@ -74,16 +78,16 @@ class ExperimentDataHandler:
         insert_into_table(
             table_type=TableType.EXPERIMENTS,
             values={
-                "id": experiment_id,
-                "strategy_name": strategy_name,
-                "num_trials": num_trials,
+                "id": self.experiment_id,
+                "strategy_name": self.strategy_name,
+                "num_trials": self.num_trials,
                 "created_at": int_timestamp_to_datetime(int(time.time() * 1000)),
                 "completed_at": None,
                 "status": ExperimentStatus.RUNNING.value,
-                "benchmark_market_data_id": benchmark_market_data_id,
-                "required_market_data_ids": required_market_data_ids,
-                "since": since,
-                "until": until,
+                "benchmark_market_data_id": self.benchmark_market_data_id,
+                "required_market_data_ids": self.required_market_data_ids,
+                "since": self.since,
+                "until": self.until,
             },
             engine=self.engine,
             metadata=self.metadata,
@@ -94,6 +98,21 @@ class ExperimentDataHandler:
         insert_into_table(
             table_type=TableType.BENCHMARK_PERFORMANCE,
             values=performance.to_dataframe(),
+            engine=self.engine,
+            metadata=self.metadata,
+        )
+
+    def complete_experiment(self, status: ExperimentStatus) -> None:
+        """Complete an experiment with corresponding status."""
+        table = table_factory(metadata=self.metadata, type=TableType.EXPERIMENTS)
+
+        update_table(
+            table_type=TableType.EXPERIMENTS,
+            values={
+                "status": status.value,
+                "completed_at": int_timestamp_to_datetime(int(time.time() * 1000)),
+            },
+            where_condition=table.c.id == self.experiment_id,
             engine=self.engine,
             metadata=self.metadata,
         )
@@ -146,12 +165,12 @@ class TrialDataHandler:
             metadata=self.metadata,
         )
 
-    def mark_trial_as_success(self) -> None:
-        """Mark a trial as successful.
+    def complete_trial(self, status: TrialStatus) -> None:
+        """Complete a trial with corresponding status.
 
         Note:
         ----
-            This method updates the trial's status to 'success' and sets
+            This method updates the trial's status and sets
             its completion time to the current timestamp.
 
         """
@@ -161,7 +180,7 @@ class TrialDataHandler:
         update_table(
             table_type=TableType.TRIALS,
             values={
-                "status": TrialStatus.SUCCESS,
+                "status": status.value,
                 "completed_at": int_timestamp_to_datetime(
                     int(time.time() * 1000)
                 ),  # time.time() returns seconds

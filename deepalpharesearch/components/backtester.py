@@ -8,6 +8,7 @@ from deepalpharesearch.trading.performance import Performance
 from deepalpharesearch.trading.wallet import Wallet
 from deepalpharesearch.strategy.utils import get_strategy
 from shared.minio import get_minio_client
+from shared.types.data import TrialStatus
 
 logger = logging.getLogger(__name__)
 
@@ -94,24 +95,7 @@ class Backtester:
         # We start by inserting the trial in the database
         self.trial_data_handler.insert_trial()
 
-    def save_results(self) -> None:
-        """Save the results of the backtest run to the database.
-
-        This method persists:
-        1. Performance data for the trial
-        2. Logs
-        3. Updates the trial status to success
-        """
-        self.trial_data_handler.persist_performance_data(
-            performance=self.performance,
-        )
-
-        # TODO : persist logs (including orderbook history)
-
-        # Update trial status to success
-        self.trial_data_handler.mark_trial_as_success()
-
-    def run(self) -> None:
+    def run(self) -> TrialStatus:
         """Run the backtesting simulation.
 
         This method executes the backtesting process by:
@@ -164,18 +148,32 @@ class Backtester:
                     current_timestamp,
                 )
 
-            logger.info(
+            logger.debug(
                 "Backtesting completed with the following condition: "
                 "reached maximum number of backtesting cycles"
             )
 
+            status = TrialStatus.SUCCESS
+
         except IndexError:
-            logger.info(
+            logger.debug(
                 "Backtesting completed with the following condition : "
                 "reached end of dataset."
             )
+            # TODO : this is not great, find a cleaner way to handle this
+            status = TrialStatus.SUCCESS
 
-        logger.info(f"Final performance : {self.performance.summary()}")
-        logger.info(f"Trading engine statistics : {self.trading_engine.summary()}")
+        except Exception as e:
+            logger.error(f"Backtesting failed with the following error: {e}")
+            status = TrialStatus.FAILED
+        finally:
+            if status == TrialStatus.SUCCESS:
+                self.trial_data_handler.persist_performance_data(
+                    performance=self.performance,
+                )
+            self.trial_data_handler.complete_trial(status=status)
 
-        self.save_results()
+        return status
+
+        # logger.info(f"Final performance : {self.performance.summary()}")
+        # logger.info(f"Trading engine statistics : {self.trading_engine.summary()}")
