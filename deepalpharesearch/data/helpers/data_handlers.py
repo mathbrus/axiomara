@@ -89,6 +89,15 @@ class ExperimentDataHandler:
             metadata=self.metadata,
         )
 
+    def persist_benchmark_performance_data(self, performance: Performance) -> None:
+        """Persist the benchmark performance data to the database."""
+        insert_into_table(
+            table_type=TableType.BENCHMARK_PERFORMANCE,
+            values=performance.to_dataframe(),
+            engine=self.engine,
+            metadata=self.metadata,
+        )
+
 
 class TrialDataHandler:
     """Handler for managing interactions with trial data.
