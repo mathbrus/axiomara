@@ -43,6 +43,7 @@ class Wallet:
         """
         self._balances = initial_balances
 
+        # TODO : Remove exchanges and pairs from constructor
         # Initialize the balances for each exchange and symbol
         for exchange in exchanges:
             if exchange not in self._balances:

@@ -6,7 +6,6 @@ from deepalpharesearch.trading.engine import TradingEngine
 from deepalpharesearch.trading.order_book import Orderbook
 from deepalpharesearch.trading.performance import Performance
 from deepalpharesearch.trading.wallet import Wallet
-from deepalpharesearch.utils import iso8601_to_unix
 from deepalpharesearch.strategy.utils import get_strategy
 from shared.minio import get_minio_client
 
@@ -24,16 +23,7 @@ class Backtester:
 
     Attributes
     ----------
-        since: Start time in ISO8601 format.
-        until: End time in ISO8601 format.
-        candle_interval: Candle interval (e.g., '1m', '1h').
-        backtesting_cycle_window: Backtesting cycle window in milliseconds.
-        max_backtesting_cycles: Maximum number of backtesting cycles.
-        exchanges: List of exchange names to trade on.
-        pairs: List of trading pair names to trade.
-        initial_investment: Initial investment per exchange and pair.
-        strategy_name: The name of the strategy.
-        strategy_parameters: The parameters of the strategy.
+        experiment_config: The experiment configuration.
         strategy: The trading strategy instance.
         data: The market data.
         wallet: The trading wallet.
@@ -46,16 +36,7 @@ class Backtester:
 
     def __init__(
         self,
-        since: str,
-        until: str,
-        candle_interval: str,
-        backtesting_cycle_window: int,
-        max_backtesting_cycles: int,
-        exchanges: list[str],
-        pairs: list[str],
-        initial_investment: dict,
-        strategy_name: str,
-        strategy_parameters: dict,
+        experiment_config: dict,
         experiment_id: str,
         trial_id: str,
         data: MultiLevelMarketData,
@@ -64,47 +45,29 @@ class Backtester:
 
         Args:
         ----
-            since: Start time in ISO8601 format.
-            until: End time in ISO8601 format.
-            candle_interval: Candle interval (e.g., '1m', '1h').
-            backtesting_cycle_window: Backtesting cycle window in milliseconds.
-            max_backtesting_cycles: Maximum number of backtesting cycles.
-            exchanges: List of exchange names to trade on.
-            pairs: List of trading pair names to trade.
-            initial_investment: Initial investment per exchange and pair.
-            strategy_name: The name of the strategy.
-            strategy_parameters: The parameters of the strategy.
+            experiment_config: The experiment configuration.
             experiment_id: The ID of the experiment.
             trial_id: The ID of the trial.
             data: The market data.
 
         """
-        # Setup experiment parameters
-        self.start_ts = iso8601_to_unix(since)
-        self.end_ts = iso8601_to_unix(until)
-        self.candle_interval = candle_interval
-        self.backtesting_cycle_window = backtesting_cycle_window
-        self.max_backtesting_cycles = max_backtesting_cycles
-        self.initial_investment = initial_investment
-
-        # Temporary workaround
-        self.exchanges = exchanges
-        self.pairs = pairs
+        self.experiment_config = experiment_config
 
         # Initialize strategy
-        self.strategy_name = strategy_name
-        self.strategy_parameters = strategy_parameters
-        self.strategy = get_strategy(self.strategy_name, minio_client)(
-            exchanges=self.exchanges,
-            pairs=self.pairs,
-            **self.strategy_parameters,
+        self.strategy = get_strategy(
+            self.experiment_config["strategy_name"], minio_client
+        )(
+            exchange_pairs=self.experiment_config["exchange_pairs"],
+            **self.experiment_config["strategy_parameters"],
         )
 
         # Load market data
         self.complete_market_data: MultiLevelMarketData = data
 
         # Initialize trading components
-        self.wallet = Wallet(initial_balances=self.initial_investment)
+        self.wallet = Wallet(
+            initial_balances=self.experiment_config["initial_investment"]
+        )
 
         # Initialize trading engine
         self.orderbook = Orderbook()
@@ -162,12 +125,17 @@ class Backtester:
         After completion, the results are saved to the database.
         """
         logger.info("Starting backtesting...")
+
+        start_ts = self.experiment_config["start_ts"]
+        backtesting_cycle_window = self.experiment_config["backtesting_cycle_window"]
+        max_backtesting_cycles = self.experiment_config["max_backtesting_cycles"]
+
         try:
-            for i in range(1, self.max_backtesting_cycles):
+            for i in range(1, max_backtesting_cycles):
 
                 logger.debug(f"Backtesting iteration number : {i}")
 
-                current_timestamp = self.start_ts + i * self.backtesting_cycle_window
+                current_timestamp = start_ts + i * backtesting_cycle_window
 
                 masked_market_data = self.complete_market_data.mask(
                     timestamp_to=current_timestamp

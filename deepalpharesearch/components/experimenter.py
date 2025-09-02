@@ -6,7 +6,7 @@ from deepalpharesearch.data.helpers.data_handlers import (
     MarketDataHandler,
     ExperimentDataHandler,
 )
-from deepalpharesearch.utils import generate_random_id
+from deepalpharesearch.utils import generate_random_id, iso8601_to_unix
 
 logger = logging.getLogger(__name__)
 
@@ -18,17 +18,7 @@ class Experimenter:
 
     Attributes
     ----------
-        number_of_trials: Number of trials to run in the experiment.
-        strategy_name: Name of the strategy being tested.
-        strategy_parameters: Dictionary of strategy parameters and their values.
-        exchange_pairs: Dictionary of exchanges and pairs to trade.
-        benchmark: Tuple of exchange and pair for the benchmark.
-        since: Start time in ISO8601 format.
-        until: End time in ISO8601 format.
-        candle_interval: Candle interval for OHLCV data.
-        initial_investment: Initial investment configuration per exchange and pair.
-        backtesting_cycle_window: Backtesting cycle window in milliseconds.
-        max_backtesting_cycles: Maximum number of backtesting cycles to run.
+        experiment_config : Dictionary containing the experiment config.
         experiment_id: Unique identifier for the experiment.
         experiment_data_handler: Handler for experiment data storage.
         market_data_handler: Handler for market data storage.
@@ -55,17 +45,17 @@ class Experimenter:
 
         Args:
         ----
-            number_of_trials: Number of trials to run in the experiment.
-            strategy_name: Name of the strategy being tested.
-            strategy_parameters: Dictionary of strategy parameters and their values.
-            exchange_pairs: Dictionary of exchanges and pairs to trade.
-            benchmark: Tuple of exchange and pair for the benchmark.
+            number_of_trials: Number of trials to run.
+            strategy_name: Name of the strategy to use.
+            strategy_parameters: Parameters of the strategy.
+            exchange_pairs: Dictionary of exchange and pair names to trade.
+            benchmark: Tuple of exchange and pair names for the benchmark.
             since: Start time in ISO8601 format.
             until: End time in ISO8601 format.
-            candle_interval: Candle interval for OHLCV data.
-            initial_investment: Initial investment configuration per exchange and pair.
+            candle_interval: Candle interval in milliseconds.
+            initial_investment: Initial investment dict.
             backtesting_cycle_window: Backtesting cycle window in milliseconds.
-            max_backtesting_cycles: Maximum number of backtesting cycles to run.
+            max_backtesting_cycles: Maximum number of backtesting cycles.
 
         Raises:
         ------
@@ -74,33 +64,42 @@ class Experimenter:
                 the backtesting cycle window is smaller than the candle interval.
 
         """
-        self.number_of_trials = number_of_trials
-        self.strategy_name = strategy_name
-        self.strategy_parameters = strategy_parameters
-        self.exchange_pairs = exchange_pairs
-        self.benchmark = benchmark
-        self.since = since
-        self.until = until
-        self.candle_interval = candle_interval
-        self.initial_investment = initial_investment
-        self.backtesting_cycle_window = backtesting_cycle_window
-        self.max_backtesting_cycles = max_backtesting_cycles
+        self.experiment_config = {
+            "number_of_trials": number_of_trials,
+            "strategy_name": strategy_name,
+            "strategy_parameters": strategy_parameters,
+            "exchange_pairs": exchange_pairs,
+            "benchmark": benchmark,
+            "since": since,
+            "until": until,
+            "start_ts": iso8601_to_unix(since),
+            "end_ts": iso8601_to_unix(until),
+            "candle_interval": candle_interval,
+            "initial_investment": initial_investment,
+            "backtesting_cycle_window": backtesting_cycle_window,
+            "max_backtesting_cycles": max_backtesting_cycles,
+        }
         self.experiment_id = generate_random_id()
 
         # Check that the number of trials is equal to the number of parameter values
-        for parameter_name, parameter_values in self.strategy_parameters.items():
-            if self.number_of_trials > len(parameter_values):
+        for p_name, p_values in self.experiment_config["strategy_parameters"].items():
+            if self.experiment_config["number_of_trials"] > len(p_values):
                 raise ValueError(
-                    f"Number of trials ({self.number_of_trials}) "
+                    f"Number of trials ({self.experiment_config['number_of_trials']}) "
                     f"not equal to the number of parameter values "
-                    f"({len(parameter_values)}) of parameter {parameter_name}"
+                    f"({len(p_values)}) of parameter {p_name}"
                 )
 
         # Check that the backtesting cycle window is larger than the candle interval
-        if self.backtesting_cycle_window < self.candle_interval:
+        if (
+            self.experiment_config["backtesting_cycle_window"]
+            < self.experiment_config["candle_interval"]
+        ):
             raise ValueError(
-                f"Backtesting cycle window ({self.backtesting_cycle_window}) "
-                f"is smaller than the candle interval ({self.candle_interval})"
+                f"Backtesting cycle window "
+                f"({self.experiment_config['backtesting_cycle_window']}) "
+                f"is smaller than the candle interval "
+                f"({self.experiment_config['candle_interval']})"
             )
 
         # Initialize experiment data handler
@@ -109,13 +108,13 @@ class Experimenter:
 
         # Prepare data, download if necessary
         self.required_market_data_ids = []
-        for exchange, pair in self.exchange_pairs.items():
+        for exchange, pair in self.experiment_config["exchange_pairs"].items():
             data_downloader = DataDownloader(
                 exchange=exchange,
                 pair=pair,
-                since=self.since,
-                until=self.until,
-                candle_interval=self.candle_interval,
+                since=self.experiment_config["since"],
+                until=self.experiment_config["until"],
+                candle_interval=self.experiment_config["candle_interval"],
             )
             self.required_market_data_ids.append(data_downloader.run())
 
@@ -126,11 +125,11 @@ class Experimenter:
 
         # Prepare benchmark data
         data_downloader = DataDownloader(
-            exchange=self.benchmark[0],
-            pair=self.benchmark[1],
-            since=self.since,
-            until=self.until,
-            candle_interval=self.candle_interval,
+            exchange=self.experiment_config["benchmark"][0],
+            pair=self.experiment_config["benchmark"][1],
+            since=self.experiment_config["since"],
+            until=self.experiment_config["until"],
+            candle_interval=self.experiment_config["candle_interval"],
         )
         self.benchmark_market_data_id = data_downloader.run()
         self.benchmark_data = self.market_data_handler.load_data(
@@ -155,17 +154,18 @@ class Experimenter:
         # Create experiments table entry
         self.experiment_data_handler.create_experiments_table_entry(
             experiment_id=self.experiment_id,
-            strategy_name=self.strategy_name,
-            num_trials=self.number_of_trials,
+            strategy_name=self.experiment_config["strategy_name"],
+            num_trials=self.experiment_config["number_of_trials"],
             benchmark_market_data_id=self.benchmark_market_data_id,
             required_market_data_ids=self.required_market_data_ids,
-            since=self.since,
-            until=self.until,
+            since=self.experiment_config["since"],
+            until=self.experiment_config["until"],
         )
 
-        for trial_number in range(1, self.number_of_trials + 1):
+        for trial_number in range(1, self.experiment_config["number_of_trials"] + 1):
             params = {
-                k: v[trial_number - 1] for k, v in self.strategy_parameters.items()
+                k: v[trial_number - 1]
+                for k, v in self.experiment_config["strategy_parameters"].items()
             }
             trial_id = generate_random_id()
             logger.info(
@@ -188,16 +188,7 @@ class Experimenter:
 
         """
         backtester = Backtester(
-            since=self.since,
-            until=self.until,
-            candle_interval=self.candle_interval,
-            backtesting_cycle_window=self.backtesting_cycle_window,
-            max_backtesting_cycles=self.max_backtesting_cycles,
-            exchanges=self.exchanges,
-            pairs=self.pairs,
-            initial_investment=self.initial_investment,
-            strategy_name=self.strategy_name,
-            strategy_parameters=params,
+            experiment_config=self.experiment_config,
             experiment_id=self.experiment_id,
             trial_id=trial_id,
             data=self.data,
