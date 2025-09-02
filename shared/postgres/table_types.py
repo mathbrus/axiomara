@@ -9,3 +9,4 @@ class TableType(Enum):
     MASTER_MARKET_DATA = "master_market_data"
     TRIALS = "trials"
     TRIAL_PERFORMANCE = "trial_performance"
+    BENCHMARK_PERFORMANCE = "benchmark_performance"

@@ -148,7 +148,7 @@ class TrialPerformanceModel(DBModel):
 
         Returns:
         -------
-            The generated table name in the format 'performance.{trial_id}'.
+            The generated table name in the format 'trial_performance.{trial_id}'.
 
         Raises:
         ------
@@ -156,6 +156,42 @@ class TrialPerformanceModel(DBModel):
 
         """
         if not trial_id:
-            raise ValueError("Trial ID is required for Performance table names")
+            raise ValueError("Trial ID is required for trial performance table names")
 
         return f"{cls.__table_type__.value}.{trial_id}"
+
+
+class BenchmarkPerformanceModel(DBModel):
+    """Model for benchmark performance tables."""
+
+    __table_type__ = TableType.BENCHMARK_PERFORMANCE
+
+    timestamp: datetime = Field(..., sa=SQLAlchemyConfig(primary_key=True))
+    roi: float = Field(...)
+    net_profit: float = Field(...)
+    portfolio_value: float = Field(...)
+
+    @classmethod
+    def get_table_name(cls, experiment_id: str) -> str:
+        """Generate experiment performance table name using experiment_id.
+
+        Args:
+        ----
+            experiment_id: The unique identifier for the experiment.
+
+        Returns:
+        -------
+            The generated table name in the format
+                'benchmark_performance.{experiment_id}'.
+
+        Raises:
+        ------
+            ValueError: If experiment_id is empty or None.
+
+        """
+        if not experiment_id:
+            raise ValueError(
+                "Experiment ID is required for benchmark performance table names"
+            )
+
+        return f"{cls.__table_type__.value}.{experiment_id}"
