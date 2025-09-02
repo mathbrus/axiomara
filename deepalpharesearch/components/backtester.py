@@ -39,6 +39,7 @@ class Backtester:
         experiment_config: dict,
         experiment_id: str,
         trial_id: str,
+        trial_parameters: dict,
         data: MultiLevelMarketData,
     ):
         """Initialize the backtester with configuration and experiment details.
@@ -48,6 +49,7 @@ class Backtester:
             experiment_config: The experiment configuration.
             experiment_id: The ID of the experiment.
             trial_id: The ID of the trial.
+            trial_parameters: The strategy parameters values for the trial.
             data: The market data.
 
         """
@@ -58,7 +60,7 @@ class Backtester:
             self.experiment_config["strategy_name"], minio_client
         )(
             exchange_pairs=self.experiment_config["exchange_pairs"],
-            **self.experiment_config["strategy_parameters"],
+            **trial_parameters,
         )
 
         # Load market data

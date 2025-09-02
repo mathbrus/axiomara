@@ -191,6 +191,7 @@ class Experimenter:
             experiment_config=self.experiment_config,
             experiment_id=self.experiment_id,
             trial_id=trial_id,
+            trial_parameters=params,
             data=self.data,
         )
         backtester.run()
