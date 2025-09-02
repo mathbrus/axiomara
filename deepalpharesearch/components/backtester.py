@@ -79,7 +79,9 @@ class Backtester:
 
         self.performance = Performance(
             initial_investment=self.wallet.get_total_value(
-                market_prices=self.complete_market_data.get_market_prices(index=0)
+                market_prices=self.complete_market_data.get_current_usdt_market_prices(
+                    index=0
+                )
             )
         )
 
@@ -157,7 +159,7 @@ class Backtester:
 
                 self.performance.add_snapshot(
                     self.wallet.get_total_value(
-                        market_prices=masked_market_data.get_market_prices()
+                        market_prices=masked_market_data.get_current_usdt_market_prices()
                     ),
                     current_timestamp,
                 )

@@ -17,13 +17,20 @@ class Performance:
     ----------
         initial_investment: The initial investment amount.
         roi: List of return on investment values over time.
-        net_profit: List of net profit values over time.
-        portfolio_value: List of portfolio values over time.
+        net_profit: List of net profit values over time,
+            only relevant if not benchmark.
+        portfolio_value: List of portfolio values over time,
+            only relevant if not benchmark.
         timestamps: List of timestamps in milliseconds for each measurement.
 
     """
 
-    def __init__(self, initial_investment: float, initial_timestamp: int = 0):
+    def __init__(
+        self,
+        initial_investment: float,
+        initial_timestamp: int = 0,
+        is_benchmark: bool = False,
+    ):
         """Initialize the performance tracker.
 
         Args:
@@ -31,18 +38,26 @@ class Performance:
             initial_investment: The initial investment amount.
             initial_timestamp: The initial timestamp in milliseconds.
                 Defaults to 0.
+            is_benchmark: Whether the performance is for a benchmark.
+                Defaults to False.
 
         Note:
         ----
             All performance metrics are initialized with their starting values
             based on the initial investment.
 
+            In the case of benchmark performances,
+            only ROI is relevant and initial investment is set to 1.0.
+
+
         """
+        self.is_benchmark = is_benchmark
+
         self.initial_investment = initial_investment
         self.roi = [0.0]
+        self.timestamps = [initial_timestamp]
         self.net_profit = [0.0]
         self.portfolio_value = [initial_investment]
-        self.timestamps = [initial_timestamp]
 
     def add_snapshot(self, portfolio_value: float, timestamp: int) -> None:
         """Add a snapshot of the performance at a given timestamp.

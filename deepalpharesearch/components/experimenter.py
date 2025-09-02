@@ -6,6 +6,7 @@ from deepalpharesearch.data.helpers.data_handlers import (
     MarketDataHandler,
     ExperimentDataHandler,
 )
+from deepalpharesearch.trading.performance import Performance
 from deepalpharesearch.utils import generate_random_id, iso8601_to_unix
 
 logger = logging.getLogger(__name__)
@@ -124,9 +125,12 @@ class Experimenter:
         )
 
         # Prepare benchmark data
+        self.benchmark_exchange = self.experiment_config["benchmark"][0]
+        self.benchmark_pair = self.experiment_config["benchmark"][1]
+
         data_downloader = DataDownloader(
-            exchange=self.experiment_config["benchmark"][0],
-            pair=self.experiment_config["benchmark"][1],
+            exchange=self.benchmark_exchange,
+            pair=self.benchmark_pair,
             since=self.experiment_config["since"],
             until=self.experiment_config["until"],
             candle_interval=self.experiment_config["candle_interval"],
@@ -134,6 +138,20 @@ class Experimenter:
         self.benchmark_market_data_id = data_downloader.run()
         self.benchmark_data = self.market_data_handler.load_data(
             market_data_ids=[self.benchmark_market_data_id]
+        )
+
+    def _compute_performance_of_benchmark(self):
+        """Compute the performance of the benchmark."""
+        benchmark_performance = Performance(initial_investment=1.0)
+        for i in range(
+            self.benchmark_data.shape(self.benchmark_exchange, self.benchmark_pair)
+        ):
+            benchmark_performance.add_snapshot(
+                self.benchmark_data.get_current_usdt_market_prices(i)
+            )
+
+        self.experiment_data_handler.persist_benchmark_performance_data(
+            performance=benchmark_performance,
         )
 
     def run(self):
@@ -173,6 +191,9 @@ class Experimenter:
                 f"with parameters {params}"
             )
             self._run_trial(trial_id, params)
+
+        logger.info("Computing performance of benchmark...")
+        self._compute_performance_of_benchmark()
 
     def _run_trial(self, trial_id: str, params: dict):
         """Run a single trial of the experiment.

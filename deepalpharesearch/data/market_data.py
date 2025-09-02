@@ -159,6 +159,8 @@ class MultiLevelMarketData:
             in the returned dictionary.
 
         """
+        # TODO : define behavior when pair is traded on multiple exchanges
+
         market_prices = {"USDT": 1.0}  # USDT is always 1.0
         # Iterate through all exchanges and pairs to get the latest prices
         for exchange, pair in self._get_exchange_pair_combinations():
@@ -169,3 +171,13 @@ class MultiLevelMarketData:
                 )
 
         return market_prices
+
+    def shape(self, exchange: str, pair: str) -> int:
+        """Get the shape of the data for a specific exchange and pair.
+
+        Returns
+        -------
+            The shape of the data for the specified exchange and pair.
+
+        """
+        return len(self.data.get(exchange).get(pair))
