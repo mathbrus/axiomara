@@ -1,8 +1,7 @@
-from typing import Dict, List
+from typing import Dict
 
 from deepalpharesearch.trading.order import Order
 from deepalpharesearch.trading.enums import OrderStatus, OrderDirection
-from deepalpharesearch.trading.utils import split_pair
 
 
 class Wallet:
@@ -21,37 +20,18 @@ class Wallet:
 
     def __init__(
         self,
-        exchanges: List[str],
-        pairs: List[str],
         initial_balances: Dict[str, Dict[str, float]],
     ):
         """Initialize the wallet with initial balances.
 
         Args:
         ----
-            exchanges: List of exchange names to track balances for.
-            pairs: List of trading pairs to initialize balances for.
             initial_balances: Dictionary mapping exchange names to their initial
                 asset balances. The inner dictionary maps asset symbols to their
                 initial balance amounts.
 
-        Note:
-        ----
-            If an exchange or asset symbol is not present in initial_balances,
-            it will be initialized with a zero balance.
-
         """
         self._balances = initial_balances
-
-        # TODO : Remove exchanges and pairs from constructor
-        # Initialize the balances for each exchange and symbol
-        for exchange in exchanges:
-            if exchange not in self._balances:
-                self._balances[exchange] = {}
-            for pair in pairs:
-                for symbol in split_pair(pair):
-                    if symbol not in self._balances[exchange]:
-                        self._balances[exchange][symbol] = 0.0
 
     def account_for_filled_order(self, order: Order) -> None:
         """Account for a filled order by updating the relevant balances.

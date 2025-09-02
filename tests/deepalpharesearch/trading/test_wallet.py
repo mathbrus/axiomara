@@ -6,21 +6,17 @@ from deepalpharesearch.trading.enums import OrderDirection, OrderTIF, OrderType
 
 @pytest.fixture
 def sample_wallet():
-    exchanges = ["binance", "kraken"]
-    pairs = ["BTC/USDT", "ETH/USDT"]
     initial_balances = {
         "binance": {"BTC": 1.0, "ETH": 5.0, "USDT": 10000.0},
         "kraken": {"BTC": 0.5, "ETH": 2.0, "USDT": 5000.0},
     }
-    return Wallet(exchanges=exchanges, pairs=pairs, initial_balances=initial_balances)
+    return Wallet(initial_balances=initial_balances)
 
 
 @pytest.fixture
 def empty_wallet():
-    exchanges = ["binance", "kraken"]
-    pairs = ["BTC/USDT", "ETH/USDT"]
     initial_balances = {}
-    return Wallet(exchanges=exchanges, pairs=pairs, initial_balances=initial_balances)
+    return Wallet(initial_balances=initial_balances)
 
 
 @pytest.fixture
@@ -61,13 +57,19 @@ def test_wallet_initialization(sample_wallet, empty_wallet):
     assert sample_wallet.get_balance("kraken", "ETH") == 2.0
     assert sample_wallet.get_balance("kraken", "USDT") == 5000.0
 
-    # Test empty wallet initialization
-    assert empty_wallet.get_balance("binance", "BTC") == 0.0
-    assert empty_wallet.get_balance("binance", "ETH") == 0.0
-    assert empty_wallet.get_balance("binance", "USDT") == 0.0
-    assert empty_wallet.get_balance("kraken", "BTC") == 0.0
-    assert empty_wallet.get_balance("kraken", "ETH") == 0.0
-    assert empty_wallet.get_balance("kraken", "USDT") == 0.0
+    # Test empty wallet initialization - should raise KeyError for non-existent exchanges/symbols
+    with pytest.raises(KeyError):
+        empty_wallet.get_balance("binance", "BTC")
+    with pytest.raises(KeyError):
+        empty_wallet.get_balance("binance", "ETH")
+    with pytest.raises(KeyError):
+        empty_wallet.get_balance("binance", "USDT")
+    with pytest.raises(KeyError):
+        empty_wallet.get_balance("kraken", "BTC")
+    with pytest.raises(KeyError):
+        empty_wallet.get_balance("kraken", "ETH")
+    with pytest.raises(KeyError):
+        empty_wallet.get_balance("kraken", "USDT")
 
 
 def test_account_for_long_order(sample_wallet, long_order):
