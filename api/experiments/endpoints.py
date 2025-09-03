@@ -10,7 +10,7 @@ from fastapi import APIRouter, HTTPException
 from sqlalchemy.exc import OperationalError
 
 from api.experiments.requests_models import ExperimentConfig
-from api.experiments.response_models import ExperimentsModel
+from api.experiments.response_models import ExperimentsModel, BenchmarkPerformanceModel
 from api.pubsub import publish_command
 
 from shared.postgres.db_utils import get_database_engine, get_database_metadata
@@ -41,6 +41,51 @@ def create_experiment(request: ExperimentConfig):
     experiment = request.model_dump()
     publish_command("create_experiment", experiment)
     return {"status": "experiment_creation_submitted"}
+
+
+@router.get(
+    "/experiments/metrics/benchmark/{experiment_id}",
+    response_model=List[BenchmarkPerformanceModel],
+)
+def get_benchmark_metrics(experiment_id: str):
+    """Get benchmark metrics for a given experiment.
+
+    Args:
+    ----
+        experiment_id: The unique identifier of the experiment.
+
+    Returns:
+    -------
+        List[BenchmarkPerformanceModel]: Metrics over time for the benchmark.
+
+    Raises:
+    ------
+        HTTPException: If the benchmark data is not found or a database error occurs.
+
+    """
+    try:
+        rows = read_from_table(
+            table_type=TableType.BENCHMARK_PERFORMANCE,
+            engine=engine,
+            metadata=metadata,
+            **{"id": experiment_id},
+        )
+
+        if not rows:
+            raise HTTPException(status_code=404, detail="Benchmark data not found")
+
+        metrics = []
+        for row in rows:
+            row_dict = dict(row._mapping)
+            metrics.append(BenchmarkPerformanceModel(**row_dict))
+
+        return metrics
+
+    except OperationalError as e:
+        logger.error(
+            f"Database error while querying benchmark performance table: {str(e)}"
+        )
+        raise HTTPException(status_code=500, detail="Database error occurred")
 
 
 @router.get("experiments/", response_model=List[ExperimentsModel])

@@ -4,4 +4,4 @@ This module defines Pydantic models for structuring API responses related to tri
 and performance data.
 """
 
-from shared.models import PerformanceModel, TrialsModel  # noqa
+from shared.models import TrialPerformanceModel, TrialsModel  # noqa
