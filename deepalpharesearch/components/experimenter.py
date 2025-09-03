@@ -203,7 +203,7 @@ class Experimenter:
         finally:
             self.experiment_data_handler.complete_experiment(status=experiment_status)
 
-    def _run_trial(self, trial_id: str, params: dict):
+    def _run_trial(self, trial_id: str, params: dict) -> TrialStatus:
         """Run a single trial of the experiment.
 
         Creates and runs a Backtester instance for a single trial with
@@ -215,6 +215,10 @@ class Experimenter:
             params: Dictionary of strategy parameters for this trial.
                 Each parameter should have a single value for this trial.
 
+        Returns:
+        -------
+            The status of the trial.
+
         """
         backtester = Backtester(
             experiment_config=self.experiment_config,
@@ -223,4 +227,5 @@ class Experimenter:
             trial_parameters=params,
             data=self.data,
         )
-        backtester.run()
+        trial_status = backtester.run()
+        return trial_status

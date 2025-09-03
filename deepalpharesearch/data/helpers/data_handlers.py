@@ -155,7 +155,7 @@ class TrialDataHandler:
             values={
                 "id": self.trial_id,
                 "experiment_id": self.experiment_id,
-                "status": TrialStatus.RUNNING,
+                "status": TrialStatus.RUNNING.value,
                 "created_at": int_timestamp_to_datetime(
                     int(time.time() * 1000)
                 ),  # time.time() returns seconds

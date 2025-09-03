@@ -123,6 +123,10 @@ class Backtester:
 
                 current_timestamp = start_ts + i * backtesting_cycle_window
 
+                current_timestamp = min(
+                    current_timestamp, self.complete_market_data.last_timestamp
+                )
+
                 masked_market_data = self.complete_market_data.mask(
                     timestamp_to=current_timestamp
                 )
@@ -148,19 +152,8 @@ class Backtester:
                     current_timestamp,
                 )
 
-            logger.debug(
-                "Backtesting completed with the following condition: "
-                "reached maximum number of backtesting cycles"
-            )
+            logger.debug("Backtesting completed successfully.")
 
-            status = TrialStatus.SUCCESS
-
-        except IndexError:
-            logger.debug(
-                "Backtesting completed with the following condition : "
-                "reached end of dataset."
-            )
-            # TODO : this is not great, find a cleaner way to handle this
             status = TrialStatus.SUCCESS
 
         except Exception as e:
