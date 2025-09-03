@@ -147,9 +147,8 @@ class Experimenter:
     def _compute_performance_of_benchmark(self):
         """Compute the performance of the benchmark."""
         benchmark_performance = Performance(initial_investment=1.0)
-        for i in range(
-            self.benchmark_data.shape(self.benchmark_exchange, self.benchmark_pair)
-        ):
+
+        for i in range(self.benchmark_data.shape[0]):
             benchmark_performance.add_snapshot(
                 self.benchmark_data.get_current_usdt_market_prices(i)
             )

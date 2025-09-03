@@ -33,6 +33,7 @@ class MultiLevelMarketData:
     Attributes
     ----------
         data: Nested dictionary storing market data organized by exchange and pair.
+        shape: The shape of the data.
         last_timestamp: The last timestamp of the data.
 
     """
@@ -40,6 +41,7 @@ class MultiLevelMarketData:
     def __init__(self):
         """Initialize the MultiLevelMarketData class."""
         self.data = NestedDict()
+        self.shape = None
         self.last_timestamp = None
 
     def _get_exchange_pair_combinations(self) -> List[Tuple[str, str]]:
@@ -77,6 +79,8 @@ class MultiLevelMarketData:
         # We suppose the all the data is for the same period
         if self.last_timestamp is None:
             self.last_timestamp = market_data["timestamp"].iloc[-1]
+        if self.shape is None:
+            self.shape = market_data.shape
 
     def get_value_from_candle(
         self, exchange: str, pair: str, candle_focus: CandleFocus, index: int = -1
@@ -175,13 +179,3 @@ class MultiLevelMarketData:
                 )
 
         return market_prices
-
-    def shape(self, exchange: str, pair: str) -> int:
-        """Get the shape of the data for a specific exchange and pair.
-
-        Returns
-        -------
-            The shape of the data for the specified exchange and pair.
-
-        """
-        return len(self.data.get(exchange).get(pair))
