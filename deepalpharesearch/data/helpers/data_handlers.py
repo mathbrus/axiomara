@@ -54,6 +54,8 @@ class ExperimentDataHandler:
         self,
         experiment_id: str,
         experiment_config: dict,
+        required_market_data_ids: List[str],
+        required_market_data_ids_as_json: str,
     ):
         """Initialize the experiment data handler."""
         self.engine = get_database_engine()
@@ -62,7 +64,8 @@ class ExperimentDataHandler:
         self.strategy_name = experiment_config["strategy_name"]
         self.num_trials = experiment_config["number_of_trials"]
         self.benchmark_market_data_id = experiment_config["benchmark_market_data_id"]
-        self.required_market_data_ids = experiment_config["required_market_data_ids"]
+        self.required_market_data_ids = required_market_data_ids
+        self.required_market_data_ids_as_json = required_market_data_ids_as_json
         self.since = experiment_config["since"]
         self.until = experiment_config["until"]
 
@@ -85,7 +88,7 @@ class ExperimentDataHandler:
                 "completed_at": None,
                 "status": ExperimentStatus.RUNNING.value,
                 "benchmark_market_data_id": self.benchmark_market_data_id,
-                "required_market_data_ids": self.required_market_data_ids,
+                "required_market_data_ids": self.required_market_data_ids_as_json,
                 "since": self.since,
                 "until": self.until,
             },

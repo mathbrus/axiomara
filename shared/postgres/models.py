@@ -52,7 +52,7 @@ class ExperimentsModel(DBModel):
     )
     status: str = Field(...)
     benchmark_market_data_id: str = Field(...)
-    required_market_data_ids: list[str] = Field(...)
+    required_market_data_ids: str = Field(...)  # Store as JSON string
     since: str = Field(...)
     until: str = Field(...)
 

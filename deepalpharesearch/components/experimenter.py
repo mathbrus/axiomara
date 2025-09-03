@@ -1,3 +1,4 @@
+import json
 import logging
 
 from deepalpharesearch.components.backtester import Backtester
@@ -104,15 +105,8 @@ class Experimenter:
                 f"({self.experiment_config['candle_interval']})"
             )
 
-        # Initialize experiment data handler
-        self.experiment_data_handler = ExperimentDataHandler(
-            experiment_id=self.experiment_id,
-            experiment_config=self.experiment_config,
-        )
-        self.market_data_handler = MarketDataHandler()
-
         # Prepare data, download if necessary
-        self.required_market_data_ids = []
+        required_market_data_ids = []
         for exchange, pair in self.experiment_config["exchange_pairs"].items():
             data_downloader = DataDownloader(
                 exchange=exchange,
@@ -121,27 +115,39 @@ class Experimenter:
                 until=self.experiment_config["until"],
                 candle_interval=self.experiment_config["candle_interval"],
             )
-            self.required_market_data_ids.append(data_downloader.run())
+            required_market_data_ids.append(data_downloader.run())
 
-        # Load data
+        required_market_data_ids_as_json = json.dumps(required_market_data_ids)
+
+        # Load data (use the list for actual data loading)
         self.data = self.market_data_handler.load_data(
-            market_data_ids=self.required_market_data_ids
+            market_data_ids=required_market_data_ids
         )
 
         # Prepare benchmark data
-        self.benchmark_exchange = self.experiment_config["benchmark"][0]
-        self.benchmark_pair = self.experiment_config["benchmark"][1]
+        benchmark_exchange = self.experiment_config["benchmark"][0]
+        benchmark_pair = self.experiment_config["benchmark"][1]
 
         data_downloader = DataDownloader(
-            exchange=self.benchmark_exchange,
-            pair=self.benchmark_pair,
+            exchange=benchmark_exchange,
+            pair=benchmark_pair,
             since=self.experiment_config["since"],
             until=self.experiment_config["until"],
             candle_interval=self.experiment_config["candle_interval"],
         )
-        self.benchmark_market_data_id = data_downloader.run()
+        benchmark_market_data_id = data_downloader.run()
+
+        self.market_data_handler = MarketDataHandler()
         self.benchmark_data = self.market_data_handler.load_data(
-            market_data_ids=[self.benchmark_market_data_id]
+            market_data_ids=[benchmark_market_data_id]
+        )
+
+        # Initialize experiment data handler
+        self.experiment_data_handler = ExperimentDataHandler(
+            experiment_id=self.experiment_id,
+            experiment_config=self.experiment_config,
+            required_market_data_ids=required_market_data_ids,
+            required_market_data_ids_as_json=required_market_data_ids_as_json,
         )
 
     def _compute_performance_of_benchmark(self):
