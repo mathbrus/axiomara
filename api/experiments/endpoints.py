@@ -11,11 +11,11 @@ from sqlalchemy.exc import OperationalError
 
 from api.experiments.requests_models import ExperimentConfig
 from api.experiments.response_models import ExperimentsModel, BenchmarkPerformanceModel
-from api.pubsub import publish_command
-
 from shared.postgres.db_utils import get_database_engine, get_database_metadata
 from shared.postgres.table_types import TableType
 from shared.postgres.operations import read_from_table
+from shared.redis.operations import publish_command
+
 
 logger = logging.getLogger(__name__)
 

@@ -12,7 +12,7 @@ import time
 from deepalpharesearch.commands_entrypoint import command_handler
 from deepalpharesearch.config_parser import Config
 from deepalpharesearch.logging_setup import setup_logging
-from deepalpharesearch.pubsub import subscribe_to_commands
+from shared.redis.operations import subscribe_to_commands
 
 logger = logging.getLogger(__name__)
 config = Config()

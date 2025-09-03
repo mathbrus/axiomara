@@ -1,6 +1,6 @@
 from sqlalchemy import Engine, MetaData, Table, create_engine
 
-from shared.postgres.config import DB_URL_SYNC
+from shared.postgres.config import DB_URL
 from shared.postgres.model_mapping import MODEL_MAP
 from shared.postgres.table_types import TableType
 
@@ -13,7 +13,7 @@ def get_database_engine() -> Engine:
         The database engine.
 
     """
-    return create_engine(DB_URL_SYNC, echo=False)
+    return create_engine(DB_URL, echo=False)
 
 
 def get_database_metadata() -> MetaData:

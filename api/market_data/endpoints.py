@@ -16,10 +16,10 @@ from api.market_data.response_models import (
     MasterMarketDataModel,
     MarketDataModel,
 )
-from api.pubsub import publish_command
 from shared.postgres.db_utils import get_database_engine, get_database_metadata
 from shared.postgres.operations import read_from_table
 from shared.postgres.table_types import TableType
+from shared.redis.operations import publish_command
 
 
 logger = logging.getLogger(__name__)
