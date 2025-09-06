@@ -1,4 +1,3 @@
-import json
 import logging
 
 from deepalpharesearch.components.backtester import Backtester
@@ -117,8 +116,6 @@ class Experimenter:
             )
             required_market_data_ids.append(data_downloader.run())
 
-        required_market_data_ids_as_json = json.dumps(required_market_data_ids)
-
         # Load data (use the list for actual data loading)
         self.data = self.market_data_handler.load_data(
             market_data_ids=required_market_data_ids
@@ -146,8 +143,8 @@ class Experimenter:
         self.experiment_data_handler = ExperimentDataHandler(
             experiment_id=self.experiment_id,
             experiment_config=self.experiment_config,
+            benchmark_market_data_id=benchmark_market_data_id,
             required_market_data_ids=required_market_data_ids,
-            required_market_data_ids_as_json=required_market_data_ids_as_json,
         )
 
     def _compute_performance_of_benchmark(self):

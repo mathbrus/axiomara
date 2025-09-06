@@ -1,3 +1,4 @@
+import json
 import logging
 from typing import List
 
@@ -46,7 +47,12 @@ class ExperimentDataHandler:
         engine: Database engine for data persistence.
         metadata: Database metadata for data persistence.
         experiment_id: Unique identifier for the experiment.
-        experiment_config: Configuration for the experiment.
+        strategy_name: Name of the strategy.
+        num_trials: Number of trials.
+        benchmark_market_data_id: Id of the benchmark market data.
+        required_market_data_ids: List of market data ids.
+        since: Start time in ISO8601 format.
+        until: End time in ISO8601 format.
 
     """
 
@@ -54,18 +60,26 @@ class ExperimentDataHandler:
         self,
         experiment_id: str,
         experiment_config: dict,
+        benchmark_market_data_id: str,
         required_market_data_ids: List[str],
-        required_market_data_ids_as_json: str,
     ):
-        """Initialize the experiment data handler."""
+        """Initialize the experiment data handler.
+
+        Args:
+        ----
+            experiment_id: Unique identifier for the experiment.
+            experiment_config: Configuration for the experiment.
+            benchmark_market_data_id: Id of the benchmark market data.
+            required_market_data_ids: List of market data ids.
+
+        """
         self.engine = get_database_engine()
         self.metadata = get_database_metadata()
         self.experiment_id = experiment_id
         self.strategy_name = experiment_config["strategy_name"]
         self.num_trials = experiment_config["number_of_trials"]
-        self.benchmark_market_data_id = experiment_config["benchmark_market_data_id"]
+        self.benchmark_market_data_id = benchmark_market_data_id
         self.required_market_data_ids = required_market_data_ids
-        self.required_market_data_ids_as_json = required_market_data_ids_as_json
         self.since = experiment_config["since"]
         self.until = experiment_config["until"]
 
@@ -78,6 +92,7 @@ class ExperimentDataHandler:
             creation time.
 
         """
+        required_market_data_ids_as_json = json.dumps(self.required_market_data_ids)
         insert_into_table(
             table_type=TableType.EXPERIMENTS,
             values={
@@ -88,7 +103,7 @@ class ExperimentDataHandler:
                 "completed_at": None,
                 "status": ExperimentStatus.RUNNING.value,
                 "benchmark_market_data_id": self.benchmark_market_data_id,
-                "required_market_data_ids": self.required_market_data_ids_as_json,
+                "required_market_data_ids": required_market_data_ids_as_json,
                 "since": self.since,
                 "until": self.until,
             },
