@@ -157,7 +157,7 @@ class Backtester:
             status = TrialStatus.SUCCESS
 
         except Exception as e:
-            logger.error(f"Backtesting failed with the following error: {e}")
+            logger.exception(f"Backtesting failed with the following error: {e}")
             status = TrialStatus.FAILED
         finally:
             if status == TrialStatus.SUCCESS:

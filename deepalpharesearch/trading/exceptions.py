@@ -1,3 +1,12 @@
+class BacktestingCycleStopSignal(Exception):
+    """Exception raised when the backtesting cycle should be stopped."""
+
+    def __init__(self, message: str):
+        """Initialize the exception with an error message."""
+        self.message = message
+        super().__init__(self.message)
+
+
 class OrderError(Exception):
     """Exception raised for errors in order operations.
 

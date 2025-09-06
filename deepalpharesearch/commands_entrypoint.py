@@ -41,7 +41,7 @@ def create_experiment(payload: dict) -> int:
             number_of_trials=payload["number_of_trials"],
             strategy_name=payload["strategy_name"],
             strategy_parameters=payload["strategy_parameters"],
-            pairs=payload["pairs"],
+            exchange_pairs=payload["exchange_pairs"],
             benchmark=payload["benchmark"],
             since=payload["since"],
             until=payload["until"],
@@ -53,7 +53,7 @@ def create_experiment(payload: dict) -> int:
         experimenter.run()
 
     except Exception as e:
-        logger.exception(f"Failed to create andrun experiment. {e}")
+        logger.exception(f"Failed to create and run experiment. {e}")
         return 1
 
     return 0

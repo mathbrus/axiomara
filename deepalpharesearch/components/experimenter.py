@@ -7,7 +7,11 @@ from deepalpharesearch.data.helpers.data_handlers import (
     ExperimentDataHandler,
 )
 from deepalpharesearch.trading.performance import Performance
-from deepalpharesearch.utils import generate_random_id, iso8601_to_unix
+from deepalpharesearch.utils import (
+    generate_random_id,
+    iso8601_to_unix,
+    candle_interval_to_unix,
+)
 from shared.types.data import ExperimentStatus, TrialStatus
 
 logger = logging.getLogger(__name__)
@@ -93,9 +97,8 @@ class Experimenter:
                 )
 
         # Check that the backtesting cycle window is larger than the candle interval
-        if (
-            self.experiment_config["backtesting_cycle_window"]
-            < self.experiment_config["candle_interval"]
+        if self.experiment_config["backtesting_cycle_window"] < candle_interval_to_unix(
+            self.experiment_config["candle_interval"]
         ):
             raise ValueError(
                 f"Backtesting cycle window "
@@ -103,6 +106,10 @@ class Experimenter:
                 f"is smaller than the candle interval "
                 f"({self.experiment_config['candle_interval']})"
             )
+
+        self.market_data_handler = MarketDataHandler()
+
+        logger.info("Downloading market data required for the experiment ...")
 
         # Prepare data, download if necessary
         required_market_data_ids = []
@@ -121,6 +128,8 @@ class Experimenter:
             market_data_ids=required_market_data_ids
         )
 
+        logger.info("Downloading market data required for the benchmark ...")
+
         # Prepare benchmark data
         benchmark_exchange = self.experiment_config["benchmark"][0]
         benchmark_pair = self.experiment_config["benchmark"][1]
@@ -134,7 +143,6 @@ class Experimenter:
         )
         benchmark_market_data_id = data_downloader.run()
 
-        self.market_data_handler = MarketDataHandler()
         self.benchmark_data = self.market_data_handler.load_data(
             market_data_ids=[benchmark_market_data_id]
         )

@@ -12,9 +12,10 @@ from typing import ClassVar, List, Type, Dict
 
 from deepalpharesearch.data.market_data import MultiLevelMarketData
 from deepalpharesearch.trading.enums import CandleFocus, OrderDirection
+from deepalpharesearch.trading.exceptions import BacktestingCycleStopSignal
 from deepalpharesearch.trading.order import Order, OrderType, OrderTIF
-from deepalpharesearch.utils import unix_to_iso8601
 from deepalpharesearch.strategy.strategy_parameters import BaseStrategyParameters
+from deepalpharesearch.utils import unix_to_iso8601
 
 
 DEFAULT_CANDLE_FOCUS = CandleFocus.CLOSE.value
@@ -37,9 +38,8 @@ class Strategy(ABC):
         parameters_model: Class variable specifying the strategy's parameter
             model type. Each subclass should override this with its own
             parameter model.
-        exchanges: List of exchange names the strategy operates on.
-        pairs: List of trading pair names the strategy trades.
         params: Strategy-specific parameters.
+        exchange_pairs: Dictionary of exchange and pair names to trade.
         data: Market data for the strategy.
         candidate_orders: List of potential orders to be executed.
         entry_targets: Entry price and quantity targets per pair.
@@ -51,7 +51,7 @@ class Strategy(ABC):
     # Each subclass should override this with its own parameter model
     parameters_model: ClassVar[Type[BaseStrategyParameters]] = BaseStrategyParameters
 
-    # TODO : remove exchanges_pairs from the constructor
+    # TODO : in the future handle the exchanges and pairs as strategy parameters
     def __init__(self, exchange_pairs: Dict[str, str], **kwargs):
         """Initialize the strategy with configuration parameters.
 
@@ -71,7 +71,6 @@ class Strategy(ABC):
         # Validate parameters using the specific model for this strategy
         self.params = self.parameters_model(**kwargs)
 
-        # Other instance variables
         self.data = None
 
         self.candidate_orders = []
@@ -98,8 +97,11 @@ class Strategy(ABC):
             List of new orders to be executed.
 
         """
-        self._update_context(data)
-        self._update_targets()
+        try:
+            self._update_context(data)
+            self._update_targets()
+        except BacktestingCycleStopSignal:
+            return []
         self._identify_candidate_orders(timestamp)
         new_orders = self._select_new_orders()
 

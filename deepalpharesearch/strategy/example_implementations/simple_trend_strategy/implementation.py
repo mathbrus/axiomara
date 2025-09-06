@@ -2,9 +2,10 @@ import logging
 from typing import List, ClassVar, Type
 
 from deepalpharesearch.data.market_data import MultiLevelMarketData
+from deepalpharesearch.strategy.strategy import Strategy
+from deepalpharesearch.trading.exceptions import BacktestingCycleStopSignal
 from deepalpharesearch.trading.order import Order, OrderDirection
 from deepalpharesearch.trading.target import Target
-from deepalpharesearch.strategy.strategy import Strategy
 
 # Use relative import for parameters to support runtime file movement
 from .parameters import SimpleTrendStrategyParameters
@@ -85,18 +86,24 @@ class SimpleTrendStrategy(Strategy):
         """
         # Simple trend following strategy: if price is higher than
         # "lookback_periods" candles ago, go long, else go short
-        for exchange in self.exchanges:
-            for pair in self.pairs:
-                # Use the lookback parameter from the model
+        for exchange, pair in self.exchange_pairs.items():
+            # Use the lookback parameter from the model
+            try:
                 timestamp, target_value = self.data.get_value_from_candle(
                     exchange,
                     pair,
                     self.params.candle_focus,
                     index=-(self.params.lookback_periods + 1),
                 )
-
                 self.entry_targets[pair] = Target(target_value, 1, timestamp)
                 self.exit_targets[pair] = Target(target_value, 1, timestamp)
+            except IndexError:
+                message = (
+                    f"Not enough data history to look back "
+                    f"{self.params.lookback_periods} periods."
+                )
+                logger.warning(message)
+                raise BacktestingCycleStopSignal(message)
 
     def _select_new_orders(self) -> List[Order]:
         """Select which candidate orders to execute.
