@@ -147,6 +147,8 @@ class TrialDataHandler:
 
     Attributes
     ----------
+        engine: Database engine for data persistence.
+        metadata: Database metadata for data persistence.
         trial_id: Unique identifier for the trial.
         experiment_id: Identifier of the parent experiment.
 
@@ -253,7 +255,7 @@ class MarketDataHandler:
         self.metadata = get_database_metadata()
 
     def get_master_table_entry(
-        self, exchange: str, pair: str, since: int, until: int, candle_interval: str
+        self, exchange: str, pair: str, since: str, until: str, candle_interval: str
     ) -> str | None:
         """Get the master market data entry if it exists.
 
@@ -295,8 +297,8 @@ class MarketDataHandler:
         self,
         exchange: str,
         pair: str,
-        since: int,
-        until: int,
+        since: str,
+        until: str,
         candle_interval: str,
         market_data_type: MarketDataType,
         rows_count_theoretical: int,
@@ -313,10 +315,10 @@ class MarketDataHandler:
             until: End time for data download in ISO 8601 format.
             candle_interval: Interval for OHLCV candles (e.g., '1m', '1h', '1d').
             market_data_type: Type of market data.
-            table_id: Table identifier of the market data object to reference
-                in the DB (only provide if reusing existing market data).
             rows_count_theoretical: Theoretical number of rows that a
                 market data object should have.
+            table_id: Table identifier of the market data object to reference
+                in the DB (only provide if reusing existing market data).
             is_consistent: Whether the market data object is consistent (only provide
                 if reusing existing market data).
 

@@ -156,6 +156,11 @@ class MultiLevelMarketData:
         pairs that are quoted in USDT, creating a price reference
         dictionary.
 
+        Args:
+        ----
+            index: Index of the candle to retrieve prices from.
+                Defaults to -1 (latest candle).
+
         Returns:
         -------
             A dictionary mapping symbols to their latest USDT prices.
