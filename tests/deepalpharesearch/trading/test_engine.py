@@ -8,10 +8,8 @@ from deepalpharesearch.trading.enums import OrderDirection, OrderTIF, OrderType
 
 @pytest.fixture
 def sample_wallet():
-    exchanges = ["binance"]
-    pairs = ["BTC/USDT", "ETH/USDT"]
     initial_balances = {"binance": {"BTC": 1.0, "ETH": 5.0, "USDT": 10000.0}}
-    return Wallet(exchanges=exchanges, pairs=pairs, initial_balances=initial_balances)
+    return Wallet(initial_balances=initial_balances)
 
 
 @pytest.fixture

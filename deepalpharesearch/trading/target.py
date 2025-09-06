@@ -8,9 +8,9 @@ class Target:
 
     Attributes
     ----------
-        price (float): Target price for the trade.
-        qty (float): Quantity to trade at the target price.
-        timestamp (int): Unix timestamp in milliseconds when the target
+        price: Target price for the trade.
+        qty: Quantity to trade at the target price.
+        timestamp: Unix timestamp in milliseconds when the target
             should be reached.
 
     """

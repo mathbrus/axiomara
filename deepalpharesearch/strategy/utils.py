@@ -1,5 +1,4 @@
 import os
-from typing import Dict, Any
 
 from minio import Minio
 
@@ -7,7 +6,7 @@ from deepalpharesearch.strategy.strategy import Strategy
 from shared.minio import load_strategy_from_minio
 
 
-def get_strategy(config: Dict[str, Any], minio_client: Minio) -> Strategy:
+def get_strategy(strategy_name: str, minio_client: Minio) -> Strategy:
     """Load and return a strategy class based on configuration from MinIO.
 
     This function loads a strategy from MinIO storage and returns the strategy class.
@@ -15,8 +14,7 @@ def get_strategy(config: Dict[str, Any], minio_client: Minio) -> Strategy:
 
     Args:
     ----
-        config: Configuration dictionary containing:
-            - strategy_name: The name of the strategy to load
+        strategy_name: The name of the strategy to load
         minio_client: The MinIO client to use to load the strategy
 
     Returns:
@@ -32,7 +30,6 @@ def get_strategy(config: Dict[str, Any], minio_client: Minio) -> Strategy:
 
     """
     # Extract configuration
-    strategy_name = config.get("name")
     if not strategy_name:
         raise ValueError("'name' is required in configuration")
 

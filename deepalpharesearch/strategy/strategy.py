@@ -8,18 +8,14 @@ and management.
 
 from abc import ABC, abstractmethod
 import logging
-from typing import ClassVar, List, Type
+from typing import ClassVar, List, Type, Dict
 
 from deepalpharesearch.data.market_data import MultiLevelMarketData
-from deepalpharesearch.trading.enums import CandleFocus, OrderDirection
-from deepalpharesearch.trading.order import Order, OrderType, OrderTIF
-from deepalpharesearch.utils import unix_to_iso8601
+from deepalpharesearch.trading.enums import OrderDirection
+from deepalpharesearch.trading.exceptions import BacktestingCycleStopSignal
+from deepalpharesearch.trading.order import Order
 from deepalpharesearch.strategy.strategy_parameters import BaseStrategyParameters
-
-
-DEFAULT_CANDLE_FOCUS = CandleFocus.CLOSE.value
-DEFAULT_ORDER_TYPE = OrderType.LIMIT
-DEFAULT_TIME_IN_FORCE = OrderTIF.GTC
+from deepalpharesearch.utils import unix_to_iso8601
 
 logger = logging.getLogger(__name__)
 
@@ -37,9 +33,8 @@ class Strategy(ABC):
         parameters_model: Class variable specifying the strategy's parameter
             model type. Each subclass should override this with its own
             parameter model.
-        exchanges: List of exchange names the strategy operates on.
-        pairs: List of trading pair names the strategy trades.
         params: Strategy-specific parameters.
+        exchange_pairs: Dictionary of exchange and pair names to trade.
         data: Market data for the strategy.
         candidate_orders: List of potential orders to be executed.
         entry_targets: Entry price and quantity targets per pair.
@@ -51,13 +46,13 @@ class Strategy(ABC):
     # Each subclass should override this with its own parameter model
     parameters_model: ClassVar[Type[BaseStrategyParameters]] = BaseStrategyParameters
 
-    def __init__(self, exchanges: List[str], pairs: List[str], **kwargs):
+    # TODO : in the future handle the exchanges and pairs as strategy parameters
+    def __init__(self, exchange_pairs: Dict[str, str], **kwargs):
         """Initialize the strategy with configuration parameters.
 
         Args:
         ----
-            exchanges: List of exchange names to trade on.
-            pairs: List of trading pair names to trade.
+            exchange_pairs: Dictionary of exchange and pair names to trade.
             **kwargs: Additional keyword arguments for strategy parameters.
 
         Note:
@@ -66,13 +61,11 @@ class Strategy(ABC):
             parameter model defined by the strategy subclass.
 
         """
-        self.exchanges = exchanges
-        self.pairs = pairs
+        self.exchange_pairs = exchange_pairs
 
         # Validate parameters using the specific model for this strategy
         self.params = self.parameters_model(**kwargs)
 
-        # Other instance variables
         self.data = None
 
         self.candidate_orders = []
@@ -99,8 +92,11 @@ class Strategy(ABC):
             List of new orders to be executed.
 
         """
-        self._update_context(data)
-        self._update_targets()
+        try:
+            self._update_context(data)
+            self._update_targets()
+        except BacktestingCycleStopSignal:
+            return []
         self._identify_candidate_orders(timestamp)
         new_orders = self._select_new_orders()
 
@@ -146,56 +142,55 @@ class Strategy(ABC):
             debug information about created orders.
 
         """
-        for exchange in self.exchanges:
-            for pair in self.pairs:
-                ts, latest_value_from_candle = self.data.get_value_from_candle(
-                    exchange, pair, self.params.candle_focus, index=-1
+        for exchange, pair in self.exchange_pairs.items():
+            ts, latest_value_from_candle = self.data.get_value_from_candle(
+                exchange, pair, self.params.candle_focus, index=-1
+            )
+            if (
+                latest_value_from_candle >= self.entry_targets[pair].price
+            ):  # Price in action territory
+                self.candidate_orders.append(
+                    Order(
+                        pair=pair,
+                        direction=OrderDirection.LONG,
+                        price=latest_value_from_candle,
+                        qty=self.entry_targets[pair].qty,
+                        type=self.params.order_type,
+                        time_in_force=self.params.time_in_force,
+                        exchange=exchange,
+                    )
                 )
-                if (
-                    latest_value_from_candle >= self.entry_targets[pair].price
-                ):  # Price in action territory
-                    self.candidate_orders.append(
-                        Order(
-                            pair=pair,
-                            direction=OrderDirection.LONG,
-                            price=latest_value_from_candle,
-                            qty=self.entry_targets[pair].qty,
-                            type=self.params.order_type,
-                            time_in_force=self.params.time_in_force,
-                            exchange=exchange,
-                        )
-                    )
 
-                    logger.debug(
-                        f"{unix_to_iso8601(timestamp)} : "
-                        f"New long order for pair {pair} on {exchange} "
-                        f"at price {latest_value_from_candle} ; "
-                        f"Entry target : {self.entry_targets[pair].price} ; "
-                        f"Timestamp delta : {timestamp - ts} milliseconds"
-                    )
+                logger.debug(
+                    f"{unix_to_iso8601(timestamp)} : "
+                    f"New long order for pair {pair} on {exchange} "
+                    f"at price {latest_value_from_candle} ; "
+                    f"Entry target : {self.entry_targets[pair].price} ; "
+                    f"Timestamp delta : {timestamp - ts} milliseconds"
+                )
 
-                elif (
-                    latest_value_from_candle <= self.exit_targets[pair].price
-                ):  # Price in action territory
-                    self.candidate_orders.append(
-                        Order(
-                            pair=pair,
-                            direction=OrderDirection.SHORT,
-                            price=latest_value_from_candle,
-                            qty=self.exit_targets[pair].qty,
-                            type=self.params.order_type,
-                            time_in_force=self.params.time_in_force,
-                            exchange=exchange,
-                        )
+            elif (
+                latest_value_from_candle <= self.exit_targets[pair].price
+            ):  # Price in action territory
+                self.candidate_orders.append(
+                    Order(
+                        pair=pair,
+                        direction=OrderDirection.SHORT,
+                        price=latest_value_from_candle,
+                        qty=self.exit_targets[pair].qty,
+                        type=self.params.order_type,
+                        time_in_force=self.params.time_in_force,
+                        exchange=exchange,
                     )
+                )
 
-                    logger.debug(
-                        f"{unix_to_iso8601(timestamp)} : "
-                        f"New short order for pair {pair} on {exchange} "
-                        f"at price {latest_value_from_candle} ; "
-                        f"Exit target : {self.exit_targets[pair].price} ; "
-                        f"Timestamp delta : {timestamp - ts} milliseconds"
-                    )
+                logger.debug(
+                    f"{unix_to_iso8601(timestamp)} : "
+                    f"New short order for pair {pair} on {exchange} "
+                    f"at price {latest_value_from_candle} ; "
+                    f"Exit target : {self.exit_targets[pair].price} ; "
+                    f"Timestamp delta : {timestamp - ts} milliseconds"
+                )
 
     @abstractmethod
     def _select_new_orders(self) -> List[Order]:

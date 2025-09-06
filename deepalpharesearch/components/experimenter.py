@@ -1,9 +1,20 @@
 import logging
 
 from deepalpharesearch.components.backtester import Backtester
-from deepalpharesearch.components.config_parser import ExperimentConfig
-from deepalpharesearch.helpers.data.data_handlers import ExperimentDataHandler
-from deepalpharesearch.utils import generate_random_id
+from deepalpharesearch.components.datadownloader import DataDownloader
+from deepalpharesearch.data.helpers.data_handlers import (
+    MarketDataHandler,
+    ExperimentDataHandler,
+)
+from deepalpharesearch.trading.enums import CandleFocus
+from deepalpharesearch.trading.performance import Performance
+from deepalpharesearch.trading.utils import split_pair
+from deepalpharesearch.utils import (
+    generate_random_id,
+    iso8601_to_unix,
+    candle_interval_to_unix,
+)
+from shared.types.data import ExperimentStatus, TrialStatus
 
 logger = logging.getLogger(__name__)
 
@@ -12,57 +23,167 @@ class Experimenter:
     """A class to manage and run experiments.
 
     Handles the execution of trading strategy experiments with multiple trials.
-    It manages experiment configuration, parameter variations, and trial execution.
 
     Attributes
     ----------
-        config: The experiment configuration.
-        experiment_config: The experiment-specific configuration.
+        experiment_config : Dictionary containing the experiment config.
         experiment_id: Unique identifier for the experiment.
-        number_of_trials: Number of trials to run in the experiment.
-        strategy_parameters: Dictionary of strategy parameters and their values.
-        strategy_name: Name of the strategy being tested.
         experiment_data_handler: Handler for experiment data storage.
+        market_data_handler: Handler for market data storage.
+        data: Market data.
+        benchmark_data: Benchmark data.
+        benchmark_exchange: Exchange of the benchmark.
+        benchmark_pair: Pair of the benchmark.
 
     """
 
-    def __init__(self, config: ExperimentConfig):
-        """Initialize the experimenter with configuration.
+    def __init__(
+        self,
+        number_of_trials: int,
+        strategy_name: str,
+        strategy_parameters: dict,
+        exchange_pairs: dict,
+        benchmark: tuple[str, str],
+        since: str,
+        until: str,
+        candle_interval: str,
+        initial_investment: dict,
+        backtesting_cycle_window: int,
+        max_backtesting_cycles: int,
+    ):
+        """Initialize the experimenter.
 
         Args:
         ----
-            config: The experiment configuration containing experiment settings,
-                strategy parameters, and other configuration.
+            number_of_trials: Number of trials to run.
+            strategy_name: Name of the strategy to use.
+            strategy_parameters: Parameters of the strategy.
+            exchange_pairs: Dictionary of exchange and pair names to trade.
+            benchmark: Tuple of exchange and pair names for the benchmark.
+            since: Start time in ISO8601 format.
+            until: End time in ISO8601 format.
+            candle_interval: Candle interval in milliseconds.
+            initial_investment: Initial investment dict.
+            backtesting_cycle_window: Backtesting cycle window in milliseconds.
+            max_backtesting_cycles: Maximum number of backtesting cycles.
 
         Raises:
         ------
             ValueError: If the number of trials is greater than the number of
-                parameter values for any strategy parameter.
+                parameter values for any strategy parameter or if
+                the backtesting cycle window is smaller than the candle interval.
 
         """
-        self.config = config
-        self.experiment_config = self.config.get_experiment()
-        self.experiment_id = self.experiment_config["id"]
-        self.number_of_trials = self.experiment_config["number_of_trials"]
-        self.strategy_parameters = self.config.get_strategy_parameters()
-        self.strategy_name = self.config.get_strategy()["name"]
-
-        # Initialize experiment data handler
-        self.experiment_data_handler = ExperimentDataHandler()
-        self.experiment_data_handler.insert_experiment(
-            experiment_id=self.experiment_id,
-            strategy_name=self.strategy_name,
-            num_trials=self.number_of_trials,
-        )
+        self.experiment_config = {
+            "number_of_trials": number_of_trials,
+            "strategy_name": strategy_name,
+            "strategy_parameters": strategy_parameters,
+            "exchange_pairs": exchange_pairs,
+            "benchmark": benchmark,
+            "since": since,
+            "until": until,
+            "start_ts": iso8601_to_unix(since),
+            "end_ts": iso8601_to_unix(until),
+            "candle_interval": candle_interval,
+            "initial_investment": initial_investment,
+            "backtesting_cycle_window": backtesting_cycle_window,
+            "max_backtesting_cycles": max_backtesting_cycles,
+        }
+        self.experiment_id = generate_random_id()
 
         # Check that the number of trials is equal to the number of parameter values
-        for parameter_name, parameter_values in self.strategy_parameters.items():
-            if self.number_of_trials > len(parameter_values):
+        for p_name, p_values in self.experiment_config["strategy_parameters"].items():
+            if self.experiment_config["number_of_trials"] > len(p_values):
                 raise ValueError(
-                    f"Number of trials ({self.number_of_trials}) "
+                    f"Number of trials ({self.experiment_config['number_of_trials']}) "
                     f"not equal to the number of parameter values "
-                    f"({len(parameter_values)}) of parameter {parameter_name}"
+                    f"({len(p_values)}) of parameter {p_name}"
                 )
+
+        # Check that the backtesting cycle window is larger than the candle interval
+        if self.experiment_config["backtesting_cycle_window"] < candle_interval_to_unix(
+            self.experiment_config["candle_interval"]
+        ):
+            raise ValueError(
+                f"Backtesting cycle window "
+                f"({self.experiment_config['backtesting_cycle_window']}) "
+                f"is smaller than the candle interval "
+                f"({self.experiment_config['candle_interval']})"
+            )
+
+        self.market_data_handler = MarketDataHandler()
+
+        logger.info("Downloading market data required for the experiment ...")
+
+        # Prepare data, download if necessary
+        required_market_data_ids = []
+        for exchange, pair in self.experiment_config["exchange_pairs"].items():
+            data_downloader = DataDownloader(
+                exchange=exchange,
+                pair=pair,
+                since=self.experiment_config["since"],
+                until=self.experiment_config["until"],
+                candle_interval=self.experiment_config["candle_interval"],
+            )
+            required_market_data_ids.append(data_downloader.run())
+
+        # Load data (use the list for actual data loading)
+        self.data = self.market_data_handler.load_data(
+            market_data_ids=required_market_data_ids
+        )
+
+        logger.info("Downloading market data required for the benchmark ...")
+
+        # Prepare benchmark data
+        self.benchmark_exchange = self.experiment_config["benchmark"][0]
+        self.benchmark_pair = self.experiment_config["benchmark"][1]
+
+        data_downloader = DataDownloader(
+            exchange=self.benchmark_exchange,
+            pair=self.benchmark_pair,
+            since=self.experiment_config["since"],
+            until=self.experiment_config["until"],
+            candle_interval=self.experiment_config["candle_interval"],
+        )
+        benchmark_market_data_id = data_downloader.run()
+
+        self.benchmark_data = self.market_data_handler.load_data(
+            market_data_ids=[benchmark_market_data_id]
+        )
+
+        # Initialize experiment data handler
+        self.experiment_data_handler = ExperimentDataHandler(
+            experiment_id=self.experiment_id,
+            experiment_config=self.experiment_config,
+            benchmark_market_data_id=benchmark_market_data_id,
+            required_market_data_ids=required_market_data_ids,
+        )
+
+    def _compute_performance_of_benchmark(self):
+        """Compute the performance of the benchmark."""
+        benchmark_performance = Performance(initial_investment=1.0)
+
+        for i in range(self.benchmark_data.shape[0]):
+
+            timestamp, _ = self.benchmark_data.get_value_from_candle(
+                exchange=self.benchmark_exchange,
+                pair=self.benchmark_pair,
+                candle_focus=CandleFocus.CLOSE.value,  # Irrelevant
+                index=i,
+            )
+
+            benchmark_currency = split_pair(self.benchmark_pair)[0]
+
+            benchmark_performance.add_snapshot(
+                self.benchmark_data.get_current_usdt_market_prices(i)[
+                    benchmark_currency
+                ],
+                timestamp=timestamp,
+            )
+
+        self.experiment_data_handler.persist_benchmark_performance_data(
+            performance=benchmark_performance,
+        )
 
     def run(self):
         """Run the experiment with multiple trials using different parameters.
@@ -78,18 +199,38 @@ class Experimenter:
 
         """
         logger.info(f"Starting experiment {self.experiment_id} ...")
-        for trial_number in range(1, self.number_of_trials + 1):
-            params = {
-                k: v[trial_number - 1] for k, v in self.strategy_parameters.items()
-            }
-            trial_id = generate_random_id()
-            logger.info(
-                f"Launching backtester for trial {trial_id} "
-                f"with parameters {params}"
-            )
-            self._run_trial(trial_id, params)
 
-    def _run_trial(self, trial_id: str, params: dict):
+        # Create experiments table entry
+        self.experiment_data_handler.insert_experiment()
+
+        experiment_status = ExperimentStatus.SUCCESS
+
+        try:
+            for trial_number in range(
+                1, self.experiment_config["number_of_trials"] + 1
+            ):
+                params = {
+                    k: v[trial_number - 1]
+                    for k, v in self.experiment_config["strategy_parameters"].items()
+                }
+                trial_id = generate_random_id()
+                logger.info(
+                    f"Launching backtester for trial {trial_id} "
+                    f"with parameters {params}"
+                )
+                trial_status = self._run_trial(trial_id, params)
+                if trial_status == TrialStatus.FAILED:
+                    experiment_status = ExperimentStatus.FAILED
+
+            logger.info("Computing performance of benchmark...")
+            self._compute_performance_of_benchmark()
+        except Exception as e:
+            logger.exception(f"Error during experiment execution. {e}")
+            experiment_status = ExperimentStatus.FAILED
+        finally:
+            self.experiment_data_handler.complete_experiment(status=experiment_status)
+
+    def _run_trial(self, trial_id: str, params: dict) -> TrialStatus:
         """Run a single trial of the experiment.
 
         Creates and runs a Backtester instance for a single trial with
@@ -101,11 +242,17 @@ class Experimenter:
             params: Dictionary of strategy parameters for this trial.
                 Each parameter should have a single value for this trial.
 
+        Returns:
+        -------
+            The status of the trial.
+
         """
         backtester = Backtester(
-            config=self.config,
+            experiment_config=self.experiment_config,
             experiment_id=self.experiment_id,
             trial_id=trial_id,
-            **params,
+            trial_parameters=params,
+            data=self.data,
         )
-        backtester.run()
+        trial_status = backtester.run()
+        return trial_status

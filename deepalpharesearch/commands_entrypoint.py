@@ -7,11 +7,11 @@ logger = logging.getLogger(__name__)
 command_handler = CommandHandler()
 
 
-@command_handler.register("run_experiment")
-def run_experiment(payload: dict) -> int:
-    """Entry point for experiment mode.
+@command_handler.register("create_experiment")
+def create_experiment(payload: dict) -> int:
+    """Entry point for experiment creation.
 
-    This function handles the execution of trading experiments based on the provided
+    This function handles the creation of experiments based on the provided
     configuration. It creates an Experimenter instance and runs the experiment.
 
     Args:
@@ -26,7 +26,7 @@ def run_experiment(payload: dict) -> int:
 
     Note:
     ----
-        This function is registered as a command handler for the "run_experiment"
+        This function is registered as a command handler for the "create_experiment"
         command type. It is called when a message with this command type is received
         through the command channel.
 
@@ -34,16 +34,26 @@ def run_experiment(payload: dict) -> int:
     logger.info("Launching experiment...")
     # Import here to avoid loading module when it's not used
     from deepalpharesearch.components.experimenter import Experimenter
-    from deepalpharesearch.config_parser import ExperimentConfig
 
     try:
-        config = ExperimentConfig(config_data=payload)
-        experimenter = Experimenter(config=config)
+
+        experimenter = Experimenter(
+            number_of_trials=payload["number_of_trials"],
+            strategy_name=payload["strategy_name"],
+            strategy_parameters=payload["strategy_parameters"],
+            exchange_pairs=payload["exchange_pairs"],
+            benchmark=payload["benchmark"],
+            since=payload["since"],
+            until=payload["until"],
+            candle_interval=payload["candle_interval"],
+            initial_investment=payload["initial_investment"],
+            backtesting_cycle_window=payload["backtesting_cycle_window"],
+            max_backtesting_cycles=payload["max_backtesting_cycles"],
+        )
         experimenter.run()
 
-    # Integrate custom data downloader exception
     except Exception as e:
-        logger.exception(f"Failed to run experiment. {e}")
+        logger.exception(f"Failed to create and run experiment. {e}")
         return 1
 
     return 0

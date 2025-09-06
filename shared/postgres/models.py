@@ -39,11 +39,7 @@ class MasterMarketDataModel(DBModel):
 
 
 class ExperimentsModel(DBModel):
-    """Model for storing experiment configurations.
-
-    This model tracks experiment metadata including strategy name, number of trials, and
-    creation timestamp.
-    """
+    """Model for the experiments table."""
 
     __table_type__ = TableType.EXPERIMENTS
 
@@ -51,6 +47,14 @@ class ExperimentsModel(DBModel):
     strategy_name: str = Field(...)
     num_trials: int = Field(...)
     created_at: datetime = Field(...)
+    completed_at: Union[datetime, None] = Field(
+        None, sa=SQLAlchemyConfig(nullable=True)
+    )
+    status: str = Field(...)
+    benchmark_market_data_id: str = Field(...)
+    required_market_data_ids: str = Field(...)  # Store as JSON string
+    since: str = Field(...)
+    until: str = Field(...)
 
     @classmethod
     def get_table_name(cls) -> str:
@@ -65,17 +69,13 @@ class ExperimentsModel(DBModel):
 
 
 class TrialsModel(DBModel):
-    """Model for tracking individual trials within experiments.
-
-    This model stores trial metadata including status, creation time, and completion
-    time.
-    """
+    """Model for the trials table."""
 
     __table_type__ = TableType.TRIALS
 
     id: str = Field(..., sa=SQLAlchemyConfig(primary_key=True))
     experiment_id: str = Field(..., sa=SQLAlchemyConfig(index=True))
-    status: str = Field(...)  # 'running' or 'success'
+    status: str = Field(...)
     created_at: datetime = Field(...)
     completed_at: Union[datetime, None] = Field(
         None, sa=SQLAlchemyConfig(nullable=True)
@@ -94,10 +94,7 @@ class TrialsModel(DBModel):
 
 
 class MarketDataModel(DBModel):
-    """Model for market data.
-
-    This model represents candlestick data with timestamp and price/volume information.
-    """
+    """Model for market data table."""
 
     __table_type__ = TableType.MARKET_DATA
 
@@ -132,7 +129,7 @@ class MarketDataModel(DBModel):
 
 
 class TrialPerformanceModel(DBModel):
-    """Model for tracking trading performance metrics of a trial."""
+    """Model for trial performance tables."""
 
     __table_type__ = TableType.TRIAL_PERFORMANCE
 
@@ -151,7 +148,7 @@ class TrialPerformanceModel(DBModel):
 
         Returns:
         -------
-            The generated table name in the format 'performance.{trial_id}'.
+            The generated table name in the format 'trial_performance.{trial_id}'.
 
         Raises:
         ------
@@ -159,6 +156,40 @@ class TrialPerformanceModel(DBModel):
 
         """
         if not trial_id:
-            raise ValueError("Trial ID is required for Performance table names")
+            raise ValueError("Trial ID is required for trial performance table names")
 
         return f"{cls.__table_type__.value}.{trial_id}"
+
+
+class BenchmarkPerformanceModel(DBModel):
+    """Model for benchmark performance tables."""
+
+    __table_type__ = TableType.BENCHMARK_PERFORMANCE
+
+    timestamp: datetime = Field(..., sa=SQLAlchemyConfig(primary_key=True))
+    roi: float = Field(...)
+
+    @classmethod
+    def get_table_name(cls, experiment_id: str) -> str:
+        """Generate experiment performance table name using experiment_id.
+
+        Args:
+        ----
+            experiment_id: The unique identifier for the experiment.
+
+        Returns:
+        -------
+            The generated table name in the format
+                'benchmark_performance.{experiment_id}'.
+
+        Raises:
+        ------
+            ValueError: If experiment_id is empty or None.
+
+        """
+        if not experiment_id:
+            raise ValueError(
+                "Experiment ID is required for benchmark performance table names"
+            )
+
+        return f"{cls.__table_type__.value}.{experiment_id}"

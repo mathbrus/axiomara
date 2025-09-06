@@ -7,7 +7,9 @@ platform, including data retrieval, experiment management, and performance track
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from api.experiments.endpoints import router as experiments_router
 from api.market_data.endpoints import router as market_data_router
+from api.trials.endpoints import router as trials_router
 
 
 # Move these to a separate config file
@@ -27,7 +29,7 @@ app.add_middleware(
 )
 
 # Include routers from category modules
-# app.include_router(trials_router)
-# app.include_router(experiments_router)
+app.include_router(trials_router)
+app.include_router(experiments_router)
 app.include_router(market_data_router)
 # app.include_router(strategies_router)

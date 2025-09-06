@@ -1,3 +1,4 @@
+import json
 import logging
 from typing import List
 
@@ -7,7 +8,6 @@ from sqlalchemy.exc import ProgrammingError
 
 from deepalpharesearch.data.market_data import MultiLevelMarketData
 from deepalpharesearch.trading.performance import Performance
-from deepalpharesearch.trading.order_book import Orderbook
 from deepalpharesearch.utils import (
     datetime_to_int_timestamp,
     generate_random_id,
@@ -25,7 +25,12 @@ from shared.postgres.operations import (
     read_dataframe_from_table,
 )
 from shared.postgres.table_types import TableType
-from shared.types.data import MarketDataType, MarketDataStatus, TrialStatus
+from shared.types.data import (
+    MarketDataType,
+    MarketDataStatus,
+    TrialStatus,
+    ExperimentStatus,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -39,29 +44,47 @@ class ExperimentDataHandler:
 
     Attributes
     ----------
+        engine: Database engine for data persistence.
+        metadata: Database metadata for data persistence.
         experiment_id: Unique identifier for the experiment.
-        strategy_name: Name of the strategy being tested
-            (optional when reading existing experiment).
-        num_trials: Number of trials planned for this experiment
-            (optional when reading existing experiment).
+        strategy_name: Name of the strategy.
+        num_trials: Number of trials.
+        benchmark_market_data_id: Id of the benchmark market data.
+        required_market_data_ids: List of market data ids.
+        since: Start time in ISO8601 format.
+        until: End time in ISO8601 format.
 
     """
 
     def __init__(
         self,
         experiment_id: str,
-        strategy_name: str | None = None,
-        num_trials: int | None = None,
+        experiment_config: dict,
+        benchmark_market_data_id: str,
+        required_market_data_ids: List[str],
     ):
-        """Initialize the experiment data handler."""
+        """Initialize the experiment data handler.
+
+        Args:
+        ----
+            experiment_id: Unique identifier for the experiment.
+            experiment_config: Configuration for the experiment.
+            benchmark_market_data_id: Id of the benchmark market data.
+            required_market_data_ids: List of market data ids.
+
+        """
         self.engine = get_database_engine()
         self.metadata = get_database_metadata()
         self.experiment_id = experiment_id
-        self.strategy_name = strategy_name
-        self.num_trials = num_trials
+        self.strategy_name = experiment_config["strategy_name"]
+        self.num_trials = experiment_config["number_of_trials"]
+        self.benchmark_market_data_id = benchmark_market_data_id
+        self.required_market_data_ids = required_market_data_ids
+        self.since = experiment_config["since"]
+        self.until = experiment_config["until"]
 
     def insert_experiment(self) -> None:
-        """Insert a new experiment entry.
+        """Insert a new experiment entry with 'running' status.
 
         Note:
         ----
@@ -69,45 +92,49 @@ class ExperimentDataHandler:
             creation time.
 
         """
-        if self.strategy_name is None or self.num_trials is None:
-            raise ValueError(
-                "Strategy name and number of trials are required when "
-                "creating a new experiment"
-            )
-
+        required_market_data_ids_as_json = json.dumps(self.required_market_data_ids)
         insert_into_table(
             table_type=TableType.EXPERIMENTS,
             values={
                 "id": self.experiment_id,
                 "strategy_name": self.strategy_name,
                 "num_trials": self.num_trials,
-                "created_at": int_timestamp_to_datetime(
-                    int(time.time() * 1000)
-                ),  # time.time() returns seconds
+                "created_at": int_timestamp_to_datetime(int(time.time() * 1000)),
+                "completed_at": None,
+                "status": ExperimentStatus.RUNNING.value,
+                "benchmark_market_data_id": self.benchmark_market_data_id,
+                "required_market_data_ids": required_market_data_ids_as_json,
+                "since": self.since,
+                "until": self.until,
             },
             engine=self.engine,
             metadata=self.metadata,
         )
 
-    def get_market_data_ids(self) -> List[str]:
-        """Get the market data ids for the experiment.
+    def persist_benchmark_performance_data(self, performance: Performance) -> None:
+        """Persist the benchmark performance data to the database."""
+        insert_into_table(
+            table_type=TableType.BENCHMARK_PERFORMANCE,
+            values=performance.to_dataframe(),
+            engine=self.engine,
+            metadata=self.metadata,
+            **{"experiment_id": self.experiment_id},
+        )
 
-        Returns
-        -------
-            List of market data ids.
+    def complete_experiment(self, status: ExperimentStatus) -> None:
+        """Complete an experiment with corresponding status."""
+        table = table_factory(metadata=self.metadata, type=TableType.EXPERIMENTS)
 
-        """
-        # Create table object for SQLAlchemy expression
-        table = table_factory(metadata=self.metadata, type=TableType.MASTER_MARKET_DATA)
-
-        row = read_row_from_table(
-            table_type=TableType.MASTER_MARKET_DATA,
-            where_condition=table.c.experiment_id == self.experiment_id,
+        update_table(
+            table_type=TableType.EXPERIMENTS,
+            values={
+                "status": status.value,
+                "completed_at": int_timestamp_to_datetime(int(time.time() * 1000)),
+            },
+            where_condition=table.c.id == self.experiment_id,
             engine=self.engine,
             metadata=self.metadata,
         )
-
-        return row["market_data_ids"]
 
 
 class TrialDataHandler:
@@ -120,6 +147,8 @@ class TrialDataHandler:
 
     Attributes
     ----------
+        engine: Database engine for data persistence.
+        metadata: Database metadata for data persistence.
         trial_id: Unique identifier for the trial.
         experiment_id: Identifier of the parent experiment.
 
@@ -147,7 +176,7 @@ class TrialDataHandler:
             values={
                 "id": self.trial_id,
                 "experiment_id": self.experiment_id,
-                "status": TrialStatus.RUNNING,
+                "status": TrialStatus.RUNNING.value,
                 "created_at": int_timestamp_to_datetime(
                     int(time.time() * 1000)
                 ),  # time.time() returns seconds
@@ -157,12 +186,12 @@ class TrialDataHandler:
             metadata=self.metadata,
         )
 
-    def mark_trial_as_success(self) -> None:
-        """Mark a trial as successful.
+    def complete_trial(self, status: TrialStatus) -> None:
+        """Complete a trial with corresponding status.
 
         Note:
         ----
-            This method updates the trial's status to 'success' and sets
+            This method updates the trial's status and sets
             its completion time to the current timestamp.
 
         """
@@ -172,7 +201,7 @@ class TrialDataHandler:
         update_table(
             table_type=TableType.TRIALS,
             values={
-                "status": TrialStatus.SUCCESS,
+                "status": status.value,
                 "completed_at": int_timestamp_to_datetime(
                     int(time.time() * 1000)
                 ),  # time.time() returns seconds
@@ -183,7 +212,7 @@ class TrialDataHandler:
         )
 
     def persist_performance_data(self, performance: Performance) -> None:
-        """Save the experiment performance data to the database.
+        """Save the trial performance data to the database.
 
         Args:
         ----
@@ -196,52 +225,12 @@ class TrialDataHandler:
 
         """
         insert_into_table(
-            table_type=TableType.PERFORMANCE,
-            trial_id=self.trial_id,
-            data=performance.to_dataframe(),
+            table_type=TableType.TRIAL_PERFORMANCE,
+            values=performance.to_dataframe(),
             engine=self.engine,
             metadata=self.metadata,
+            **{"trial_id": self.trial_id},
         )
-
-    def persist_orderbook_data(self, orderbook: Orderbook) -> None:
-        """Save the orderbook history to the database.
-
-        Args:
-        ----
-            orderbook: Orderbook object containing the order history.
-
-        Note:
-        ----
-            Only archived orders are saved to the database. The order data
-            is converted to a DataFrame with specific columns before storage.
-
-        """
-        # Convert orderbook history to DataFrame
-        orderbook_data = []
-
-        # Process archived orders
-        for order in orderbook.orders_archive.values():
-            order_data = {
-                "termination_ts": int_timestamp_to_datetime(order.termination_ts),
-                "exchange": order.exchange,
-                "pair": order.pair,
-                "direction": str(order.direction),
-                "order_price": order.order_price,
-                "filled_price": order.filled_price,
-                "qty": order.qty,
-                "order_id": order.order_id,
-            }
-            orderbook_data.append(order_data)
-
-        if orderbook_data:
-            df = pd.DataFrame(orderbook_data)
-            insert_into_table(
-                table_type=TableType.ORDERBOOK_HISTORY,
-                trial_id=self.trial_id,
-                data=df,
-                engine=self.engine,
-                metadata=self.metadata,
-            )
 
 
 class MarketDataHandler:
@@ -255,7 +244,8 @@ class MarketDataHandler:
 
     Attributes
     ----------
-        database: Database connection for data persistence.
+        engine: Database engine for data persistence.
+        metadata: Database metadata for data persistence.
 
     """
 
@@ -265,7 +255,7 @@ class MarketDataHandler:
         self.metadata = get_database_metadata()
 
     def get_master_table_entry(
-        self, exchange: str, pair: str, since: int, until: int, candle_interval: str
+        self, exchange: str, pair: str, since: str, until: str, candle_interval: str
     ) -> str | None:
         """Get the master market data entry if it exists.
 
@@ -307,8 +297,8 @@ class MarketDataHandler:
         self,
         exchange: str,
         pair: str,
-        since: int,
-        until: int,
+        since: str,
+        until: str,
         candle_interval: str,
         market_data_type: MarketDataType,
         rows_count_theoretical: int,
@@ -325,10 +315,10 @@ class MarketDataHandler:
             until: End time for data download in ISO 8601 format.
             candle_interval: Interval for OHLCV candles (e.g., '1m', '1h', '1d').
             market_data_type: Type of market data.
-            table_id: Table identifier of the market data object to reference
-                in the DB (only provide if reusing existing market data).
             rows_count_theoretical: Theoretical number of rows that a
                 market data object should have.
+            table_id: Table identifier of the market data object to reference
+                in the DB (only provide if reusing existing market data).
             is_consistent: Whether the market data object is consistent (only provide
                 if reusing existing market data).
 

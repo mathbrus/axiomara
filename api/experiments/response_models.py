@@ -1,7 +1,7 @@
 """Response models for the experiments API endpoints.
 
 This module defines Pydantic models for structuring API responses related to
-experiment management.
+experiments management.
 """
 
-from shared.models import ExperimentsModel  # noqa
+from shared.postgres.models import ExperimentsModel, BenchmarkPerformanceModel  # noqa

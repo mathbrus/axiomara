@@ -33,14 +33,16 @@ class MultiLevelMarketData:
     Attributes
     ----------
         data: Nested dictionary storing market data organized by exchange and pair.
-        exchanges: List of exchange names being tracked.
-        pairs: List of trading pairs being tracked.
+        shape: The shape of the data.
+        last_timestamp: The last timestamp of the data.
 
     """
 
     def __init__(self):
         """Initialize the MultiLevelMarketData class."""
         self.data = NestedDict()
+        self.shape = None
+        self.last_timestamp = None
 
     def _get_exchange_pair_combinations(self) -> List[Tuple[str, str]]:
         """Get all exchange-pair combinations from the data.
@@ -73,6 +75,12 @@ class MultiLevelMarketData:
 
         """
         self.data[exchange][pair] = market_data.sort_values("timestamp")
+
+        # We suppose the all the data is for the same period
+        if self.last_timestamp is None:
+            self.last_timestamp = market_data["timestamp"].iloc[-1]
+        if self.shape is None:
+            self.shape = market_data.shape
 
     def get_value_from_candle(
         self, exchange: str, pair: str, candle_focus: CandleFocus, index: int = -1
@@ -148,6 +156,11 @@ class MultiLevelMarketData:
         pairs that are quoted in USDT, creating a price reference
         dictionary.
 
+        Args:
+        ----
+            index: Index of the candle to retrieve prices from.
+                Defaults to -1 (latest candle).
+
         Returns:
         -------
             A dictionary mapping symbols to their latest USDT prices.
@@ -159,6 +172,8 @@ class MultiLevelMarketData:
             in the returned dictionary.
 
         """
+        # TODO : define behavior when pair is traded on multiple exchanges
+
         market_prices = {"USDT": 1.0}  # USDT is always 1.0
         # Iterate through all exchanges and pairs to get the latest prices
         for exchange, pair in self._get_exchange_pair_combinations():
