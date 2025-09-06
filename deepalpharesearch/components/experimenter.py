@@ -6,7 +6,9 @@ from deepalpharesearch.data.helpers.data_handlers import (
     MarketDataHandler,
     ExperimentDataHandler,
 )
+from deepalpharesearch.trading.enums import CandleFocus
 from deepalpharesearch.trading.performance import Performance
+from deepalpharesearch.trading.utils import split_pair
 from deepalpharesearch.utils import (
     generate_random_id,
     iso8601_to_unix,
@@ -30,6 +32,8 @@ class Experimenter:
         market_data_handler: Handler for market data storage.
         data: Market data.
         benchmark_data: Benchmark data.
+        benchmark_exchange: Exchange of the benchmark.
+        benchmark_pair: Pair of the benchmark.
 
     """
 
@@ -131,12 +135,12 @@ class Experimenter:
         logger.info("Downloading market data required for the benchmark ...")
 
         # Prepare benchmark data
-        benchmark_exchange = self.experiment_config["benchmark"][0]
-        benchmark_pair = self.experiment_config["benchmark"][1]
+        self.benchmark_exchange = self.experiment_config["benchmark"][0]
+        self.benchmark_pair = self.experiment_config["benchmark"][1]
 
         data_downloader = DataDownloader(
-            exchange=benchmark_exchange,
-            pair=benchmark_pair,
+            exchange=self.benchmark_exchange,
+            pair=self.benchmark_pair,
             since=self.experiment_config["since"],
             until=self.experiment_config["until"],
             candle_interval=self.experiment_config["candle_interval"],
@@ -160,8 +164,21 @@ class Experimenter:
         benchmark_performance = Performance(initial_investment=1.0)
 
         for i in range(self.benchmark_data.shape[0]):
+
+            timestamp, _ = self.benchmark_data.get_value_from_candle(
+                exchange=self.benchmark_exchange,
+                pair=self.benchmark_pair,
+                candle_focus=CandleFocus.CLOSE.value,  # Irrelevant
+                index=i,
+            )
+
+            benchmark_currency = split_pair(self.benchmark_pair)[0]
+
             benchmark_performance.add_snapshot(
-                self.benchmark_data.get_current_usdt_market_prices(i)
+                self.benchmark_data.get_current_usdt_market_prices(i)[
+                    benchmark_currency
+                ],
+                timestamp=timestamp,
             )
 
         self.experiment_data_handler.persist_benchmark_performance_data(
@@ -208,7 +225,7 @@ class Experimenter:
             logger.info("Computing performance of benchmark...")
             self._compute_performance_of_benchmark()
         except Exception as e:
-            logger.error(f"Error during experiment execution. {e}")
+            logger.exception(f"Error during experiment execution. {e}")
             experiment_status = ExperimentStatus.FAILED
         finally:
             self.experiment_data_handler.complete_experiment(status=experiment_status)

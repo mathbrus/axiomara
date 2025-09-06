@@ -118,6 +118,7 @@ class ExperimentDataHandler:
             values=performance.to_dataframe(),
             engine=self.engine,
             metadata=self.metadata,
+            **{"experiment_id": self.experiment_id},
         )
 
     def complete_experiment(self, status: ExperimentStatus) -> None:
@@ -223,10 +224,10 @@ class TrialDataHandler:
         """
         insert_into_table(
             table_type=TableType.TRIAL_PERFORMANCE,
-            trial_id=self.trial_id,
-            data=performance.to_dataframe(),
+            values=performance.to_dataframe(),
             engine=self.engine,
             metadata=self.metadata,
+            **{"trial_id": self.trial_id},
         )
 
 

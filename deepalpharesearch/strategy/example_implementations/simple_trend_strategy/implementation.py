@@ -131,7 +131,7 @@ class SimpleTrendStrategy(Strategy):
         # We ensure that we do not have more than one open order per pair,
         # and keep only the most profitable one
 
-        for pair in self.pairs:
+        for pair in self.exchange_pairs.values():
             candidate_orders = [
                 order for order in self.candidate_orders if order.pair == pair
             ]
