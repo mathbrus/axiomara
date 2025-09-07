@@ -1,12 +1,17 @@
 import logging
 import os
 
-from minio.error import S3Error
-
+from deepalpharesearch.data_handlers.strategy_data_handler import StrategyDataHandler
 from deepalpharesearch.logging_setup import setup_logging
-
+from deepalpharesearch.exceptions import (
+    StrategyValidationError,
+    StrategyMetadataGenerationError,
+    StrategyUploadError,
+    StrategyMetadataInsertionError,
+    StrategyLoadingError,
+)
+from deepalpharesearch.strategy.utils import read_local_strategy_as_text
 from shared.minio.operations import ensure_bucket_exists
-from shared.minio.strategy import generate_metadata_and_upload
 from shared.postgres.db_utils import (
     get_database_engine,
     get_database_metadata,
@@ -58,21 +63,39 @@ def main():
             and not strategy_name.startswith(".")
         ):
             try:
-                # Upload strategy (metadata + files) using shared function
-                logger.debug(f"Uploading strategy {strategy_name}...")
-                success = generate_metadata_and_upload(strategy_path, strategy_name)
+                local_strategy_as_text = read_local_strategy_as_text(strategy_path)
+                strategy_data_handler = StrategyDataHandler(
+                    raw_code=local_strategy_as_text,
+                )
+                strategy_data_handler.load()
+                strategy_data_handler.validate()
+                strategy_data_handler.generate_metadata()
+                strategy_data_handler.upload()
+                strategy_data_handler.insert_metadata()
 
-                if success:
-                    logger.info(
-                        f"✓ Successfully uploaded strategy '{strategy_name}'"
-                        + " (metadata + files)"
-                    )
-                else:
-                    logger.warning(f"✗ Failed to upload strategy '{strategy_name}'")
-
-            except Exception as e:
+            except StrategyLoadingError as e:
                 logger.warning(
-                    f"✗ Exception while uploading strategy '{strategy_name}': {e}"
+                    f"✗ Error while loading strategy '{strategy_name}': {e}"
+                )
+                continue
+            except StrategyValidationError as e:
+                logger.warning(
+                    f"✗ Error while validating strategy '{strategy_name}': {e}"
+                )
+                continue
+            except StrategyMetadataGenerationError as e:
+                logger.warning(
+                    f"✗ Error while generating metadata for strategy '{strategy_name}': {e}"
+                )
+                continue
+            except StrategyUploadError as e:
+                logger.warning(
+                    f"✗ Error while uploading strategy '{strategy_name}': {e}"
+                )
+                continue
+            except StrategyMetadataInsertionError as e:
+                logger.warning(
+                    f"✗ Error while inserting metadata for strategy '{strategy_name}': {e}"
                 )
                 continue
 
@@ -80,9 +103,6 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except S3Error as e:
-        logger.error(f"MinIO error: {e}")
-        exit(1)
     except Exception as e:
         logger.error(f"Unexpected error: {e}")
         exit(1)

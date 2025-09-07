@@ -42,9 +42,7 @@ def download_file(object_path: str, local_path: str) -> None:
 
     # Download the file
     minio_client.fget_object(MINIO_BUCKET_NAME, object_path, local_path)
-    logger.debug(
-        f"Downloaded {object_path} from bucket {MINIO_BUCKET_NAME} to {local_path}"
-    )
+    logger.debug(f"Downloaded file from Minio.")
 
 
 def download_directory(prefix: str, temp_dir: str) -> List[str]:
@@ -82,9 +80,7 @@ def download_directory(prefix: str, temp_dir: str) -> List[str]:
         minio_client.fget_object(MINIO_BUCKET_NAME, obj.object_name, local_file_path)
         downloaded_files.append(local_file_path)
 
-        logger.debug(f"Downloaded {obj.object_name} to {local_file_path}")
-
-    logger.debug(f"Downloaded {len(downloaded_files)} files from {MINIO_BUCKET_NAME}")
+    logger.debug(f"Downloaded folder with {len(downloaded_files)} files from Minio.")
     return downloaded_files
 
 
@@ -108,9 +104,7 @@ def upload_file(object_path: str, local_path: str) -> None:
 
     # Upload the file
     minio_client.fput_object(MINIO_BUCKET_NAME, object_path, local_path)
-    logger.debug(
-        f"Uploaded {local_path} to {object_path} in bucket {MINIO_BUCKET_NAME}"
-    )
+    logger.debug(f"Uploaded file to Minio.")
 
 
 def upload_directory(directory: str, prefix: str) -> List[str]:
@@ -150,13 +144,7 @@ def upload_directory(directory: str, prefix: str) -> List[str]:
             minio_client.fput_object(MINIO_BUCKET_NAME, object_path, str(file_path))
             uploaded_objects.append(object_path)
 
-            logger.debug(
-                f"Uploaded {file_path} to {object_path} in bucket {MINIO_BUCKET_NAME}"
-            )
-
-    logger.debug(
-        f"Uploaded {len(uploaded_objects)} files to bucket {MINIO_BUCKET_NAME}"
-    )
+    logger.debug(f"Uploaded folder with {len(uploaded_objects)} files to Minio.")
     return uploaded_objects
 
 
@@ -181,10 +169,6 @@ def list_objects(prefix: Optional[str] = None) -> List[str]:
     )
     object_names = [obj.object_name for obj in objects]
 
-    logger.debug(
-        f"Listed {len(object_names)} objects in bucket {MINIO_BUCKET_NAME}"
-        + (f" with prefix {prefix}" if prefix else "")
-    )
     return object_names
 
 

@@ -5,19 +5,49 @@ in the DeepAlphaResearch framework. It defines the abstract base class that all 
 strategies must inherit from and implements common functionality for order generation
 and management.
 """
+import logging
 
 from abc import ABC, abstractmethod
-import logging
+from pydantic import BaseModel, Field
 from typing import ClassVar, List, Type, Dict
 
 from deepalpharesearch.data.market_data import MultiLevelMarketData
-from deepalpharesearch.trading.enums import OrderDirection
+from deepalpharesearch.trading.enums import OrderDirection, CandleFocus
 from deepalpharesearch.trading.exceptions import BacktestingCycleStopSignal
-from deepalpharesearch.trading.order import Order
-from deepalpharesearch.strategy.strategy_parameters import BaseStrategyParameters
+from deepalpharesearch.trading.order import Order, OrderType, OrderTIF
 from deepalpharesearch.utils import unix_to_iso8601
 
 logger = logging.getLogger(__name__)
+
+
+class BaseStrategyParameters(BaseModel):
+    """Base class for strategy parameters.
+
+    This class defines the common configuration parameters that all
+    trading strategies must support. It provides default values for
+    optional parameters and enforces type validation through Pydantic.
+
+    Attributes
+    ----------
+        candle_focus: Which candle value to use for signals.
+            Defaults to 'close'.
+        order_type: Type of orders to place.
+            Defaults to 'limit'.
+        time_in_force: Time-in-force setting for orders.
+            Defaults to 'gtc' (Good Till Cancelled).
+
+    """
+
+    # Required parameters for all strategies
+
+    # Optional parameters with defaults
+    candle_focus: str = Field(
+        CandleFocus.CLOSE.value, description="Which candle value to use for signals"
+    )
+    order_type: OrderType = Field(OrderType.LIMIT, description="Order type to use")
+    time_in_force: OrderTIF = Field(
+        OrderTIF.GTC, description="Time-in-force for orders"
+    )
 
 
 class Strategy(ABC):

@@ -57,7 +57,6 @@ def _load_strategy_module_from_path(strategy_path: str, strategy_name: str):
 
     try:
         # Load the module as a package to handle relative imports
-        logger.debug(f"Loading module from {implementation_path}")
         spec = importlib.util.spec_from_file_location(
             f"{strategy_name_from_path}.implementation", implementation_path
         )
@@ -67,6 +66,8 @@ def _load_strategy_module_from_path(strategy_path: str, strategy_name: str):
         module.__package__ = strategy_name_from_path
 
         spec.loader.exec_module(module)
+
+        logger.debug(f"Successfully loaded module for Strategy {strategy_name}.")
         return module
 
     finally:
@@ -96,7 +97,6 @@ def load_strategy_from_minio(strategy_name: str) -> Type:
 
     """
     temp_dir = tempfile.mkdtemp()
-    logger.debug(f"Created temporary directory {temp_dir} for strategy {strategy_name}")
 
     try:
         # Download strategy files

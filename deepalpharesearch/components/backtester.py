@@ -6,7 +6,7 @@ from deepalpharesearch.trading.engine import TradingEngine
 from deepalpharesearch.trading.order_book import Orderbook
 from deepalpharesearch.trading.performance import Performance
 from deepalpharesearch.trading.wallet import Wallet
-from deepalpharesearch.strategy.utils import get_strategy
+from deepalpharesearch.strategy.utils import load_strategy_class
 from shared.types.data import TrialStatus
 
 logger = logging.getLogger(__name__)
@@ -53,7 +53,7 @@ class Backtester:
         self.experiment_config = experiment_config
 
         # Initialize strategy
-        self.strategy = get_strategy(self.experiment_config["strategy_name"])(
+        self.strategy = load_strategy_class(self.experiment_config["strategy_name"])(
             exchange_pairs=self.experiment_config["exchange_pairs"],
             **trial_parameters,
         )
