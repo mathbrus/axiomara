@@ -1,12 +1,8 @@
-import os
-
-from minio import Minio
-
 from deepalpharesearch.strategy.strategy import Strategy
-from shared.minio import load_strategy_from_minio
+from shared.minio.strategy import load_strategy_from_minio
 
 
-def get_strategy(strategy_name: str, minio_client: Minio) -> Strategy:
+def get_strategy(strategy_name: str) -> Strategy:
     """Load and return a strategy class based on configuration from MinIO.
 
     This function loads a strategy from MinIO storage and returns the strategy class.
@@ -15,7 +11,6 @@ def get_strategy(strategy_name: str, minio_client: Minio) -> Strategy:
     Args:
     ----
         strategy_name: The name of the strategy to load
-        minio_client: The MinIO client to use to load the strategy
 
     Returns:
     -------
@@ -33,7 +28,5 @@ def get_strategy(strategy_name: str, minio_client: Minio) -> Strategy:
     if not strategy_name:
         raise ValueError("'name' is required in configuration")
 
-    bucket_name = os.environ.get("MINIO_STRATEGIES_BUCKET")
-
-    strategy_class = load_strategy_from_minio(minio_client, bucket_name, strategy_name)
+    strategy_class = load_strategy_from_minio(strategy_name)
     return strategy_class

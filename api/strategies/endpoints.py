@@ -4,15 +4,13 @@ This module contains all endpoints related to strategy management.
 """
 
 import logging
-import os
 from typing import List
 
 from fastapi import APIRouter, HTTPException
 from minio.error import S3Error
 
 from api.strategies.response_models import StrategyModel, StrategyParameter
-from shared.minio import (
-    get_minio_client,
+from shared.minio.strategy import (
     list_available_strategies,
     get_strategy_metadata,
 )
@@ -20,8 +18,6 @@ from shared.minio import (
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api", tags=["strategies"])
-
-MINIO_BUCKET = os.environ["MINIO_STRATEGIES_BUCKET"]
 
 
 @router.get("/strategies/", response_model=List[str])
@@ -41,8 +37,7 @@ def get_strategy_names():
 
     """
     try:
-        client = get_minio_client()
-        strategy_names = list_available_strategies(client, MINIO_BUCKET)
+        strategy_names = list_available_strategies()
         logger.info(f"Returning {len(strategy_names)} strategy names")
         return strategy_names
     except S3Error as e:
@@ -74,8 +69,7 @@ def get_strategy_parameters(strategy_name: str):
 
     """
     try:
-        client = get_minio_client()
-        metadata = get_strategy_metadata(client, MINIO_BUCKET, strategy_name)
+        metadata = get_strategy_metadata(strategy_name)
 
         # Convert parameters to StrategyParameter objects
         parameters = []

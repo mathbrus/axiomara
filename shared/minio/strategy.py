@@ -7,9 +7,7 @@ import sys
 import tempfile
 from typing import Dict, Any, List, Type
 
-from minio import Minio
-
-from .operations import (
+from shared.minio.operations import (
     download_directory,
     list_objects,
     download_file,
@@ -76,9 +74,7 @@ def _load_strategy_module_from_path(strategy_path: str, strategy_name: str):
         sys.path = original_path
 
 
-def load_strategy_from_minio(
-    minio_client: Minio, bucket_name: str, strategy_name: str
-) -> Type:
+def load_strategy_from_minio(strategy_name: str) -> Type:
     """Load a strategy class from MinIO.
 
     Downloads the strategy files to a temporary directory, imports the strategy class,
@@ -86,8 +82,6 @@ def load_strategy_from_minio(
 
     Args:
     ----
-        minio_client: MinIO client instance
-        bucket_name: Name of the MinIO bucket
         strategy_name: Name of the strategy to load
 
     Returns:
@@ -106,14 +100,10 @@ def load_strategy_from_minio(
 
     try:
         # Download strategy files
-        downloaded_files = download_directory(
-            minio_client, bucket_name, strategy_name, temp_dir
-        )
+        downloaded_files = download_directory(strategy_name, temp_dir)
 
         if not downloaded_files:
-            raise FileNotFoundError(
-                f"No files found for strategy {strategy_name} in bucket {bucket_name}"
-            )
+            raise FileNotFoundError(f"No files found for strategy {strategy_name}.")
 
         # Find the implementation file
         implementation_file = None
@@ -124,7 +114,7 @@ def load_strategy_from_minio(
 
         if not implementation_file:
             raise FileNotFoundError(
-                f"No implementation.py file found for strategy {strategy_name}"
+                f"No implementation.py file found for strategy {strategy_name}."
             )
 
         # Load the strategy module using the reusable function
@@ -133,6 +123,7 @@ def load_strategy_from_minio(
         module = _load_strategy_module_from_path(strategy_dir, strategy_name)
 
         # Find the strategy class that inherits from Strategy
+        # We import here to avoid issues in the api
         from deepalpharesearch.strategy.strategy import Strategy  # noqa
 
         strategy_class = None
@@ -142,7 +133,7 @@ def load_strategy_from_minio(
                 break
 
         if not strategy_class:
-            raise ImportError(f"No strategy class found in strategy {strategy_name}")
+            raise ImportError(f"No strategy class found in strategy {strategy_name}.")
 
         logger.info(f"Successfully loaded strategy {strategy_name}")
         return strategy_class
@@ -156,25 +147,20 @@ def load_strategy_from_minio(
             logger.debug(f"Cleaned up temporary directory {temp_dir}")
 
 
-def list_available_strategies(minio_client: Minio, bucket_name: str) -> List[str]:
+def list_available_strategies() -> List[str]:
     """List all available strategies in MinIO.
 
-    Args:
-    ----
-        minio_client: MinIO client instance
-        bucket_name: Name of the MinIO bucket
-
-    Returns:
+    Returns
     -------
         List[str]: List of strategy names
 
-    Raises:
+    Raises
     ------
         S3Error: If listing operation fails
 
     """
     # List all objects in the bucket
-    objects = list_objects(minio_client, bucket_name)
+    objects = list_objects()
 
     # Extract unique strategy names (assuming they are prefixes)
     strategy_names = set()
@@ -185,19 +171,15 @@ def list_available_strategies(minio_client: Minio, bucket_name: str) -> List[str
             strategy_names.add(parts[0])
 
     strategy_list = sorted(list(strategy_names))
-    logger.debug(f"Found {len(strategy_list)} strategies in bucket {bucket_name}")
+    logger.debug(f"Found {len(strategy_list)} strategies.")
     return strategy_list
 
 
-def get_strategy_metadata(
-    minio_client: Minio, bucket_name: str, strategy_name: str
-) -> Dict[str, Any]:
+def get_strategy_metadata(strategy_name: str) -> Dict[str, Any]:
     """Get metadata for a specific strategy from MinIO.
 
     Args:
     ----
-        minio_client: MinIO client instance
-        bucket_name: Name of the MinIO bucket
         strategy_name: Name of the strategy
 
     Returns:
@@ -218,15 +200,13 @@ def get_strategy_metadata(
         metadata_object_path = f"{strategy_name}/metadata.json"
         local_metadata_path = os.path.join(temp_dir, "metadata.json")
 
-        download_file(
-            minio_client, bucket_name, metadata_object_path, local_metadata_path
-        )
+        download_file(metadata_object_path, local_metadata_path)
 
         # Read and parse metadata
         with open(local_metadata_path, "r") as f:
             metadata = json.load(f)
 
-        logger.debug(f"Retrieved metadata for strategy {strategy_name}")
+        logger.debug(f"Retrieved metadata for strategy {strategy_name}.")
         return metadata
 
     finally:
@@ -237,9 +217,7 @@ def get_strategy_metadata(
             shutil.rmtree(temp_dir)
 
 
-def generate_metadata_and_upload(
-    minio_client: Minio, bucket_name: str, strategy_path: str, strategy_name: str
-) -> bool:
+def generate_metadata_and_upload(strategy_path: str, strategy_name: str) -> bool:
     """Generate metadata for a strategy and upload all files to MinIO.
 
     This function handles the complete upload of a single strategy:
@@ -249,8 +227,6 @@ def generate_metadata_and_upload(
 
     Args:
     ----
-        minio_client: MinIO client instance
-        bucket_name: Name of the MinIO bucket
         strategy_path: Local path to the strategy directory
         strategy_name: Name for the strategy in MinIO
 
@@ -272,7 +248,7 @@ def generate_metadata_and_upload(
         module = _load_strategy_module_from_path(strategy_path, strategy_name)
 
         # Find the strategy class that inherits from Strategy
-        # We import here to avoid issues in the backend
+        # We import here to avoid issues in the api
         from deepalpharesearch.strategy.strategy import Strategy  # noqa
 
         strategy_class = None
@@ -323,10 +299,10 @@ def generate_metadata_and_upload(
 
         # Upload metadata file
         metadata_object_path = f"{strategy_name}/metadata.json"
-        upload_file(minio_client, bucket_name, metadata_object_path, metadata_file_path)
+        upload_file(metadata_object_path, metadata_file_path)
 
         # Upload all strategy files
-        upload_directory(minio_client, bucket_name, strategy_path, strategy_name)
+        upload_directory(strategy_path, strategy_name)
 
         return True
 

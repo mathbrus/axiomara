@@ -4,11 +4,9 @@ import os
 from minio.error import S3Error
 
 from deepalpharesearch.logging_setup import setup_logging
-from shared.minio import (
-    get_minio_client,
-    ensure_bucket_exists,
-    generate_metadata_and_upload,
-)
+
+from shared.minio.operations import ensure_bucket_exists
+from shared.minio.strategy import generate_metadata_and_upload
 from shared.postgres.db_utils import (
     get_database_engine,
     get_database_metadata,
@@ -22,9 +20,6 @@ logger = logging.getLogger(__name__)
 
 # All configuration from environment variables
 BAKED_IN_STRATEGIES_DIR = os.environ["BAKED_IN_STRATEGIES_DIR"]
-BUCKET_NAME = os.environ["MINIO_STRATEGIES_BUCKET"]
-
-client = get_minio_client()
 
 
 def main():
@@ -49,8 +44,8 @@ def main():
     maybe_create_table(engine, metadata, TableType.TRIALS)
     maybe_create_table(engine, metadata, TableType.EXPERIMENTS)
 
-    # Ensure the bucket exists
-    _ = ensure_bucket_exists(client, BUCKET_NAME)
+    # Ensure the minio bucket exists
+    _ = ensure_bucket_exists()
 
     # Process each strategy directory
     for strategy_name in os.listdir(BAKED_IN_STRATEGIES_DIR):
@@ -65,9 +60,7 @@ def main():
             try:
                 # Upload strategy (metadata + files) using shared function
                 logger.debug(f"Uploading strategy {strategy_name}...")
-                success = generate_metadata_and_upload(
-                    client, BUCKET_NAME, strategy_path, strategy_name
-                )
+                success = generate_metadata_and_upload(strategy_path, strategy_name)
 
                 if success:
                     logger.info(

@@ -7,13 +7,9 @@ from deepalpharesearch.trading.order_book import Orderbook
 from deepalpharesearch.trading.performance import Performance
 from deepalpharesearch.trading.wallet import Wallet
 from deepalpharesearch.strategy.utils import get_strategy
-from shared.minio import get_minio_client
 from shared.types.data import TrialStatus
 
 logger = logging.getLogger(__name__)
-
-# Create MinIO client
-minio_client = get_minio_client()
 
 
 class Backtester:
@@ -57,9 +53,7 @@ class Backtester:
         self.experiment_config = experiment_config
 
         # Initialize strategy
-        self.strategy = get_strategy(
-            self.experiment_config["strategy_name"], minio_client
-        )(
+        self.strategy = get_strategy(self.experiment_config["strategy_name"])(
             exchange_pairs=self.experiment_config["exchange_pairs"],
             **trial_parameters,
         )
