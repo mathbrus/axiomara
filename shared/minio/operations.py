@@ -42,7 +42,7 @@ def download_file(object_path: str, local_path: str) -> None:
 
     # Download the file
     minio_client.fget_object(MINIO_BUCKET_NAME, object_path, local_path)
-    logger.debug(f"Downloaded file from Minio.")
+    logger.debug("Downloaded file from Minio.")
 
 
 def download_directory(prefix: str, temp_dir: str) -> List[str]:
@@ -84,13 +84,13 @@ def download_directory(prefix: str, temp_dir: str) -> List[str]:
     return downloaded_files
 
 
-def upload_file(object_path: str, local_path: str) -> None:
+def upload_file(local_path: str, destination_path: str) -> None:
     """Upload a single file from local filesystem to MinIO.
 
     Args:
     ----
-        object_path: Path to the object in MinIO
-        local_path: Local file path to upload
+        local_path: Path to the local file
+        destination_path: Path to the object in MinIO
 
     Raises:
     ------
@@ -103,8 +103,7 @@ def upload_file(object_path: str, local_path: str) -> None:
         raise FileNotFoundError(f"Local file not found: {local_path}")
 
     # Upload the file
-    minio_client.fput_object(MINIO_BUCKET_NAME, object_path, local_path)
-    logger.debug(f"Uploaded file to Minio.")
+    minio_client.fput_object(MINIO_BUCKET_NAME, destination_path, local_path)
 
 
 def upload_directory(directory: str, prefix: str) -> List[str]:

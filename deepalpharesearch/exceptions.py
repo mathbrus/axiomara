@@ -1,13 +1,12 @@
 class DataDownloadFailedException(Exception):
-    """Exception raised when data download fails.
-    """
+    """Exception raised when data download fails."""
 
     def __init__(self, message: str):
         """Initialize the exception with an error message.
 
         Args:
         ----
-            message: The error message describing why the data download failed.
+            message: The error message.
 
         """
         self.message = message
@@ -15,48 +14,44 @@ class DataDownloadFailedException(Exception):
 
 
 class DataNotAvailableException(Exception):
-    """Exception raised when data is not available.
-    """
+    """Exception raised when data is not available."""
 
     def __init__(self, message: str):
         """Initialize the exception with an error message.
 
         Args:
         ----
-            message: The error message describing why the data is not available.
+            message: The error message.
 
         """
         self.message = message
         super().__init__(self.message)
-
 
 
 class StrategyLoadingError(Exception):
-    """Exception raised when a strategy loading fails.
-    """
-    
-    
+    """Exception raised when a strategy loading fails."""
+
     def __init__(self, message: str):
         """Initialize the exception with an error message.
 
         Args:
         ----
-            message: The error message describing why the strategy loading failed.
+            message: The error message.
 
         """
         self.message = message
         super().__init__(self.message)
 
+
 class StrategyValidationError(Exception):
-    """Exception raised when a strategy validation fails.
-    """
+    """Exception raised when a strategy validation fails."""
 
     def __init__(self, message: str):
         """Initialize the exception with an error message.
 
         Args:
         ----
-            message: The error message describing why the strategy validation failed.
+            message: The error message.
 
         """
         self.message = message
@@ -64,31 +59,29 @@ class StrategyValidationError(Exception):
 
 
 class StrategyMetadataGenerationError(Exception):
-    """Exception raised when a strategy metadata generation fails.
-    """
+    """Exception raised when a strategy metadata generation fails."""
 
     def __init__(self, message: str):
         """Initialize the exception with an error message.
 
         Args:
         ----
-            message: The error message describing why the strategy metadata generation failed.
+            message: The error message.
 
         """
         self.message = message
         super().__init__(self.message)
 
 
-class StrategyUploadError(Exception):
-    """Exception raised when a strategy upload fails.
-    """
+class StrategyUploadingError(Exception):
+    """Exception raised when a strategy upload fails."""
 
     def __init__(self, message: str):
         """Initialize the exception with an error message.
 
         Args:
         ----
-            message: The error message describing why the strategy upload failed.
+            message: The error message.
 
         """
         self.message = message
@@ -96,15 +89,14 @@ class StrategyUploadError(Exception):
 
 
 class StrategyMetadataInsertionError(Exception):
-    """Exception raised when a strategy metadata insertion fails.
-    """
+    """Exception raised when a strategy metadata insertion fails."""
 
     def __init__(self, message: str):
         """Initialize the exception with an error message.
 
         Args:
         ----
-            message: The error message describing why the strategy metadata insertion failed.
+            message: The error message.
 
         """
         self.message = message
