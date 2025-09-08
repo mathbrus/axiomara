@@ -5,6 +5,7 @@ in the DeepAlphaResearch framework. It defines the abstract base class that all 
 strategies must inherit from and implements common functionality for order generation
 and management.
 """
+
 import logging
 
 from abc import ABC, abstractmethod
@@ -85,12 +86,24 @@ class Strategy(ABC):
             exchange_pairs: Dictionary of exchange and pair names to trade.
             **kwargs: Additional keyword arguments for strategy parameters.
 
+        Attributes:
+        ----------
+            description: The description of the strategy.
+            exchange_pairs: Dictionary of exchange and pair names to trade.
+            params: Strategy-specific parameters.
+            data: Market data for the strategy.
+            candidate_orders: List of potential orders to be executed.
+            entry_targets: Attribute for entry prices and quantity targets per pair.
+            exit_targets: Attribute for exit prices and quantity targets per pair.
+
         Note:
         ----
             The strategy parameters are validated using the specific
             parameter model defined by the strategy subclass.
 
         """
+        self.description = None
+        self.version = None
         self.exchange_pairs = exchange_pairs
 
         # Validate parameters using the specific model for this strategy

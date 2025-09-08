@@ -1,9 +1,18 @@
 import inspect
+import json
+import os
 import tempfile
+from datetime import datetime
 
 from deepalpharesearch.exceptions import StrategyLoadingError, StrategyUploadingError
 from deepalpharesearch.strategy.strategy import Strategy, BaseStrategyParameters
+from deepalpharesearch.strategy.utils import read_strategy_from_object_store_as_text
 from shared.minio.operations import upload_file
+from shared.postgres.db_utils import get_database_engine, get_database_metadata
+from shared.postgres.operations import insert_into_table
+from shared.postgres.table_types import TableType
+
+OBJECT_STORE_STRATEGIES_DIR = os.environ["OBJECT_STORE_STRATEGIES_DIR"]
 
 
 class StrategyDataHandler:
@@ -11,28 +20,50 @@ class StrategyDataHandler:
 
     def __init__(
         self,
-        raw_code: str,
     ):
         """Initialize the strategy data handler.
-        This handler works using the raw code of the strategy.
 
-        Args:
-        ----
-            raw_code: The raw code of the strategy
-
-        Attributes:
+        Attributes
         ----------
             raw_code: The raw code of the strategy
             strategy_class: The strategy class
             metadata: The strategy metadata
 
         """
-        self.raw_code = raw_code
+        self.raw_code = None
         self.strategy_class = None
-        self.metadata = None
+        self.strategy_metadata = None
 
-    def load(self) -> Strategy:
-        """Load the strategy class."""
+        self.engine = get_database_engine()
+        self.db_metadata = get_database_metadata()
+
+    def load(
+        self,
+        raw_code: str = None,
+        strategy_name: str = None,
+    ) -> Strategy:
+        """Load the strategy class.
+
+        Args:
+        ----
+            raw_code: The raw code of the strategy
+            strategy_name: The name of a strategy present in the object store
+
+        """
+        if raw_code is None and strategy_name is None:
+            raise StrategyLoadingError(
+                "Either raw_code or strategy_name must be provided"
+            )
+        if raw_code is not None and strategy_name is not None:
+            raise StrategyLoadingError(
+                "Only one of raw_code or strategy_name must be provided"
+            )
+
+        if raw_code is not None:
+            self.raw_code = raw_code
+        else:
+            self.raw_code = read_strategy_from_object_store_as_text(strategy_name)
+
         # Create a new isolated namespace
         local_ns = {}
 
@@ -89,10 +120,13 @@ class StrategyDataHandler:
 
         metadata = {
             "strategy_name": self.strategy_class.__name__,
-            "parameters": strategy_parameters,
+            "description": self.strategy_class.description,
+            "version": self.strategy_class.version,
+            "created_at": datetime.now(),
+            "parameters": json.dumps(strategy_parameters),
         }
 
-        self.metadata = metadata
+        self.strategy_metadata = metadata
 
     def upload(self) -> None:
         """Upload the strategy as Python code to MinIO."""
@@ -106,11 +140,16 @@ class StrategyDataHandler:
                 # Upload the file
                 upload_file(
                     temp_file.name,
-                    f"strategies/{self.strategy_class.__name__}/implementation.py",
+                    f"{OBJECT_STORE_STRATEGIES_DIR}/{self.strategy_class.__name__}/implementation.py",
                 )
         except Exception as e:
             raise StrategyUploadingError(f"Error uploading strategy: {e}")
 
     def insert_metadata(self) -> None:
         """Insert the strategy metadata."""
-        pass
+        insert_into_table(
+            table_type=TableType.STRATEGIES,
+            values=self.strategy_metadata,
+            engine=self.engine,
+            metadata=self.db_metadata,
+        )

@@ -19,7 +19,7 @@ services:
       - MINIO_PORT=9000
       - MINIO_ROOT_USER=minioadmin
       - MINIO_ROOT_PASSWORD=minioadmin
-      - MINIO_BUCKET_NAME=deepalpharesearch
+      - OBJECT_STORE_BUCKET_NAME=deepalpharesearch
     depends_on:
       minio:
         condition: service_healthy
@@ -55,8 +55,9 @@ services:
       - MINIO_PORT=9000
       - MINIO_ROOT_USER=minioadmin
       - MINIO_ROOT_PASSWORD=minioadmin
-      - BAKED_IN_STRATEGIES_DIR=/app/deepalpharesearch/strategy/example_implementations
-      - MINIO_BUCKET_NAME=deepalpharesearch
+      - LOCAL_STRATEGIES_DIR=/app/deepalpharesearch/strategy/example_implementations
+      - OBJECT_STORE_BUCKET_NAME=deepalpharesearch
+      - OBJECT_STORE_STRATEGIES_DIR=strategies
     depends_on:
       minio:
         condition: service_healthy

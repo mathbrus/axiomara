@@ -6,7 +6,7 @@ from deepalpharesearch.logging_setup import setup_logging
 from deepalpharesearch.exceptions import (
     StrategyValidationError,
     StrategyMetadataGenerationError,
-    StrategyUploadError,
+    StrategyUploadingError,
     StrategyMetadataInsertionError,
     StrategyLoadingError,
 )
@@ -24,7 +24,7 @@ from shared.postgres.table_types import TableType
 logger = logging.getLogger(__name__)
 
 # All configuration from environment variables
-BAKED_IN_STRATEGIES_DIR = os.environ["BAKED_IN_STRATEGIES_DIR"]
+LOCAL_STRATEGIES_DIR = os.environ["LOCAL_STRATEGIES_DIR"]
 
 
 def main():
@@ -48,13 +48,14 @@ def main():
     maybe_create_table(engine, metadata, TableType.MASTER_MARKET_DATA)
     maybe_create_table(engine, metadata, TableType.TRIALS)
     maybe_create_table(engine, metadata, TableType.EXPERIMENTS)
+    maybe_create_table(engine, metadata, TableType.STRATEGIES)
 
     # Ensure the minio bucket exists
     _ = ensure_bucket_exists()
 
     # Process each strategy directory
-    for strategy_name in os.listdir(BAKED_IN_STRATEGIES_DIR):
-        strategy_path = os.path.join(BAKED_IN_STRATEGIES_DIR, strategy_name)
+    for strategy_name in os.listdir(LOCAL_STRATEGIES_DIR):
+        strategy_path = os.path.join(LOCAL_STRATEGIES_DIR, strategy_name)
 
         # Skip __pycache__ and other non-strategy directories
         if (
@@ -63,20 +64,16 @@ def main():
             and not strategy_name.startswith(".")
         ):
             try:
+                strategy_data_handler = StrategyDataHandler()
                 local_strategy_as_text = read_local_strategy_as_text(strategy_path)
-                strategy_data_handler = StrategyDataHandler(
-                    raw_code=local_strategy_as_text,
-                )
-                strategy_data_handler.load()
+                strategy_data_handler.load(raw_code=local_strategy_as_text)
                 strategy_data_handler.validate()
                 strategy_data_handler.generate_metadata()
                 strategy_data_handler.upload()
                 strategy_data_handler.insert_metadata()
 
             except StrategyLoadingError as e:
-                logger.warning(
-                    f"✗ Error while loading strategy '{strategy_name}': {e}"
-                )
+                logger.warning(f"✗ Error while loading strategy '{strategy_name}': {e}")
                 continue
             except StrategyValidationError as e:
                 logger.warning(
@@ -85,17 +82,19 @@ def main():
                 continue
             except StrategyMetadataGenerationError as e:
                 logger.warning(
-                    f"✗ Error while generating metadata for strategy '{strategy_name}': {e}"
+                    "✗ Error while generating metadata "
+                    f"for strategy '{strategy_name}': {e}"
                 )
                 continue
-            except StrategyUploadError as e:
+            except StrategyUploadingError as e:
                 logger.warning(
                     f"✗ Error while uploading strategy '{strategy_name}': {e}"
                 )
                 continue
             except StrategyMetadataInsertionError as e:
                 logger.warning(
-                    f"✗ Error while inserting metadata for strategy '{strategy_name}': {e}"
+                    "✗ Error while inserting metadata for strategy "
+                    f"'{strategy_name}': {e}"
                 )
                 continue
 

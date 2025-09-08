@@ -53,6 +53,8 @@ class SimpleTrendStrategy(Strategy):
 
         """
         super().__init__(**kwargs)
+        self.description = "Simple trend-following trading strategy implementation."
+        self.version = "1.0.0"
         # No need to explicitly validate parameters - already done in parent
 
     def _update_context(self, data: MultiLevelMarketData) -> None:

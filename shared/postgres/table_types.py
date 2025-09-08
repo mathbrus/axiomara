@@ -10,3 +10,4 @@ class TableType(Enum):
     TRIALS = "trials"
     TRIAL_PERFORMANCE = "trial_performance"
     BENCHMARK_PERFORMANCE = "benchmark_performance"
+    STRATEGIES = "strategies"
