@@ -40,6 +40,7 @@ def create_experiment(payload: dict) -> int:
         experimenter = Experimenter(
             number_of_trials=payload["number_of_trials"],
             strategy_name=payload["strategy_name"],
+            strategy_version=payload["strategy_version"],
             strategy_parameters=payload["strategy_parameters"],
             exchange_pairs=payload["exchange_pairs"],
             benchmark=payload["benchmark"],

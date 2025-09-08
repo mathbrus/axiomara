@@ -41,6 +41,7 @@ class Experimenter:
         self,
         number_of_trials: int,
         strategy_name: str,
+        strategy_version: str,
         strategy_parameters: dict,
         exchange_pairs: dict,
         benchmark: tuple[str, str],
@@ -57,6 +58,7 @@ class Experimenter:
         ----
             number_of_trials: Number of trials to run.
             strategy_name: Name of the strategy to use.
+            strategy_version: Version of the strategy to use.
             strategy_parameters: Parameters of the strategy.
             exchange_pairs: Dictionary of exchange and pair names to trade.
             benchmark: Tuple of exchange and pair names for the benchmark.
@@ -77,6 +79,7 @@ class Experimenter:
         self.experiment_config = {
             "number_of_trials": number_of_trials,
             "strategy_name": strategy_name,
+            "strategy_version": strategy_version,
             "strategy_parameters": strategy_parameters,
             "exchange_pairs": exchange_pairs,
             "benchmark": benchmark,

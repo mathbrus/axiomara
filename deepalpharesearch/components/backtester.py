@@ -55,7 +55,8 @@ class Backtester:
         # Initialize strategy
         strategy_data_handler = StrategyDataHandler()
         strategy_class = strategy_data_handler.load(
-            strategy_name=self.experiment_config["strategy_name"]
+            strategy_name=self.experiment_config["strategy_name"],
+            version=self.experiment_config["strategy_version"],
         )
         self.strategy = strategy_class(
             exchange_pairs=self.experiment_config["exchange_pairs"],
