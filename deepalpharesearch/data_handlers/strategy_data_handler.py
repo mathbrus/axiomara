@@ -27,11 +27,17 @@ class StrategyDataHandler:
         ----------
             raw_code: The raw code of the strategy
             strategy_class: The strategy class
-            metadata: The strategy metadata
+            name: The name of the strategy
+            version: The version of the strategy
+            strategy_metadata: The strategy metadata
+            engine: The database engine
+            db_metadata: The database metadata
 
         """
         self.raw_code = None
         self.strategy_class = None
+        self.name = None
+        self.version = None
         self.strategy_metadata = None
 
         self.engine = get_database_engine()
@@ -41,6 +47,7 @@ class StrategyDataHandler:
         self,
         raw_code: str = None,
         strategy_name: str = None,
+        version: str = None,
     ) -> Strategy:
         """Load the strategy class.
 
@@ -48,21 +55,27 @@ class StrategyDataHandler:
         ----
             raw_code: The raw code of the strategy
             strategy_name: The name of a strategy present in the object store
+            version: The version of the strategy
 
         """
         if raw_code is None and strategy_name is None:
             raise StrategyLoadingError(
-                "Either raw_code or strategy_name must be provided"
+                "Either raw_code or strategy_name + version must be provided"
             )
         if raw_code is not None and strategy_name is not None:
             raise StrategyLoadingError(
-                "Only one of raw_code or strategy_name must be provided"
+                "Only one of raw_code or strategy_name + version must be provided"
             )
+        if strategy_name is not None and version is None:
+            raise StrategyLoadingError("Missing version for strategy.")
 
         if raw_code is not None:
             self.raw_code = raw_code
         else:
-            self.raw_code = read_strategy_from_object_store_as_text(strategy_name)
+            self.raw_code = read_strategy_from_object_store_as_text(
+                strategy_name,
+                version,
+            )
 
         # Create a new isolated namespace
         local_ns = {}
@@ -88,12 +101,13 @@ class StrategyDataHandler:
             ):
                 strategy_parameters_class = obj
 
-        if self.strategy_class is None:
-            raise StrategyLoadingError("No valid subclass of Strategy found in code.")
-        if not strategy_parameters_class:
+        if self.strategy_class is None or not strategy_parameters_class:
             raise StrategyLoadingError(
-                "No valid subclass of BaseStrategyParameters found in code."
+                "Missing valid subclass of Strategy or BaseStrategyParameters."
             )
+
+        self.name = self.strategy_class.__name__
+        self.version = self.strategy_class.version
 
     def validate(self) -> None:
         """Validate a strategy."""
@@ -119,9 +133,9 @@ class StrategyDataHandler:
             strategy_parameters.append(param)
 
         metadata = {
-            "strategy_name": self.strategy_class.__name__,
+            "strategy_name": self.name,
             "description": self.strategy_class.description,
-            "version": self.strategy_class.version,
+            "version": self.version,
             "created_at": datetime.now(),
             "parameters": json.dumps(strategy_parameters),
         }
@@ -140,7 +154,10 @@ class StrategyDataHandler:
                 # Upload the file
                 upload_file(
                     temp_file.name,
-                    f"{OBJECT_STORE_STRATEGIES_DIR}/{self.strategy_class.__name__}/implementation.py",
+                    f"{OBJECT_STORE_STRATEGIES_DIR}"
+                    f"/{self.name}"
+                    f"/{self.version}"
+                    f"/implementation.py",
                 )
         except Exception as e:
             raise StrategyUploadingError(f"Error uploading strategy: {e}")

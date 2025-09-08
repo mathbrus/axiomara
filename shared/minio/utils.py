@@ -6,19 +6,25 @@ from shared.minio.operations import download_file
 OBJECT_STORE_STRATEGIES_DIR = os.environ["OBJECT_STORE_STRATEGIES_DIR"]
 
 
-def read_strategy_from_object_store_as_text(strategy_name: str) -> str:
+def read_strategy_from_object_store_as_text(
+    strategy_name: str,
+    version: str,
+) -> str:
     """Read a strategy file found in the object store and return the code as text.
 
     Args:
     ----
         strategy_name: The name of the strategy
+        version: The version of the strategy
 
     Returns:
     -------
         The code as text
 
     """
-    strategy_path = f"{OBJECT_STORE_STRATEGIES_DIR}/{strategy_name}/implementation.py"
+    strategy_path = (
+        f"{OBJECT_STORE_STRATEGIES_DIR}/{strategy_name}/{version}/implementation.py"
+    )
     with tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=True) as temp_file:
         download_file(strategy_path, temp_file.name)
         with open(temp_file.name, "r") as file:
