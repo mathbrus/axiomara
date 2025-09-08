@@ -10,8 +10,8 @@ from deepalpharesearch.exceptions import (
     StrategyMetadataInsertionError,
     StrategyLoadingError,
 )
-from deepalpharesearch.strategy.utils import read_local_strategy_as_text
 from shared.minio.operations import ensure_bucket_exists
+from shared.minio.utils import read_local_strategy_as_text
 from shared.postgres.db_utils import (
     get_database_engine,
     get_database_metadata,

@@ -6,8 +6,8 @@ from datetime import datetime
 
 from deepalpharesearch.exceptions import StrategyLoadingError, StrategyUploadingError
 from deepalpharesearch.strategy.strategy import Strategy, BaseStrategyParameters
-from deepalpharesearch.strategy.utils import read_strategy_from_object_store_as_text
 from shared.minio.operations import upload_file
+from shared.minio.utils import read_strategy_from_object_store_as_text
 from shared.postgres.db_utils import get_database_engine, get_database_metadata
 from shared.postgres.operations import insert_into_table
 from shared.postgres.table_types import TableType
