@@ -2,8 +2,8 @@ import logging
 
 from deepalpharesearch.components.backtester import Backtester
 from deepalpharesearch.components.datadownloader import DataDownloader
-from deepalpharesearch.data.helpers.data_handlers import (
-    MarketDataHandler,
+from deepalpharesearch.data_handlers.market_data_handler import MarketDataHandler
+from deepalpharesearch.data_handlers.experiment_data_handler import (
     ExperimentDataHandler,
 )
 from deepalpharesearch.trading.enums import CandleFocus

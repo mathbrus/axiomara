@@ -1,6 +1,6 @@
 import logging
 
-from deepalpharesearch.data.helpers.data_handlers import TrialDataHandler
+from deepalpharesearch.data_handlers.trial_data_handler import TrialDataHandler
 from deepalpharesearch.data.market_data import MultiLevelMarketData
 from deepalpharesearch.data_handlers.strategy_data_handler import StrategyDataHandler
 from deepalpharesearch.trading.engine import TradingEngine

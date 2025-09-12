@@ -5,7 +5,7 @@ import ccxt
 import pandas as pd
 
 from deepalpharesearch.config_parser import Config
-from deepalpharesearch.data.helpers.data_handlers import MarketDataHandler
+from deepalpharesearch.data_handlers.market_data_handler import MarketDataHandler
 from deepalpharesearch.utils import (
     candle_interval_to_unix,
     datetime_to_unix,
