@@ -51,7 +51,7 @@ def main():
     maybe_create_table(engine, metadata, TableType.STRATEGIES)
 
     # Ensure the minio bucket exists
-    _ = ensure_bucket_exists()
+    ensure_bucket_exists()
 
     # Process each strategy directory
     for strategy_name in os.listdir(LOCAL_STRATEGIES_DIR):

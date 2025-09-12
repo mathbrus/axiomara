@@ -8,7 +8,7 @@ from shared.minio.config import (
     MINIO_PORT,
     MINIO_ACCESS_KEY,
     MINIO_SECRET_KEY,
-    MINIO_BUCKET_NAME,
+    OBJECT_STORE_BUCKET_NAME,
 )
 
 minio_client = Minio(
@@ -39,7 +39,7 @@ def download_file(remote_path: str, local_path: str) -> None:
     os.makedirs(os.path.dirname(local_path), exist_ok=True)
 
     # Download the file
-    minio_client.fget_object(MINIO_BUCKET_NAME, remote_path, local_path)
+    minio_client.fget_object(OBJECT_STORE_BUCKET_NAME, remote_path, local_path)
 
 
 def upload_file(local_path: str, destination_path: str) -> None:
@@ -61,23 +61,16 @@ def upload_file(local_path: str, destination_path: str) -> None:
         raise FileNotFoundError(f"Local file not found: {local_path}")
 
     # Upload the file
-    minio_client.fput_object(MINIO_BUCKET_NAME, destination_path, local_path)
+    minio_client.fput_object(OBJECT_STORE_BUCKET_NAME, destination_path, local_path)
 
 
-def ensure_bucket_exists() -> bool:
+def ensure_bucket_exists() -> None:
     """Ensure a MinIO bucket exists, creating it if necessary.
-
-    Returns
-    -------
-        bool: True if minio bucket was created, False if it already existed
 
     Raises
     ------
         S3Error: If bucket creation fails
 
     """
-    if not minio_client.bucket_exists(MINIO_BUCKET_NAME):
-        minio_client.make_bucket(MINIO_BUCKET_NAME)
-        return False
-    else:
-        return True
+    if not minio_client.bucket_exists(OBJECT_STORE_BUCKET_NAME):
+        minio_client.make_bucket(OBJECT_STORE_BUCKET_NAME)
