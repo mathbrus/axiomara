@@ -4,7 +4,12 @@ import os
 import tempfile
 from datetime import datetime
 
-from deepalpharesearch.exceptions import StrategyLoadingError, StrategyUploadingError
+from deepalpharesearch.exceptions import (
+    StrategyLoadingError,
+    StrategyUploadingError,
+    StrategyMetadataGenerationError,
+    StrategyMetadataInsertionError,
+)
 from deepalpharesearch.strategy.strategy import Strategy, BaseStrategyParameters
 from shared.minio.operations import upload_file
 from shared.minio.utils import read_strategy_from_object_store_as_text
@@ -69,45 +74,47 @@ class StrategyDataHandler:
         if strategy_name is not None and version is None:
             raise StrategyLoadingError("Missing version for strategy.")
 
-        if raw_code is not None:
-            self.raw_code = raw_code
-        else:
-            self.raw_code = read_strategy_from_object_store_as_text(
-                strategy_name,
-                version,
-            )
-
-        # Create a new isolated namespace
-        local_ns = {}
-
         try:
-            # Execute the code safely inside the namespace
-            exec(self.raw_code, {}, local_ns)
+            if raw_code is not None:
+                self.raw_code = raw_code
+            else:
+                self.raw_code = read_strategy_from_object_store_as_text(
+                    strategy_name,
+                    version,
+                )
+
+            namespace = {
+                "__name__": "user_code",
+                "__builtins__": __builtins__,
+            }
+
+            exec(self.raw_code, namespace, namespace)
+
+            # Find the strategy class
+            for obj in namespace.values():
+                if (
+                    inspect.isclass(obj)
+                    and issubclass(obj, Strategy)
+                    and obj is not Strategy
+                ):
+                    self.strategy_class = obj
+                if (
+                    inspect.isclass(obj)
+                    and issubclass(obj, BaseStrategyParameters)
+                    and obj is not BaseStrategyParameters
+                ):
+                    strategy_parameters_class = obj
+
+            if self.strategy_class is None or not strategy_parameters_class:
+                raise StrategyLoadingError(
+                    "Missing valid subclass of Strategy or BaseStrategyParameters."
+                )
+
+            self.name = self.strategy_class.__name__
+            self.version = self.strategy_class.version
+
         except Exception as e:
             raise StrategyLoadingError(f"Error loading strategy: {e}")
-
-        # Find the strategy class
-        for obj in local_ns.values():
-            if (
-                inspect.isclass(obj)
-                and issubclass(obj, Strategy)
-                and obj is not Strategy
-            ):
-                self.strategy_class = obj
-            if (
-                inspect.isclass(obj)
-                and issubclass(obj, BaseStrategyParameters)
-                and obj is not BaseStrategyParameters
-            ):
-                strategy_parameters_class = obj
-
-        if self.strategy_class is None or not strategy_parameters_class:
-            raise StrategyLoadingError(
-                "Missing valid subclass of Strategy or BaseStrategyParameters."
-            )
-
-        self.name = self.strategy_class.__name__
-        self.version = self.strategy_class.version
 
     def validate(self) -> None:
         """Validate a strategy."""
@@ -115,32 +122,37 @@ class StrategyDataHandler:
 
     def generate_metadata(self) -> None:
         """Generate the strategy metadata."""
-        # Extract parameter information
-        strategy_parameters = []
-        for (
-            field_name,
-            field_info,
-        ) in self.strategy_class.parameters_model.model_fields.items():
-            default_value = field_info.default
+        try:
+            # Extract parameter information
+            strategy_parameters = []
+            for (
+                field_name,
+                field_info,
+            ) in self.strategy_class.parameters_model.model_fields.items():
+                default_value = field_info.default
 
-            param = {
-                "name": field_name,
-                "param_type": str(field_info.annotation),
-                "description": field_info.description or "",
-                "default_value": default_value,
-                "required": field_info.is_required(),
+                param = {
+                    "name": field_name,
+                    "param_type": str(field_info.annotation),
+                    "description": field_info.description or "",
+                    "default_value": default_value,
+                    "required": field_info.is_required(),
+                }
+                strategy_parameters.append(param)
+
+            metadata = {
+                "strategy_name": self.name,
+                "description": self.strategy_class.description,
+                "version": self.version,
+                "created_at": datetime.now(),
+                "parameters": json.dumps(strategy_parameters),
             }
-            strategy_parameters.append(param)
 
-        metadata = {
-            "strategy_name": self.name,
-            "description": self.strategy_class.description,
-            "version": self.version,
-            "created_at": datetime.now(),
-            "parameters": json.dumps(strategy_parameters),
-        }
-
-        self.strategy_metadata = metadata
+            self.strategy_metadata = metadata
+        except Exception as e:
+            raise StrategyMetadataGenerationError(
+                f"Error generating strategy metadata: {e}"
+            )
 
     def upload(self) -> None:
         """Upload the strategy as Python code to MinIO."""
@@ -164,9 +176,14 @@ class StrategyDataHandler:
 
     def insert_metadata(self) -> None:
         """Insert the strategy metadata."""
-        insert_into_table(
-            table_type=TableType.STRATEGIES,
-            values=self.strategy_metadata,
-            engine=self.engine,
-            metadata=self.db_metadata,
-        )
+        try:
+            insert_into_table(
+                table_type=TableType.STRATEGIES,
+                values=self.strategy_metadata,
+                engine=self.engine,
+                metadata=self.db_metadata,
+            )
+        except Exception as e:
+            raise StrategyMetadataInsertionError(
+                f"Error inserting strategy metadata: {e}"
+            )

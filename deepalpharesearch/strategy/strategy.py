@@ -77,6 +77,9 @@ class Strategy(ABC):
     # Each subclass should override this with its own parameter model
     parameters_model: ClassVar[Type[BaseStrategyParameters]] = BaseStrategyParameters
 
+    version: str = None
+    description: str = None
+
     # TODO : in the future handle the exchanges and pairs as strategy parameters
     def __init__(self, exchange_pairs: Dict[str, str], **kwargs):
         """Initialize the strategy with configuration parameters.
@@ -102,8 +105,6 @@ class Strategy(ABC):
             parameter model defined by the strategy subclass.
 
         """
-        self.description = None
-        self.version = None
         self.exchange_pairs = exchange_pairs
 
         # Validate parameters using the specific model for this strategy

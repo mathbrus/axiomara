@@ -46,24 +46,29 @@ class StrategyInserter:
             strategy_data_handler.upload()
             strategy_data_handler.insert_metadata()
         except StrategyLoadingError as e:
-            logger.warning(
+            logger.exception(
                 f"✗ Error while loading strategy '{strategy_data_handler.name}': {e}"
             )
         except StrategyValidationError as e:
-            logger.warning(
+            logger.exception(
                 f"✗ Error while validating strategy '{strategy_data_handler.name}': {e}"
             )
         except StrategyMetadataGenerationError as e:
-            logger.warning(
+            logger.exception(
                 "✗ Error while generating metadata "
                 f"for strategy '{strategy_data_handler.name}': {e}"
             )
         except StrategyUploadingError as e:
-            logger.warning(
+            logger.exception(
                 f"✗ Error while uploading strategy '{strategy_data_handler.name}': {e}"
             )
         except StrategyMetadataInsertionError as e:
-            logger.warning(
+            logger.exception(
                 "✗ Error while inserting metadata for strategy "
+                f"'{strategy_data_handler.name}': {e}"
+            )
+        except Exception as e:
+            logger.exception(
+                f"✗ Unknown error while inserting strategy "
                 f"'{strategy_data_handler.name}': {e}"
             )
