@@ -11,6 +11,7 @@ from deepalpharesearch.exceptions import (
     StrategyMetadataInsertionError,
 )
 from deepalpharesearch.strategy.strategy import Strategy, BaseStrategyParameters
+from deepalpharesearch.utils import generate_random_id
 from shared.minio.operations import upload_file
 from shared.minio.utils import read_strategy_from_object_store_as_text
 from shared.postgres.db_utils import get_database_engine, get_database_metadata
@@ -135,13 +136,14 @@ class StrategyDataHandler:
                     "name": field_name,
                     "param_type": str(field_info.annotation),
                     "description": field_info.description or "",
-                    "default_value": default_value,
+                    "default_value": str(default_value),
                     "required": field_info.is_required(),
                 }
                 strategy_parameters.append(param)
 
             metadata = {
-                "strategy_name": self.name,
+                "id": generate_random_id(),
+                "name": self.name,
                 "description": self.strategy_class.description,
                 "version": self.version,
                 "created_at": datetime.now(),

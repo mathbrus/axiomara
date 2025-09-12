@@ -103,7 +103,7 @@ class StrategiesModel(DBModel):
     version: str = Field(...)
     description: str = Field(..., sa=SQLAlchemyConfig(nullable=True))
     created_at: datetime = Field(...)
-    strategy_parameters: str = Field(...)
+    parameters: str = Field(...)
 
     @classmethod
     def get_table_name(cls) -> str:

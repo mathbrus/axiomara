@@ -72,6 +72,8 @@ def main():
                 strategy_data_handler.upload()
                 strategy_data_handler.insert_metadata()
 
+                logger.info(f"✓ Strategy '{strategy_name}' inserted successfully")
+
             except StrategyLoadingError as e:
                 logger.exception(
                     f"✗ Error while loading strategy '{strategy_name}': {e}"

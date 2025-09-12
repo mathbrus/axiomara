@@ -45,6 +45,11 @@ class StrategyInserter:
             strategy_data_handler.generate_metadata()
             strategy_data_handler.upload()
             strategy_data_handler.insert_metadata()
+
+            logger.info(
+                f"✓ Strategy '{strategy_data_handler.name}' inserted successfully"
+            )
+
         except StrategyLoadingError as e:
             logger.exception(
                 f"✗ Error while loading strategy '{strategy_data_handler.name}': {e}"
