@@ -10,11 +10,14 @@ from fastapi import APIRouter, HTTPException
 from minio.error import S3Error
 from sqlalchemy.exc import OperationalError
 
+from api.strategies.requests_models import StrategyConfig
 from api.strategies.response_models import StrategyModel
 from shared.minio.utils import read_strategy_from_object_store_as_text
 from shared.postgres.db_utils import get_database_engine, get_database_metadata
 from shared.postgres.operations import read_from_table
 from shared.postgres.table_types import TableType
+from shared.redis.operations import publish_command
+
 
 logger = logging.getLogger(__name__)
 
@@ -59,7 +62,7 @@ def list_strategies():
 
 
 @router.get("/strategies/{strategy_name}/{strategy_version}")
-def get_strategy_parameters(
+def get_strategy(
     strategy_name: str,
     strategy_version: str,
 ):
@@ -96,3 +99,21 @@ def get_strategy_parameters(
     except Exception as e:
         logger.error(f"Unexpected error retrieving strategy '{strategy_name}': {e}")
         raise HTTPException(status_code=500, detail="Internal server error")
+
+
+@router.post("/strategies/")
+def insert_strategy(request: StrategyConfig):
+    """Insert a new strategy based on its raw code.
+
+    Args:
+    ----
+        request: The request containing the raw code of the strategy.
+
+    Returns:
+    -------
+        dict: A status message indicating the strategy insertion was submitted.
+
+    """
+    strategy = request.model_dump()
+    publish_command("insert_strategy", strategy)
+    return {"status": "strategy_insertion_submitted"}

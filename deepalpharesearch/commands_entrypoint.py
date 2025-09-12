@@ -84,3 +84,23 @@ def create_market_data_object(payload: dict) -> int:
     except Exception as e:
         logger.exception(f"Failed to create market data object. {e}")
         return 1
+
+
+@command_handler.register("insert_strategy")
+def insert_strategy(payload: dict) -> int:
+    """Entry point for strategy insertion.
+
+    This function handles the insertion of a strategy based on its raw code.
+    """
+    logger.info("Inserting strategy...")
+    # Import here to avoid loading module when it's not used
+    from deepalpharesearch.components.strategy_inserter import StrategyInserter
+
+    try:
+        strategy_inserter = StrategyInserter(raw_code=payload["raw_code"])
+        strategy_inserter.run()
+    except Exception as e:
+        logger.exception(f"Failed to insert strategy. {e}")
+        return 1
+
+    return 0
