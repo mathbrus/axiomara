@@ -6,18 +6,49 @@ strategies must inherit from and implements common functionality for order gener
 and management.
 """
 
-from abc import ABC, abstractmethod
 import logging
+
+from abc import ABC, abstractmethod
+from pydantic import BaseModel, Field
 from typing import ClassVar, List, Type, Dict
 
 from deepalpharesearch.data.market_data import MultiLevelMarketData
-from deepalpharesearch.trading.enums import OrderDirection
+from deepalpharesearch.trading.enums import OrderDirection, CandleFocus
 from deepalpharesearch.trading.exceptions import BacktestingCycleStopSignal
-from deepalpharesearch.trading.order import Order
-from deepalpharesearch.strategy.strategy_parameters import BaseStrategyParameters
+from deepalpharesearch.trading.order import Order, OrderType, OrderTIF
 from deepalpharesearch.utils import unix_to_iso8601
 
 logger = logging.getLogger(__name__)
+
+
+class BaseStrategyParameters(BaseModel):
+    """Base class for strategy parameters.
+
+    This class defines the common configuration parameters that all
+    trading strategies must support. It provides default values for
+    optional parameters and enforces type validation through Pydantic.
+
+    Attributes
+    ----------
+        candle_focus: Which candle value to use for signals.
+            Defaults to 'close'.
+        order_type: Type of orders to place.
+            Defaults to 'limit'.
+        time_in_force: Time-in-force setting for orders.
+            Defaults to 'gtc' (Good Till Cancelled).
+
+    """
+
+    # Required parameters for all strategies
+
+    # Optional parameters with defaults
+    candle_focus: str = Field(
+        CandleFocus.CLOSE.value, description="Which candle value to use for signals"
+    )
+    order_type: OrderType = Field(OrderType.LIMIT, description="Order type to use")
+    time_in_force: OrderTIF = Field(
+        OrderTIF.GTC, description="Time-in-force for orders"
+    )
 
 
 class Strategy(ABC):
@@ -46,6 +77,9 @@ class Strategy(ABC):
     # Each subclass should override this with its own parameter model
     parameters_model: ClassVar[Type[BaseStrategyParameters]] = BaseStrategyParameters
 
+    version: str = None
+    description: str = None
+
     # TODO : in the future handle the exchanges and pairs as strategy parameters
     def __init__(self, exchange_pairs: Dict[str, str], **kwargs):
         """Initialize the strategy with configuration parameters.
@@ -54,6 +88,16 @@ class Strategy(ABC):
         ----
             exchange_pairs: Dictionary of exchange and pair names to trade.
             **kwargs: Additional keyword arguments for strategy parameters.
+
+        Attributes:
+        ----------
+            description: The description of the strategy.
+            exchange_pairs: Dictionary of exchange and pair names to trade.
+            params: Strategy-specific parameters.
+            data: Market data for the strategy.
+            candidate_orders: List of potential orders to be executed.
+            entry_targets: Attribute for entry prices and quantity targets per pair.
+            exit_targets: Attribute for exit prices and quantity targets per pair.
 
         Note:
         ----

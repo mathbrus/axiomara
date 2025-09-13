@@ -1,0 +1,8 @@
+import os
+
+MINIO_HOST = os.environ["MINIO_HOST"]
+MINIO_PORT = os.environ["MINIO_PORT"]
+MINIO_ACCESS_KEY = os.environ["MINIO_ROOT_USER"]
+MINIO_SECRET_KEY = os.environ["MINIO_ROOT_PASSWORD"]
+
+OBJECT_STORE_BUCKET_NAME = os.environ["OBJECT_STORE_BUCKET_NAME"]

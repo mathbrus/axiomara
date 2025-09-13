@@ -7,7 +7,13 @@ requests related to strategy management.
 from pydantic import BaseModel, Field
 
 
-class StrategyNameRequest(BaseModel):
-    """Request model for strategy name parameter (mirrors StrategyNameModel)."""
+class StrategyConfig(BaseModel):
+    """Configuration model for strategy insertion.
 
-    name: str = Field(..., description="Strategy name")
+    Attributes
+    ----------
+        raw_code: The raw code of the strategy
+
+    """
+
+    raw_code: str = Field(..., description="The raw code of the strategy")

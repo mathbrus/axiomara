@@ -93,6 +93,30 @@ class TrialsModel(DBModel):
         return f"{cls.__table_type__.value}"
 
 
+class StrategiesModel(DBModel):
+    """Model for the strategies table."""
+
+    __table_type__ = TableType.STRATEGIES
+
+    id: str = Field(..., sa=SQLAlchemyConfig(primary_key=True))
+    name: str = Field(...)
+    version: str = Field(...)
+    description: str = Field(..., sa=SQLAlchemyConfig(nullable=True))
+    created_at: datetime = Field(...)
+    parameters: str = Field(...)
+
+    @classmethod
+    def get_table_name(cls) -> str:
+        """Generate Strategies table name.
+
+        Returns
+        -------
+            The table name for strategies.
+
+        """
+        return f"{cls.__table_type__.value}"
+
+
 class MarketDataModel(DBModel):
     """Model for market data table."""
 
