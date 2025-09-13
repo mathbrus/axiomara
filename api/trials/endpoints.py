@@ -44,7 +44,7 @@ def get_metrics(trial_id: str):
             table_type=TableType.TRIAL_PERFORMANCE,
             engine=engine,
             metadata=metadata,
-            **{"id": trial_id},
+            **{"trial_id": trial_id},
         )
 
         if not raw_rows:
