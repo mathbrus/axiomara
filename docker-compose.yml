@@ -20,6 +20,7 @@ services:
       - MINIO_ROOT_USER=minioadmin
       - MINIO_ROOT_PASSWORD=minioadmin
       - OBJECT_STORE_BUCKET_NAME=deepalpharesearch
+      - OBJECT_STORE_STRATEGIES_DIR=strategies
     depends_on:
       minio:
         condition: service_healthy

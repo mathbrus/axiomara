@@ -21,8 +21,9 @@ class Backtester:
     Attributes
     ----------
         experiment_config: The experiment configuration.
+        complete_market_data: The complete market data.
+        trial_parameters: The strategy parameters values for the trial.
         strategy: The trading strategy instance.
-        data: The market data.
         wallet: The trading wallet.
         orderbook: The order book.
         trading_engine: The trading engine.
@@ -51,20 +52,17 @@ class Backtester:
 
         """
         self.experiment_config = experiment_config
-
-        # Initialize strategy
-        strategy_data_handler = StrategyDataHandler()
-        strategy_class = strategy_data_handler.load(
-            strategy_name=self.experiment_config["strategy_name"],
-            version=self.experiment_config["strategy_version"],
-        )
-        self.strategy = strategy_class(
-            exchange_pairs=self.experiment_config["exchange_pairs"],
-            **trial_parameters,
-        )
+        self.trial_parameters = trial_parameters
 
         # Load market data
         self.complete_market_data: MultiLevelMarketData = data
+
+        # Setup trial data handler and insert the trial in the database
+        self.trial_data_handler = TrialDataHandler(
+            trial_id=trial_id,
+            experiment_id=experiment_id,
+        )
+        self.trial_data_handler.insert_trial()
 
         # Initialize trading components
         self.wallet = Wallet(
@@ -85,14 +83,20 @@ class Backtester:
             )
         )
 
-        # Setup trial data handler
-        self.trial_data_handler = TrialDataHandler(
-            trial_id=trial_id,
-            experiment_id=experiment_id,
-        )
+        # Unless explicitly success, the trial will be marked as failed
+        self.status = TrialStatus.FAILED
 
-        # We start by inserting the trial in the database
-        self.trial_data_handler.insert_trial()
+    def _load_strategy(self):
+        """Load the strategy."""
+        strategy_data_handler = StrategyDataHandler()
+        strategy_class = strategy_data_handler.load_strategy_class(
+            name=self.experiment_config["strategy_name"],
+            version=self.experiment_config["strategy_version"],
+        )
+        self.strategy = strategy_class(
+            exchange_pairs=self.experiment_config["exchange_pairs"],
+            **self.trial_parameters,
+        )
 
     def run(self) -> TrialStatus:
         """Run the backtesting simulation.
@@ -111,61 +115,55 @@ class Backtester:
         """
         logger.info("Starting backtesting...")
 
+        self._load_strategy()
+
         start_ts = self.experiment_config["start_ts"]
         backtesting_cycle_window = self.experiment_config["backtesting_cycle_window"]
         max_backtesting_cycles = self.experiment_config["max_backtesting_cycles"]
 
-        try:
-            for i in range(1, max_backtesting_cycles):
+        for i in range(1, max_backtesting_cycles):
 
-                logger.debug(f"Backtesting iteration number : {i}")
+            logger.debug(f"Backtesting iteration number : {i}")
 
-                current_timestamp = start_ts + i * backtesting_cycle_window
+            current_timestamp = start_ts + i * backtesting_cycle_window
 
-                current_timestamp = min(
-                    current_timestamp, self.complete_market_data.last_timestamp
-                )
+            current_timestamp = min(
+                current_timestamp, self.complete_market_data.last_timestamp
+            )
 
-                masked_market_data = self.complete_market_data.mask(
-                    timestamp_to=current_timestamp
-                )
+            masked_market_data = self.complete_market_data.mask(
+                timestamp_to=current_timestamp
+            )
 
-                new_orders = self.strategy.run(
-                    data=masked_market_data, timestamp=current_timestamp
-                )
+            new_orders = self.strategy.run(
+                data=masked_market_data, timestamp=current_timestamp
+            )
 
-                logger.debug(f"New orders for cycle {i}: {new_orders}")
+            logger.debug(f"New orders for cycle {i}: {new_orders}")
 
-                # TODO avoid this loop by adding a method to add multiple orders at once
-                for new_order in new_orders:
-                    self.orderbook.add_order(new_order)
+            # TODO avoid this loop by adding a method to add multiple orders at once
+            for new_order in new_orders:
+                self.orderbook.add_order(new_order)
 
-                self.trading_engine.execute_and_clear_orderbook(
-                    timestamp=current_timestamp
-                )
+            self.trading_engine.execute_and_clear_orderbook(timestamp=current_timestamp)
 
-                self.performance.add_snapshot(
-                    self.wallet.get_total_value(
-                        market_prices=masked_market_data.get_current_usdt_market_prices()
-                    ),
-                    current_timestamp,
-                )
+            self.performance.add_snapshot(
+                self.wallet.get_total_value(
+                    market_prices=masked_market_data.get_current_usdt_market_prices()
+                ),
+                current_timestamp,
+            )
 
-            logger.debug("Backtesting completed successfully.")
+        logger.debug("Backtesting completed successfully.")
 
-            status = TrialStatus.SUCCESS
+        self.status = TrialStatus.SUCCESS
 
-        except Exception as e:
-            logger.exception(f"Backtesting failed with the following error: {e}")
-            status = TrialStatus.FAILED
-        finally:
-            if status == TrialStatus.SUCCESS:
-                self.trial_data_handler.persist_performance_data(
-                    performance=self.performance,
-                )
-            self.trial_data_handler.complete_trial(status=status)
+        return self.status
 
-        return status
-
-        # logger.info(f"Final performance : {self.performance.summary()}")
-        # logger.info(f"Trading engine statistics : {self.trading_engine.summary()}")
+    def cleanup(self):
+        """Cleanup the backtester."""
+        if self.status == TrialStatus.SUCCESS:
+            self.trial_data_handler.persist_performance_data(
+                performance=self.performance,
+            )
+        self.trial_data_handler.complete_trial(status=self.status)

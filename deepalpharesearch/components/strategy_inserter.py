@@ -40,7 +40,7 @@ class StrategyInserter:
         """Insert the strategy."""
         try:
             strategy_data_handler = StrategyDataHandler()
-            strategy_data_handler.load(raw_code=self.raw_code)
+            strategy_data_handler.load_strategy_class(raw_code=self.raw_code)
             strategy_data_handler.validate()
             strategy_data_handler.generate_metadata()
             strategy_data_handler.upload()

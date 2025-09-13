@@ -41,6 +41,8 @@ def main():
     # Since we do not enter this script through the main entry point
     setup_logging("INFO", "WARNING")
 
+    logger.info("Starting startup script...")
+
     engine = get_database_engine()
     metadata = get_database_metadata()
 
@@ -52,6 +54,8 @@ def main():
 
     # Ensure the minio bucket exists
     ensure_bucket_exists()
+
+    logger.info("Uploading baked-in strategies to object store bucket...")
 
     # Process each strategy directory
     for strategy_name in os.listdir(LOCAL_STRATEGIES_DIR):
@@ -66,7 +70,9 @@ def main():
             try:
                 strategy_data_handler = StrategyDataHandler()
                 local_strategy_as_text = read_local_strategy_as_text(strategy_path)
-                strategy_data_handler.load(raw_code=local_strategy_as_text)
+                strategy_data_handler.load_strategy_class(
+                    raw_code=local_strategy_as_text
+                )
                 strategy_data_handler.validate()
                 strategy_data_handler.generate_metadata()
                 strategy_data_handler.upload()

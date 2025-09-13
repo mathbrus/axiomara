@@ -11,7 +11,7 @@ from minio.error import S3Error
 from sqlalchemy.exc import OperationalError
 
 from api.strategies.requests_models import StrategyConfig
-from api.strategies.response_models import StrategyModel
+from api.strategies.response_models import StrategiesModel
 from shared.minio.utils import read_strategy_from_object_store_as_text
 from shared.postgres.db_utils import get_database_engine, get_database_metadata
 from shared.postgres.operations import read_from_table
@@ -27,7 +27,7 @@ engine = get_database_engine()
 metadata = get_database_metadata()
 
 
-@router.get("/strategies/", response_model=List[StrategyModel])
+@router.get("/strategies/", response_model=List[StrategiesModel])
 def list_strategies():
     """List all available strategies.
 
@@ -52,7 +52,7 @@ def list_strategies():
         for row in rows:
             # Convert SQLAlchemy Row to dict and create Pydantic model
             row_dict = dict(row._mapping)
-            strategies.append(StrategyModel(**row_dict))
+            strategies.append(StrategiesModel(**row_dict))
 
         return strategies
 

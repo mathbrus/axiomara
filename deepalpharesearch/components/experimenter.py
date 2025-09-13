@@ -203,12 +203,13 @@ class Experimenter:
         """
         logger.info(f"Starting experiment {self.experiment_id} ...")
 
-        # Create experiments table entry
-        self.experiment_data_handler.insert_experiment()
-
+        # The experiment is successful until a trial fails
         experiment_status = ExperimentStatus.SUCCESS
 
         try:
+            # Create experiments table entry
+            self.experiment_data_handler.insert_experiment()
+
             for trial_number in range(
                 1, self.experiment_config["number_of_trials"] + 1
             ):
@@ -250,12 +251,18 @@ class Experimenter:
             The status of the trial.
 
         """
-        backtester = Backtester(
-            experiment_config=self.experiment_config,
-            experiment_id=self.experiment_id,
-            trial_id=trial_id,
-            trial_parameters=params,
-            data=self.data,
-        )
-        trial_status = backtester.run()
+        try:
+            backtester = Backtester(
+                experiment_config=self.experiment_config,
+                experiment_id=self.experiment_id,
+                trial_id=trial_id,
+                trial_parameters=params,
+                data=self.data,
+            )
+            trial_status = backtester.run()
+        except Exception as e:
+            logger.error(f"Trial {trial_id} failed. {e}")
+            raise e
+        finally:
+            backtester.cleanup()
         return trial_status

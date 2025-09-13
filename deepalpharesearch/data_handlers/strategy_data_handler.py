@@ -4,6 +4,8 @@ import os
 import tempfile
 from datetime import datetime
 
+from minio.error import S3Error
+
 from deepalpharesearch.exceptions import (
     StrategyLoadingError,
     StrategyUploadingError,
@@ -49,10 +51,10 @@ class StrategyDataHandler:
         self.engine = get_database_engine()
         self.db_metadata = get_database_metadata()
 
-    def load(
+    def load_strategy_class(
         self,
         raw_code: str = None,
-        strategy_name: str = None,
+        name: str = None,
         version: str = None,
     ) -> Strategy:
         """Load the strategy class.
@@ -60,29 +62,27 @@ class StrategyDataHandler:
         Args:
         ----
             raw_code: The raw code of the strategy
-            strategy_name: The name of a strategy present in the object store
+            name: The name of a strategy present in the object store
             version: The version of the strategy
 
         """
-        if raw_code is None and strategy_name is None:
+        if raw_code is None and name is None:
             raise StrategyLoadingError(
                 "Either raw_code or strategy_name + version must be provided"
             )
-        if raw_code is not None and strategy_name is not None:
+        if (raw_code is not None and name is not None) or (
+            name is not None and version is None
+        ):
             raise StrategyLoadingError(
-                "Only one of raw_code or strategy_name + version must be provided"
+                "Only one of raw_code or (strategy_name + version) must be provided"
             )
-        if strategy_name is not None and version is None:
-            raise StrategyLoadingError("Missing version for strategy.")
 
         try:
-            if raw_code is not None:
-                self.raw_code = raw_code
-            else:
-                self.raw_code = read_strategy_from_object_store_as_text(
-                    strategy_name,
-                    version,
-                )
+            self.raw_code = (
+                raw_code
+                if raw_code is not None
+                else read_strategy_from_object_store_as_text(name, version)
+            )
 
             namespace = {
                 "__name__": "user_code",
@@ -114,6 +114,13 @@ class StrategyDataHandler:
             self.name = self.strategy_class.__name__
             self.version = self.strategy_class.version
 
+            return self.strategy_class
+        except S3Error as e:
+            if e.code == "NoSuchKey":
+                message = (
+                    f"Strategy not found in object store: {name} version: {version}"
+                )
+                raise StrategyLoadingError(message)
         except Exception as e:
             raise StrategyLoadingError(f"Error loading strategy: {e}")
 
