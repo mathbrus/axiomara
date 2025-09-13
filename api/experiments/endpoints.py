@@ -68,7 +68,7 @@ def get_benchmark_metrics(experiment_id: str):
             table_type=TableType.BENCHMARK_PERFORMANCE,
             engine=engine,
             metadata=metadata,
-            **{"id": experiment_id},
+            **{"experiment_id": experiment_id},
         )
 
         if not rows:
@@ -88,7 +88,7 @@ def get_benchmark_metrics(experiment_id: str):
         raise HTTPException(status_code=500, detail="Database error occurred")
 
 
-@router.get("experiments/", response_model=List[ExperimentsModel])
+@router.get("/experiments/", response_model=List[ExperimentsModel])
 def list_experiments():
     """List all available experiments.
 
