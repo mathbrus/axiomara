@@ -34,6 +34,7 @@ class Experimenter:
         benchmark_data: Benchmark data.
         benchmark_exchange: Exchange of the benchmark.
         benchmark_pair: Pair of the benchmark.
+        test_mode: Whether to run in test mode.
 
     """
 
@@ -51,6 +52,7 @@ class Experimenter:
         initial_investment: dict,
         backtesting_cycle_window: int,
         max_backtesting_cycles: int,
+        test_mode: bool = False,
     ):
         """Initialize the experimenter.
 
@@ -68,6 +70,7 @@ class Experimenter:
             initial_investment: Initial investment dict.
             backtesting_cycle_window: Backtesting cycle window in milliseconds.
             max_backtesting_cycles: Maximum number of backtesting cycles.
+            test_mode: Whether to run in test mode.
 
         Raises:
         ------
@@ -76,6 +79,8 @@ class Experimenter:
                 the backtesting cycle window is smaller than the candle interval.
 
         """
+        self.test_mode = test_mode
+
         self.experiment_config = {
             "number_of_trials": number_of_trials,
             "strategy_name": strategy_name,
@@ -92,7 +97,9 @@ class Experimenter:
             "backtesting_cycle_window": backtesting_cycle_window,
             "max_backtesting_cycles": max_backtesting_cycles,
         }
-        self.experiment_id = generate_random_id()
+        self.experiment_id = (
+            "TEST_EXPERIMENT_ID" if self.test_mode else generate_random_id()
+        )
 
         # Check that the number of trials is equal to the number of parameter values
         for p_name, p_values in self.experiment_config["strategy_parameters"].items():
@@ -116,39 +123,42 @@ class Experimenter:
 
         self.market_data_handler = MarketDataHandler()
 
-        logger.info("Downloading market data required for the experiment ...")
+        if self.test_mode:
+            required_market_data_ids = ["TEST_MARKET_DATA_OBJECT_ID"]
+            benchmark_market_data_id = "TEST_BENCHMARK_MARKET_DATA_OBJECT_ID"
+        else:
 
-        # Prepare data, download if necessary
-        required_market_data_ids = []
-        for exchange, pair in self.experiment_config["exchange_pairs"].items():
+            logger.info("Downloading market data required for the experiment ...")
+
+            required_market_data_ids = []
+            for exchange, pair in self.experiment_config["exchange_pairs"].items():
+                data_downloader = DataDownloader(
+                    exchange=exchange,
+                    pair=pair,
+                    since=self.experiment_config["since"],
+                    until=self.experiment_config["until"],
+                    candle_interval=self.experiment_config["candle_interval"],
+                )
+                required_market_data_ids.append(data_downloader.run())
+
+            logger.info("Downloading market data required for the benchmark ...")
+
+            self.benchmark_exchange = self.experiment_config["benchmark"][0]
+            self.benchmark_pair = self.experiment_config["benchmark"][1]
+
             data_downloader = DataDownloader(
-                exchange=exchange,
-                pair=pair,
+                exchange=self.benchmark_exchange,
+                pair=self.benchmark_pair,
                 since=self.experiment_config["since"],
                 until=self.experiment_config["until"],
                 candle_interval=self.experiment_config["candle_interval"],
             )
-            required_market_data_ids.append(data_downloader.run())
+            benchmark_market_data_id = data_downloader.run()
 
         # Load data (use the list for actual data loading)
         self.data = self.market_data_handler.load_data(
             market_data_ids=required_market_data_ids
         )
-
-        logger.info("Downloading market data required for the benchmark ...")
-
-        # Prepare benchmark data
-        self.benchmark_exchange = self.experiment_config["benchmark"][0]
-        self.benchmark_pair = self.experiment_config["benchmark"][1]
-
-        data_downloader = DataDownloader(
-            exchange=self.benchmark_exchange,
-            pair=self.benchmark_pair,
-            since=self.experiment_config["since"],
-            until=self.experiment_config["until"],
-            candle_interval=self.experiment_config["candle_interval"],
-        )
-        benchmark_market_data_id = data_downloader.run()
 
         self.benchmark_data = self.market_data_handler.load_data(
             market_data_ids=[benchmark_market_data_id]
@@ -217,7 +227,11 @@ class Experimenter:
                     k: v[trial_number - 1]
                     for k, v in self.experiment_config["strategy_parameters"].items()
                 }
-                trial_id = generate_random_id()
+                trial_id = (
+                    f"TEST_TRIAL_ID_{trial_number}"
+                    if self.test_mode
+                    else generate_random_id()
+                )
                 logger.info(
                     f"Launching backtester for trial {trial_id} "
                     f"with parameters {params}"
