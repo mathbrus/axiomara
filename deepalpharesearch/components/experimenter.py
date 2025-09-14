@@ -34,6 +34,7 @@ class Experimenter:
         benchmark_data: Benchmark data.
         benchmark_exchange: Exchange of the benchmark.
         benchmark_pair: Pair of the benchmark.
+        status: Status of the experiment.
         test_mode: Whether to run in test mode.
 
     """
@@ -172,6 +173,9 @@ class Experimenter:
             required_market_data_ids=required_market_data_ids,
         )
 
+        # The experiment is successful until a trial fails
+        self.status = ExperimentStatus.SUCCESS
+
     def _compute_performance_of_benchmark(self):
         """Compute the performance of the benchmark."""
         benchmark_performance = Performance(initial_investment=1.0)
@@ -198,6 +202,34 @@ class Experimenter:
             performance=benchmark_performance,
         )
 
+    def _run_trial(self, trial_id: str, params: dict) -> TrialStatus:
+        """Run a single trial of the experiment.
+
+        Creates and runs a Backtester instance for a single trial with
+        specific strategy parameters.
+
+        Args:
+        ----
+            trial_id: Unique identifier for the trial.
+            params: Dictionary of strategy parameters for this trial.
+                Each parameter should have a single value for this trial.
+
+        Returns:
+        -------
+            The status of the trial.
+
+        """
+        with Backtester(
+            experiment_config=self.experiment_config,
+            experiment_id=self.experiment_id,
+            trial_id=trial_id,
+            trial_parameters=params,
+            data=self.data,
+        ) as backtester:
+            trial_status = backtester.run()
+
+        return trial_status
+
     def run(self):
         """Run the experiment with multiple trials using different parameters.
 
@@ -212,9 +244,6 @@ class Experimenter:
 
         """
         logger.info(f"Starting experiment {self.experiment_id} ...")
-
-        # The experiment is successful until a trial fails
-        experiment_status = ExperimentStatus.SUCCESS
 
         try:
             # Create experiments table entry
@@ -238,45 +267,29 @@ class Experimenter:
                 )
                 trial_status = self._run_trial(trial_id, params)
                 if trial_status == TrialStatus.FAILED:
-                    experiment_status = ExperimentStatus.FAILED
+                    self.status = ExperimentStatus.FAILED
 
             logger.info("Computing performance of benchmark...")
             self._compute_performance_of_benchmark()
         except Exception as e:
             logger.exception(f"Error during experiment execution. {e}")
-            experiment_status = ExperimentStatus.FAILED
-        finally:
-            self.experiment_data_handler.complete_experiment(status=experiment_status)
+            self.status = ExperimentStatus.FAILED
 
-    def _run_trial(self, trial_id: str, params: dict) -> TrialStatus:
-        """Run a single trial of the experiment.
+        return self.status
 
-        Creates and runs a Backtester instance for a single trial with
-        specific strategy parameters.
+    def _complete(self):
+        """Complete the experiment."""
+        self.experiment_data_handler.complete_experiment(status=self.status)
 
-        Args:
-        ----
-            trial_id: Unique identifier for the trial.
-            params: Dictionary of strategy parameters for this trial.
-                Each parameter should have a single value for this trial.
+    def _cleanup(self):
+        """Cleanup resources in test mode."""
+        pass
 
-        Returns:
-        -------
-            The status of the trial.
+    def __enter__(self):
+        return self
 
-        """
+    def __exit__(self, exc_type, exc_value, traceback):
         try:
-            backtester = Backtester(
-                experiment_config=self.experiment_config,
-                experiment_id=self.experiment_id,
-                trial_id=trial_id,
-                trial_parameters=params,
-                data=self.data,
-            )
-            trial_status = backtester.run()
-        except Exception as e:
-            logger.error(f"Trial {trial_id} failed. {e}")
-            raise e
+            self._complete()
         finally:
-            backtester.cleanup()
-        return trial_status
+            self._cleanup()

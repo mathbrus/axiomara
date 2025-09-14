@@ -29,6 +29,7 @@ class Backtester:
         trading_engine: The trading engine.
         performance: The performance tracker.
         trial_data_handler: The trial data handler.
+        status: The status of the trial.
 
     """
 
@@ -57,12 +58,11 @@ class Backtester:
         # Load market data
         self.complete_market_data: MultiLevelMarketData = data
 
-        # Setup trial data handler and insert the trial in the database
+        # Setup trial data handler
         self.trial_data_handler = TrialDataHandler(
             trial_id=trial_id,
             experiment_id=experiment_id,
         )
-        self.trial_data_handler.insert_trial()
 
         # Initialize trading components
         self.wallet = Wallet(
@@ -83,8 +83,7 @@ class Backtester:
             )
         )
 
-        # Unless explicitly success, the trial will be marked as failed
-        self.status = TrialStatus.FAILED
+        self.status = None
 
     def _load_strategy(self):
         """Load the strategy."""
@@ -115,55 +114,79 @@ class Backtester:
         """
         logger.info("Starting backtesting...")
 
-        self._load_strategy()
+        try:
 
-        start_ts = self.experiment_config["start_ts"]
-        backtesting_cycle_window = self.experiment_config["backtesting_cycle_window"]
-        max_backtesting_cycles = self.experiment_config["max_backtesting_cycles"]
+            self.trial_data_handler.insert_trial()
 
-        for i in range(1, max_backtesting_cycles):
+            self._load_strategy()
 
-            logger.debug(f"Backtesting iteration number : {i}")
+            start_ts = self.experiment_config["start_ts"]
+            backtesting_cycle_window = self.experiment_config[
+                "backtesting_cycle_window"
+            ]
+            max_backtesting_cycles = self.experiment_config["max_backtesting_cycles"]
 
-            current_timestamp = start_ts + i * backtesting_cycle_window
+            for i in range(1, max_backtesting_cycles):
 
-            current_timestamp = min(
-                current_timestamp, self.complete_market_data.last_timestamp
-            )
+                logger.debug(f"Backtesting iteration number : {i}")
 
-            masked_market_data = self.complete_market_data.mask(
-                timestamp_to=current_timestamp
-            )
+                current_timestamp = start_ts + i * backtesting_cycle_window
 
-            new_orders = self.strategy.run(
-                data=masked_market_data, timestamp=current_timestamp
-            )
+                current_timestamp = min(
+                    current_timestamp, self.complete_market_data.last_timestamp
+                )
 
-            logger.debug(f"New orders for cycle {i}: {new_orders}")
+                masked_market_data = self.complete_market_data.mask(
+                    timestamp_to=current_timestamp
+                )
 
-            # TODO avoid this loop by adding a method to add multiple orders at once
-            for new_order in new_orders:
-                self.orderbook.add_order(new_order)
+                new_orders = self.strategy.run(
+                    data=masked_market_data, timestamp=current_timestamp
+                )
 
-            self.trading_engine.execute_and_clear_orderbook(timestamp=current_timestamp)
+                logger.debug(f"New orders for cycle {i}: {new_orders}")
 
-            self.performance.add_snapshot(
-                self.wallet.get_total_value(
-                    market_prices=masked_market_data.get_current_usdt_market_prices()
-                ),
-                current_timestamp,
-            )
+                # TODO avoid this loop by adding a method to add multiple orders at once
+                for new_order in new_orders:
+                    self.orderbook.add_order(new_order)
 
-        logger.debug("Backtesting completed successfully.")
+                self.trading_engine.execute_and_clear_orderbook(
+                    timestamp=current_timestamp
+                )
 
-        self.status = TrialStatus.SUCCESS
+                self.performance.add_snapshot(
+                    self.wallet.get_total_value(
+                        market_prices=masked_market_data.get_current_usdt_market_prices()
+                    ),
+                    current_timestamp,
+                )
+
+            logger.debug("Backtesting completed successfully.")
+
+            self.status = TrialStatus.SUCCESS
+        except Exception as e:
+            logger.error(f"Trial {self.trial_id} failed. {e}")
+            self.status = TrialStatus.FAILED
 
         return self.status
 
-    def cleanup(self):
-        """Cleanup the backtester."""
+    def _complete(self):
+        """Complete the trial."""
         if self.status == TrialStatus.SUCCESS:
             self.trial_data_handler.persist_performance_data(
                 performance=self.performance,
             )
         self.trial_data_handler.complete_trial(status=self.status)
+
+    def _cleanup(self):
+        """Cleanup resources in test mode."""
+        pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        try:
+            self._complete()
+        finally:
+            self._cleanup()

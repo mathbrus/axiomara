@@ -75,3 +75,20 @@ class ExperimentStatus(Enum):
 
     def __str__(self):
         return f"{self.name.lower()}"
+
+
+class StrategyInsertionStatus(Enum):
+    """Status of a strategy insertion.
+
+    Attributes
+    ----------
+        SUCCESS (str): Success strategy insertion.
+        FAILED (str): Failed strategy insertion.
+
+    """
+
+    SUCCESS = "success"
+    FAILED = "failed"
+
+    def __str__(self):
+        return f"{self.name.lower()}"

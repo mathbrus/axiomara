@@ -193,12 +193,13 @@ class MarketDataHandler:
             metadata=self.metadata,
         )
 
-    def mark_download_as_success(self, market_data_id: str) -> None:
-        """Mark the market data download as successful.
+    def complete_download(self, market_data_id: str, status: MarketDataStatus) -> None:
+        """Complete an data download with corresponding status.
 
         Args:
         ----
             market_data_id: Unique identifier for the market data object.
+            status: Status of the market data download.
 
         """
         # Create table object for SQLAlchemy expression
@@ -206,26 +207,7 @@ class MarketDataHandler:
 
         update_table(
             table_type=TableType.MASTER_MARKET_DATA,
-            values={"status": MarketDataStatus.SUCCESS.value},
-            where_condition=table.c.id == market_data_id,
-            engine=self.engine,
-            metadata=self.metadata,
-        )
-
-    def mark_download_as_failed(self, market_data_id: str) -> None:
-        """Mark the market data download as failed.
-
-        Args:
-        ----
-            market_data_id: Unique identifier for the market data object.
-
-        """
-        # Create table object for SQLAlchemy expression
-        table = table_factory(metadata=self.metadata, type=TableType.MASTER_MARKET_DATA)
-
-        update_table(
-            table_type=TableType.MASTER_MARKET_DATA,
-            values={"status": MarketDataStatus.FAILED.value},
+            values={"status": status.value},
             where_condition=table.c.id == market_data_id,
             engine=self.engine,
             metadata=self.metadata,
