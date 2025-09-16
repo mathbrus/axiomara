@@ -1,8 +1,16 @@
 import logging
 import time
+import os
 
 from deepalpharesearch.trading.performance import Performance
 from deepalpharesearch.utils import int_timestamp_to_datetime
+from shared.logging.config import (
+    LOCAL_TRIAL_LOGS_FILE_PATH,
+    OBJECT_STORE_TRIAL_LOGS_FILE_PATH,
+    LOCAL_TRIAL_TRACEBACK_FILE_PATH,
+    OBJECT_STORE_TRIAL_TRACEBACK_FILE_PATH,
+)
+from shared.minio.operations import upload_file
 from shared.postgres.db_utils import (
     table_factory,
     get_database_engine,
@@ -36,14 +44,14 @@ class TrialDataHandler:
     """
 
     def __init__(self, trial_id: str, experiment_id: str):
-        """Initialize the trial data handler."""
+        """Initializes the trial data handler."""
         self.engine = get_database_engine()
         self.metadata = get_database_metadata()
         self.trial_id = trial_id
         self.experiment_id = experiment_id
 
     def insert_trial(self) -> None:
-        """Insert a new trial entry with 'running' status.
+        """Inserts a new trial entry in the database with 'running' status.
 
         Note:
         ----
@@ -68,7 +76,7 @@ class TrialDataHandler:
         )
 
     def complete_trial(self, status: TrialStatus) -> None:
-        """Complete a trial with corresponding status.
+        """Completes a trial in the database with corresponding status.
 
         Note:
         ----
@@ -93,7 +101,7 @@ class TrialDataHandler:
         )
 
     def persist_performance_data(self, performance: Performance) -> None:
-        """Save the trial performance data to the database.
+        """Saves the trial performance data to the database.
 
         Args:
         ----
@@ -112,3 +120,26 @@ class TrialDataHandler:
             metadata=self.metadata,
             **{"trial_id": self.trial_id},
         )
+
+    def persist_trial_logs(self) -> None:
+        """Persists the trial logs file to the object store."""
+        upload_file(
+            local_path=LOCAL_TRIAL_LOGS_FILE_PATH.format(trial_id=self.trial_id),
+            destination_path=OBJECT_STORE_TRIAL_LOGS_FILE_PATH.format(
+                trial_id=self.trial_id
+            ),
+        )
+
+    def persist_trial_traceback(self) -> None:
+        """Persists the trial traceback file to the object store."""
+        upload_file(
+            local_path=LOCAL_TRIAL_TRACEBACK_FILE_PATH.format(trial_id=self.trial_id),
+            destination_path=OBJECT_STORE_TRIAL_TRACEBACK_FILE_PATH.format(
+                trial_id=self.trial_id
+            ),
+        )
+
+    def cleanup_local_logs(self) -> None:
+        """Cleans up the local logs files."""
+        os.remove(LOCAL_TRIAL_LOGS_FILE_PATH.format(trial_id=self.trial_id))
+        os.remove(LOCAL_TRIAL_TRACEBACK_FILE_PATH.format(trial_id=self.trial_id))

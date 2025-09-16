@@ -50,7 +50,7 @@ def create_experiment(payload: dict) -> int:
         backtesting_cycle_window=payload["backtesting_cycle_window"],
         max_backtesting_cycles=payload["max_backtesting_cycles"],
     ) as experimenter:
-        status = experimenter.run()
+        status, _ = experimenter.run()
 
     if status == ExperimentStatus.SUCCESS:
         return 0

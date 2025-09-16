@@ -57,8 +57,10 @@ services:
       - MINIO_ROOT_USER=minioadmin
       - MINIO_ROOT_PASSWORD=minioadmin
       - LOCAL_STRATEGIES_DIR=/app/deepalpharesearch/strategy/example_implementations
+      - LOCAL_TRIAL_LOGS_DIR=trial_logs
       - OBJECT_STORE_BUCKET_NAME=deepalpharesearch
       - OBJECT_STORE_STRATEGIES_DIR=strategies
+      - OBJECT_STORE_TRIAL_LOGS_DIR=trial_logs
     depends_on:
       minio:
         condition: service_healthy

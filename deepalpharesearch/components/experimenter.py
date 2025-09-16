@@ -216,7 +216,7 @@ class Experimenter:
 
         Returns:
         -------
-            The status of the trial.
+            A tuple of (status, traceback_message)
 
         """
         with Backtester(
@@ -226,9 +226,9 @@ class Experimenter:
             trial_parameters=params,
             data=self.data,
         ) as backtester:
-            trial_status = backtester.run()
+            trial_status, traceback_message = backtester.run()
 
-        return trial_status
+        return trial_status, traceback_message
 
     def run(self):
         """Run the experiment with multiple trials using different parameters.
@@ -244,6 +244,8 @@ class Experimenter:
 
         """
         logger.info(f"Starting experiment {self.experiment_id} ...")
+
+        traceback_messages = []
 
         try:
             # Create experiments table entry
@@ -265,9 +267,10 @@ class Experimenter:
                     f"Launching backtester for trial {trial_id} "
                     f"with parameters {params}"
                 )
-                trial_status = self._run_trial(trial_id, params)
+                trial_status, traceback_message = self._run_trial(trial_id, params)
                 if trial_status == TrialStatus.FAILED:
                     self.status = ExperimentStatus.FAILED
+                    traceback_messages.append(traceback_message)
 
             logger.info("Computing performance of benchmark...")
             self._compute_performance_of_benchmark()
@@ -275,7 +278,7 @@ class Experimenter:
             logger.exception(f"Error during experiment execution. {e}")
             self.status = ExperimentStatus.FAILED
 
-        return self.status
+        return self.status, traceback_messages
 
     def _complete(self):
         """Complete the experiment."""

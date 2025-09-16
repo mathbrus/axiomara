@@ -1,4 +1,5 @@
 import logging
+import traceback
 
 from deepalpharesearch.data_handlers.trial_data_handler import TrialDataHandler
 from deepalpharesearch.data.market_data import MultiLevelMarketData
@@ -7,6 +8,7 @@ from deepalpharesearch.trading.engine import TradingEngine
 from deepalpharesearch.trading.order_book import Orderbook
 from deepalpharesearch.trading.performance import Performance
 from deepalpharesearch.trading.wallet import Wallet
+from shared.logging.utils import prepare_trial_logging
 from shared.types.data import TrialStatus
 
 logger = logging.getLogger(__name__)
@@ -52,6 +54,10 @@ class Backtester:
             data: The market data.
 
         """
+        (self.logs_handler, self.traceback_handler, self.traceback_logger) = (
+            prepare_trial_logging(trial_id, logger)
+        )
+
         self.experiment_config = experiment_config
         self.trial_parameters = trial_parameters
 
@@ -97,7 +103,7 @@ class Backtester:
             **self.trial_parameters,
         )
 
-    def run(self) -> TrialStatus:
+    def run(self) -> tuple[TrialStatus, str]:
         """Run the backtesting simulation.
 
         This method executes the backtesting process by:
@@ -110,7 +116,10 @@ class Backtester:
         - The maximum number of backtesting cycles is reached
         - The end of the dataset is reached
 
-        After completion, the results are saved to the database.
+        Returns
+        -------
+            A tuple of (status, traceback_message)
+
         """
         logger.info("Starting backtesting...")
 
@@ -161,14 +170,26 @@ class Backtester:
                     current_timestamp,
                 )
 
-            logger.debug("Backtesting completed successfully.")
+                if current_timestamp == self.complete_market_data.last_timestamp:
+                    logger.debug(
+                        "Reached the end of the market data, stopping backtesting."
+                    )
+                    break
+
+            logger.info("Backtesting completed successfully.")
 
             self.status = TrialStatus.SUCCESS
+            traceback_message = None
+
         except Exception as e:
             logger.error(f"Trial {self.trial_id} failed. {e}")
+            if self.traceback_logger is not None:  # Not in test mode
+                self.traceback_logger.exception(f"Trial {self.trial_id} failed")
+
+            traceback_message = traceback.format_exc()
             self.status = TrialStatus.FAILED
 
-        return self.status
+        return self.status, traceback_message
 
     def _complete(self):
         """Complete the trial."""
@@ -176,11 +197,21 @@ class Backtester:
             self.trial_data_handler.persist_performance_data(
                 performance=self.performance,
             )
+        elif self.status == TrialStatus.FAILED:
+            self.trial_data_handler.persist_trial_traceback()
+
         self.trial_data_handler.complete_trial(status=self.status)
+        self.trial_data_handler.persist_trial_logs()
 
     def _cleanup(self):
         """Cleanup resources in test mode."""
-        pass
+        self.trial_data_handler.cleanup_local_logs()
+
+        if self.logs_handler:  # Not in test mode
+            logger.removeHandler(self.logs_handler)
+            self.logs_handler.close()
+            self.traceback_logger.removeHandler(self.traceback_handler)
+            self.traceback_handler.close()
 
     def __enter__(self):
         return self
