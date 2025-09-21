@@ -28,17 +28,24 @@ def prepare_trial_logging(trial_id: str, logger: logging.Logger):
 
     os.makedirs(LOCAL_TRIAL_LOGS_DIR, exist_ok=True)
 
-    # Normal log handler
-    handler = logging.FileHandler(LOCAL_TRIAL_LOGS_FILE_PATH.format(trial_id=trial_id))
-    logger.addHandler(handler)
+    # Logs handler
+    logs_handler = logging.FileHandler(
+        LOCAL_TRIAL_LOGS_FILE_PATH.format(trial_id=trial_id)
+    )
+    logs_handler.setLevel(logging.DEBUG)
+    formatter = logging.Formatter(
+        "%(asctime)s [%(levelname)s] %(name)s:%(funcName)s:" "%(lineno)d - %(message)s"
+    )
+    logs_handler.setFormatter(formatter)
+    logger.addHandler(logs_handler)
 
     # Traceback log handler + logger
-    trace_handler = logging.FileHandler(
+    traceback_handler = logging.FileHandler(
         LOCAL_TRIAL_TRACEBACK_FILE_PATH.format(trial_id=trial_id)
     )
-    trace_handler.setLevel(logging.ERROR)
-    trace_logger = logging.getLogger(f"{__name__}.traceback")
-    trace_logger.setLevel(logging.ERROR)
-    trace_logger.addHandler(trace_handler)
+    traceback_handler.setLevel(logging.ERROR)
+    traceback_logger = logging.getLogger(f"{__name__}.traceback")
+    traceback_logger.setLevel(logging.ERROR)
+    traceback_logger.addHandler(traceback_handler)
 
-    return handler, trace_handler, trace_logger
+    return logs_handler, traceback_handler, traceback_logger

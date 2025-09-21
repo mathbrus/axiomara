@@ -283,8 +283,9 @@ class Experimenter:
                     self.status = ExperimentStatus.FAILED
                     traceback_messages.append(traceback_message)
 
-            logger.info("Computing performance of benchmark...")
+            logger.debug("Computing performance of benchmark...")
             self._compute_performance_of_benchmark()
+            logger.info("Experiment completed successfully.")
         except Exception as e:
             logger.exception(f"Error during experiment execution. {e}")
             self.status = ExperimentStatus.FAILED
