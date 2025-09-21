@@ -54,7 +54,7 @@ class Backtester:
             data: The market data.
 
         """
-        (self.logs_handler, self.traceback_handler, self.traceback_logger) = (
+        self.logs_handler, self.traceback_handler, self.traceback_logger = (
             prepare_trial_logging(trial_id, logger)
         )
 

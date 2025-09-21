@@ -2,7 +2,6 @@ import logging
 import os
 
 from deepalpharesearch.data_handlers.strategy_data_handler import StrategyDataHandler
-from deepalpharesearch.logging_setup import setup_logging
 from deepalpharesearch.exceptions import (
     StrategyValidationError,
     StrategyMetadataGenerationError,
@@ -10,6 +9,7 @@ from deepalpharesearch.exceptions import (
     StrategyMetadataInsertionError,
     StrategyLoadingError,
 )
+from shared.logging.setup import setup_logging
 from shared.minio.operations import ensure_bucket_exists
 from shared.minio.utils import read_local_strategy_as_text
 from shared.postgres.db_utils import (

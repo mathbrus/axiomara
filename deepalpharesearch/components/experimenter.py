@@ -124,11 +124,30 @@ class Experimenter:
 
         self.market_data_handler = MarketDataHandler()
 
+        (required_market_data_ids, benchmark_market_data_id, data, benchmark_data) = (
+            self._load_data()
+        )
+
+        self.data = data
+        self.benchmark_data = benchmark_data
+
+        # Initialize experiment data handler
+        self.experiment_data_handler = ExperimentDataHandler(
+            experiment_id=self.experiment_id,
+            experiment_config=self.experiment_config,
+            benchmark_market_data_id=benchmark_market_data_id,
+            required_market_data_ids=required_market_data_ids,
+        )
+
+        # The experiment is successful until a trial fails
+        self.status = ExperimentStatus.SUCCESS
+
+    def _load_data(self):
+        """Load the data for the experiment."""
         if self.test_mode:
             required_market_data_ids = ["TEST_MARKET_DATA_OBJECT_ID"]
             benchmark_market_data_id = "TEST_BENCHMARK_MARKET_DATA_OBJECT_ID"
         else:
-
             logger.info("Downloading market data required for the experiment ...")
 
             required_market_data_ids = []
@@ -140,7 +159,8 @@ class Experimenter:
                     until=self.experiment_config["until"],
                     candle_interval=self.experiment_config["candle_interval"],
                 )
-                required_market_data_ids.append(data_downloader.run())
+                rmdi, _ = data_downloader.run()
+                required_market_data_ids.append(rmdi)
 
             logger.info("Downloading market data required for the benchmark ...")
 
@@ -154,27 +174,18 @@ class Experimenter:
                 until=self.experiment_config["until"],
                 candle_interval=self.experiment_config["candle_interval"],
             )
-            benchmark_market_data_id = data_downloader.run()
+            benchmark_market_data_id, _ = data_downloader.run()
 
         # Load data (use the list for actual data loading)
-        self.data = self.market_data_handler.load_data(
+        data = self.market_data_handler.load_data(
             market_data_ids=required_market_data_ids
         )
 
-        self.benchmark_data = self.market_data_handler.load_data(
+        benchmark_data = self.market_data_handler.load_data(
             market_data_ids=[benchmark_market_data_id]
         )
 
-        # Initialize experiment data handler
-        self.experiment_data_handler = ExperimentDataHandler(
-            experiment_id=self.experiment_id,
-            experiment_config=self.experiment_config,
-            benchmark_market_data_id=benchmark_market_data_id,
-            required_market_data_ids=required_market_data_ids,
-        )
-
-        # The experiment is successful until a trial fails
-        self.status = ExperimentStatus.SUCCESS
+        return required_market_data_ids, benchmark_market_data_id, data, benchmark_data
 
     def _compute_performance_of_benchmark(self):
         """Compute the performance of the benchmark."""
