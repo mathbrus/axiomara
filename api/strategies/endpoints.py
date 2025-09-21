@@ -11,7 +11,7 @@ from minio.error import S3Error
 from sqlalchemy.exc import OperationalError
 
 from api.strategies.requests_models import StrategyConfig
-from api.strategies.response_models import StrategiesModel
+from api.strategies.response_models import StrategiesModel, StrategyCodeModel
 from shared.minio.utils import read_strategy_from_object_store_as_text
 from shared.postgres.db_utils import get_database_engine, get_database_metadata
 from shared.postgres.operations import read_from_table
@@ -61,7 +61,9 @@ def list_strategies():
         raise HTTPException(status_code=500, detail="Database error occurred")
 
 
-@router.get("/strategies/{strategy_name}/{strategy_version}")
+@router.get(
+    "/strategies/{strategy_name}/{strategy_version}", response_model=StrategyCodeModel
+)
 def get_strategy(
     strategy_name: str,
     strategy_version: str,
@@ -87,7 +89,7 @@ def get_strategy(
             strategy_name,
             strategy_version,
         )
-        return raw_code
+        return StrategyCodeModel(code=raw_code)
 
     except S3Error as e:
         if e.code == "NoSuchKey":
