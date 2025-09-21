@@ -1,4 +1,3 @@
-import logging
 from typing import List, ClassVar, Type
 
 from pydantic import Field, field_validator
@@ -8,8 +7,6 @@ from deepalpharesearch.strategy.strategy import Strategy, BaseStrategyParameters
 from deepalpharesearch.trading.exceptions import BacktestingCycleStopSignal
 from deepalpharesearch.trading.order import Order, OrderDirection
 from deepalpharesearch.trading.target import Target
-
-logger = logging.getLogger(__name__)
 
 
 class SimpleTrendStrategyParameters(BaseStrategyParameters):
@@ -123,7 +120,7 @@ class SimpleTrendStrategy(Strategy):
 
         """
         self.data = data
-        logger.debug("Strategy data context updated.")
+        self.logger.debug("Strategy data context updated.")
 
     def _update_targets(self) -> None:
         """Update entry and exit targets based on current market conditions.
@@ -155,7 +152,7 @@ class SimpleTrendStrategy(Strategy):
                     f"Not enough data history to look back "
                     f"{self.params.lookback_periods} periods."
                 )
-                logger.warning(message)
+                self.logger.warning(message)
                 raise BacktestingCycleStopSignal(message)
 
     def _select_new_orders(self) -> List[Order]:
@@ -175,7 +172,7 @@ class SimpleTrendStrategy(Strategy):
             calculation differs for long and short positions.
 
         """
-        logger.debug(
+        self.logger.debug(
             f"Selecting new orders out of candidate orders : {self.candidate_orders}"
         )
 
@@ -208,6 +205,6 @@ class SimpleTrendStrategy(Strategy):
 
         self.candidate_orders = []
 
-        logger.debug(f"Selected new orders: {new_orders}")
+        self.logger.debug(f"Selected new orders: {new_orders}")
 
         return new_orders

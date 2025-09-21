@@ -18,8 +18,6 @@ from deepalpharesearch.trading.exceptions import BacktestingCycleStopSignal
 from deepalpharesearch.trading.order import Order, OrderType, OrderTIF
 from deepalpharesearch.utils import unix_to_iso8601
 
-logger = logging.getLogger(__name__)
-
 
 class BaseStrategyParameters(BaseModel):
     """Base class for strategy parameters.
@@ -91,6 +89,7 @@ class Strategy(ABC):
 
         Attributes:
         ----------
+            logger: The logger for the strategy.
             description: The description of the strategy.
             exchange_pairs: Dictionary of exchange and pair names to trade.
             params: Strategy-specific parameters.
@@ -105,6 +104,8 @@ class Strategy(ABC):
             parameter model defined by the strategy subclass.
 
         """
+        self.logger = logging.getLogger(__name__)
+
         self.exchange_pairs = exchange_pairs
 
         # Validate parameters using the specific model for this strategy
@@ -205,7 +206,7 @@ class Strategy(ABC):
                     )
                 )
 
-                logger.debug(
+                self.logger.debug(
                     f"{unix_to_iso8601(timestamp)} : "
                     f"New long order for pair {pair} on {exchange} "
                     f"at price {latest_value_from_candle} ; "
@@ -228,7 +229,7 @@ class Strategy(ABC):
                     )
                 )
 
-                logger.debug(
+                self.logger.debug(
                     f"{unix_to_iso8601(timestamp)} : "
                     f"New short order for pair {pair} on {exchange} "
                     f"at price {latest_value_from_candle} ; "

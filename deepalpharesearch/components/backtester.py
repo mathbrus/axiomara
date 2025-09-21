@@ -102,6 +102,8 @@ class Backtester:
             exchange_pairs=self.experiment_config["exchange_pairs"],
             **self.trial_parameters,
         )
+        if self.logs_handler is not None:  # Not in test mode
+            self.strategy.logger.addHandler(self.logs_handler)
 
     def run(self) -> tuple[TrialStatus, str]:
         """Run the backtesting simulation.
@@ -209,6 +211,7 @@ class Backtester:
 
         if self.logs_handler:  # Not in test mode
             logger.removeHandler(self.logs_handler)
+            self.strategy.logger.removeHandler(self.logs_handler)
             self.logs_handler.close()
             self.traceback_logger.removeHandler(self.traceback_handler)
             self.traceback_handler.close()
