@@ -27,6 +27,7 @@ class Backtester:
         experiment_config: The experiment configuration.
         complete_market_data: The complete market data.
         trial_parameters: The strategy parameters values for the trial.
+        trial_id: The ID of the trial.
         strategy: The trading strategy instance.
         wallet: The trading wallet.
         orderbook: The order book.
@@ -62,6 +63,7 @@ class Backtester:
 
         self.experiment_config = experiment_config
         self.trial_parameters = trial_parameters
+        self.trial_id = trial_id
 
         # Load market data
         self.complete_market_data: MultiLevelMarketData = data

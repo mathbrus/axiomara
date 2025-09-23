@@ -285,7 +285,7 @@ class Experimenter:
 
             logger.debug("Computing performance of benchmark...")
             self._compute_performance_of_benchmark()
-            logger.info("Experiment completed successfully.")
+            logger.info("Experiment completed.")
         except Exception as e:
             logger.exception(f"Error during experiment execution. {e}")
             self.status = ExperimentStatus.FAILED
