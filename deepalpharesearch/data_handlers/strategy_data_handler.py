@@ -16,9 +16,10 @@ from deepalpharesearch.strategy.strategy import Strategy, BaseStrategyParameters
 from deepalpharesearch.utils import generate_random_id
 from shared.minio.operations import upload_file
 from shared.minio.utils import read_strategy_from_object_store_as_text
-from shared.postgres.db_utils import get_database_engine, get_database_metadata
 from shared.postgres.operations import insert_into_table
 from shared.postgres.table_types import TableType
+from shared.postgres.utils import get_database_engine, get_database_metadata
+
 
 OBJECT_STORE_STRATEGIES_DIR = os.environ["OBJECT_STORE_STRATEGIES_DIR"]
 

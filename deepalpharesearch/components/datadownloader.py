@@ -11,8 +11,8 @@ from deepalpharesearch.utils import (
     datetime_to_unix,
     iso8601_to_unix,
 )
-from shared.postgres.db_utils import MODEL_MAP
 from shared.postgres.table_types import TableType
+from shared.postgres.utils import MODEL_MAP
 from shared.types.data import MarketDataType, MarketDataStatus
 
 logger = logging.getLogger(__name__)

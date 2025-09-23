@@ -13,9 +13,9 @@ from sqlalchemy.exc import OperationalError
 from api.strategies.requests_models import StrategyConfig
 from api.strategies.response_models import StrategiesModel, StrategyCodeModel
 from shared.minio.utils import read_strategy_from_object_store_as_text
-from shared.postgres.db_utils import get_database_engine, get_database_metadata
 from shared.postgres.operations import read_from_table
 from shared.postgres.table_types import TableType
+from shared.postgres.utils import get_database_engine, get_database_metadata
 from shared.redis.operations import publish_command
 
 

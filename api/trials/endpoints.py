@@ -20,9 +20,10 @@ from shared.minio.utils import (
     read_trial_logs_from_object_store,
     read_trial_traceback_from_object_store,
 )
-from shared.postgres.db_utils import get_database_engine, get_database_metadata
-from shared.postgres.operations import read_from_table, table_factory
+from shared.postgres.operations import read_from_table
 from shared.postgres.table_types import TableType
+from shared.postgres.utils import get_database_engine, get_database_metadata
+
 
 logger = logging.getLogger(__name__)
 
@@ -50,13 +51,11 @@ def list_trials_for_experiment(experiment_id: str):
 
     """
     try:
-        table = table_factory(metadata=metadata, type=TableType.TRIALS)
-
         raw_rows = read_from_table(
             table_type=TableType.TRIALS,
             engine=engine,
             metadata=metadata,
-            where_condition=table.c.experiment_id == experiment_id,
+            filters={"experiment_id": experiment_id},
         )
 
         if not raw_rows:

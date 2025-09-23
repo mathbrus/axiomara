@@ -3,7 +3,7 @@ from typing import Any
 
 from sqlalchemy import Engine, MetaData, insert, update, select
 
-from shared.postgres.db_utils import table_factory
+from shared.postgres.utils import table_factory, build_where_conditions
 from shared.postgres.model_mapping import MODEL_MAP
 from shared.postgres.table_types import TableType
 
@@ -33,21 +33,22 @@ def read_from_table(
     table_type: TableType,
     engine: Engine,
     metadata: MetaData,
-    where_condition: Any | None = None,
+    filters: dict[str, Any] | None = None,
     **kwargs,
 ) -> list[Any]:
     """Read from a specified table.
 
     This method reads data from the specified table and returns all rows.
-    It supports optional filtering through SQLAlchemy expressions.
+    It supports optional filtering through column-value pairs.
 
     Args:
     ----
         table_type: The type of table to read from.
         engine: The database engine to use for the query.
         metadata: The database metadata.
-        where_condition: SQLAlchemy expression for filtering
-            (e.g., table.c.column == value). Defaults to None.
+        filters: Dictionary of column names and values for filtering
+            (e.g., {"experiment_id": "exp_123", "status": "completed"}).
+            Defaults to None.
         **kwargs: Additional arguments needed for table name generation.
 
     Returns:
@@ -60,8 +61,10 @@ def read_from_table(
     # Build the query using SQLAlchemy select
     stmt = select(table)
 
-    if where_condition:
-        stmt = stmt.where(where_condition)
+    # Apply filters if provided
+    where_conditions = build_where_conditions(table, filters)
+    for condition in where_conditions:
+        stmt = stmt.where(condition)
 
     # Execute the query using SQLAlchemy
     with engine.connect() as conn:
@@ -75,22 +78,23 @@ def read_dataframe_from_table(
     table_type: TableType,
     engine: Engine,
     metadata: MetaData,
-    where_condition: Any | None = None,
+    filters: dict[str, Any] | None = None,
     **kwargs,
 ) -> Any:  # We use Any here to avoid issues in the API that doesn't have pandas.
     """Read a Pandas dataframe from a specified table.
 
     This method reads data from the specified table and returns it
     as a Pandas DataFrame. It supports optional filtering through
-    SQLAlchemy expressions.
+    column-value pairs.
 
     Args:
     ----
         table_type: The type of table to read from.
         engine: The database engine to use for the query.
         metadata: The database metadata.
-        where_condition: SQLAlchemy expression for filtering
-        (e.g., table.c.column == value). Defaults to None.
+        filters: Dictionary of column names and values for filtering
+            (e.g., {"experiment_id": "exp_123", "status": "completed"}).
+            Defaults to None.
         **kwargs: Additional arguments needed for table name generation.
 
     Returns:
@@ -106,8 +110,10 @@ def read_dataframe_from_table(
     # Build the query using SQLAlchemy select
     stmt = select(table)
 
-    if where_condition:
-        stmt = stmt.where(where_condition)
+    # Apply filters if provided
+    where_conditions = build_where_conditions(table, filters)
+    for condition in where_conditions:
+        stmt = stmt.where(condition)
 
     # Execute the query using SQLAlchemy and convert to DataFrame
     return pd.read_sql(stmt, engine)
@@ -117,21 +123,22 @@ def read_row_from_table(
     table_type: TableType,
     engine: Engine,
     metadata: MetaData,
-    where_condition: Any | None = None,
+    filters: dict[str, Any] | None = None,
     **kwargs,
 ) -> dict[str, Any]:
     """Read from a specified table.
 
     This method reads data from the specified table and returns the first row
-    as a dictionary. It supports optional filtering through SQLAlchemy expressions.
+    as a dictionary. It supports optional filtering through column-value pairs.
 
     Args:
     ----
         table_type: The type of table to read from.
         engine: The database engine to use for the query.
         metadata: The database metadata.
-        where_condition: SQLAlchemy expression for filtering
-            (e.g., table.c.column == value). Defaults to None.
+        filters: Dictionary of column names and values for filtering
+            (e.g., {"experiment_id": "exp_123", "status": "completed"}).
+            Defaults to None.
         **kwargs: Additional arguments needed for table name generation.
 
     Returns:
@@ -144,8 +151,10 @@ def read_row_from_table(
     # Build the query using SQLAlchemy select
     stmt = select(table).limit(1)
 
-    if where_condition:
-        stmt = stmt.where(where_condition)
+    # Apply filters if provided
+    where_conditions = build_where_conditions(table, filters)
+    for condition in where_conditions:
+        stmt = stmt.where(condition)
 
     # Execute the query using SQLAlchemy
     with engine.connect() as conn:
@@ -156,7 +165,7 @@ def read_row_from_table(
             # Convert the row to a dictionary
             return dict(row._mapping)
         else:
-            return None
+            return {}
 
 
 def insert_into_table(
@@ -219,7 +228,7 @@ def insert_into_table(
 
 def update_table(
     table_type: TableType,
-    where_condition: Any,
+    filters: dict[str, Any],
     values: dict[str, Any],
     engine: Engine,
     metadata: MetaData,
@@ -233,8 +242,8 @@ def update_table(
     Args:
     ----
         table_type: The type of table to update.
-        where_condition: SQLAlchemy expression for filtering
-            (e.g., table.c.column == value).
+        filters: Dictionary of column names and values for filtering
+            (e.g., {"experiment_id": "exp_123", "status": "completed"}).
         values: Dictionary of column names and values to update.
         engine: The database engine to use for the query.
         metadata: The database metadata.
@@ -255,11 +264,16 @@ def update_table(
 
     table = table_factory(metadata=metadata, type=table_type, **kwargs)
 
-    stmt = update(table).where(where_condition).values(**validated_record)
+    stmt = update(table)
+
+    where_conditions = build_where_conditions(table, filters)
+
+    for condition in where_conditions:
+        stmt = stmt.where(condition)
+    stmt = stmt.values(**validated_record)
 
     with engine.begin() as conn:
         conn.execute(stmt)
         logger.debug(
-            f"Updated {table_type} table "
-            f"where {where_condition} with values: {values}."
+            f"Updated {table_type} table " f"where {filters} with values: {values}."
         )

@@ -1,3 +1,5 @@
+from typing import Any
+
 from sqlalchemy import Engine, MetaData, Table, create_engine
 
 from shared.postgres.config import DB_URL
@@ -56,3 +58,34 @@ def table_factory(metadata: MetaData, type: TableType, **kwargs) -> Table:
         return metadata.tables[table_name]
 
     return model_class.create_table_object(metadata, **kwargs)
+
+
+def build_where_conditions(table: Table, filters: dict[str, Any]) -> list[Any]:
+    """Build SQLAlchemy WHERE conditions from filters dictionary.
+
+    Args:
+    ----
+        table: SQLAlchemy Table object
+        filters: Dictionary of column names and values for filtering
+
+    Returns:
+    -------
+        List of SQLAlchemy WHERE conditions
+
+    Raises:
+    ------
+        ValueError: If any filter column is invalid or no filters are provided
+
+    """
+    # TODO: Add support for other operators
+
+    if not filters:
+        return []
+
+    where_conditions = []
+    for column_name, value in filters.items():
+        if not hasattr(table.c, column_name):
+            raise ValueError(f"Column '{column_name}' not found in table {table.name}")
+        where_conditions.append(table.c[column_name] == value)
+
+    return where_conditions

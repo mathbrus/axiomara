@@ -12,14 +12,14 @@ from deepalpharesearch.exceptions import (
 from shared.logging.setup import setup_logging
 from shared.minio.operations import ensure_bucket_exists
 from shared.minio.utils import read_local_strategy_as_text
-from shared.postgres.db_utils import (
-    get_database_engine,
-    get_database_metadata,
-)
 from shared.postgres.operations import (
     maybe_create_table,
 )
 from shared.postgres.table_types import TableType
+from shared.postgres.utils import (
+    get_database_engine,
+    get_database_metadata,
+)
 
 logger = logging.getLogger(__name__)
 

@@ -11,11 +11,6 @@ from deepalpharesearch.utils import (
     generate_random_id,
     int_timestamp_to_datetime,
 )
-from shared.postgres.db_utils import (
-    table_factory,
-    get_database_engine,
-    get_database_metadata,
-)
 from shared.postgres.operations import (
     insert_into_table,
     update_table,
@@ -23,6 +18,10 @@ from shared.postgres.operations import (
     read_dataframe_from_table,
 )
 from shared.postgres.table_types import TableType
+from shared.postgres.utils import (
+    get_database_engine,
+    get_database_metadata,
+)
 from shared.types.data import (
     MarketDataType,
     MarketDataStatus,
@@ -70,19 +69,16 @@ class MarketDataHandler:
             The master market data entry if it exists, otherwise None.
 
         """
-        # Create table object for SQLAlchemy expression
-        table = table_factory(metadata=self.metadata, type=TableType.MASTER_MARKET_DATA)
-
         # Read the market data object from the database
         master_market_data_entry = read_row_from_table(
             table_type=TableType.MASTER_MARKET_DATA,
-            where_condition=(
-                table.c.exchange == exchange
-                and table.c.pair == pair
-                and table.c.since == since
-                and table.c.until == until
-                and table.c.candle_interval == candle_interval
-            ),
+            filters={
+                "exchange": exchange,
+                "pair": pair,
+                "since": since,
+                "until": until,
+                "candle_interval": candle_interval,
+            },
             engine=self.engine,
             metadata=self.metadata,
         )
@@ -182,13 +178,10 @@ class MarketDataHandler:
             metadata: Dictionary containing the metadata to update.
 
         """
-        # Create table object for SQLAlchemy expression
-        table = table_factory(metadata=self.metadata, type=TableType.MASTER_MARKET_DATA)
-
         update_table(
             table_type=TableType.MASTER_MARKET_DATA,
+            filters={"id": market_data_id},
             values=metadata,
-            where_condition=table.c.id == market_data_id,
             engine=self.engine,
             metadata=self.metadata,
         )
@@ -202,13 +195,10 @@ class MarketDataHandler:
             status: Status of the market data download.
 
         """
-        # Create table object for SQLAlchemy expression
-        table = table_factory(metadata=self.metadata, type=TableType.MASTER_MARKET_DATA)
-
         update_table(
             table_type=TableType.MASTER_MARKET_DATA,
+            filters={"id": market_data_id},
             values={"status": status.value},
-            where_condition=table.c.id == market_data_id,
             engine=self.engine,
             metadata=self.metadata,
         )
@@ -225,19 +215,16 @@ class MarketDataHandler:
             The loaded data as a MultiLevelMarketData object.
 
         """
-        # Create table object for SQLAlchemy expression
-        table = table_factory(metadata=self.metadata, type=TableType.MASTER_MARKET_DATA)
-
         mapping = {}
 
         for market_data_id in market_data_ids:
             master_table_entry = read_row_from_table(
                 table_type=TableType.MASTER_MARKET_DATA,
-                where_condition=table.c.id == market_data_id,
+                filters={"id": market_data_id},
                 engine=self.engine,
                 metadata=self.metadata,
             )
-            mapping[master_table_entry["id"]] = master_table_entry
+            mapping[master_table_entry["table_id"]] = master_table_entry
 
         market_data = MultiLevelMarketData()
 

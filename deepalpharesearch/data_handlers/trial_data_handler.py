@@ -11,16 +11,15 @@ from shared.logging.config import (
     OBJECT_STORE_TRIAL_TRACEBACK_FILE_PATH,
 )
 from shared.minio.operations import upload_file
-from shared.postgres.db_utils import (
-    table_factory,
-    get_database_engine,
-    get_database_metadata,
-)
 from shared.postgres.operations import (
     insert_into_table,
     update_table,
 )
 from shared.postgres.table_types import TableType
+from shared.postgres.utils import (
+    get_database_engine,
+    get_database_metadata,
+)
 from shared.types.data import TrialStatus
 
 logger = logging.getLogger(__name__)
@@ -84,18 +83,15 @@ class TrialDataHandler:
             its completion time to the current timestamp.
 
         """
-        # Create table object for SQLAlchemy expression
-        table = table_factory(metadata=self.metadata, type=TableType.TRIALS)
-
         update_table(
             table_type=TableType.TRIALS,
+            filters={"id": self.trial_id},
             values={
                 "status": status.value,
                 "completed_at": int_timestamp_to_datetime(
                     int(time.time() * 1000)
                 ),  # time.time() returns seconds
             },
-            where_condition=table.c.id == self.trial_id,
             engine=self.engine,
             metadata=self.metadata,
         )
