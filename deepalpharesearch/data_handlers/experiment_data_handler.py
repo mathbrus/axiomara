@@ -5,16 +5,15 @@ from typing import List
 
 from deepalpharesearch.trading.performance import Performance
 from deepalpharesearch.utils import int_timestamp_to_datetime
-from shared.postgres.db_utils import (
-    table_factory,
-    get_database_engine,
-    get_database_metadata,
-)
 from shared.postgres.operations import (
     insert_into_table,
     update_table,
 )
 from shared.postgres.table_types import TableType
+from shared.postgres.utils import (
+    get_database_engine,
+    get_database_metadata,
+)
 from shared.types.data import ExperimentStatus
 
 logger = logging.getLogger(__name__)
@@ -108,15 +107,13 @@ class ExperimentDataHandler:
 
     def complete_experiment(self, status: ExperimentStatus) -> None:
         """Complete an experiment with corresponding status."""
-        table = table_factory(metadata=self.metadata, type=TableType.EXPERIMENTS)
-
         update_table(
             table_type=TableType.EXPERIMENTS,
+            filters={"id": self.experiment_id},
             values={
                 "status": status.value,
                 "completed_at": int_timestamp_to_datetime(int(time.time() * 1000)),
             },
-            where_condition=table.c.id == self.experiment_id,
             engine=self.engine,
             metadata=self.metadata,
         )

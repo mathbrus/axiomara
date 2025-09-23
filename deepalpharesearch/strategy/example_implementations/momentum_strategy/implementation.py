@@ -1,4 +1,3 @@
-import logging
 import numpy as np
 from typing import List, ClassVar, Type
 
@@ -9,9 +8,6 @@ from deepalpharesearch.trading.order import Order, OrderDirection
 from deepalpharesearch.trading.target import Target
 from deepalpharesearch.trading.enums import CandleFocus
 from deepalpharesearch.strategy.strategy import Strategy, BaseStrategyParameters
-
-
-logger = logging.getLogger(__name__)
 
 
 class MomentumStrategyParameters(BaseStrategyParameters):
@@ -192,7 +188,7 @@ class MomentumStrategy(Strategy):
 
         """
         self.data = data
-        logger.debug("Strategy data context updated.")
+        self.logger.debug("Strategy data context updated.")
 
     def _update_targets(self) -> None:
         """Update entry and exit targets based on MACD and volume signals.
@@ -290,7 +286,7 @@ class MomentumStrategy(Strategy):
                         current_price, 1, current_timestamp
                     )
 
-        logger.debug("Strategy targets updated.")
+        self.logger.debug("Strategy targets updated.")
 
     def _select_new_orders(self) -> List[Order]:
         """Select which candidate orders to execute.
@@ -309,7 +305,7 @@ class MomentumStrategy(Strategy):
             calculation differs for long and short positions.
 
         """
-        logger.debug("Selecting new orders out of the list of candidates...")
+        self.logger.debug("Selecting new orders out of the list of candidates...")
 
         new_orders = []
 
@@ -336,5 +332,5 @@ class MomentumStrategy(Strategy):
             new_orders.append(order_to_keep)
 
         self.candidate_orders = []
-        logger.debug(f"Selected new orders: {new_orders}")
+        self.logger.debug(f"Selected new orders: {new_orders}")
         return new_orders

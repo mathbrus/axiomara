@@ -11,7 +11,7 @@ import time
 
 from deepalpharesearch.commands_entrypoint import command_handler
 from deepalpharesearch.config_parser import Config
-from deepalpharesearch.logging_setup import setup_logging
+from shared.logging.setup import setup_logging
 from shared.redis.operations import subscribe_to_commands
 
 logger = logging.getLogger(__name__)

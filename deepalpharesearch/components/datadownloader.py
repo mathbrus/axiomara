@@ -11,9 +11,9 @@ from deepalpharesearch.utils import (
     datetime_to_unix,
     iso8601_to_unix,
 )
-from shared.postgres.db_utils import MODEL_MAP
 from shared.postgres.table_types import TableType
-from shared.types.data import MarketDataType
+from shared.postgres.utils import MODEL_MAP
+from shared.types.data import MarketDataType, MarketDataStatus
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +32,7 @@ class DataDownloader:
         rows_count_theoretical: Theoretical number of rows that a
             market data object should have.
         market_data_handler: Handler for market data operations.
+        status: Status of the market data download.
 
     """
 
@@ -65,6 +66,8 @@ class DataDownloader:
         self.market_data_handler = MarketDataHandler()
 
         self.config = Config().get_data_downloader_config()
+
+        self.status = None
 
     def run(self) -> str:
         """Run the data download process for the desired exchange and pair.
@@ -142,14 +145,14 @@ class DataDownloader:
                     market_data_id, metadata
                 )
 
-                self.market_data_handler.mark_download_as_success(market_data_id)
+                self.status = MarketDataStatus.SUCCESS
                 logger.info("Data downloaded and persisted successfully.")
 
             except Exception as e:
-                self.market_data_handler.mark_download_as_failed(market_data_id)
+                self.status = MarketDataStatus.FAILED
                 logger.exception(f"Error downloading and persisting data: {e}")
 
-        return market_data_id
+        return market_data_id, self.status
 
     def _download_market_data(self) -> pd.DataFrame:
         """Download OHLCV market data from an exchange.
@@ -297,3 +300,20 @@ class DataDownloader:
         metadata = {}
         metadata["is_consistent"] = self._verify_consistency(pdf)
         return metadata
+
+    def _complete(self):
+        """Complete the data download."""
+        self.market_data_handler.complete_download(self.market_data_id, self.status)
+
+    def _cleanup(self):
+        """Cleanup resources in test mode."""
+        pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        try:
+            self._complete()
+        finally:
+            self._cleanup()

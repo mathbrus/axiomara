@@ -1,4 +1,3 @@
-import logging
 import numpy as np
 from typing import List, ClassVar, Type
 
@@ -8,9 +7,6 @@ from deepalpharesearch.data.market_data import MultiLevelMarketData
 from deepalpharesearch.trading.order import Order, OrderDirection
 from deepalpharesearch.trading.target import Target
 from deepalpharesearch.strategy.strategy import Strategy, BaseStrategyParameters
-
-
-logger = logging.getLogger(__name__)
 
 
 class MeanReversionStrategyParameters(BaseStrategyParameters):
@@ -172,7 +168,7 @@ class MeanReversionStrategy(Strategy):
 
         """
         self.data = data
-        logger.debug("Strategy data context updated.")
+        self.logger.debug("Strategy data context updated.")
 
     def _update_targets(self) -> None:
         """Update entry and exit targets based on Bollinger Bands and RSI signals.
@@ -243,7 +239,7 @@ class MeanReversionStrategy(Strategy):
                         current_price, 1, current_timestamp
                     )
 
-        logger.debug("Strategy targets updated.")
+        self.logger.debug("Strategy targets updated.")
 
     def _select_new_orders(self) -> List[Order]:
         """Select which candidate orders to execute.
@@ -262,7 +258,7 @@ class MeanReversionStrategy(Strategy):
             calculation differs for long and short positions.
 
         """
-        logger.debug("Selecting new orders out of the list of candidates...")
+        self.logger.debug("Selecting new orders out of the list of candidates...")
 
         new_orders = []
 
@@ -289,5 +285,5 @@ class MeanReversionStrategy(Strategy):
             new_orders.append(order_to_keep)
 
         self.candidate_orders = []
-        logger.debug(f"Selected new orders: {new_orders}")
+        self.logger.debug(f"Selected new orders: {new_orders}")
         return new_orders

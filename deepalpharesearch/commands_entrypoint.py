@@ -34,30 +34,28 @@ def create_experiment(payload: dict) -> int:
     logger.info("Launching experiment...")
     # Import here to avoid loading module when it's not used
     from deepalpharesearch.components.experimenter import Experimenter
+    from shared.types.data import ExperimentStatus
 
-    try:
+    with Experimenter(
+        number_of_trials=payload["number_of_trials"],
+        strategy_name=payload["strategy_name"],
+        strategy_version=payload["strategy_version"],
+        strategy_parameters=payload["strategy_parameters"],
+        exchange_pairs=payload["exchange_pairs"],
+        benchmark=payload["benchmark"],
+        since=payload["since"],
+        until=payload["until"],
+        candle_interval=payload["candle_interval"],
+        initial_investment=payload["initial_investment"],
+        backtesting_cycle_window=payload["backtesting_cycle_window"],
+        max_backtesting_cycles=payload["max_backtesting_cycles"],
+    ) as experimenter:
+        status, _ = experimenter.run()
 
-        experimenter = Experimenter(
-            number_of_trials=payload["number_of_trials"],
-            strategy_name=payload["strategy_name"],
-            strategy_version=payload["strategy_version"],
-            strategy_parameters=payload["strategy_parameters"],
-            exchange_pairs=payload["exchange_pairs"],
-            benchmark=payload["benchmark"],
-            since=payload["since"],
-            until=payload["until"],
-            candle_interval=payload["candle_interval"],
-            initial_investment=payload["initial_investment"],
-            backtesting_cycle_window=payload["backtesting_cycle_window"],
-            max_backtesting_cycles=payload["max_backtesting_cycles"],
-        )
-        experimenter.run()
-
-    except Exception as e:
-        logger.exception(f"Failed to create and run experiment. {e}")
+    if status == ExperimentStatus.SUCCESS:
+        return 0
+    else:
         return 1
-
-    return 0
 
 
 @command_handler.register("create_market_data_object")
@@ -71,18 +69,19 @@ def create_market_data_object(payload: dict) -> int:
     logger.info("Creating market data object...")
     # Import here to avoid loading module when it's not used
     from deepalpharesearch.components.datadownloader import DataDownloader
+    from shared.types.data import MarketDataStatus
 
-    try:
-        data_downloader = DataDownloader(
-            exchange=payload["exchange"],
-            pair=payload["pair"],
-            since=payload["since"],
-            until=payload["until"],
-            candle_interval=payload["candle_interval"],
-        )
-        data_downloader.run()
-    except Exception as e:
-        logger.exception(f"Failed to create market data object. {e}")
+    with DataDownloader(
+        exchange=payload["exchange"],
+        pair=payload["pair"],
+        since=payload["since"],
+        until=payload["until"],
+        candle_interval=payload["candle_interval"],
+    ) as data_downloader:
+        _, status = data_downloader.run()
+    if status == MarketDataStatus.SUCCESS:
+        return 0
+    else:
         return 1
 
 
@@ -95,12 +94,11 @@ def insert_strategy(payload: dict) -> int:
     logger.info("Inserting strategy...")
     # Import here to avoid loading module when it's not used
     from deepalpharesearch.components.strategy_inserter import StrategyInserter
+    from shared.types.data import StrategyInsertionStatus
 
-    try:
-        strategy_inserter = StrategyInserter(raw_code=payload["raw_code"])
-        strategy_inserter.run()
-    except Exception as e:
-        logger.exception(f"Failed to insert strategy. {e}")
+    with StrategyInserter(raw_code=payload["raw_code"]) as strategy_inserter:
+        status = strategy_inserter.run()
+    if status == StrategyInsertionStatus.SUCCESS:
+        return 0
+    else:
         return 1
-
-    return 0
