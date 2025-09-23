@@ -20,6 +20,8 @@ class Backtester:
     This class manages the backtesting process for trading strategies, including
     strategy execution, order management, and performance tracking.
 
+    It also manages the logging for the backtesting process.
+
     Attributes
     ----------
         experiment_config: The experiment configuration.
@@ -102,8 +104,12 @@ class Backtester:
             exchange_pairs=self.experiment_config["exchange_pairs"],
             **self.trial_parameters,
         )
+
+    def _setup_logging(self):
+        """Setup the logging for the backtesting process."""
         if self.logs_handler is not None:  # Not in test mode
             self.strategy.logger.addHandler(self.logs_handler)
+            self.trading_engine.logger.addHandler(self.logs_handler)
 
     def run(self) -> tuple[TrialStatus, str]:
         """Run the backtesting simulation.
@@ -128,8 +134,8 @@ class Backtester:
         try:
 
             self.trial_data_handler.insert_trial()
-
             self._load_strategy()
+            self._setup_logging()
 
             start_ts = self.experiment_config["start_ts"]
             backtesting_cycle_window = self.experiment_config[
@@ -212,7 +218,9 @@ class Backtester:
         if self.logs_handler:  # Not in test mode
             logger.removeHandler(self.logs_handler)
             self.strategy.logger.removeHandler(self.logs_handler)
+            self.trading_engine.logger.removeHandler(self.logs_handler)
             self.logs_handler.close()
+
             self.traceback_logger.removeHandler(self.traceback_handler)
             self.traceback_handler.close()
 

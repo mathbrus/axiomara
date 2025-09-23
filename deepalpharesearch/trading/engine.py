@@ -13,8 +13,6 @@ from deepalpharesearch.trading.order import Order
 from deepalpharesearch.trading.order_book import Orderbook
 from deepalpharesearch.trading.wallet import Wallet
 
-logger = logging.getLogger(__name__)
-
 
 class TradingEngine:
     """Core trading engine for executing and managing trades.
@@ -41,6 +39,8 @@ class TradingEngine:
             wallet: The wallet to manage funds.
 
         """
+        self.logger = logging.getLogger(__name__)
+
         self.orderbook = orderbook
         self.wallet = wallet
         self.filled_orders_counts = 0
@@ -70,7 +70,7 @@ class TradingEngine:
                 self.wallet.account_for_filled_order(order)
                 self.filled_orders_counts += 1
 
-                logger.debug(f"Order {order.order_id} executed successfully.")
+                self.logger.debug(f"Order {order.order_id} executed successfully.")
             else:
                 order.cancel(timestamp=timestamp)
                 self.cancelled_orders_counts += 1
@@ -104,7 +104,7 @@ class TradingEngine:
             ):
                 return True
             else:
-                logger.warning(
+                self.logger.warning(
                     f"'{order.direction}' order failed : "
                     f"Available balance of "
                     f"{self.wallet.get_balance(order.exchange, order.credit_symbol)} "
@@ -115,7 +115,7 @@ class TradingEngine:
             if self.wallet.get_balance(order.exchange, order.debit_symbol) >= order.qty:
                 return True
             else:
-                logger.warning(
+                self.logger.warning(
                     f"'{order.direction}' order failed : "
                     f"Available balance of "
                     f"{self.wallet.get_balance(order.exchange, order.debit_symbol)} "
