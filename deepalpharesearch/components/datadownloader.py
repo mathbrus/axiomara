@@ -109,6 +109,7 @@ class DataDownloader:
         # Verify if we download a new market data object or reuse an existing one
         if market_data_entry:
             logger.info("A compatible market data object already exists, reusing it.")
+            print(market_data_entry)
 
             table_id = market_data_entry["table_id"]
             market_data_type = MarketDataType.REUSED
