@@ -34,6 +34,7 @@ def read_from_table(
     engine: Engine,
     metadata: MetaData,
     filters: dict[str, Any] | None = None,
+    limit: int | None = None,
     **kwargs,
 ) -> list[Any]:
     """Read from a specified table.
@@ -49,6 +50,8 @@ def read_from_table(
         filters: Dictionary of column names and values for filtering
             (e.g., {"experiment_id": "exp_123", "status": "completed"}).
             Defaults to None.
+        limit: The maximum number of rows to return. None for no limit.
+            Defaults to None.
         **kwargs: Additional arguments needed for table name generation.
 
     Returns:
@@ -60,6 +63,8 @@ def read_from_table(
 
     # Build the query using SQLAlchemy select
     stmt = select(table)
+    if limit:
+        stmt = stmt.limit(limit)
 
     # Apply filters if provided
     where_conditions = build_where_conditions(table, filters)
@@ -117,55 +122,6 @@ def read_dataframe_from_table(
 
     # Execute the query using SQLAlchemy and convert to DataFrame
     return pd.read_sql(stmt, engine)
-
-
-def read_row_from_table(
-    table_type: TableType,
-    engine: Engine,
-    metadata: MetaData,
-    filters: dict[str, Any] | None = None,
-    **kwargs,
-) -> dict[str, Any]:
-    """Read from a specified table.
-
-    This method reads data from the specified table and returns the first row
-    as a dictionary. It supports optional filtering through column-value pairs.
-
-    Args:
-    ----
-        table_type: The type of table to read from.
-        engine: The database engine to use for the query.
-        metadata: The database metadata.
-        filters: Dictionary of column names and values for filtering
-            (e.g., {"experiment_id": "exp_123", "status": "completed"}).
-            Defaults to None.
-        **kwargs: Additional arguments needed for table name generation.
-
-    Returns:
-    -------
-        The first row from the table as a dictionary.
-
-    """
-    table = table_factory(metadata=metadata, type=table_type, **kwargs)
-
-    # Build the query using SQLAlchemy select
-    stmt = select(table).limit(1)
-
-    # Apply filters if provided
-    where_conditions = build_where_conditions(table, filters)
-    for condition in where_conditions:
-        stmt = stmt.where(condition)
-
-    # Execute the query using SQLAlchemy
-    with engine.connect() as conn:
-        result = conn.execute(stmt)
-        row = result.fetchone()
-
-        if row:
-            # Convert the row to a dictionary
-            return dict(row._mapping)
-        else:
-            return {}
 
 
 def insert_into_table(

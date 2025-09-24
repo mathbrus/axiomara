@@ -14,8 +14,8 @@ from deepalpharesearch.utils import (
 from shared.postgres.operations import (
     insert_into_table,
     update_table,
-    read_row_from_table,
     read_dataframe_from_table,
+    read_from_table,
 )
 from shared.postgres.table_types import TableType
 from shared.postgres.utils import (
@@ -70,7 +70,7 @@ class MarketDataHandler:
 
         """
         # Read the market data object from the database
-        master_market_data_entry = read_row_from_table(
+        master_market_data_entry = read_from_table(
             table_type=TableType.MASTER_MARKET_DATA,
             filters={
                 "exchange": exchange,
@@ -81,9 +81,10 @@ class MarketDataHandler:
             },
             engine=self.engine,
             metadata=self.metadata,
+            limit=1,
         )
         if master_market_data_entry:
-            return master_market_data_entry
+            return dict(master_market_data_entry[0]._mapping)
         else:
             return None
 
@@ -218,12 +219,14 @@ class MarketDataHandler:
         mapping = {}
 
         for market_data_id in market_data_ids:
-            master_table_entry = read_row_from_table(
+            master_table_entry = read_from_table(
                 table_type=TableType.MASTER_MARKET_DATA,
                 filters={"id": market_data_id},
                 engine=self.engine,
                 metadata=self.metadata,
+                limit=1,
             )
+            master_table_entry = dict(master_table_entry[0]._mapping)
             mapping[master_table_entry["table_id"]] = master_table_entry
 
         market_data = MultiLevelMarketData()
