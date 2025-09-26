@@ -21,7 +21,7 @@ class BaseStrategyParameters(BaseModel):
     global_stop_loss: float = Field(0.2, description="Global stop loss percentage")
     max_single_exposure: float = Field(0.2, description="Max exposure to single asset")
     max_open_orders: int = Field(10, description="Max number of open orders")
-    rebalance_asset: str = Field('USDT', description="Asset to rebalance to")
+    base_asset: str = Field('USDT', description="Base asset for the portfolio")
     rebalance_exchange: str = Field('binance', description="Exchange to rebalance on")
 
 
@@ -33,30 +33,34 @@ class BaseStrategy(ABC):
 
     def __init__(
         self, 
-        initial_portfolio: Portfolio,
-        engine: TradingEngine,
-        orderbook: Orderbook,
+        trading_engine: TradingEngine,
         **kwargs
         ):
         # Validate parameters using the specific model for this strategy
         self.parameters = self.parameters_model(**kwargs)
 
-        self.portfolio = initial_portfolio
-        self.trading_engine = engine
-        self.orderbook = orderbook
+        # Setting up initial parameters - can be overridden in hooks
+        self.base_asset = self.parameters.base_asset
 
-        self.global_take_profit = self.parameters.global_take_profit
-        self.global_stop_loss = self.parameters.global_stop_loss
-        self.max_single_exposure = self.parameters.max_single_exposure
-        self.max_open_orders = self.parameters.max_open_orders
-        self.rebalance_asset = self.parameters.rebalance_asset
-        self.rebalance_exchange = self.parameters.rebalance_exchange
+        self.risk_manager = RiskManager()
+        self.risk_manager.set_max_single_exposure(self.parameters.max_single_exposure)
+        self.risk_manager.set_max_open_orders(self.parameters.max_open_orders)
+        self.risk_manager.set_global_take_profit(self.parameters.global_take_profit)
+        self.risk_manager.set_global_stop_loss(self.parameters.global_stop_loss)
+        self.risk_manager.set_base_asset(self.base_asset)
+        self.risk_manager.set_rebalance_exchange(self.parameters.rebalance_exchange)
 
+        self.trading_engine = trading_engine
+        self.trading_engine.portfolio.set_base_asset(self.base_asset)
+        self.trading_engine.portfolio.set_rebalance_exchange(self.rebalance_exchange)
+
+        self.signals = []
+        self.candidates_orders = []
         self.data = None
 
     def run_cycle(self, data: MultiLevelMarketData):
 
-        self.initialize_portfolio()
+        # self.initialize_portfolio()
 
         self.update_data(data)
 
@@ -69,12 +73,11 @@ class BaseStrategy(ABC):
         self.rebalance_portfolio()
         self.on_rebalance_portfolio()
 
-        # # 4. Generate signals (mandatory child override)
-        # signals = self.generate_signals(data, self.portfolio)
+        # Main strategy logic
+        self.generate_signals()
 
-        # # 5. Order generation
-        # orders = self.create_orders(signals)
-        # orders = self.on_order_generation(orders, self.portfolio_state)
+        self.create_orders()
+        self.on_create_orders()
 
         # # 6. Risk checks
         # validated_orders = self.risk_check(orders)
@@ -97,47 +100,51 @@ class BaseStrategy(ABC):
         # self.on_cleanup()
 
     # -------- Base implementations --------
-    def initialize_portfolio(self):
-        pass
+    # def initialize_portfolio(self):
+    #     pass
 
     def update_data(self, data):
+        """Replaces the data with the latest market data."""
         self.data = data
 
     def preprocess_data(self):
+        """Preprocesses the data to be used in the strategy."""
         self.last_timestamp = self.data.last_timestamp
 
     def compute_early_metrics(self):
-        self.last_exposures = self.portfolio.get_exposures()
-        self.last_pnl = self.portfolio.get_pnl()
-        self.exposures[self.last_timestamp] = self.last_exposures
-        self.pnl[self.last_timestamp] = self.last_pnl
+        self.last_exposures = self.trading_engine.portfolio.get_exposures()
+        self.last_pnl = self.trading_engine.portfolio.get_pnl()
+        self.risk_manager.add_exposures(
+            timestamp=self.last_timestamp,
+            exposures=self.last_exposures
+            )
+        self.risk_manager.add_pnl(
+            timestamp=self.last_timestamp,
+            pnl=self.last_pnl
+            )
 
     def rebalance_portfolio(self):
-        for asset, exposure in self.last_exposures.items():
-            if exposure > self.parameters.max_single_exposure:
-                sell_qty = exposure - self.parameters.max_single_exposure
-                pair = f"{asset}/{self.rebalance_asset}"
-                sell_order = Order(
-                    pair=pair, 
-                    direction=OrderDirection.SELL, 
-                    qty=sell_qty, 
-                    type=OrderType.MARKET, 
-                    exchange=self.rebalance_exchange)
-                self.orderbook.add_order(sell_order)
+        rebalance_orders = self.risk_manager.generate_rebalance_orders()
 
+        # We execute the rebalance orders without any risk checks
+        for order in rebalance_orders:
+            self.trading_engine.orderbook.add_order(order)
         self.trading_engine.execute_and_clear_orderbook(timestamp=self.last_timestamp)
 
-    def create_orders(self, signals):
-        # Default conversion signals -> orders
-        return signals
+    def create_orders(self):
+        for signal in self.signals:
+            order = signal.to_order()
+            if order is not None:
+                self.candidates_orders.append(order)
 
-    def risk_check(self, orders):
-        # Default risk checks (leverage, concentration, etc.)
-        return orders
+    def risk_check(self):
+        # Make sure that the orders are within the risk limits
+        validated_orders = self.risk_manager.validate_orders(self.candidates_orders)
+        for order in validated_orders:
+            self.trading_engine.orderbook.add_order(order)
 
-    def execute_orders(self, orders):
-        # Live: API send | Backtest: simulate
-        return orders
+    def execute_orders(self):
+        self.trading_engine.execute_and_clear_orderbook(timestamp=self.last_timestamp)
 
     def update_post_trade(self, executions):
         # Update portfolio with fills, slippage, realized P&L
@@ -161,7 +168,6 @@ class BaseStrategy(ABC):
     def on_preprocess_data(self): pass
     def on_compute_early_metrics(self): pass
     def on_rebalance_portfolio(self): pass
-    def on_order_generation(self): pass
     def on_risk_check(self): pass
     def on_execution(self): pass
     def on_post_trade(self): pass
