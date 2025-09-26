@@ -1,4 +1,15 @@
+import logging
+import time
 from abc import ABC, abstractmethod
+from pydantic import BaseModel, Field
+from typing import Type, ClassVar
+
+from deepalpharesearch.data.market_data import MultiLevelMarketData
+from deepalpharesearch.trading.engine import TradingEngine
+from deepalpharesearch.trading.order_book import Orderbook
+from deepalpharesearch.trading.portfolio import Portfolio
+from deepalpharesearch.trading.risk_manager import RiskManager
+
 
 class BaseStrategyParameters(BaseModel):
     """Base class for strategy parameters.
@@ -33,9 +44,11 @@ class BaseStrategy(ABC):
 
     def __init__(
         self, 
-        trading_engine: TradingEngine,
+        portfolio: Portfolio,
         **kwargs
         ):
+        self.logger = logging.getLogger(__name__)
+
         # Validate parameters using the specific model for this strategy
         self.parameters = self.parameters_model(**kwargs)
 
@@ -50,6 +63,10 @@ class BaseStrategy(ABC):
         self.risk_manager.set_base_asset(self.base_asset)
         self.risk_manager.set_rebalance_exchange(self.parameters.rebalance_exchange)
 
+        orderbook = Orderbook()
+        trading_engine = TradingEngine(
+            orderbook=orderbook, portfolio=portfolio
+        )
         self.trading_engine = trading_engine
         self.trading_engine.portfolio.set_base_asset(self.base_asset)
         self.trading_engine.portfolio.set_rebalance_exchange(self.rebalance_exchange)
@@ -57,51 +74,45 @@ class BaseStrategy(ABC):
         self.signals = []
         self.candidates_orders = []
         self.data = None
+        self.current_cycle_timestamp = None
 
     def run_cycle(self, data: MultiLevelMarketData):
 
-        # self.initialize_portfolio()
+        self.execution_start_timestamp = time.time()
 
         self.update_data(data)
 
         self.preprocess_data()
         self.on_preprocess_data()
 
-        self.compute_early_metrics()
-        self.on_compute_early_metrics()
+        self.compute_pre_trade_metrics()
+        self.on_compute_pre_trade_metrics()
             
-        self.rebalance_portfolio()
-        self.on_rebalance_portfolio()
+        self.apply_guardrails()
+        self.on_apply_guardrails()
 
         # Main strategy logic
         self.generate_signals()
 
-        self.create_orders()
-        self.on_create_orders()
+        self.generate_orders()
+        self.on_generate_orders()
 
-        # # 6. Risk checks
-        # validated_orders = self.risk_check(orders)
-        # validated_orders = self.on_risk_check(validated_orders, self.portfolio_state)
+        self.validate_orders()
+        self.on_validate_orders()
 
-        # # 7. Execution
-        # executions = self.execute_orders(validated_orders)
-        # self.on_execution(executions)
+        self.submit_orders()
+        self.on_submit_orders()
 
-        # # 8. Post-trade checks
-        # self.update_post_trade(executions)
-        # self.on_post_trade(executions, self.portfolio_state)
+        self.compute_post_trade_metrics()
+        self.on_compute_post_trade_metrics()
 
-        # # 9. Logging
-        # self.log_cycle()
-        # self.on_log(self.portfolio_state, executions)
+        self.log_cycle()
+        self.on_log_cycle()
 
-        # # 10. Cleanup
-        # self.cleanup()
-        # self.on_cleanup()
+        self.cleanup()
+        self.on_cleanup()
 
     # -------- Base implementations --------
-    # def initialize_portfolio(self):
-    #     pass
 
     def update_data(self, data):
         """Replaces the data with the latest market data."""
@@ -109,54 +120,74 @@ class BaseStrategy(ABC):
 
     def preprocess_data(self):
         """Preprocesses the data to be used in the strategy."""
-        self.last_timestamp = self.data.last_timestamp
+        self.current_cycle_timestamp = self.data.last_timestamp
 
-    def compute_early_metrics(self):
-        self.last_exposures = self.trading_engine.portfolio.get_exposures()
-        self.last_pnl = self.trading_engine.portfolio.get_pnl()
-        self.risk_manager.add_exposures(
-            timestamp=self.last_timestamp,
-            exposures=self.last_exposures
+    def compute_pre_trade_metrics(self):
+        pre_trade_exposures = self.trading_engine.portfolio.get_exposures()
+        pnl = self.trading_engine.portfolio.get_pnl()
+        self.risk_manager.add_pre_trade_exposures(
+            timestamp=self.current_cycle_timestamp,
+            exposures=pre_trade_exposures
             )
         self.risk_manager.add_pnl(
-            timestamp=self.last_timestamp,
-            pnl=self.last_pnl
+            timestamp=self.current_cycle_timestamp,
+            pnl=pnl
+            )
+        open_orders = self.trading_engine.orderbook.get_open_orders()
+        self.risk_manager.add_open_orders(
+            timestamp=self.current_cycle_timestamp,
+            open_orders=open_orders
             )
 
-    def rebalance_portfolio(self):
-        rebalance_orders = self.risk_manager.generate_rebalance_orders()
+    def apply_guardrails(self):
+        # We execute the guardrails orders without any risk checks
+        take_profit_orders = self.risk_manager.generate_take_profit_orders()
+        stop_loss_orders = self.risk_manager.generate_stop_loss_orders()
+        for order in [*take_profit_orders, *stop_loss_orders]:
+            self.trading_engine.orderbook.add_order(order)
+        self.trading_engine.orderbook.submit(timestamp=self.current_cycle_timestamp)
 
-        # We execute the rebalance orders without any risk checks
+        rebalance_orders = self.risk_manager.generate_rebalance_orders()
         for order in rebalance_orders:
             self.trading_engine.orderbook.add_order(order)
-        self.trading_engine.execute_and_clear_orderbook(timestamp=self.last_timestamp)
+        self.trading_engine.orderbook.submit(timestamp=self.current_cycle_timestamp)
 
-    def create_orders(self):
+    def generate_orders(self):
         for signal in self.signals:
             order = signal.to_order()
             if order is not None:
                 self.candidates_orders.append(order)
 
-    def risk_check(self):
+    def validate_orders(self):
         # Make sure that the orders are within the risk limits
         validated_orders = self.risk_manager.validate_orders(self.candidates_orders)
         for order in validated_orders:
             self.trading_engine.orderbook.add_order(order)
 
-    def execute_orders(self):
-        self.trading_engine.execute_and_clear_orderbook(timestamp=self.last_timestamp)
+    def submit_orders(self):
+        self.trading_engine.orderbook.submit(timestamp=self.current_cycle_timestamp)
 
-    def update_post_trade(self, executions):
-        # Update portfolio with fills, slippage, realized P&L
-        pass
+    def simulate_orders_execution(self):
+        # In backtesting mode, orders execution is simulated
+        self.trading_engine.simulate_orders_execution(
+            timestamp=self.current_cycle_timestamp
+        )
+
+    def compute_post_trade_metrics(self):
+        post_trade_exposures = self.trading_engine.portfolio.get_exposures()
+        self.risk_manager.add_post_trade_exposures(
+            timestamp=self.current_cycle_timestamp,
+            exposures=post_trade_exposures
+            )
 
     def log_cycle(self):
-        # Log trades, portfolio, metrics
-        pass
+        execution_time = time.time() - self.execution_start_timestamp
+        self.logger.info(f"Cycle execution time: {execution_time} milliseconds.")
 
     def cleanup(self):
-        # Reset temporary state
-        pass
+        # Reset temporary state variables
+        self.signals = []
+        self.candidates_orders = []
 
     # -------- Mandatory child override --------
     @abstractmethod
@@ -166,10 +197,10 @@ class BaseStrategy(ABC):
 
     # -------- Optional hooks --------
     def on_preprocess_data(self): pass
-    def on_compute_early_metrics(self): pass
-    def on_rebalance_portfolio(self): pass
-    def on_risk_check(self): pass
-    def on_execution(self): pass
-    def on_post_trade(self): pass
-    def on_log(self): pass
+    def on_compute_pre_trade_metrics(self): pass
+    def on_apply_guardrails(self): pass
+    def on_validate_orders(self): pass
+    def on_submit_orders(self): pass
+    def on_compute_post_trade_metrics(self): pass
+    def on_log_cycle(self): pass
     def on_cleanup(self): pass

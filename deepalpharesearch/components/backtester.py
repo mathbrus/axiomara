@@ -4,10 +4,8 @@ import traceback
 from deepalpharesearch.data_handlers.trial_data_handler import TrialDataHandler
 from deepalpharesearch.data.market_data import MultiLevelMarketData
 from deepalpharesearch.data_handlers.strategy_data_handler import StrategyDataHandler
-from deepalpharesearch.trading.engine import TradingEngine
-from deepalpharesearch.trading.order_book import Orderbook
 from deepalpharesearch.trading.performance import Performance
-from deepalpharesearch.trading.wallet import Wallet
+from deepalpharesearch.trading.portfolio import Portfolio
 from shared.logging.utils import prepare_trial_logging
 from shared.types.data import TrialStatus
 
@@ -29,10 +27,9 @@ class Backtester:
         trial_parameters: The strategy parameters values for the trial.
         trial_id: The ID of the trial.
         strategy: The trading strategy instance.
-        wallet: The trading wallet.
-        orderbook: The order book.
-        trading_engine: The trading engine.
-        performance: The performance tracker.
+        portfolio: The trading portfolio.
+        _performance: The performance tracker. 
+            Just used to initialise strategy and performance.
         trial_data_handler: The trial data handler.
         status: The status of the trial.
 
@@ -74,19 +71,12 @@ class Backtester:
             experiment_id=experiment_id,
         )
 
-        # Initialize trading components
-        self.wallet = Wallet(
+        self._portfolio = Portfolio(
             initial_balances=self.experiment_config["initial_investment"]
         )
 
-        # Initialize trading engine
-        self.orderbook = Orderbook()
-        self.trading_engine = TradingEngine(
-            orderbook=self.orderbook, wallet=self.wallet
-        )
-
         self.performance = Performance(
-            initial_investment=self.wallet.get_total_value(
+            initial_investment=self._portfolio.get_total_value(
                 market_prices=self.complete_market_data.get_current_usdt_market_prices(
                     index=0
                 )
@@ -102,8 +92,9 @@ class Backtester:
             name=self.experiment_config["strategy_name"],
             version=self.experiment_config["strategy_version"],
         )
+
         self.strategy = strategy_class(
-            exchange_pairs=self.experiment_config["exchange_pairs"],
+            portfolio=self._portfolio,
             **self.trial_parameters,
         )
 
@@ -111,7 +102,6 @@ class Backtester:
         """Setup the logging for the backtesting process."""
         if self.logs_handler is not None:  # Not in test mode
             self.strategy.logger.addHandler(self.logs_handler)
-            self.trading_engine.logger.addHandler(self.logs_handler)
 
     def run(self) -> tuple[TrialStatus, str]:
         """Run the backtesting simulation.
@@ -119,8 +109,7 @@ class Backtester:
         This method executes the backtesting process by:
         1. Iterating through the configured number of backtesting cycles
         2. Running the strategy at each cycle
-        3. Executing orders through the trading engine
-        4. Tracking performance metrics
+        3. Tracking performance metrics
 
         The backtesting process continues until either:
         - The maximum number of backtesting cycles is reached
@@ -159,22 +148,10 @@ class Backtester:
                     timestamp_to=current_timestamp
                 )
 
-                new_orders = self.strategy.run(
-                    data=masked_market_data, timestamp=current_timestamp
-                )
-
-                logger.debug(f"New orders for cycle {i}: {new_orders}")
-
-                # TODO avoid this loop by adding a method to add multiple orders at once
-                for new_order in new_orders:
-                    self.orderbook.add_order(new_order)
-
-                self.trading_engine.execute_and_clear_orderbook(
-                    timestamp=current_timestamp
-                )
+                self.strategy.run_cycle(data=masked_market_data)
 
                 self.performance.add_snapshot(
-                    self.wallet.get_total_value(
+                    self.strategy.trading_engine.portfolio.get_total_value(
                         market_prices=masked_market_data.get_current_usdt_market_prices()
                     ),
                     current_timestamp,
@@ -220,7 +197,6 @@ class Backtester:
         if self.logs_handler:  # Not in test mode
             logger.removeHandler(self.logs_handler)
             self.strategy.logger.removeHandler(self.logs_handler)
-            self.trading_engine.logger.removeHandler(self.logs_handler)
             self.logs_handler.close()
 
             self.traceback_logger.removeHandler(self.traceback_handler)
