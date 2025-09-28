@@ -112,3 +112,16 @@ class OrderTIF(Enum):
 
     def __str__(self):
         return f"{self.name.lower()}"
+
+
+class RunningMode(Enum):
+    """Running mode of the strategy.
+
+    This enum represents the different modes in which the strategy can run.
+    """
+
+    BACKTESTING = "backtesting"
+    LIVE = "live"
+
+    def __str__(self):
+        return f"{self.name.lower()}"

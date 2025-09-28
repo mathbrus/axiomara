@@ -5,8 +5,9 @@ from pydantic import BaseModel, Field
 from typing import Type, ClassVar
 
 from deepalpharesearch.data.market_data import MultiLevelMarketData
-from deepalpharesearch.trading.engine import TradingEngine
-from deepalpharesearch.trading.order_book import Orderbook
+from deepalpharesearch.trading.enums import RunningMode
+from deepalpharesearch.trading.manager import TradingManager
+from deepalpharesearch.trading.orderbook import Orderbook
 from deepalpharesearch.trading.portfolio import Portfolio
 from deepalpharesearch.trading.risk_manager import RiskManager
 
@@ -22,6 +23,10 @@ class BaseStrategyParameters(BaseModel):
     ----------
         global_take_profit: Global take profit percentage
         global_stop_loss: Global stop loss percentage
+        max_single_exposure: Max exposure to single asset
+        max_open_orders: Max number of open orders
+        base_asset: Base asset for the portfolio
+        rebalance_exchange: Exchange to rebalance on
 
     """
 
@@ -64,12 +69,12 @@ class BaseStrategy(ABC):
         self.risk_manager.set_rebalance_exchange(self.parameters.rebalance_exchange)
 
         orderbook = Orderbook()
-        trading_engine = TradingEngine(
+        trading_manager = TradingManager(
             orderbook=orderbook, portfolio=portfolio
         )
-        self.trading_engine = trading_engine
-        self.trading_engine.portfolio.set_base_asset(self.base_asset)
-        self.trading_engine.portfolio.set_rebalance_exchange(self.rebalance_exchange)
+        self.trading_manager = trading_manager
+        self.trading_manager.portfolio.set_base_asset(self.base_asset)
+        self.trading_manager.portfolio.set_rebalance_exchange(self.rebalance_exchange)
 
         self.signals = []
         self.candidates_orders = []
@@ -123,8 +128,8 @@ class BaseStrategy(ABC):
         self.current_cycle_timestamp = self.data.last_timestamp
 
     def compute_pre_trade_metrics(self):
-        pre_trade_exposures = self.trading_engine.portfolio.get_exposures()
-        pnl = self.trading_engine.portfolio.get_pnl()
+        pre_trade_exposures = self.trading_manager.portfolio.get_exposures()
+        pnl = self.trading_manager.portfolio.get_pnl()
         self.risk_manager.add_pre_trade_exposures(
             timestamp=self.current_cycle_timestamp,
             exposures=pre_trade_exposures
@@ -133,7 +138,7 @@ class BaseStrategy(ABC):
             timestamp=self.current_cycle_timestamp,
             pnl=pnl
             )
-        open_orders = self.trading_engine.orderbook.get_open_orders()
+        open_orders = self.trading_manager.orderbook.get_open_orders()
         self.risk_manager.add_open_orders(
             timestamp=self.current_cycle_timestamp,
             open_orders=open_orders
@@ -144,13 +149,19 @@ class BaseStrategy(ABC):
         take_profit_orders = self.risk_manager.generate_take_profit_orders()
         stop_loss_orders = self.risk_manager.generate_stop_loss_orders()
         for order in [*take_profit_orders, *stop_loss_orders]:
-            self.trading_engine.orderbook.add_order(order)
-        self.trading_engine.orderbook.submit(timestamp=self.current_cycle_timestamp)
+            self.trading_manager.orderbook.add_order(order)
+        self.trading_manager.orderbook.submit(timestamp=self.current_cycle_timestamp)
 
         rebalance_orders = self.risk_manager.generate_rebalance_orders()
         for order in rebalance_orders:
-            self.trading_engine.orderbook.add_order(order)
-        self.trading_engine.orderbook.submit(timestamp=self.current_cycle_timestamp)
+            self.trading_manager.orderbook.add_order(order)
+        self.trading_manager.orderbook.submit(timestamp=self.current_cycle_timestamp)
+
+        # In backtesting mode, orders execution is simulated
+        if self.running_mode == RunningMode.BACKTESTING:
+            self.trading_manager.simulate_orders_execution(
+                timestamp=self.current_cycle_timestamp
+            )
 
     def generate_orders(self):
         for signal in self.signals:
@@ -162,19 +173,19 @@ class BaseStrategy(ABC):
         # Make sure that the orders are within the risk limits
         validated_orders = self.risk_manager.validate_orders(self.candidates_orders)
         for order in validated_orders:
-            self.trading_engine.orderbook.add_order(order)
+            self.trading_manager.orderbook.add_order(order)
 
     def submit_orders(self):
-        self.trading_engine.orderbook.submit(timestamp=self.current_cycle_timestamp)
+        self.trading_manager.orderbook.submit(timestamp=self.current_cycle_timestamp)
 
-    def simulate_orders_execution(self):
         # In backtesting mode, orders execution is simulated
-        self.trading_engine.simulate_orders_execution(
-            timestamp=self.current_cycle_timestamp
-        )
+        if self.running_mode == RunningMode.BACKTESTING:
+            self.trading_manager.simulate_orders_execution(
+                timestamp=self.current_cycle_timestamp
+            )
 
     def compute_post_trade_metrics(self):
-        post_trade_exposures = self.trading_engine.portfolio.get_exposures()
+        post_trade_exposures = self.trading_manager.portfolio.get_exposures()
         self.risk_manager.add_post_trade_exposures(
             timestamp=self.current_cycle_timestamp,
             exposures=post_trade_exposures

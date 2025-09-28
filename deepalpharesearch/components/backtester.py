@@ -102,6 +102,7 @@ class Backtester:
         """Setup the logging for the backtesting process."""
         if self.logs_handler is not None:  # Not in test mode
             self.strategy.logger.addHandler(self.logs_handler)
+            self.strategy.trading_manager.logger.addHandler(self.logs_handler)
 
     def run(self) -> tuple[TrialStatus, str]:
         """Run the backtesting simulation.
@@ -151,7 +152,7 @@ class Backtester:
                 self.strategy.run_cycle(data=masked_market_data)
 
                 self.performance.add_snapshot(
-                    self.strategy.trading_engine.portfolio.get_total_value(
+                    self.strategy.trading_manager.portfolio.get_total_value(
                         market_prices=masked_market_data.get_current_usdt_market_prices()
                     ),
                     current_timestamp,
@@ -197,6 +198,7 @@ class Backtester:
         if self.logs_handler:  # Not in test mode
             logger.removeHandler(self.logs_handler)
             self.strategy.logger.removeHandler(self.logs_handler)
+            self.strategy.trading_manager.logger.removeHandler(self.logs_handler)
             self.logs_handler.close()
 
             self.traceback_logger.removeHandler(self.traceback_handler)

@@ -9,13 +9,7 @@ logger = logging.getLogger(__name__)
 class Orderbook:
     """Manages the collection of trading orders.
 
-    This class maintains a collection of active orders and their archive.
-    It provides methods to add, remove, retrieve, and list orders.
-
-    Attributes
-    ----------
-        orders: Dictionary mapping order IDs to active orders.
-        orders_archive: Dictionary mapping order IDs to archived orders.
+    This class maintains a collection of orders in the various states.
 
     """
 
@@ -24,8 +18,10 @@ class Orderbook:
 
         Creates empty dictionaries for active orders and order archive.
         """
-        self.orders: Dict[str, Order] = {}
-        self.orders_archive: Dict[str, Order] = {}
+        self._pending_orders: Dict[str, Order] = {}
+        self._submitted_orders: Dict[str, Order] = {}
+        self._filled_orders: Dict[str, Order] = {}
+        self._archived_orders: Dict[str, Order] = {}
 
     def add_order(self, order: Order) -> None:
         """Add an order to the order book.
@@ -42,23 +38,19 @@ class Orderbook:
         self.orders[order.order_id] = order
         logger.debug(f"Order for {order.pair} on {order.exchange} added to orderbook.")
 
-    def remove_order(self, identifier: str) -> None:
-        """Remove an order from the order book.
+    def update_order(self, order: Order) -> None:
+        """Update an order in the order book.
 
         Args:
         ----
-            identifier: The ID of the order to remove.
-
-        Note:
-        ----
-            The order is removed from the active orders but not archived.
-
+            order: The order to update.
+            
         """
+        del self._MAPPING[order.previous_status][order.order_id]
+        self._MAPPING[order.status][order.order_id] = order
         logger.debug(
-            f"Removed order for {self.orders[identifier].pair} "
-            f"on {self.orders[identifier].exchange} from orderbook."
+            f"Updated order {order.order_id} in orderbook."
         )
-        del self.orders[identifier]
 
     def get_order(self, identifier: str) -> Order:
         """Get an order from the order book.
