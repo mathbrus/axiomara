@@ -1,6 +1,7 @@
 import logging
 from typing import Dict
 
+from deepalpharesearch.trading.enums import OrderStatus
 from deepalpharesearch.trading.order import Order
 
 logger = logging.getLogger(__name__)
@@ -14,10 +15,7 @@ class Orderbook:
     """
 
     def __init__(self) -> None:
-        """Initialize an empty order book.
-
-        Creates empty dictionaries for active orders and order archive.
-        """
+        """Initialize an empty order book."""
         self._pending_orders: Dict[str, Order] = {}
         self._submitted_orders: Dict[str, Order] = {}
         self._filled_orders: Dict[str, Order] = {}

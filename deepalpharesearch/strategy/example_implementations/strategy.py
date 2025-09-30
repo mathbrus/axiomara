@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 from typing import Type, ClassVar
 
 from deepalpharesearch.data.market_data import MultiLevelMarketData
-from deepalpharesearch.trading.enums import RunningMode
+from deepalpharesearch.trading.enums import RunningMode, RiskMetricsType
 from deepalpharesearch.trading.manager import TradingManager
 from deepalpharesearch.trading.orderbook import Orderbook
 from deepalpharesearch.trading.portfolio import Portfolio
@@ -122,24 +122,36 @@ class BaseStrategy(ABC):
     def update_data(self, data):
         """Replaces the data with the latest market data."""
         self.data = data
+        self.current_usdt_market_prices = self.data.get_current_usdt_market_prices()
 
     def preprocess_data(self):
         """Preprocesses the data to be used in the strategy."""
         self.current_cycle_timestamp = self.data.last_timestamp
 
     def compute_pre_trade_metrics(self):
-        pre_trade_exposures = self.trading_manager.portfolio.get_exposures()
-        pnl = self.trading_manager.portfolio.get_pnl()
-        self.risk_manager.add_pre_trade_exposures(
+        """Compute the pre-trade risk management metrics."""
+        self.risk_manager.update_risk_metrics(
+            portfolio=self.trading_manager.portfolio,
+            current_usdt_market_prices=self.current_usdt_market_prices,
             timestamp=self.current_cycle_timestamp,
-            exposures=pre_trade_exposures
-            )
-        self.risk_manager.add_pnl(
-            timestamp=self.current_cycle_timestamp,
-            pnl=pnl
-            )
+            type=RiskMetricsType.PRE_TRADE,
+        )
+        # pre_trade_exposures = self.trading_manager.portfolio.get_exposures(
+        #     self.current_usdt_market_prices
+        # )
+        # pnl = self.trading_manager.portfolio.get_pnl(
+        #     self.current_usdt_market_prices
+        # )
+        # self.risk_manager.add_pre_trade_exposures(
+        #     timestamp=self.current_cycle_timestamp,
+        #     exposures=pre_trade_exposures
+        #     )
+        # self.risk_manager.add_pnl(
+        #     timestamp=self.current_cycle_timestamp,
+        #     pnl=pnl
+        #     )
         open_orders = self.trading_manager.orderbook.submitted_orders
-        self.risk_manager.add_open_orders(
+        self.risk_manager.update_open_orders(
             timestamp=self.current_cycle_timestamp,
             open_orders=open_orders
             )
@@ -188,11 +200,13 @@ class BaseStrategy(ABC):
             )
 
     def compute_post_trade_metrics(self):
-        post_trade_exposures = self.trading_manager.portfolio.get_exposures()
-        self.risk_manager.add_post_trade_exposures(
+        """Compute the post-trade risk management metrics."""
+        self.risk_manager.update_risk_metrics(
+            portfolio=self.trading_manager.portfolio,
+            current_usdt_market_prices=self.current_usdt_market_prices,
             timestamp=self.current_cycle_timestamp,
-            exposures=post_trade_exposures
-            )
+            type=RiskMetricsType.POST_TRADE,
+        )
 
     def log_cycle(self):
         execution_time = time.time() - self.execution_start_timestamp

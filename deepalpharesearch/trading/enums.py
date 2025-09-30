@@ -125,3 +125,13 @@ class RunningMode(Enum):
 
     def __str__(self):
         return f"{self.name.lower()}"
+
+
+class RiskMetricsType(Enum):
+    """Type of risk metrics.
+
+    This enum represents the different types of risk metrics that can be computed.
+    """
+
+    PRE_TRADE = "pre_trade"
+    POST_TRADE = "post_trade"

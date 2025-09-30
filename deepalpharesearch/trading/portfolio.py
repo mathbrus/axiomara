@@ -1,26 +1,30 @@
-from typing import Dict
+from typing import Dict, List
 
-from deepalpharesearch.trading.order import Order
 from deepalpharesearch.trading.enums import OrderStatus, OrderDirection
+from deepalpharesearch.trading.order import Order
+from deepalpharesearch.trading.position import Position
 
 
 class Portfolio:
     """Assets portfolio.
 
-    This class handles asset tracking and balances. 
-    It maintains assets for different exchanges and
-    provides methods to update and query these assets.
+    This class handles all the open and closed positions of the portfolio.
 
     Attributes
     ----------
-        _assets: Nested dictionary mapping exchanges to their asset balances.
-            The inner dictionary maps asset symbols to their balance amounts.
+        base_asset: The base asset of the portfolio.
+
+    Properties
+    ----------
+        open_positions: The list of open positions in the portfolio.
+        closed_positions: The list of closed positions in the portfolio.
 
     """
 
     def __init__(
         self,
         initial_balances: Dict[str, Dict[str, float]],
+        base_asset: str,
     ):
         """Initialize the portfolio with initial balances.
 
@@ -29,14 +33,24 @@ class Portfolio:
             initial_balances: Dictionary mapping exchange names to their initial
                 asset balances. The inner dictionary maps asset symbols to their
                 initial balance amounts.
-
+            base_asset: The base asset of the portfolio.
         """
-        self._assets = initial_balances
+        self._open_positions = {}
+        self._closed_positions = {}
+        for exchange in initial_balances.keys():
+            for asset, qty in initial_balances[exchange].items():
+                position = Position(
+                    exchange=exchange,
+                    asset=asset,
+                    qty=qty,
+                )
+                self._open_positions[exchange][asset] = position
+        self.base_asset = base_asset
 
     def account_for_filled_order(self, order: Order) -> None:
-        """Account for a filled order by updating the relevant assets balance.
+        """Account for a filled order by updating the relevant positions.
 
-        This method updates the portfolio assets balances based on the order's:
+        This method updates the portfolio positions based on the order's:
         - Direction (LONG/SHORT)
         - Quantity
         - Price
@@ -55,42 +69,72 @@ class Portfolio:
         assert order.status == OrderStatus.FILLED
 
         if order.direction == OrderDirection.LONG:
-            self._assets[order.exchange][order.debit_symbol] += order.qty
-            self._assets[order.exchange][order.credit_symbol] -= (
-                order.filled_price * order.qty
-            )
-            self._assets[order.exchange][order.debit_symbol] -= order.fee
-        elif order.direction == OrderDirection.SHORT:
-            self._assets[order.exchange][order.debit_symbol] -= order.qty
-            self._assets[order.exchange][order.credit_symbol] += (
-                order.filled_price * order.qty
-            )
-            self._assets[order.exchange][order.credit_symbol] -= order.fee
 
-    def get_balance(self, exchange: str, symbol: str) -> float:
-        """Get the balance for a specific asset on a specific exchange.
+            # TODO : verify if we have an open position
+            debit_qty_delta = order.qty - order.fee
+            credit_qty_delta = -(order.qty * order.filled_price)
+            self._open_positions[order.exchange][order.debit_symbol].apply_delta(
+                delta=debit_qty_delta,
+                price=order.filled_price,
+            )
+            self._open_positions[order.exchange][order.credit_symbol].apply_delta(
+                delta=credit_qty_delta,
+            )
+            if self._open_positions[order.exchange][order.debit_symbol].is_closed:
+                self._close_position(order.exchange, order.debit_symbol)
+        elif order.direction == OrderDirection.SHORT:
+            debit_qty_delta = -order.qty
+            credit_qty_delta = order.qty * order.filled_price - order.fee
+            self._open_positions[order.exchange][order.debit_symbol].apply_delta(
+                delta=debit_qty_delta,
+                price=order.filled_price,
+            )
+            self._open_positions[order.exchange][order.credit_symbol].apply_delta(
+                delta=credit_qty_delta,
+            )
+            if self._open_positions[order.exchange][order.credit_symbol].is_closed:
+                self._close_position(order.exchange, order.credit_symbol)
+
+    def get_balance(self, asset: str, exchange: str = None) -> float:
+        """Get the balance for a specific asset on one or all exchanges.
 
         Args:
         ----
-            exchange: The exchange name.
-            symbol: The asset symbol.
+            asset: The asset symbol.
+            exchange: The exchange name. 
+                If not provided, the balance for all exchanges will be returned.
 
         Returns:
         -------
-            The current balance of the asset on the specified exchange.
+            The current balance of the asset (x exchange if provided).
 
         Raises:
         ------
-            KeyError: If the exchange or symbol is not found in the assets.
+            KeyError: 
+                If the exchange or symbol is not found 
+                in the open positions of the portfolio.
 
         """
-        return self._assets[exchange][symbol]
+        if exchange is not None:
+            return self._open_positions[exchange][asset].qty
+        else:
+            total_balance = 0.0
+            asset_found = False
+            for exchange in self._open_positions.keys():
+                try:
+                    total_balance += self._open_positions[exchange][asset].qty
+                    asset_found = True
+                except KeyError:
+                    continue
+            if not asset_found:
+                raise KeyError(f"Asset {asset} not found in any open positions of the portfolio.")
+            return total_balance
 
     def get_total_value(self, market_prices: Dict[str, float]) -> float:
         """Calculate the total value of the portfolio based on current market prices.
 
-        This method calculates the total value of all assets in the portfolio
-        by multiplying each asset's balance by its current market price.
+        This method calculates the total value of all open positions in the portfolio
+        by multiplying each open position's quantity by its current market price.
 
         Args:
         ----
@@ -99,7 +143,7 @@ class Portfolio:
 
         Returns:
         -------
-            Total value of the wallet in the base currency.
+            Total value of the portfolio in the base currency.
 
         Raises:
         ------
@@ -108,14 +152,58 @@ class Portfolio:
 
         """
         total_value = 0.0
-        for exchange in self._assets.keys():
-            for symbol, balance in self._assets[exchange].items():
-                if symbol in market_prices:
-                    total_value += balance * market_prices[symbol]
+        for exchange in self._open_positions.keys():
+            for asset, position in self._open_positions[exchange].items():
+                if asset in market_prices:
+                    total_value += position.qty * market_prices[asset]
                 else:
                     raise ValueError(
-                        f"Symbol {symbol} not found in market prices. "
+                        f"Asset {asset} not found in market prices. "
                         f"Cannot calculate total value of portfolio."
                     )
 
         return total_value
+
+    def get_exposures(self, market_prices: Dict[str, float]) -> Dict[str, float]:
+        """Get the exposures of the portfolio based on the market prices.
+        
+        Args:
+        ----
+            market_prices: The market prices.
+        """
+        total_value = self.get_total_value(market_prices)
+        exposures = {}
+        for exchange in self._open_positions.keys():
+            for asset, position in self._open_positions[exchange].items():
+                exposures[asset] = position.qty * market_prices[asset] / total_value
+
+        return exposures
+
+    @property
+    def open_positions(self) -> List[Position]:
+        """Get all open positions in the portfolio."""
+        open_positions = []
+        for exchange in self._open_positions.keys():
+            for _, position in self._open_positions[exchange].items():
+                open_positions.append(position)
+        return open_positions
+    
+    @property
+    def closed_positions(self) -> List[Position]:
+        """Get all closed positions in the portfolio."""
+        closed_positions = []
+        for exchange in self._closed_positions.keys():
+            for _, position in self._closed_positions[exchange].items():
+                closed_positions.append(position)
+        return closed_positions
+
+    def _close_position(self, exchange: str, asset: str) -> None:
+        """Close a position.
+        
+        Args:
+        ----
+            exchange: The exchange name.
+            asset: The asset symbol.
+        """
+        self._closed_positions[exchange][asset] = self._open_positions[exchange][asset]
+        del self._open_positions[exchange][asset]
