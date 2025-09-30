@@ -27,9 +27,9 @@ class Backtester:
         trial_parameters: The strategy parameters values for the trial.
         trial_id: The ID of the trial.
         strategy: The trading strategy instance.
-        portfolio: The trading portfolio.
-        _performance: The performance tracker. 
+        _portfolio: The trading portfolio.
             Just used to initialise strategy and performance.
+        performance: The performance tracker. 
         trial_data_handler: The trial data handler.
         status: The status of the trial.
 

@@ -138,7 +138,7 @@ class BaseStrategy(ABC):
             timestamp=self.current_cycle_timestamp,
             pnl=pnl
             )
-        open_orders = self.trading_manager.orderbook.get_open_orders()
+        open_orders = self.trading_manager.orderbook.submitted_orders
         self.risk_manager.add_open_orders(
             timestamp=self.current_cycle_timestamp,
             open_orders=open_orders
@@ -150,12 +150,14 @@ class BaseStrategy(ABC):
         stop_loss_orders = self.risk_manager.generate_stop_loss_orders()
         for order in [*take_profit_orders, *stop_loss_orders]:
             self.trading_manager.orderbook.add_order(order)
-        self.trading_manager.orderbook.submit(timestamp=self.current_cycle_timestamp)
+        self.trading_manager.orderbook.submit_all_pending_orders(
+            timestamp=self.current_cycle_timestamp)
 
         rebalance_orders = self.risk_manager.generate_rebalance_orders()
         for order in rebalance_orders:
             self.trading_manager.orderbook.add_order(order)
-        self.trading_manager.orderbook.submit(timestamp=self.current_cycle_timestamp)
+        self.trading_manager.orderbook.submit_all_pending_orders(
+            timestamp=self.current_cycle_timestamp)
 
         # In backtesting mode, orders execution is simulated
         if self.running_mode == RunningMode.BACKTESTING:
@@ -176,7 +178,8 @@ class BaseStrategy(ABC):
             self.trading_manager.orderbook.add_order(order)
 
     def submit_orders(self):
-        self.trading_manager.orderbook.submit(timestamp=self.current_cycle_timestamp)
+        self.trading_manager.orderbook.submit_all_pending_orders(
+            timestamp=self.current_cycle_timestamp)
 
         # In backtesting mode, orders execution is simulated
         if self.running_mode == RunningMode.BACKTESTING:

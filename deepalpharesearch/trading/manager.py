@@ -8,7 +8,7 @@ trading statistics.
 import logging
 
 from deepalpharesearch.data.market_data import MultiLevelMarketData
-from deepalpharesearch.trading.enums import OrderDirection
+from deepalpharesearch.trading.enums import CandleFocus, OrderDirection
 from deepalpharesearch.trading.order import Order
 from deepalpharesearch.trading.orderbook import Orderbook
 from deepalpharesearch.trading.portfolio import Portfolio
@@ -63,14 +63,12 @@ class TradingManager:
 
         for order in self.orderbook.submitted_orders:
             simulated_execution_price, timestamp = self._simulate_execution_price(order, data)
+            trading_fee=0.0  # TODO
             if simulated_execution_price is None:
                 # Order is not in execution territory
                 self.logger.debug(f"Order {order.order_id} is not in execution territory.")
                 continue
             if self._has_sufficient_funding(order, simulated_execution_price):
-
-                trading_fee=0.0  # TODO
-
                 order.mark_as_filled(
                     simulated_execution_price,
                     fee=trading_fee,
@@ -134,3 +132,25 @@ class TradingManager:
                     f"{order.qty}."
                 )
         return False
+
+    def _simulate_execution_price(
+        self,
+        order: Order,
+        data: MultiLevelMarketData
+    ) -> tuple[float, int]:
+        """Simulate the execution price of an order based on latest candle.
+        """
+        last_price = data.get_value_from_candle(
+            order.exchange,
+            order.pair,
+            CandleFocus.CLOSE,
+            index=-1
+        )
+        if order.direction == OrderDirection.LONG:
+            if last_price < order.order_price:
+                return last_price, data.last_timestamp
+        elif order.direction == OrderDirection.SHORT:
+            if last_price > order.order_price:
+                return last_price, data.last_timestamp
+        else:
+            return None, None

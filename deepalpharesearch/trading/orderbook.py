@@ -21,10 +21,17 @@ class Orderbook:
         self._pending_orders: Dict[str, Order] = {}
         self._submitted_orders: Dict[str, Order] = {}
         self._filled_orders: Dict[str, Order] = {}
-        self._archived_orders: Dict[str, Order] = {}
+        self._canceled_orders: Dict[str, Order] = {}
+
+        self._MAPPING = {
+            OrderStatus.PENDING: self._pending_orders,
+            OrderStatus.SUBMITTED: self._submitted_orders,
+            OrderStatus.FILLED: self._filled_orders,
+            OrderStatus.CANCELED: self._canceled_orders,
+        }
 
     def add_order(self, order: Order) -> None:
-        """Add an order to the order book.
+        """Add a pending order to the order book.
 
         Args:
         ----
@@ -35,8 +42,15 @@ class Orderbook:
             The order is stored using its order_id as the key.
 
         """
-        self.orders[order.order_id] = order
+        self._pending_orders[order.order_id] = order
         logger.debug(f"Order for {order.pair} on {order.exchange} added to orderbook.")
+
+    def submit_all_pending_orders(self) -> None:
+        """Submit all pending orders to the exchange."""
+        for order in self.pending_orders:
+            order.submit()
+            self.update_order(order)
+            logger.debug(f"Order for {order.pair} on {order.exchange} submitted.")
 
     def update_order(self, order: Order) -> None:
         """Update an order in the order book.
@@ -52,43 +66,22 @@ class Orderbook:
             f"Updated order {order.order_id} in orderbook."
         )
 
-    def get_order(self, identifier: str) -> Order:
-        """Get an order from the order book.
-
-        Args:
-        ----
-            identifier: The ID of the order to retrieve.
-
-        Returns:
-        -------
-            The requested order.
-
-        Raises:
-        ------
-            KeyError: If no order exists with the given identifier.
-
-        """
-        return self.orders[identifier]
-
-    def list_orders(self) -> Dict[str, Order]:
-        """Get all orders in the order book.
-
-        Returns
-        -------
-            Dictionary mapping order IDs to their corresponding Order objects.
-
-        """
-        return self.orders
-
-    def clear(self) -> None:
-        """Clear all orders from the order book.
-
-        This method:
-        1. Archives all current orders
-        2. Clears the active orders dictionary
-        3. Logs the clearing operation
-        """
-        for order in self.orders.values():
-            self.orders_archive[order.order_id] = order
-        self.orders = {}
-        logger.debug("Orderbook cleared and archived.")
+    @property
+    def pending_orders(self) -> Dict[str, Order]:
+        """Get all pending orders in the order book."""
+        return self._pending_orders.values()
+    
+    @property
+    def submitted_orders(self) -> Dict[str, Order]:
+        """Get all submitted orders in the order book."""
+        return self._submitted_orders.values()
+    
+    @property
+    def filled_orders(self) -> Dict[str, Order]:
+        """Get all filled orders in the order book."""
+        return self._filled_orders.values()
+    
+    @property
+    def canceled_orders(self) -> Dict[str, Order]:
+        """Get all canceled orders in the order book."""
+        return self._canceled_orders.values()

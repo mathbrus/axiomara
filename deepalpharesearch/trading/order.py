@@ -29,6 +29,7 @@ class Order:
         order_id: Unique identifier for the order.
         order_price: Price in terms of the second symbol at submit-time.
         filled_price: Actual execution price at trade-time.
+        slippage: Slippage of the order.
         status: Current status of the order.
         previous_status: Previous status of the order.
         debit_symbol: First symbol in the trading pair.
@@ -74,6 +75,7 @@ class Order:
         self.filled_price = (
             None  # Actual price in terms of the second symbol at trade-time
         )
+        self.slippage = None
 
         self.status = OrderStatus.PENDING
         self.previous_status = None
@@ -181,6 +183,7 @@ class Order:
 
         """
         self.filled_price = filled_price
+        self.slippage = self.filled_price - self.order_price
         self.fee = fee
         self._change_status(OrderStatus.FILLED)
         if timestamp:
