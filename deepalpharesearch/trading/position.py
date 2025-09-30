@@ -1,3 +1,6 @@
+from typing import Dict
+
+
 class Position:
     """Represents a position in the portfolio.
 

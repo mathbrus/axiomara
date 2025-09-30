@@ -12,7 +12,7 @@ class Portfolio:
 
     Attributes
     ----------
-        base_asset: The base asset of the portfolio.
+        base_currency: The base currency of the portfolio.
 
     Properties
     ----------
@@ -23,29 +23,21 @@ class Portfolio:
 
     def __init__(
         self,
-        initial_balances: Dict[str, Dict[str, float]],
-        base_asset: str,
+        initial_investment: Dict[str, float],
+        base_currency: str,
     ):
         """Initialize the portfolio with initial balances.
 
         Args:
         ----
-            initial_balances: Dictionary mapping exchange names to their initial
-                asset balances. The inner dictionary maps asset symbols to their
-                initial balance amounts.
-            base_asset: The base asset of the portfolio.
+            initial_investment: Dictionary mapping exchange names to their initial
+                investment amount in the base currency.
+            base_currency: The base currency of the portfolio.
         """
         self._open_positions = {}
         self._closed_positions = {}
-        for exchange in initial_balances.keys():
-            for asset, qty in initial_balances[exchange].items():
-                position = Position(
-                    exchange=exchange,
-                    asset=asset,
-                    qty=qty,
-                )
-                self._open_positions[exchange][asset] = position
-        self.base_asset = base_asset
+        self.base_currency = base_currency
+        self.base_currency_balance = initial_investment
 
     def account_for_filled_order(self, order: Order) -> None:
         """Account for a filled order by updating the relevant positions.
@@ -71,29 +63,29 @@ class Portfolio:
         if order.direction == OrderDirection.LONG:
 
             # TODO : verify if we have an open position
-            debit_qty_delta = order.qty - order.fee
-            credit_qty_delta = -(order.qty * order.filled_price)
-            self._open_positions[order.exchange][order.debit_symbol].apply_delta(
-                delta=debit_qty_delta,
+
+            asset_qty_delta = order.qty - order.fee
+            base_currency_delta = -(order.qty * order.filled_price)
+
+            self._open_positions[order.exchange][order.asset].apply_delta(
+                delta=asset_qty_delta,
                 price=order.filled_price,
             )
-            self._open_positions[order.exchange][order.credit_symbol].apply_delta(
-                delta=credit_qty_delta,
-            )
-            if self._open_positions[order.exchange][order.debit_symbol].is_closed:
-                self._close_position(order.exchange, order.debit_symbol)
+            self.base_currency_balance[order.exchange] += base_currency_delta
+
         elif order.direction == OrderDirection.SHORT:
-            debit_qty_delta = -order.qty
-            credit_qty_delta = order.qty * order.filled_price - order.fee
-            self._open_positions[order.exchange][order.debit_symbol].apply_delta(
-                delta=debit_qty_delta,
+
+            asset_qty_delta = -order.qty
+            base_currency_delta = order.qty * order.filled_price - order.fee
+
+            self._open_positions[order.exchange][order.asset].apply_delta(
+                delta=asset_qty_delta,
                 price=order.filled_price,
             )
-            self._open_positions[order.exchange][order.credit_symbol].apply_delta(
-                delta=credit_qty_delta,
-            )
-            if self._open_positions[order.exchange][order.credit_symbol].is_closed:
-                self._close_position(order.exchange, order.credit_symbol)
+            self.base_currency_balance[order.exchange] += base_currency_delta
+
+            if self._open_positions[order.exchange][order.asset].is_closed:
+                self._close_position(order.exchange, order.asset)
 
     def get_balance(self, asset: str, exchange: str = None) -> float:
         """Get the balance for a specific asset on one or all exchanges.
@@ -161,6 +153,8 @@ class Portfolio:
                         f"Asset {asset} not found in market prices. "
                         f"Cannot calculate total value of portfolio."
                     )
+        for exchange in self.base_currency_balance.keys():
+            total_value += self.base_currency_balance[exchange]
 
         return total_value
 
