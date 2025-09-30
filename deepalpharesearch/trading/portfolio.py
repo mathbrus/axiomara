@@ -7,8 +7,8 @@ from deepalpharesearch.trading.enums import OrderStatus, OrderDirection
 class Portfolio:
     """Assets portfolio.
 
-    This class handles asset tracking, updates, and calculations for
-    trading operations. It maintains assets for different exchanges and
+    This class handles asset tracking and balances. 
+    It maintains assets for different exchanges and
     provides methods to update and query these assets.
 
     Attributes
@@ -51,25 +51,21 @@ class Portfolio:
         ------
             AssertionError: If the order is not in FILLED status.
 
-        Note:
-        ----
-            Currently, trading fees are not implemented.
-
         """
         assert order.status == OrderStatus.FILLED
 
         if order.direction == OrderDirection.LONG:
             self._assets[order.exchange][order.debit_symbol] += order.qty
             self._assets[order.exchange][order.credit_symbol] -= (
-                order.order_price * order.qty
+                order.filled_price * order.qty
             )
+            self._assets[order.exchange][order.debit_symbol] -= order.fee
         elif order.direction == OrderDirection.SHORT:
             self._assets[order.exchange][order.debit_symbol] -= order.qty
             self._assets[order.exchange][order.credit_symbol] += (
-                order.order_price * order.qty
+                order.filled_price * order.qty
             )
-
-        # TODO: Implement fees (understand in which currency they are paid)
+            self._assets[order.exchange][order.credit_symbol] -= order.fee
 
     def get_balance(self, exchange: str, symbol: str) -> float:
         """Get the balance for a specific asset on a specific exchange.

@@ -63,15 +63,15 @@ class TradingManager:
 
         for order in self.orderbook.submitted_orders:
             simulated_execution_price, timestamp = self._simulate_execution_price(order, data)
-            trading_fee=0.0  # TODO
+            fee=0.0  # TODO
             if simulated_execution_price is None:
                 # Order is not in execution territory
                 self.logger.debug(f"Order {order.order_id} is not in execution territory.")
                 continue
-            if self._has_sufficient_funding(order, simulated_execution_price):
+            if self._has_sufficient_funding(order, simulated_execution_price, fee):
                 order.mark_as_filled(
                     simulated_execution_price,
-                    fee=trading_fee,
+                    fee=fee,
                     timestamp=timestamp
                 )
                 self.orderbook.update_order(order)
@@ -85,7 +85,8 @@ class TradingManager:
     def _has_sufficient_funding(
         self,
         order: Order,
-        simulated_execution_price: float
+        simulated_execution_price: float,
+        fee: float
     ) -> bool:
         """Check if there is sufficient funding to execute the order.
 
@@ -96,7 +97,7 @@ class TradingManager:
         ----
             order: The order to check funding for.
             simulated_execution_price: The simulated execution price of the order.
-
+            fee: The trading fee of the order.
         Returns:
         -------
             True if there is sufficient funding, False otherwise.
@@ -109,7 +110,7 @@ class TradingManager:
         """
         if order.direction == OrderDirection.LONG:
             available_balance = self.portfolio.get_balance(order.exchange, order.credit_symbol)
-            if available_balance >= order.qty * simulated_execution_price:
+            if available_balance >= order.qty * simulated_execution_price + fee:
                 return True
             else:
                 self.logger.debug(
@@ -117,11 +118,11 @@ class TradingManager:
                     f"Available balance of "
                     f"{available_balance} "
                     f"{order.credit_symbol} is smaller than required amount of "
-                    f"{order.qty * simulated_execution_price}."
+                    f"{order.qty * simulated_execution_price + fee}."
                 )
         elif order.direction == OrderDirection.SHORT:
             available_balance = self.portfolio.get_balance(order.exchange, order.debit_symbol)
-            if available_balance >= order.qty:
+            if available_balance >= order.qty + fee:
                 return True
             else:
                 self.logger.debug(
@@ -129,7 +130,7 @@ class TradingManager:
                     f"Available balance of "
                     f"{available_balance} "
                     f"{order.debit_symbol} is smaller than required amount of "
-                    f"{order.qty}."
+                    f"{order.qty + fee}."
                 )
         return False
 

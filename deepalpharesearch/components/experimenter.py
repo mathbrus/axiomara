@@ -45,8 +45,9 @@ class Experimenter:
         strategy_name: str,
         strategy_version: str,
         strategy_parameters: dict,
-        exchange_pairs: dict,
-        benchmark: tuple[str, str],
+        trading_epc: dict,
+        benchmark_epc: tuple[str, str],
+        base_asset: str,
         since: str,
         until: str,
         candle_interval: str,
@@ -63,8 +64,9 @@ class Experimenter:
             strategy_name: Name of the strategy to use.
             strategy_version: Version of the strategy to use.
             strategy_parameters: Parameters of the strategy.
-            exchange_pairs: Dictionary of exchange and pair names to trade.
-            benchmark: Tuple of exchange and pair names for the benchmark.
+            trading_epc: Dictionary of exchange and pair names to trade.
+            benchmark_epc: Tuple of exchange and pair names for the benchmark.
+            base_asset: Base asset for the portfolio.
             since: Start time in ISO8601 format.
             until: End time in ISO8601 format.
             candle_interval: Candle interval in milliseconds.
@@ -87,8 +89,9 @@ class Experimenter:
             "strategy_name": strategy_name,
             "strategy_version": strategy_version,
             "strategy_parameters": strategy_parameters,
-            "exchange_pairs": exchange_pairs,
-            "benchmark": benchmark,
+            "trading_epc": trading_epc,
+            "benchmark_epc": benchmark_epc,
+            "base_asset": base_asset,
             "since": since,
             "until": until,
             "start_ts": iso8601_to_unix(since),
@@ -151,7 +154,7 @@ class Experimenter:
             logger.info("Downloading market data required for the experiment ...")
 
             required_market_data_ids = []
-            for exchange, pair in self.experiment_config["exchange_pairs"].items():
+            for exchange, pair in self.experiment_config["trading_epc"].items():
                 data_downloader = DataDownloader(
                     exchange=exchange,
                     pair=pair,
@@ -164,8 +167,8 @@ class Experimenter:
 
             logger.info("Downloading market data required for the benchmark ...")
 
-            self.benchmark_exchange = self.experiment_config["benchmark"][0]
-            self.benchmark_pair = self.experiment_config["benchmark"][1]
+            self.benchmark_exchange = self.experiment_config["benchmark_epc"][0]
+            self.benchmark_pair = self.experiment_config["benchmark_epc"][1]
 
             data_downloader = DataDownloader(
                 exchange=self.benchmark_exchange,

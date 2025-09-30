@@ -25,7 +25,6 @@ class BaseStrategyParameters(BaseModel):
         global_stop_loss: Global stop loss percentage
         max_single_exposure: Max exposure to single asset
         max_open_orders: Max number of open orders
-        base_asset: Base asset for the portfolio
         rebalance_exchange: Exchange to rebalance on
 
     """
@@ -37,7 +36,6 @@ class BaseStrategyParameters(BaseModel):
     global_stop_loss: float = Field(0.2, description="Global stop loss percentage")
     max_single_exposure: float = Field(0.2, description="Max exposure to single asset")
     max_open_orders: int = Field(10, description="Max number of open orders")
-    base_asset: str = Field('USDT', description="Base asset for the portfolio")
     rebalance_exchange: str = Field('binance', description="Exchange to rebalance on")
 
 
@@ -50,6 +48,7 @@ class BaseStrategy(ABC):
     def __init__(
         self, 
         portfolio: Portfolio,
+        running_mode: RunningMode,
         **kwargs
         ):
         self.logger = logging.getLogger(__name__)
@@ -57,29 +56,30 @@ class BaseStrategy(ABC):
         # Validate parameters using the specific model for this strategy
         self.parameters = self.parameters_model(**kwargs)
 
-        # Setting up initial parameters - can be overridden in hooks
-        self.base_asset = self.parameters.base_asset
-
-        self.risk_manager = RiskManager()
-        self.risk_manager.set_max_single_exposure(self.parameters.max_single_exposure)
-        self.risk_manager.set_max_open_orders(self.parameters.max_open_orders)
-        self.risk_manager.set_global_take_profit(self.parameters.global_take_profit)
-        self.risk_manager.set_global_stop_loss(self.parameters.global_stop_loss)
-        self.risk_manager.set_base_asset(self.base_asset)
-        self.risk_manager.set_rebalance_exchange(self.parameters.rebalance_exchange)
-
         orderbook = Orderbook()
         trading_manager = TradingManager(
             orderbook=orderbook, portfolio=portfolio
         )
         self.trading_manager = trading_manager
-        self.trading_manager.portfolio.set_base_asset(self.base_asset)
-        self.trading_manager.portfolio.set_rebalance_exchange(self.rebalance_exchange)
+
+        self.risk_manager = RiskManager(
+            base_asset=self.trading_manager.portfolio.base_asset,
+        )
+        self.risk_manager.set_max_single_exposure(self.parameters.max_single_exposure)
+        self.risk_manager.set_max_open_orders(self.parameters.max_open_orders)
+        self.risk_manager.set_global_take_profit(self.parameters.global_take_profit)
+        self.risk_manager.set_global_stop_loss(self.parameters.global_stop_loss)
+        self.risk_manager.set_rebalance_exchange(self.parameters.rebalance_exchange)
 
         self.signals = []
         self.candidates_orders = []
         self.data = None
         self.current_cycle_timestamp = None
+
+        self.running_mode = running_mode
+
+        # Child classes can add custom attributes
+        self.custom_attributes = {}
 
     def run_cycle(self, data: MultiLevelMarketData):
 
@@ -205,7 +205,7 @@ class BaseStrategy(ABC):
 
     # -------- Mandatory child override --------
     @abstractmethod
-    def generate_signals(self, data, portfolio_state):
+    def generate_signals(self):
         """User must implement strategy logic"""
         pass
 

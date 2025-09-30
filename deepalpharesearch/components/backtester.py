@@ -73,6 +73,7 @@ class Backtester:
 
         self._portfolio = Portfolio(
             initial_balances=self.experiment_config["initial_investment"]
+            base_asset=self.experiment_config["base_asset"],
         )
 
         self.performance = Performance(
