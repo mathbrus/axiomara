@@ -19,7 +19,7 @@ class ExperimentConfig(BaseModel):
         strategy_parameters: Dictionary of strategy parameters and their possible values
         trading_eac: Exchange-asset combinations that are relevant for trading
         benchmark_eac: Exchange-asset combination that is used as benchmark
-        portfolio_currency: Portfolio currency 
+        portfolio_currency: Portfolio currency
         initial_investment: Initial investment per exchange in the portfolio currency
         since: Start time in ISO8601 format
         until: End time in ISO8601 format
@@ -58,5 +58,9 @@ class ExperimentConfig(BaseModel):
     )
 
     # Backtesting configuration
-    backtesting_cycle_window: int = Field(..., description="Backtesting cycle window in milliseconds")
-    max_backtesting_cycles: int = Field(..., description="Maximum number of backtesting cycles")
+    backtesting_cycle_window: int = Field(
+        ..., description="Backtesting cycle window in milliseconds"
+    )
+    max_backtesting_cycles: int = Field(
+        ..., description="Maximum number of backtesting cycles"
+    )

@@ -13,7 +13,7 @@ class Portfolio:
     Attributes
     ----------
         portfolio_currency: The portfolio currency.
-        portfolio_currency_balances: Dictionary mapping exchange names to 
+        portfolio_currency_balances: Dictionary mapping exchange names to
             their portfolio currency balances.
 
     Properties
@@ -35,6 +35,7 @@ class Portfolio:
             initial_investment: Dictionary mapping exchange names to their initial
                 investment amount in the portfolio currency.
             portfolio_currency: The portfolio currency.
+
         """
         self._open_positions = {}
         self._closed_positions = {}
@@ -102,7 +103,7 @@ class Portfolio:
         Args:
         ----
             asset: The asset symbol.
-            exchange: The exchange name. 
+            exchange: The exchange name.
                 If not provided, the balance for all exchanges will be returned.
 
         Returns:
@@ -111,8 +112,8 @@ class Portfolio:
 
         Raises:
         ------
-            KeyError: 
-                If the exchange or asset symbol is not found 
+            KeyError:
+                If the exchange or asset symbol is not found
                 in the open positions of the portfolio.
 
         """
@@ -128,7 +129,9 @@ class Portfolio:
                 except KeyError:
                     continue
             if not asset_found:
-                raise KeyError(f"Asset {asset} not found in any open positions of the portfolio.")
+                raise KeyError(
+                    f"Asset {asset} not found in any open positions of the portfolio."
+                )
             return total_balance
 
     def get_total_value(self, market_prices: Dict[str, float]) -> float:
@@ -173,10 +176,11 @@ class Portfolio:
 
     def get_exposures(self, market_prices: Dict[str, float]) -> Dict[str, float]:
         """Get the exposures of the portfolio based on the market prices.
-        
+
         Args:
         ----
             market_prices: The market prices.
+
         """
         total_value = self.get_total_value(market_prices)
         exposures = {}
@@ -194,7 +198,7 @@ class Portfolio:
             for _, position in self._open_positions[exchange].items():
                 open_positions.append(position)
         return open_positions
-    
+
     @property
     def closed_positions(self) -> List[Position]:
         """Get all closed positions in the portfolio."""
@@ -206,11 +210,12 @@ class Portfolio:
 
     def _close_position(self, exchange: str, asset: str) -> None:
         """Close a position.
-        
+
         Args:
         ----
             exchange: The exchange name.
             asset: The asset symbol.
+
         """
         self._closed_positions[exchange][asset] = self._open_positions[exchange][asset]
         del self._open_positions[exchange][asset]

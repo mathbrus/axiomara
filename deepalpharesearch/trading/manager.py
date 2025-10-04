@@ -60,19 +60,20 @@ class TradingManager:
             data: The data to use to simulate the orders execution.
 
         """
-
         for order in self.orderbook.submitted_orders:
-            simulated_execution_price, timestamp = self._simulate_execution_price(order, data)
-            fee=0.0  # TODO
+            simulated_execution_price, timestamp = self._simulate_execution_price(
+                order, data
+            )
+            fee = 0.0  # TODO
             if simulated_execution_price is None:
                 # Order is not in execution territory
-                self.logger.debug(f"Order {order.order_id} is not in execution territory.")
+                self.logger.debug(
+                    f"Order {order.order_id} is not in execution territory."
+                )
                 continue
             if self._has_sufficient_funding(order, simulated_execution_price, fee):
                 order.mark_as_filled(
-                    simulated_execution_price,
-                    fee=fee,
-                    timestamp=timestamp
+                    simulated_execution_price, fee=fee, timestamp=timestamp
                 )
                 self.orderbook.update_order(order)
                 self.portfolio.account_for_filled_order(order)
@@ -83,10 +84,7 @@ class TradingManager:
                 self.orderbook.update_order(order)
 
     def _has_sufficient_funding(
-        self,
-        order: Order,
-        simulated_execution_price: float,
-        fee: float
+        self, order: Order, simulated_execution_price: float, fee: float
     ) -> bool:
         """Check if there is sufficient funding to execute the order.
 
@@ -98,20 +96,21 @@ class TradingManager:
             order: The order to check funding for.
             simulated_execution_price: The simulated execution price of the order.
             fee: The trading fee of the order.
+
         Returns:
         -------
             True if there is sufficient funding, False otherwise.
 
         Note:
         ----
-            For LONG orders, checks if there's enough credit symbol balance.
-            For SHORT orders, checks if there's enough debit symbol balance.
+            For LONG orders, checks if there's enough base asset balance.
+            For SHORT orders, checks if there's enough base asset balance.
 
         """
         if order.direction == OrderDirection.LONG:
             available_balance = self.portfolio.get_balance(
                 order.exchange, order.quote_asset
-                )
+            )
             if available_balance >= order.qty * simulated_execution_price + fee:
                 return True
             else:
@@ -125,7 +124,7 @@ class TradingManager:
         elif order.direction == OrderDirection.SHORT:
             available_balance = self.portfolio.get_balance(
                 order.exchange, order.base_asset
-                )
+            )
             if available_balance >= order.qty + fee:
                 return True
             else:
@@ -139,17 +138,11 @@ class TradingManager:
         return False
 
     def _simulate_execution_price(
-        self,
-        order: Order,
-        data: MultiLevelMarketData
+        self, order: Order, data: MultiLevelMarketData
     ) -> tuple[float, int]:
-        """Simulate the execution price of an order based on latest candle.
-        """
+        """Simulate the execution price of an order based on latest candle."""
         last_price = data.get_value_from_candle(
-            order.exchange,
-            order.pair,
-            CandleFocus.CLOSE,
-            index=-1
+            order.exchange, order.pair, CandleFocus.CLOSE, index=-1
         )
         if order.direction == OrderDirection.LONG:
             if last_price < order.order_price:

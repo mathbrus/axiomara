@@ -155,8 +155,8 @@ class Experimenter:
             required_market_data_ids = []
             for exchange, asset in self.experiment_config["trading_eac"].items():
                 pair = create_pair(
-                    base_currency=asset, 
-                    quote_currency=self.experiment_config['portfolio_currency']
+                    base_currency=asset,
+                    quote_currency=self.experiment_config["portfolio_currency"],
                 )
                 data_downloader = DataDownloader(
                     exchange=exchange,
@@ -173,8 +173,8 @@ class Experimenter:
             self.benchmark_exchange = self.experiment_config["benchmark_eac"][0]
             self.benchmark_asset = self.experiment_config["benchmark_eac"][1]
             benchmark_pair = create_pair(
-                base_currency=self.benchmark_asset, 
-                quote_currency=self.experiment_config['portfolio_currency']
+                base_currency=self.benchmark_asset,
+                quote_currency=self.experiment_config["portfolio_currency"],
             )
 
             data_downloader = DataDownloader(
@@ -204,8 +204,8 @@ class Experimenter:
         for i in range(self.benchmark_data.shape[0]):
 
             benchmark_pair = create_pair(
-                base_currency=self.benchmark_asset, 
-                quote_currency=self.experiment_config['portfolio_currency']
+                base_currency=self.benchmark_asset,
+                quote_currency=self.experiment_config["portfolio_currency"],
             )
             timestamp, _ = self.benchmark_data.get_value_from_candle(
                 exchange=self.benchmark_exchange,
@@ -216,8 +216,8 @@ class Experimenter:
 
             benchmark_performance.add_snapshot(
                 self.benchmark_data.get_current_market_prices(
-                    portfolio_currency=self.experiment_config['portfolio_currency'],
-                    index=i
+                    portfolio_currency=self.experiment_config["portfolio_currency"],
+                    index=i,
                 )[self.benchmark_asset],
                 timestamp=timestamp,
             )

@@ -1,5 +1,6 @@
 from typing import Tuple
 
+
 def create_pair(quote_currency: str, base_currency: str) -> str:
     """Create a trading pair from a quote and base currency.
 
@@ -11,8 +12,10 @@ def create_pair(quote_currency: str, base_currency: str) -> str:
     Returns:
     -------
         The trading pair.
+
     """
     return f"{quote_currency}/{base_currency}"
+
 
 def split_pair(pair: str) -> Tuple[str, str]:
     """Split a trading pair into its debit and credit components.

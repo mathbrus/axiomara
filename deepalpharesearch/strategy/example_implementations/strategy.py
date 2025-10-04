@@ -46,7 +46,7 @@ class BaseStrategyParameters(BaseModel):
     global_stop_loss: float = Field(0.2, description="Global stop loss percentage")
     max_single_exposure: float = Field(0.2, description="Max exposure to single asset")
     max_open_orders: int = Field(10, description="Max number of open orders")
-    rebalance_exchange: str = Field('binance', description="Exchange to rebalance on")
+    rebalance_exchange: str = Field("binance", description="Exchange to rebalance on")
 
 
 class BaseStrategy(ABC):
@@ -55,21 +55,14 @@ class BaseStrategy(ABC):
     version: str = None
     description: str = None
 
-    def __init__(
-        self, 
-        portfolio: Portfolio,
-        running_mode: RunningMode,
-        **kwargs
-        ):
+    def __init__(self, portfolio: Portfolio, running_mode: RunningMode, **kwargs):
         self.logger = logging.getLogger(__name__)
 
         # Validate parameters using the specific model for this strategy
         self.parameters = self.parameters_model(**kwargs)
 
         orderbook = Orderbook()
-        trading_manager = TradingManager(
-            orderbook=orderbook, portfolio=portfolio
-        )
+        trading_manager = TradingManager(orderbook=orderbook, portfolio=portfolio)
         self.trading_manager = trading_manager
 
         self.risk_manager = RiskManager(
@@ -103,7 +96,7 @@ class BaseStrategy(ABC):
 
         self.compute_pre_trade_metrics()
         self.on_compute_pre_trade_metrics()
-            
+
         self.apply_guardrails()
         self.on_apply_guardrails()
 
@@ -170,9 +163,8 @@ class BaseStrategy(ABC):
 
         open_orders = self.trading_manager.orderbook.submitted_orders
         self.risk_manager.update_open_orders(
-            timestamp=self.current_cycle_timestamp,
-            open_orders=open_orders
-            )
+            timestamp=self.current_cycle_timestamp, open_orders=open_orders
+        )
 
     def apply_guardrails(self):
         # We execute the guardrails orders without any risk checks
@@ -181,13 +173,15 @@ class BaseStrategy(ABC):
         for order in [*take_profit_orders, *stop_loss_orders]:
             self.trading_manager.orderbook.add_order(order)
         self.trading_manager.orderbook.submit_all_pending_orders(
-            timestamp=self.current_cycle_timestamp)
+            timestamp=self.current_cycle_timestamp
+        )
 
         rebalance_orders = self.risk_manager.generate_rebalance_orders()
         for order in rebalance_orders:
             self.trading_manager.orderbook.add_order(order)
         self.trading_manager.orderbook.submit_all_pending_orders(
-            timestamp=self.current_cycle_timestamp)
+            timestamp=self.current_cycle_timestamp
+        )
 
         # In backtesting mode, orders execution is simulated
         if self.running_mode == RunningMode.BACKTESTING:
@@ -209,7 +203,8 @@ class BaseStrategy(ABC):
 
     def submit_orders(self):
         self.trading_manager.orderbook.submit_all_pending_orders(
-            timestamp=self.current_cycle_timestamp)
+            timestamp=self.current_cycle_timestamp
+        )
 
         # In backtesting mode, orders execution is simulated
         if self.running_mode == RunningMode.BACKTESTING:
@@ -242,11 +237,26 @@ class BaseStrategy(ABC):
         pass
 
     # -------- Optional hooks --------
-    def on_preprocess_data(self): pass
-    def on_compute_pre_trade_metrics(self): pass
-    def on_apply_guardrails(self): pass
-    def on_validate_orders(self): pass
-    def on_submit_orders(self): pass
-    def on_compute_post_trade_metrics(self): pass
-    def on_log_cycle(self): pass
-    def on_cleanup(self): pass
+    def on_preprocess_data(self):
+        pass
+
+    def on_compute_pre_trade_metrics(self):
+        pass
+
+    def on_apply_guardrails(self):
+        pass
+
+    def on_validate_orders(self):
+        pass
+
+    def on_submit_orders(self):
+        pass
+
+    def on_compute_post_trade_metrics(self):
+        pass
+
+    def on_log_cycle(self):
+        pass
+
+    def on_cleanup(self):
+        pass

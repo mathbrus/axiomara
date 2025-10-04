@@ -53,7 +53,7 @@ class Order:
 
         Args:
         ----
-            pair: Trading pair symbol (e.g., 'BTC/USD').
+            pair: Trading pair (e.g., 'BTC/USD').
             direction: Order direction (LONG/SHORT).
             price: Order price in terms of the quote asset.
             qty: Order quantity of the base asset.
@@ -72,9 +72,7 @@ class Order:
         self.order_id = uuid.uuid4().hex  # 32-character hexadecimal string
 
         self.order_price = price
-        self.filled_price = (
-            None
-        )
+        self.filled_price = None
         self.slippage = None
 
         self.status = OrderStatus.PENDING

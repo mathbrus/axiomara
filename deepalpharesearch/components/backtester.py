@@ -29,7 +29,7 @@ class Backtester:
         strategy: The trading strategy instance.
         _portfolio: The trading portfolio.
             Just used to initialise strategy and performance.
-        performance: The performance tracker. 
+        performance: The performance tracker.
         trial_data_handler: The trial data handler.
         status: The status of the trial.
 
@@ -80,7 +80,7 @@ class Backtester:
             initial_investment=self._portfolio.get_total_value(
                 market_prices=self.complete_market_data.get_current_market_prices(
                     portfolio_currency=self.experiment_config["portfolio_currency"],
-                    index=0
+                    index=0,
                 )
             )
         )
@@ -156,7 +156,9 @@ class Backtester:
                 self.performance.add_snapshot(
                     self.strategy.trading_manager.portfolio.get_total_value(
                         market_prices=masked_market_data.get_current_market_prices(
-                            portfolio_currency=self.experiment_config["portfolio_currency"],
+                            portfolio_currency=self.experiment_config[
+                                "portfolio_currency"
+                            ],
                         )
                     ),
                     current_timestamp,

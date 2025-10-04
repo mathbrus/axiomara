@@ -150,7 +150,7 @@ class MultiLevelMarketData:
         return masked_market_data
 
     def get_current_market_prices(
-        self, 
+        self,
         portfolio_currency: str,
         index: int = -1,
     ) -> Dict[str, float]:
@@ -168,7 +168,7 @@ class MultiLevelMarketData:
 
         Returns:
         -------
-            A dictionary mapping symbols to their latest prices.
+            A dictionary mapping asset symbols to their latest prices.
             The portfolio currency is always included with a value of 1.0.
 
         Note:
@@ -180,7 +180,9 @@ class MultiLevelMarketData:
         # TODO : define behavior when pair is traded on multiple exchanges
         # And when pair is not expressed in portfolio currency
 
-        market_prices = {portfolio_currency: 1.0}  # The portfolio currency is always 1.0
+        market_prices = {
+            portfolio_currency: 1.0
+        }  # The portfolio currency is always 1.0
         # Iterate through all exchanges and pairs to get the latest prices
         for exchange, pair in self._get_exchange_pair_combinations():
             base_asset, quote_asset = split_pair(pair)

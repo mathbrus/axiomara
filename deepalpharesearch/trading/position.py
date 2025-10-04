@@ -7,7 +7,7 @@ class Position:
     """Represents a position in the portfolio.
 
     Handles the P&L of a position.
-    
+
     Attributes
     ----------
         exchange: The exchange of the position.
@@ -23,7 +23,7 @@ class Position:
 
     """
 
-    def __init__(self, exchange: str, pair: str, qty: float, price: float = 1.):
+    def __init__(self, exchange: str, pair: str, qty: float, price: float = 1.0):
         """Initialize a position.
 
         Args:
@@ -32,8 +32,8 @@ class Position:
             pair: The pair being traded.
             qty: The quantity of the position.
             price: The price of the position expressed in the quote asset.
-        """
 
+        """
         self.exchange = exchange
         base_asset, quote_asset = split_pair(pair)
         self.base_asset = base_asset
@@ -42,21 +42,24 @@ class Position:
         self._deltas_list = [qty]
         self.avg_price = price
 
-        self.realised_pnl = 0.
+        self.realised_pnl = 0.0
 
     def apply_delta(self, delta: float, price: float):
         """Apply a delta to the position."""
         if delta < 0:
             self.realised_pnl += delta * (price - self.avg_price)
         else:
-            self.avg_price = (self.avg_price * self.quantity + price * delta) / (self.quantity + delta)
-        
+            self.avg_price = (self.avg_price * self.quantity + price * delta) / (
+                self.quantity + delta
+            )
+
         self._deltas_list.append(delta)
 
     def get_unrealised_pnl(self, market_prices: Dict[str, float]):
         """Get the unrealised PNL of the position."""
-
-        unrealised_pnl = self.quantity * (market_prices[self.base_asset] - self.avg_price)
+        unrealised_pnl = self.quantity * (
+            market_prices[self.base_asset] - self.avg_price
+        )
         return unrealised_pnl
 
     @property
@@ -67,4 +70,4 @@ class Position:
     @property
     def is_closed(self):
         """Get the closed status of the position."""
-        return self.quantity < 0.00000001 # Avoid floating point errors
+        return self.quantity < 0.00000001  # Avoid floating point errors
