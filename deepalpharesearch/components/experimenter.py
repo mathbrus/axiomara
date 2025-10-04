@@ -32,8 +32,8 @@ class Experimenter:
         market_data_handler: Handler for market data storage.
         data: Market data.
         benchmark_data: Benchmark data.
-        benchmark_exchange: Exchange of the benchmark.
-        benchmark_pair: Pair of the benchmark.
+        benchmark_exchange: Exchange used for the benchmark.
+        benchmark_asset: Asset used for the benchmark.
         status: Status of the experiment.
         test_mode: Whether to run in test mode.
 
@@ -45,9 +45,9 @@ class Experimenter:
         strategy_name: str,
         strategy_version: str,
         strategy_parameters: dict,
-        trading_epc: dict,
-        benchmark_epc: tuple[str, str],
-        base_asset: str,
+        trading_eac: dict,
+        benchmark_eac: tuple,
+        base_currency: str,
         since: str,
         until: str,
         candle_interval: str,
@@ -64,13 +64,13 @@ class Experimenter:
             strategy_name: Name of the strategy to use.
             strategy_version: Version of the strategy to use.
             strategy_parameters: Parameters of the strategy.
-            trading_epc: Dictionary of exchange and pair names to trade.
-            benchmark_epc: Tuple of exchange and pair names for the benchmark.
-            base_asset: Base asset for the portfolio.
+            trading_eac: Dictionary of exchange and asset names relevant for trading.
+            benchmark_eac: Tuple of exchange and asset name that is used as benchmark.
+            base_currency: Base currency for the portfolio.
             since: Start time in ISO8601 format.
             until: End time in ISO8601 format.
             candle_interval: Candle interval in milliseconds.
-            initial_investment: Initial investment dict.
+            initial_investment: Initial investment per exchange.
             backtesting_cycle_window: Backtesting cycle window in milliseconds.
             max_backtesting_cycles: Maximum number of backtesting cycles.
             test_mode: Whether to run in test mode.
@@ -89,9 +89,9 @@ class Experimenter:
             "strategy_name": strategy_name,
             "strategy_version": strategy_version,
             "strategy_parameters": strategy_parameters,
-            "trading_epc": trading_epc,
-            "benchmark_epc": benchmark_epc,
-            "base_asset": base_asset,
+            "trading_eac": trading_eac,
+            "benchmark_eac": benchmark_eac,
+            "base_currency": base_currency,
             "since": since,
             "until": until,
             "start_ts": iso8601_to_unix(since),
@@ -154,10 +154,10 @@ class Experimenter:
             logger.info("Downloading market data required for the experiment ...")
 
             required_market_data_ids = []
-            for exchange, pair in self.experiment_config["trading_epc"].items():
+            for exchange, asset in self.experiment_config["trading_eac"].items():
                 data_downloader = DataDownloader(
                     exchange=exchange,
-                    pair=pair,
+                    asset=asset,
                     since=self.experiment_config["since"],
                     until=self.experiment_config["until"],
                     candle_interval=self.experiment_config["candle_interval"],
@@ -167,12 +167,12 @@ class Experimenter:
 
             logger.info("Downloading market data required for the benchmark ...")
 
-            self.benchmark_exchange = self.experiment_config["benchmark_epc"][0]
-            self.benchmark_pair = self.experiment_config["benchmark_epc"][1]
+            self.benchmark_exchange = self.experiment_config["benchmark_eac"][0]
+            self.benchmark_asset = self.experiment_config["benchmark_eac"][1]
 
             data_downloader = DataDownloader(
                 exchange=self.benchmark_exchange,
-                pair=self.benchmark_pair,
+                asset=self.benchmark_asset,
                 since=self.experiment_config["since"],
                 until=self.experiment_config["until"],
                 candle_interval=self.experiment_config["candle_interval"],
@@ -198,16 +198,14 @@ class Experimenter:
 
             timestamp, _ = self.benchmark_data.get_value_from_candle(
                 exchange=self.benchmark_exchange,
-                pair=self.benchmark_pair,
+                asset=self.benchmark_asset,
                 candle_focus=CandleFocus.CLOSE.value,  # Irrelevant
                 index=i,
             )
 
-            benchmark_currency = split_pair(self.benchmark_pair)[0]
-
             benchmark_performance.add_snapshot(
                 self.benchmark_data.get_current_usdt_market_prices(i)[
-                    benchmark_currency
+                    self.benchmark_asset
                 ],
                 timestamp=timestamp,
             )
