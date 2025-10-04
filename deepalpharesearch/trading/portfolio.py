@@ -12,7 +12,9 @@ class Portfolio:
 
     Attributes
     ----------
-        base_currency: The base currency of the portfolio.
+        portfolio_currency: The portfolio currency.
+        portfolio_currency_balances: Dictionary mapping exchange names to 
+            their portfolio currency balances.
 
     Properties
     ----------
@@ -24,20 +26,20 @@ class Portfolio:
     def __init__(
         self,
         initial_investment: Dict[str, float],
-        base_currency: str,
+        portfolio_currency: str,
     ):
         """Initialize the portfolio with initial balances.
 
         Args:
         ----
             initial_investment: Dictionary mapping exchange names to their initial
-                investment amount in the base currency.
-            base_currency: The base currency of the portfolio.
+                investment amount in the portfolio currency.
+            portfolio_currency: The portfolio currency.
         """
         self._open_positions = {}
         self._closed_positions = {}
-        self.base_currency = base_currency
-        self.base_currency_balance = initial_investment
+        self.portfolio_currency = portfolio_currency
+        self.portfolio_currency_balances = initial_investment
 
     def account_for_filled_order(self, order: Order) -> None:
         """Account for a filled order by updating the relevant positions.
@@ -62,30 +64,37 @@ class Portfolio:
 
         if order.direction == OrderDirection.LONG:
 
+            base_asset_qty_delta = order.qty - order.fee
+            quote_asset_qty_delta = -(order.qty * order.filled_price)
+
             # TODO : verify if we have an open position
-
-            asset_qty_delta = order.qty - order.fee
-            base_currency_delta = -(order.qty * order.filled_price)
-
-            self._open_positions[order.exchange][order.asset].apply_delta(
-                delta=asset_qty_delta,
+            self._open_positions[order.exchange][order.base_asset].apply_delta(
+                delta=base_asset_qty_delta,
                 price=order.filled_price,
             )
-            self.base_currency_balance[order.exchange] += base_currency_delta
+
+            # Todo implement case where quote asset is not the portfolio currency
+            self.portfolio_currency_balances[order.exchange] += quote_asset_qty_delta
+
+            if self._open_positions[order.exchange][order.base_asset].is_closed:
+                self._close_position(order.exchange, order.base_asset)
 
         elif order.direction == OrderDirection.SHORT:
 
-            asset_qty_delta = -order.qty
-            base_currency_delta = order.qty * order.filled_price - order.fee
+            base_asset_qty_delta = -order.qty
+            quote_asset_qty_delta = order.qty * order.filled_price - order.fee
 
-            self._open_positions[order.exchange][order.asset].apply_delta(
-                delta=asset_qty_delta,
+            # TODO : verify if we have an open position
+            self._open_positions[order.exchange][order.base_asset].apply_delta(
+                delta=base_asset_qty_delta,
                 price=order.filled_price,
             )
-            self.base_currency_balance[order.exchange] += base_currency_delta
 
-            if self._open_positions[order.exchange][order.asset].is_closed:
-                self._close_position(order.exchange, order.asset)
+            # Todo implement case where quote asset is not the portfolio currency
+            self.portfolio_currency_balances[order.exchange] += quote_asset_qty_delta
+
+            if self._open_positions[order.exchange][order.base_asset].is_closed:
+                self._close_position(order.exchange, order.base_asset)
 
     def get_balance(self, asset: str, exchange: str = None) -> float:
         """Get the balance for a specific asset on one or all exchanges.
@@ -103,7 +112,7 @@ class Portfolio:
         Raises:
         ------
             KeyError: 
-                If the exchange or symbol is not found 
+                If the exchange or asset symbol is not found 
                 in the open positions of the portfolio.
 
         """
@@ -135,12 +144,16 @@ class Portfolio:
 
         Returns:
         -------
-            Total value of the portfolio in the base currency.
+            Total value of the portfolio in the portfolio currency.
 
         Raises:
         ------
             ValueError: If any asset symbol in the portfolio is not found in
                 the market prices dictionary.
+
+        Note:
+        ----
+            The portfolio currency is defined as part of the market prices data.
 
         """
         total_value = 0.0
@@ -153,8 +166,8 @@ class Portfolio:
                         f"Asset {asset} not found in market prices. "
                         f"Cannot calculate total value of portfolio."
                     )
-        for exchange in self.base_currency_balance.keys():
-            total_value += self.base_currency_balance[exchange]
+        for exchange in self.portfolio_currency_balances.keys():
+            total_value += self.portfolio_currency_balances[exchange]
 
         return total_value
 
@@ -169,7 +182,7 @@ class Portfolio:
         exposures = {}
         for exchange in self._open_positions.keys():
             for asset, position in self._open_positions[exchange].items():
-                exposures[asset] = position.qty * market_prices[asset] / total_value
+                exposures[asset] += position.qty * market_prices[asset] / total_value
 
         return exposures
 

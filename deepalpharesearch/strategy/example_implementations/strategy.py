@@ -26,6 +26,16 @@ class BaseStrategyParameters(BaseModel):
         max_single_exposure: Max exposure to single asset
         max_open_orders: Max number of open orders
         rebalance_exchange: Exchange to rebalance on
+        parameters: Strategy parameters
+        trading_manager: Trading manager
+        risk_manager: Risk manager
+        signals: List of signals
+        candidates_orders: List of candidate orders
+        data: Market data
+        current_cycle_timestamp: Current cycle timestamp
+        current_market_prices: Current market prices
+        running_mode: Running mode
+        custom_attributes: Custom attributes
 
     """
 
@@ -63,7 +73,7 @@ class BaseStrategy(ABC):
         self.trading_manager = trading_manager
 
         self.risk_manager = RiskManager(
-            base_asset=self.trading_manager.portfolio.base_asset,
+            portfolio_currency=self.trading_manager.portfolio.portfolio_currency,
         )
         self.risk_manager.set_max_single_exposure(self.parameters.max_single_exposure)
         self.risk_manager.set_max_open_orders(self.parameters.max_open_orders)
@@ -75,6 +85,7 @@ class BaseStrategy(ABC):
         self.candidates_orders = []
         self.data = None
         self.current_cycle_timestamp = None
+        self.current_market_prices = None
 
         self.running_mode = running_mode
 
@@ -122,7 +133,9 @@ class BaseStrategy(ABC):
     def update_data(self, data):
         """Replaces the data with the latest market data."""
         self.data = data
-        self.current_usdt_market_prices = self.data.get_current_usdt_market_prices()
+        self.current_market_prices = self.data.get_current_market_prices(
+            portfolio_currency=self.trading_manager.portfolio.portfolio_currency,
+        )
 
     def preprocess_data(self):
         """Preprocesses the data to be used in the strategy."""
@@ -132,10 +145,14 @@ class BaseStrategy(ABC):
         """Compute the pre-trade risk management metrics."""
         self.risk_manager.update_risk_metrics(
             portfolio=self.trading_manager.portfolio,
-            current_usdt_market_prices=self.current_usdt_market_prices,
+            current_market_prices=self.current_market_prices,
             timestamp=self.current_cycle_timestamp,
             type=RiskMetricsType.PRE_TRADE,
         )
+
+        # The lines commented out below will be implemented in the risk manager
+        # As part of the update_risk_metrics method
+
         # pre_trade_exposures = self.trading_manager.portfolio.get_exposures(
         #     self.current_usdt_market_prices
         # )
@@ -150,6 +167,7 @@ class BaseStrategy(ABC):
         #     timestamp=self.current_cycle_timestamp,
         #     pnl=pnl
         #     )
+
         open_orders = self.trading_manager.orderbook.submitted_orders
         self.risk_manager.update_open_orders(
             timestamp=self.current_cycle_timestamp,
@@ -203,7 +221,7 @@ class BaseStrategy(ABC):
         """Compute the post-trade risk management metrics."""
         self.risk_manager.update_risk_metrics(
             portfolio=self.trading_manager.portfolio,
-            current_usdt_market_prices=self.current_usdt_market_prices,
+            current_market_prices=self.current_market_prices,
             timestamp=self.current_cycle_timestamp,
             type=RiskMetricsType.POST_TRADE,
         )

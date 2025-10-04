@@ -24,7 +24,7 @@ class DataDownloader:
     Attributes
     ----------
         exchange: Exchange to download data from.
-        pairs: Trading pair to download.
+        pairs: Trading pair to download data for.
         since: Start time for data download in ISO 8601 format.
         until: End time for data download in ISO 8601 format.
         candle_interval: Interval for OHLCV candles (e.g., '1m', '1h', '1d').

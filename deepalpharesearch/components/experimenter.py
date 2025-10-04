@@ -8,7 +8,6 @@ from deepalpharesearch.data_handlers.experiment_data_handler import (
 )
 from deepalpharesearch.trading.enums import CandleFocus
 from deepalpharesearch.trading.performance import Performance
-from deepalpharesearch.trading.utils import split_pair
 from deepalpharesearch.utils import (
     generate_random_id,
     iso8601_to_unix,
@@ -47,7 +46,7 @@ class Experimenter:
         strategy_parameters: dict,
         trading_eac: dict,
         benchmark_eac: tuple,
-        base_currency: str,
+        portfolio_currency: str,
         since: str,
         until: str,
         candle_interval: str,
@@ -64,13 +63,13 @@ class Experimenter:
             strategy_name: Name of the strategy to use.
             strategy_version: Version of the strategy to use.
             strategy_parameters: Parameters of the strategy.
-            trading_eac: Dictionary of exchange and asset names relevant for trading.
-            benchmark_eac: Tuple of exchange and asset name that is used as benchmark.
-            base_currency: Base currency for the portfolio.
+            trading_eac: Dictionary of exchange and asset symbols relevant for trading.
+            benchmark_eac: Tuple of exchange and asset symbol that is used as benchmark.
+            portfolio_currency: Portfolio currency.
             since: Start time in ISO8601 format.
             until: End time in ISO8601 format.
             candle_interval: Candle interval in milliseconds.
-            initial_investment: Initial investment per exchange.
+            initial_investment: Initial investment per exchange in the portfolio currency.
             backtesting_cycle_window: Backtesting cycle window in milliseconds.
             max_backtesting_cycles: Maximum number of backtesting cycles.
             test_mode: Whether to run in test mode.
@@ -91,7 +90,7 @@ class Experimenter:
             "strategy_parameters": strategy_parameters,
             "trading_eac": trading_eac,
             "benchmark_eac": benchmark_eac,
-            "base_currency": base_currency,
+            "portfolio_currency": portfolio_currency,
             "since": since,
             "until": until,
             "start_ts": iso8601_to_unix(since),
@@ -155,9 +154,13 @@ class Experimenter:
 
             required_market_data_ids = []
             for exchange, asset in self.experiment_config["trading_eac"].items():
+                pair = create_pair(
+                    base_currency=asset, 
+                    quote_currency=self.experiment_config['portfolio_currency']
+                )
                 data_downloader = DataDownloader(
                     exchange=exchange,
-                    asset=asset,
+                    pair=pair,
                     since=self.experiment_config["since"],
                     until=self.experiment_config["until"],
                     candle_interval=self.experiment_config["candle_interval"],
@@ -169,10 +172,14 @@ class Experimenter:
 
             self.benchmark_exchange = self.experiment_config["benchmark_eac"][0]
             self.benchmark_asset = self.experiment_config["benchmark_eac"][1]
+            benchmark_pair = create_pair(
+                base_currency=self.benchmark_asset, 
+                quote_currency=self.experiment_config['portfolio_currency']
+            )
 
             data_downloader = DataDownloader(
                 exchange=self.benchmark_exchange,
-                asset=self.benchmark_asset,
+                pair=benchmark_pair,
                 since=self.experiment_config["since"],
                 until=self.experiment_config["until"],
                 candle_interval=self.experiment_config["candle_interval"],
@@ -196,17 +203,22 @@ class Experimenter:
 
         for i in range(self.benchmark_data.shape[0]):
 
+            benchmark_pair = create_pair(
+                base_currency=self.benchmark_asset, 
+                quote_currency=self.experiment_config['portfolio_currency']
+            )
             timestamp, _ = self.benchmark_data.get_value_from_candle(
                 exchange=self.benchmark_exchange,
-                asset=self.benchmark_asset,
+                pair=benchmark_pair,
                 candle_focus=CandleFocus.CLOSE.value,  # Irrelevant
                 index=i,
             )
 
             benchmark_performance.add_snapshot(
-                self.benchmark_data.get_current_usdt_market_prices(i)[
-                    self.benchmark_asset
-                ],
+                self.benchmark_data.get_current_market_prices(
+                    portfolio_currency=self.experiment_config['portfolio_currency'],
+                    index=i
+                )[self.benchmark_asset],
                 timestamp=timestamp,
             )
 

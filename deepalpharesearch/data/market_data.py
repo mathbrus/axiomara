@@ -149,37 +149,43 @@ class MultiLevelMarketData:
 
         return masked_market_data
 
-    def get_current_usdt_market_prices(self, index: int = -1) -> Dict[str, float]:
-        """Get current market prices in USDT.
+    def get_current_market_prices(
+        self, 
+        portfolio_currency: str,
+        index: int = -1,
+    ) -> Dict[str, float]:
+        """Get current market prices.
 
         This method retrieves the latest closing prices for all tracked
-        pairs that are quoted in USDT, creating a price reference
+        pairs that are quoted in the portfolio currency, creating a price reference
         dictionary.
 
         Args:
         ----
+            portfolio_currency: The portfolio currency in which the prices are expressed.
             index: Index of the candle to retrieve prices from.
                 Defaults to -1 (latest candle).
 
         Returns:
         -------
-            A dictionary mapping symbols to their latest USDT prices.
-            USDT is always included with a value of 1.0.
+            A dictionary mapping symbols to their latest prices.
+            The portfolio currency is always included with a value of 1.0.
 
         Note:
         ----
-            Only pairs with USDT as the quote currency are included
+            Only pairs with the quote currency equal to the portfolio currency are included
             in the returned dictionary.
 
         """
         # TODO : define behavior when pair is traded on multiple exchanges
+        # And when pair is not expressed in portfolio currency
 
-        market_prices = {"USDT": 1.0}  # USDT is always 1.0
+        market_prices = {portfolio_currency: 1.0}  # The portfolio currency is always 1.0
         # Iterate through all exchanges and pairs to get the latest prices
         for exchange, pair in self._get_exchange_pair_combinations():
-            debit_symbol, credit_symbol = split_pair(pair)
-            if credit_symbol == "USDT":
-                market_prices[debit_symbol] = (
+            base_asset, quote_asset = split_pair(pair)
+            if quote_asset == portfolio_currency:
+                market_prices[base_asset] = (
                     self.data.get(exchange).get(pair)["close"].iloc[index]
                 )
 

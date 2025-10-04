@@ -73,12 +73,13 @@ class Backtester:
 
         self._portfolio = Portfolio(
             initial_balances=self.experiment_config["initial_investment"],
-            base_asset=self.experiment_config["base_asset"],
+            portfolio_currency=self.experiment_config["portfolio_currency"],
         )
 
         self.performance = Performance(
             initial_investment=self._portfolio.get_total_value(
-                market_prices=self.complete_market_data.get_current_usdt_market_prices(
+                market_prices=self.complete_market_data.get_current_market_prices(
+                    portfolio_currency=self.experiment_config["portfolio_currency"],
                     index=0
                 )
             )
@@ -154,7 +155,9 @@ class Backtester:
 
                 self.performance.add_snapshot(
                     self.strategy.trading_manager.portfolio.get_total_value(
-                        market_prices=masked_market_data.get_current_usdt_market_prices()
+                        market_prices=masked_market_data.get_current_market_prices(
+                            portfolio_currency=self.experiment_config["portfolio_currency"],
+                        )
                     ),
                     current_timestamp,
                 )

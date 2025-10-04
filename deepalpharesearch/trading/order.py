@@ -20,20 +20,20 @@ class Order:
 
     Attributes
     ----------
-        pair: Trading pair symbol (e.g., 'BTC/USD').
+        pair: Trading pair (e.g., 'BTC/USD').
+        base_asset: The base asset of the trading pair.
+        quote_asset: The quote asset of the trading pair.
         direction: Order direction (LONG/SHORT).
-        qty: Quantity of the first symbol of the pair to trade.
+        qty: Quantity of the base asset to trade.
         type: Order type (LIMIT/MARKET).
         time_in_force: Time in force setting.
         exchange: Exchange name.
         order_id: Unique identifier for the order.
-        order_price: Price in terms of the second symbol at submit-time.
-        filled_price: Actual execution price at trade-time.
+        order_price: Price in terms of the quote asset at submit-time.
+        filled_price: Actual execution price in terms of the quote asset at trade-time.
         slippage: Slippage of the order.
         status: Current status of the order.
         previous_status: Previous status of the order.
-        debit_symbol: First symbol in the trading pair.
-        credit_symbol: Second symbol in the trading pair.
         fee: Trading fee for the order.
         termination_ts: Timestamp when the order was terminated.
 
@@ -55,32 +55,30 @@ class Order:
         ----
             pair: Trading pair symbol (e.g., 'BTC/USD').
             direction: Order direction (LONG/SHORT).
-            price: Order price in terms of the second symbol.
-            qty: Order quantity of the first symbol.
+            price: Order price in terms of the quote asset.
+            qty: Order quantity of the base asset.
             type: Order type (LIMIT/MARKET).
             time_in_force: Time in force setting.
             exchange: Exchange name.
 
         """
         self.pair = pair
+        self.base_asset, self.quote_asset = split_pair(self.pair)
         self.direction = direction
-        self.qty = qty  # Quantity of the first symbol of the pair that we want to buy
+        self.qty = qty
         self.type = type
         self.time_in_force = time_in_force
         self.exchange = exchange
         self.order_id = uuid.uuid4().hex  # 32-character hexadecimal string
 
-        # Price in terms of the second symbol of the pair that we want at submit-time
         self.order_price = price
         self.filled_price = (
-            None  # Actual price in terms of the second symbol at trade-time
+            None
         )
         self.slippage = None
 
         self.status = OrderStatus.PENDING
         self.previous_status = None
-
-        self.debit_symbol, self.credit_symbol = split_pair(self.pair)
 
         self.fee = None
 

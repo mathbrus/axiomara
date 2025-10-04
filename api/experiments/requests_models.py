@@ -19,8 +19,8 @@ class ExperimentConfig(BaseModel):
         strategy_parameters: Dictionary of strategy parameters and their possible values
         trading_eac: Exchange-asset combinations that are relevant for trading
         benchmark_eac: Exchange-asset combination that is used as benchmark
-        base_currency: Base currency for the portfolio
-        initial_investment: Initial investment per exchange
+        portfolio_currency: Portfolio currency 
+        initial_investment: Initial investment per exchange in the portfolio currency
         since: Start time in ISO8601 format
         until: End time in ISO8601 format
         candle_interval: Candle interval for OHLCV data
@@ -52,9 +52,9 @@ class ExperimentConfig(BaseModel):
     candle_interval: str = Field(..., description="Candle interval (e.g., '1m', '1h')")
 
     # Investment configuration
-    base_currency: str = Field(..., description="Base currency for the portfolio")
+    portfolio_currency: str = Field(..., description="Portfolio currency")
     initial_investment: Dict[str, float] = Field(
-        ..., description="Initial investment per exchange"
+        ..., description="Initial investment per exchange in the portfolio currency"
     )
 
     # Backtesting configuration

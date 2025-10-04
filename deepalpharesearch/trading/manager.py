@@ -34,7 +34,7 @@ class TradingManager:
         Args:
         ----
             orderbook: The orderbook to manage orders.
-            wallet: The wallet to manage funds.
+            portfolio: The portfolio to manage funds.
 
         """
         self.logger = logging.getLogger(__name__)
@@ -109,7 +109,9 @@ class TradingManager:
 
         """
         if order.direction == OrderDirection.LONG:
-            available_balance = self.portfolio.get_balance(order.exchange, order.credit_symbol)
+            available_balance = self.portfolio.get_balance(
+                order.exchange, order.quote_asset
+                )
             if available_balance >= order.qty * simulated_execution_price + fee:
                 return True
             else:
@@ -117,11 +119,13 @@ class TradingManager:
                     f"'{order.direction}' order failed : "
                     f"Available balance of "
                     f"{available_balance} "
-                    f"{order.credit_symbol} is smaller than required amount of "
+                    f"{order.quote_asset} is smaller than required amount of "
                     f"{order.qty * simulated_execution_price + fee}."
                 )
         elif order.direction == OrderDirection.SHORT:
-            available_balance = self.portfolio.get_balance(order.exchange, order.debit_symbol)
+            available_balance = self.portfolio.get_balance(
+                order.exchange, order.base_asset
+                )
             if available_balance >= order.qty + fee:
                 return True
             else:
@@ -129,7 +133,7 @@ class TradingManager:
                     f"'{order.direction}' order failed : "
                     f"Available balance of "
                     f"{available_balance} "
-                    f"{order.debit_symbol} is smaller than required amount of "
+                    f"{order.base_asset} is smaller than required amount of "
                     f"{order.qty + fee}."
                 )
         return False
