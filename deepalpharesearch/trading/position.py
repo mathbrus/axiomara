@@ -12,6 +12,7 @@ class Position:
     ----------
         id: The id of the position.
         exchange: The exchange of the position.
+        pair: The pair of the position.
         base_asset: The base asset symbol of the position.
         quote_asset: The quote asset symbol of the position.
         avg_price: The average price of the position expressed in the quote asset.
@@ -37,6 +38,7 @@ class Position:
         """
         self.id = generate_random_id()
         self.exchange = exchange
+        self.pair = pair
         base_asset, quote_asset = split_pair(pair)
         self.base_asset = base_asset
         self.quote_asset = quote_asset

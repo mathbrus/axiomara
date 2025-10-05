@@ -33,6 +33,8 @@ class RiskManager:
         self._exposures = {}
         self._realized_pnl = {}
         self._unrealized_pnl = {}
+        self._open_orders = {}
+        self._pnl_guardrails_orders = {}
 
     def set_max_single_exposure(self, max_exposure: float) -> None:
         """Set the maximum exposure allowed to a single asset.
@@ -69,7 +71,7 @@ class RiskManager:
 
         Args:
         ----
-            stop_loss: Stop loss percentage as a decimal (e.g., 0.2 for 20%).
+            stop_loss: Stop loss percentage as a decimal (e.g., -0.2 for -20%).
 
         """
         self.global_stop_loss = stop_loss
@@ -88,7 +90,7 @@ class RiskManager:
 
         Args:
         ----
-            stop_loss: Stop loss percentage as a decimal (e.g., 0.2 for 20%).
+            stop_loss: Stop loss percentage as a decimal (e.g., -0.2 for -20%).
         """
         self.individual_stop_loss = stop_loss
 
@@ -102,63 +104,89 @@ class RiskManager:
         """
         self.rebalance_exchange = exchange
 
-    def update_risk_metrics(
-        self,
-        portfolio: Portfolio,
-        current_market_prices: Dict[str, float],
+    def update_pnl(
+        self, 
+        portfolio: Portfolio, 
         timestamp: int,
-        type: RiskMetricsType,
-    ) -> None:
-        """Update risk metrics for the portfolio.
-
+        current_market_prices: Dict[str, float]) -> None:
+        """Update the take profits for the portfolio.
+        
         Args:
         ----
             portfolio: The portfolio to analyze.
+            timestamp: Timestamp for the take profits calculation.
             current_market_prices: Current market prices for all assets.
-            timestamp: Timestamp for the risk metrics calculation.
-            type: Type of risk metrics (PRE_TRADE or POST_TRADE).
-
         """
-        self._exposures[timestamp] = portfolio.get_exposures(current_market_prices)
-        
         self._realized_pnl[timestamp] = {}
         for position in portfolio.positions:
             self._realized_pnl[timestamp][position.id] = position.realised_pnl
 
-        self._unrealized_pnl[timestamp] = {}
         for position in portfolio.positions:
-            self._unrealized_pnl[timestamp][position.id] = position.get_unrealized_pnl(current_market_prices)
+            unrealized_pnl = position.get_unrealized_pnl(current_market_prices)
+            self._unrealized_pnl[timestamp][position.id] = unrealized_pnl
 
-    def update_open_orders(self, timestamp: int, open_orders: List[Order]) -> None:
-        """Update the list of open orders for risk management.
+            unrealized_pnl_percentage = unrealized_pnl / position.qty
+            if (unrealized_pnl_percentage > self.individual_take_profit) or \
+                (unrealized_pnl_percentage < self.individual_stop_loss):
+                order = Order(
+                    pair=position.pair,
+                    direction=OrderDirection.SHORT,
+                    qty=position.qty,
+                    type=OrderType.MARKET,
+                    exchange=position.exchange,
+                )
+                self._pnl_guardrails_orders.append(order)
 
-        Args:
-        ----
-            timestamp: Timestamp for the update.
-            open_orders: List of currently open orders.
+    # def update_risk_metrics(
+    #     self,
+    #     portfolio: Portfolio,
+    #     open_orders: List[Order],
+    #     current_market_prices: Dict[str, float],
+    #     timestamp: int,
+    #     type: RiskMetricsType,
+    # ) -> None:
+    #     """Update risk metrics for the portfolio.
 
-        """
-        pass
+    #     Args:
+    #     ----
+    #         portfolio: The portfolio to analyze.
+    #         open_orders: List of currently open orders.
+    #         current_market_prices: Current market prices for all assets.
+    #         timestamp: Timestamp for the risk metrics calculation.
+    #         type: Type of risk metrics (PRE_TRADE or POST_TRADE).
 
-    def generate_take_profit_orders(self) -> List[Order]:
-        """Generate take profit orders based on current positions and global settings.
+    #     """
+    #     self._open_orders[timestamp] = open_orders
 
-        Returns:
-        -------
-            List of take profit orders to be executed.
+    #     self._exposures[timestamp] = portfolio.get_exposures(current_market_prices)
+        
+    #     self._realized_pnl[timestamp] = {}
+    #     for position in portfolio.positions:
+    #         self._realized_pnl[timestamp][position.id] = position.realised_pnl
 
-        """
-        pass
+    #     self._unrealized_pnl[timestamp] = {}
+    #     for position in portfolio.positions:
+    #         unrealized_pnl = position.get_unrealized_pnl(current_market_prices)
+    #         self._unrealized_pnl[timestamp][position.id] = unrealized_pnl
+            
+    #         unrealized_pnl_percentage = unrealized_pnl / position.qty
 
-    def generate_stop_loss_orders(self) -> List[Order]:
-        """Generate stop loss orders based on current positions and global settings.
+    #         if (unrealized_pnl_percentage > self.individual_take_profit) or \
+    #             (unrealized_pnl_percentage < self.individual_stop_loss):
 
-        Returns:
-        -------
-            List of stop loss orders to be executed.
+    #             # Generating an order to close the position
+    #             order = Order(
+    #                 pair=position.pair,
+    #                 direction=OrderDirection.SHORT,
+    #                 qty=position.qty,
+    #                 type=OrderType.MARKET,
+    #                 exchange=position.exchange,
+    #             )
+    #             self.logger.info(
+    #                 f"Automatically closing position with  {unrealized_pnl_percentage} % unrealized pnl.")
+                
+    #             self._guardrail_orders.append(order)
 
-        """
-        pass
 
     def generate_rebalance_orders(self) -> List[Order]:
         """Generate rebalancing orders to maintain target portfolio allocation.
@@ -183,3 +211,8 @@ class RiskManager:
 
         """
         pass
+
+
+    def clear(self):
+        """Clear the risk manager's temporary state."""
+        self._guardrail_orders = []
