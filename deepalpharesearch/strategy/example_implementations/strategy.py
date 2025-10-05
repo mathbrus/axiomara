@@ -6,10 +6,10 @@ from typing import Type, ClassVar
 
 from deepalpharesearch.data.market_data import MultiLevelMarketData
 from deepalpharesearch.trading.enums import RunningMode, RiskMetricsType
-from deepalpharesearch.trading.manager import TradingManager
 from deepalpharesearch.trading.orderbook import Orderbook
 from deepalpharesearch.trading.portfolio import Portfolio
 from deepalpharesearch.trading.risk_manager import RiskManager
+from deepalpharesearch.trading.trading_manager import TradingManager
 
 
 class BaseStrategyParameters(BaseModel):
@@ -44,6 +44,8 @@ class BaseStrategyParameters(BaseModel):
     # Optional parameters with defaults
     global_take_profit: float = Field(0.2, description="Global take profit percentage")
     global_stop_loss: float = Field(0.2, description="Global stop loss percentage")
+    individual_take_profit: float = Field(0.2, description="Individual position take profit percentage")
+    individual_stop_loss: float = Field(0.2, description="Individual position stop loss percentage")
     max_single_exposure: float = Field(0.2, description="Max exposure to single asset")
     max_open_orders: int = Field(10, description="Max number of open orders")
     rebalance_exchange: str = Field("binance", description="Exchange to rebalance on")
@@ -72,6 +74,8 @@ class BaseStrategy(ABC):
         self.risk_manager.set_max_open_orders(self.parameters.max_open_orders)
         self.risk_manager.set_global_take_profit(self.parameters.global_take_profit)
         self.risk_manager.set_global_stop_loss(self.parameters.global_stop_loss)
+        self.risk_manager.set_individual_take_profit(self.parameters.individual_take_profit)
+        self.risk_manager.set_individual_stop_loss(self.parameters.individual_stop_loss)
         self.risk_manager.set_rebalance_exchange(self.parameters.rebalance_exchange)
 
         self.signals = []
@@ -142,24 +146,6 @@ class BaseStrategy(ABC):
             timestamp=self.current_cycle_timestamp,
             type=RiskMetricsType.PRE_TRADE,
         )
-
-        # The lines commented out below will be implemented in the risk manager
-        # As part of the update_risk_metrics method
-
-        # pre_trade_exposures = self.trading_manager.portfolio.get_exposures(
-        #     self.current_usdt_market_prices
-        # )
-        # pnl = self.trading_manager.portfolio.get_pnl(
-        #     self.current_usdt_market_prices
-        # )
-        # self.risk_manager.add_pre_trade_exposures(
-        #     timestamp=self.current_cycle_timestamp,
-        #     exposures=pre_trade_exposures
-        #     )
-        # self.risk_manager.add_pnl(
-        #     timestamp=self.current_cycle_timestamp,
-        #     pnl=pnl
-        #     )
 
         open_orders = self.trading_manager.orderbook.submitted_orders
         self.risk_manager.update_open_orders(

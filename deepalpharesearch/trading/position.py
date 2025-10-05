@@ -1,6 +1,6 @@
 from typing import Dict
 
-from deepalpharesearch.trading.utils import split_pair
+from deepalpharesearch.trading.utils import generate_random_id, split_pair
 
 
 class Position:
@@ -10,6 +10,7 @@ class Position:
 
     Attributes
     ----------
+        id: The id of the position.
         exchange: The exchange of the position.
         base_asset: The base asset symbol of the position.
         quote_asset: The quote asset symbol of the position.
@@ -34,6 +35,7 @@ class Position:
             price: The price of the position expressed in the quote asset.
 
         """
+        self.id = generate_random_id()
         self.exchange = exchange
         base_asset, quote_asset = split_pair(pair)
         self.base_asset = base_asset
