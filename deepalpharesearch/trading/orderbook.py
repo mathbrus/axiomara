@@ -1,10 +1,7 @@
-import logging
 from typing import Dict
 
 from deepalpharesearch.trading.enums import OrderStatus
 from deepalpharesearch.trading.order import Order
-
-logger = logging.getLogger(__name__)
 
 
 class Orderbook:
@@ -41,14 +38,6 @@ class Orderbook:
 
         """
         self._pending_orders[order.order_id] = order
-        logger.debug(f"Order for {order.pair} on {order.exchange} added to orderbook.")
-
-    def submit_all_pending_orders(self) -> None:
-        """Submit all pending orders to the exchange."""
-        for order in self.pending_orders:
-            order.submit()
-            self.update_order(order)
-            logger.debug(f"Order for {order.pair} on {order.exchange} submitted.")
 
     def update_order(self, order: Order) -> None:
         """Update an order in the order book.
@@ -60,9 +49,6 @@ class Orderbook:
         """
         del self._MAPPING[order.previous_status][order.order_id]
         self._MAPPING[order.status][order.order_id] = order
-        logger.debug(
-            f"Updated order {order.order_id} in orderbook."
-        )
 
     @property
     def pending_orders(self) -> Dict[str, Order]:

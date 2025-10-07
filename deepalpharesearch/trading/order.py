@@ -64,6 +64,7 @@ class Order:
             exchange: Exchange name.
             creation_ts: Timestamp when the order was created.
         """
+        
         self.pair = pair
         self.base_asset, self.quote_asset = split_pair(self.pair)
         self.direction = direction

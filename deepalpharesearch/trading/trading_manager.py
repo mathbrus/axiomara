@@ -1,14 +1,8 @@
-"""Trading engine implementation.
-
-This module provides the core trading engine functionality for executing trades and
-managing trading operations. It handles order execution, funding checks, and maintains
-trading statistics.
-"""
-
 import logging
+from typing import List
 
 from deepalpharesearch.data.market_data import MultiLevelMarketData
-from deepalpharesearch.trading.enums import CandleFocus, OrderDirection
+from deepalpharesearch.trading.enums import CandleFocus, OrderDirection, RunningMode
 from deepalpharesearch.trading.order import Order
 from deepalpharesearch.trading.orderbook import Orderbook
 from deepalpharesearch.trading.portfolio import Portfolio
@@ -25,24 +19,58 @@ class TradingManager:
     ----------
         orderbook: The orderbook to manage orders.
         portfolio: The portfolio to manage funds for.
+        running_mode: The running mode.
 
     """
 
-    def __init__(self, orderbook: Orderbook, portfolio: Portfolio):
+    def __init__(
+        self, orderbook: Orderbook, 
+        portfolio: Portfolio,
+        running_mode: RunningMode,
+    ):
         """Initialize the trading manager with configuration.
 
         Args:
         ----
             orderbook: The orderbook to manage orders.
             portfolio: The portfolio to manage funds.
+            running_mode: The running mode.
 
         """
         self.logger = logging.getLogger(__name__)
 
         self.orderbook = orderbook
         self.portfolio = portfolio
+        self.running_mode = running_mode
 
-    def simulate_orders_execution(self, data: MultiLevelMarketData) -> None:
+    def add_orders(self, orders: List[Order]) -> None:
+        """Add orders to the orderbook."""
+        for order in orders:
+            self.orderbook.add_order(order)
+            self.logger.debug(f"Order for {order.pair} on {order.exchange} added to orderbook.")
+
+
+    def cancel_orders(self, orders: List[Order], timestamp: int) -> None:
+        """Cancel orders from the orderbook."""
+        for order in orders:
+            order.cancel(timestamp=timestamp)
+            self.orderbook.update_order(order)
+            self.logger.debug(f"Order for {order.pair} on {order.exchange} canceled.")
+
+    def submit_all_pending_orders(
+        self,
+        data: MultiLevelMarketData = None,
+    ) -> None:
+        """Submit all pending orders and simulate their execution if data is provided."""
+        for order in self.orderbook.pending_orders:
+            order.submit()
+            self.orderbook.update_order(order)
+            self.logger.debug(f"Order for {order.pair} on {order.exchange} submitted.")
+
+        if data is not None:
+            self._simulate_orders_execution(data)
+
+    def _simulate_orders_execution(self, data: MultiLevelMarketData) -> None:
         """Simulates the execution of submitted orders
         found in the orderbook.
 
@@ -84,7 +112,10 @@ class TradingManager:
                 self.orderbook.update_order(order)
 
     def _has_sufficient_funding(
-        self, order: Order, simulated_execution_price: float, fee: float
+        self, 
+        order: Order, 
+        simulated_execution_price: float, 
+        fee: float
     ) -> bool:
         """Check if there is sufficient funding to execute the order.
 

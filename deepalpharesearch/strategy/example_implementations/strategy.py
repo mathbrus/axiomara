@@ -32,8 +32,6 @@ class BaseStrategyParameters(BaseModel):
         signals: List of signals
         candidates_orders: List of candidate orders
         data: Market data
-        current_cycle_timestamp: Current cycle timestamp
-        current_market_prices: Current market prices
         running_mode: Running mode
         custom_attributes: Custom attributes
 
@@ -85,8 +83,6 @@ class BaseStrategy(ABC):
         self.signals = []
         self.candidates_orders = []
         self.data = None
-        self.current_cycle_timestamp = None
-        self.current_market_prices = None
 
         self.pnl_guardrails_orders = []
         self.exposures_guardrails_orders = []
@@ -142,56 +138,63 @@ class BaseStrategy(ABC):
     def update_data(self, data):
         """Replaces the data with the latest market data."""
         self.data = data
-        self.current_market_prices = self.data.get_current_market_prices(
+        current_cycle_timestamp = self.data.last_timestamp
+        current_market_prices = self.data.get_current_market_prices(
             portfolio_currency=self.trading_manager.portfolio.portfolio_currency,
         )
+        self.risk_manager.update_market_prices(current_market_prices)
+        self.risk_manager.update_cycle_timestamp(current_cycle_timestamp)
 
     def preprocess_data(self):
         """Preprocesses the data to be used in the strategy."""
-        self.current_cycle_timestamp = self.data.last_timestamp
+        pass
 
     def update_open_orders(self):
         """Pre-trade risk management : Update the open orders for the portfolio."""
 
         open_orders = self.trading_manager.orderbook.submitted_orders
         self.open_orders_to_cancel = self.risk_manager.update_open_orders(
-            timestamp=self.current_cycle_timestamp, open_orders=open_orders
+            open_orders=open_orders
         )
 
     def apply_open_orders_guardrails(self):
         """Apply the open orders guardrails to the portfolio."""
-        self.trading_manager.cancel_orders(self.open_orders_to_cancel)
+        timestamp = self.data.last_timestamp
+        self.trading_manager.cancel_orders(
+            self.open_orders_to_cancel,
+            timestamp=timestamp,
+        )
 
     def update_pnl(self):
         """Pre-trade risk management : Update the pnl for the portfolio."""
         self.pnl_guardrails_orders = self.risk_manager.update_pnl(
             portfolio=self.trading_manager.portfolio,
-            current_market_prices=self.current_market_prices,
-            timestamp=self.current_cycle_timestamp,
         )
 
     def apply_pnl_guardrails(self):
         """Apply the pnl guardrails to the portfolio."""
         self.trading_manager.add_orders(self.pnl_guardrails_orders)
-        self.trading_manager.submit_all_pending_orders(
-            timestamp=self.current_cycle_timestamp
-        )
+        if self.running_mode == RunningMode.BACKTESTING:
+            data = self.data
+        else:
+            data = None
+        self.trading_manager.submit_all_pending_orders(data)
 
     def update_exposures(self):
         """Pre-trade risk management : Update the exposures for the portfolio."""
         self.exposures_guardrails_orders = self.risk_manager.update_exposures(
             portfolio=self.trading_manager.portfolio,
-            current_market_prices=self.current_market_prices,
-            timestamp=self.current_cycle_timestamp,
             rebalance_exchange=self.parameters.rebalance_exchange,
         )
 
     def apply_exposures_guardrails(self):
         """Apply the exposures guardrails to the portfolio."""
         self.trading_manager.add_orders(self.exposures_guardrails_orders)
-        self.trading_manager.submit_all_pending_orders(
-            timestamp=self.current_cycle_timestamp
-        )
+        if self.running_mode == RunningMode.BACKTESTING:
+            data = self.data
+        else:
+            data = None
+        self.trading_manager.submit_all_pending_orders(data)
 
     def generate_orders(self):
         for signal in self.signals:
@@ -206,9 +209,7 @@ class BaseStrategy(ABC):
             self.trading_manager.orderbook.add_order(order)
 
     def submit_orders(self):
-        self.trading_manager.orderbook.submit_all_pending_orders(
-            timestamp=self.current_cycle_timestamp
-        )
+        self.trading_manager.orderbook.submit_all_pending_orders()
 
         # In backtesting mode, orders execution is simulated
         if self.running_mode == RunningMode.BACKTESTING:
