@@ -174,21 +174,36 @@ class Portfolio:
 
         return total_value
 
-    def get_exposures(self, market_prices: Dict[str, float]) -> Dict[str, float]:
+    def get_exposures(
+        self, 
+        market_prices: Dict[str, float],
+        total_portfolio_value: float
+        ) -> Dict[str, float]:
         """Get the exposures of the portfolio based on the market prices.
 
         Args:
         ----
             market_prices: The market prices.
+            total_portfolio_value: The total value of the portfolio.
 
         """
-        total_value = self.get_total_value(market_prices)
         exposures = {}
         for exchange in self._open_positions.keys():
             for asset, position in self._open_positions[exchange].items():
-                exposures[asset] += position.qty * market_prices[asset] / total_value
+                exposures[asset] += position.qty * market_prices[asset] / total_portfolio_value
 
         return exposures
+
+    def get_assets_qty(
+        self, 
+        ) -> Dict[str, float]:
+        """Get the qty of the assets in the portfolio, across all exchanges."""
+        assets_qty = {}
+        for exchange in self._open_positions.keys():
+            for asset, position in self._open_positions[exchange].items():
+                assets_qty[asset] += position.qty
+
+        return assets_qty
 
     @property
     def open_positions(self) -> List[Position]:

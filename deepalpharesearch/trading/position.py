@@ -39,9 +39,7 @@ class Position:
         self.id = generate_random_id()
         self.exchange = exchange
         self.pair = pair
-        base_asset, quote_asset = split_pair(pair)
-        self.base_asset = base_asset
-        self.quote_asset = quote_asset
+        self.base_asset, self.quote_asset = split_pair(pair)
 
         self._deltas_list = [qty]
         self.avg_price = price

@@ -1,8 +1,9 @@
+import logging
 from typing import Dict, List
 
-from deepalpharesearch.trading.enums import RiskMetricsType
 from deepalpharesearch.trading.order import Order
 from deepalpharesearch.trading.portfolio import Portfolio
+from deepalpharesearch.trading.utils import create_pair
 
 
 class RiskManager:
@@ -31,10 +32,10 @@ class RiskManager:
         self.rebalance_exchange = None
 
         self._exposures = {}
+        self._assets_qty = {}
         self._realized_pnl = {}
         self._unrealized_pnl = {}
         self._open_orders = {}
-        self._pnl_guardrails_orders = {}
 
     def set_max_single_exposure(self, max_exposure: float) -> None:
         """Set the maximum exposure allowed to a single asset.
@@ -55,26 +56,6 @@ class RiskManager:
 
         """
         self.max_open_orders = max_orders
-
-    def set_global_take_profit(self, take_profit: float) -> None:
-        """Set the global take profit percentage.
-
-        Args:
-        ----
-            take_profit: Take profit percentage as a decimal (e.g., 0.2 for 20%).
-
-        """
-        self.global_take_profit = take_profit
-
-    def set_global_stop_loss(self, stop_loss: float) -> None:
-        """Set the global stop loss percentage.
-
-        Args:
-        ----
-            stop_loss: Stop loss percentage as a decimal (e.g., -0.2 for -20%).
-
-        """
-        self.global_stop_loss = stop_loss
 
     def set_individual_take_profit(self, take_profit: float) -> None:
         """Set the individual position take profit percentage.
@@ -107,19 +88,27 @@ class RiskManager:
     def update_pnl(
         self, 
         portfolio: Portfolio, 
-        timestamp: int,
-        current_market_prices: Dict[str, float]) -> None:
-        """Update the take profits for the portfolio.
+        current_market_prices: Dict[str, float],
+        timestamp: int
+        ) -> List[Order]:
+        """Update the pnl for the portfolio and generate guardrail orders if needed.
         
         Args:
         ----
             portfolio: The portfolio to analyze.
             timestamp: Timestamp for the take profits calculation.
             current_market_prices: Current market prices for all assets.
+
+        Returns:
+        -------
+            List of pnl guardrail orders to be executed.
+
         """
         self._realized_pnl[timestamp] = {}
         for position in portfolio.positions:
             self._realized_pnl[timestamp][position.id] = position.realised_pnl
+
+        pnl_guardrails_orders = []
 
         for position in portfolio.positions:
             unrealized_pnl = position.get_unrealized_pnl(current_market_prices)
@@ -135,68 +124,70 @@ class RiskManager:
                     type=OrderType.MARKET,
                     exchange=position.exchange,
                 )
-                self._pnl_guardrails_orders.append(order)
+                pnl_guardrails_orders.append(order)
+                self.logger.info(
+                    f"Generated pnl guardrail order for {position.pair} given " \
+                    f"{unrealized_pnl_percentage} % of unrealized pnl."
+                )
 
-    # def update_risk_metrics(
-    #     self,
-    #     portfolio: Portfolio,
-    #     open_orders: List[Order],
-    #     current_market_prices: Dict[str, float],
-    #     timestamp: int,
-    #     type: RiskMetricsType,
-    # ) -> None:
-    #     """Update risk metrics for the portfolio.
-
-    #     Args:
-    #     ----
-    #         portfolio: The portfolio to analyze.
-    #         open_orders: List of currently open orders.
-    #         current_market_prices: Current market prices for all assets.
-    #         timestamp: Timestamp for the risk metrics calculation.
-    #         type: Type of risk metrics (PRE_TRADE or POST_TRADE).
-
-    #     """
-    #     self._open_orders[timestamp] = open_orders
-
-    #     self._exposures[timestamp] = portfolio.get_exposures(current_market_prices)
-        
-    #     self._realized_pnl[timestamp] = {}
-    #     for position in portfolio.positions:
-    #         self._realized_pnl[timestamp][position.id] = position.realised_pnl
-
-    #     self._unrealized_pnl[timestamp] = {}
-    #     for position in portfolio.positions:
-    #         unrealized_pnl = position.get_unrealized_pnl(current_market_prices)
-    #         self._unrealized_pnl[timestamp][position.id] = unrealized_pnl
-            
-    #         unrealized_pnl_percentage = unrealized_pnl / position.qty
-
-    #         if (unrealized_pnl_percentage > self.individual_take_profit) or \
-    #             (unrealized_pnl_percentage < self.individual_stop_loss):
-
-    #             # Generating an order to close the position
-    #             order = Order(
-    #                 pair=position.pair,
-    #                 direction=OrderDirection.SHORT,
-    #                 qty=position.qty,
-    #                 type=OrderType.MARKET,
-    #                 exchange=position.exchange,
-    #             )
-    #             self.logger.info(
-    #                 f"Automatically closing position with  {unrealized_pnl_percentage} % unrealized pnl.")
-                
-    #             self._guardrail_orders.append(order)
+        return pnl_guardrails_orders
 
 
-    def generate_rebalance_orders(self) -> List[Order]:
-        """Generate rebalancing orders to maintain target portfolio allocation.
+    def update_exposures(
+        self, 
+        portfolio: Portfolio, 
+        current_market_prices: Dict[str, float],
+        timestamp: int,
+        rebalance_exchange: str
+        ) -> List[Order]:
+        """Update the exposures for the portfolio and generate guardrail orders if needed.
+
+        Args:
+        ----
+            portfolio: The portfolio to analyze.
+            timestamp: Timestamp for the take profits calculation.
+            current_market_prices: Current market prices for all assets.
+            rebalance_exchange: The exchange to rebalance on.
 
         Returns:
         -------
-            List of rebalancing orders to be executed.
+            List of exposures guardrail orders to be executed.
 
         """
-        pass
+
+        # TODO : this is an oversimplification, it only works if the rebalance exchange 
+        # has enough assets to be able to sell all the required rebalance amount.
+
+        total_portfolio_value = portfolio.get_total_value(current_market_prices)
+        self._exposures[timestamp] = portfolio.get_exposures(
+            current_market_prices, total_portfolio_value
+        )
+        self._assets_qty[timestamp] = portfolio.get_assets_qty()
+
+        exposures_guardrails_orders = []
+
+        for asset in self._exposures[timestamp].keys():
+            if self._exposures[timestamp][asset] > self.max_single_exposure:
+                max_allowed_qty = (
+                    self.max_single_exposure 
+                    * total_portfolio_value 
+                    / current_market_prices[asset]
+                )
+                qty_to_sell = self._assets_qty[timestamp][asset] - max_allowed_qty
+                pair_to_sell = create_pair(asset, self.portfolio_currency)
+                order = Order(
+                    pair=pair_to_sell,
+                    direction=OrderDirection.SHORT,
+                    qty=qty_to_sell,
+                    type=OrderType.MARKET,
+                    exchange=rebalance_exchange,
+                )
+                exposures_guardrails_orders.append(order)
+                self.logger.info(
+                    f"Generated exposures guardrail order for {pair_to_sell} given " \
+                    f"{self._exposures[timestamp][asset]} % of exposure."
+                )
+        return exposures_guardrails_orders
 
     def validate_orders(self, candidate_orders: List[Order]) -> List[Order]:
         """Validate candidate orders against risk management rules.

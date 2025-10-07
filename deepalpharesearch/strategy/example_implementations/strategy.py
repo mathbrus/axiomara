@@ -21,8 +21,8 @@ class BaseStrategyParameters(BaseModel):
 
     Attributes
     ----------
-        global_take_profit: Global take profit percentage
-        global_stop_loss: Global stop loss percentage
+        individual_take_profit: Individual position take profit percentage
+        individual_stop_loss: Individual position stop loss percentage
         max_single_exposure: Max exposure to single asset
         max_open_orders: Max number of open orders
         rebalance_exchange: Exchange to rebalance on
@@ -42,8 +42,6 @@ class BaseStrategyParameters(BaseModel):
     # Required parameters for all strategies
 
     # Optional parameters with defaults
-    global_take_profit: float = Field(0.2, description="Global take profit percentage")
-    global_stop_loss: float = Field(0.2, description="Global stop loss percentage")
     individual_take_profit: float = Field(0.2, description="Individual position take profit percentage")
     individual_stop_loss: float = Field(0.2, description="Individual position stop loss percentage")
     max_single_exposure: float = Field(0.2, description="Max exposure to single asset")
@@ -64,18 +62,20 @@ class BaseStrategy(ABC):
         self.parameters = self.parameters_model(**kwargs)
 
         orderbook = Orderbook()
-        trading_manager = TradingManager(orderbook=orderbook, portfolio=portfolio)
+        trading_manager = TradingManager(
+            orderbook=orderbook, 
+            portfolio=portfolio,
+            running_mode=running_mode
+        )
         self.trading_manager = trading_manager
 
         self.risk_manager = RiskManager(
             portfolio_currency=self.trading_manager.portfolio.portfolio_currency,
         )
-        self.risk_manager.set_max_single_exposure(self.parameters.max_single_exposure)
-        self.risk_manager.set_max_open_orders(self.parameters.max_open_orders)
-        self.risk_manager.set_global_take_profit(self.parameters.global_take_profit)
-        self.risk_manager.set_global_stop_loss(self.parameters.global_stop_loss)
         self.risk_manager.set_individual_take_profit(self.parameters.individual_take_profit)
         self.risk_manager.set_individual_stop_loss(self.parameters.individual_stop_loss)
+        self.risk_manager.set_max_single_exposure(self.parameters.max_single_exposure)
+        self.risk_manager.set_max_open_orders(self.parameters.max_open_orders)
         self.risk_manager.set_rebalance_exchange(self.parameters.rebalance_exchange)
 
         self.signals = []
@@ -84,7 +84,8 @@ class BaseStrategy(ABC):
         self.current_cycle_timestamp = None
         self.current_market_prices = None
 
-        self.running_mode = running_mode
+        self.pnl_guardrails_orders = []
+        self.exposures_guardrails_orders = []
 
         # Child classes can add custom attributes
         self.custom_attributes = {}
@@ -98,11 +99,16 @@ class BaseStrategy(ABC):
         self.preprocess_data()
         self.on_preprocess_data()
 
-        self.compute_pre_trade_metrics()
-        self.on_compute_pre_trade_metrics()
+        self.update_open_orders()
+        self.on_update_open_orders()
 
-        self.apply_guardrails()
-        self.on_apply_guardrails()
+        self.update_pnl()
+        self.on_update_pnl()
+        self.apply_pnl_guardrails()
+
+        self.update_exposures()
+        self.on_update_exposures()
+        self.apply_exposures_guardrails()
 
         # Main strategy logic
         self.generate_signals()
@@ -138,42 +144,49 @@ class BaseStrategy(ABC):
         """Preprocesses the data to be used in the strategy."""
         self.current_cycle_timestamp = self.data.last_timestamp
 
-    def compute_pre_trade_metrics(self):
-        """Compute the pre-trade risk management metrics."""
-        self.risk_manager.update_risk_metrics(
-            portfolio=self.trading_manager.portfolio,
-            current_market_prices=self.current_market_prices,
-            timestamp=self.current_cycle_timestamp,
-            type=RiskMetricsType.PRE_TRADE,
-        )
+    
+    def update_open_orders(self):
+        """Pre-trade risk management : Update the open orders for the portfolio."""
 
         open_orders = self.trading_manager.orderbook.submitted_orders
         self.risk_manager.update_open_orders(
             timestamp=self.current_cycle_timestamp, open_orders=open_orders
         )
 
-    def apply_guardrails(self):
-        # We execute the guardrails orders without any risk checks
-        take_profit_orders = self.risk_manager.generate_take_profit_orders()
-        stop_loss_orders = self.risk_manager.generate_stop_loss_orders()
-        for order in [*take_profit_orders, *stop_loss_orders]:
+    def update_pnl(self):
+        """Pre-trade risk management : Update the pnl for the portfolio."""
+        self.pnl_guardrails_orders = self.risk_manager.update_pnl(
+            portfolio=self.trading_manager.portfolio,
+            current_market_prices=self.current_market_prices,
+            timestamp=self.current_cycle_timestamp,
+        )
+
+    def apply_pnl_guardrails(self):
+        """Apply the pnl guardrails to the portfolio."""
+        for order in self.pnl_guardrails_orders:
             self.trading_manager.orderbook.add_order(order)
-        self.trading_manager.orderbook.submit_all_pending_orders(
+
+        self.trading_manager.submit_all_pending_orders(
             timestamp=self.current_cycle_timestamp
         )
 
-        rebalance_orders = self.risk_manager.generate_rebalance_orders()
-        for order in rebalance_orders:
-            self.trading_manager.orderbook.add_order(order)
-        self.trading_manager.orderbook.submit_all_pending_orders(
-            timestamp=self.current_cycle_timestamp
+    def update_exposures(self):
+        """Pre-trade risk management : Update the exposures for the portfolio."""
+        self.exposures_guardrails_orders = self.risk_manager.update_exposures(
+            portfolio=self.trading_manager.portfolio,
+            current_market_prices=self.current_market_prices,
+            timestamp=self.current_cycle_timestamp,
+            rebalance_exchange=self.parameters.rebalance_exchange,
         )
 
-        # In backtesting mode, orders execution is simulated
-        if self.running_mode == RunningMode.BACKTESTING:
-            self.trading_manager.simulate_orders_execution(
-                timestamp=self.current_cycle_timestamp
-            )
+    def apply_exposures_guardrails(self):
+        """Apply the exposures guardrails to the portfolio."""
+        for order in self.exposures_guardrails_orders:
+            self.trading_manager.orderbook.add_order(order)
+
+        self.trading_manager.submit_all_pending_orders(
+            timestamp=self.current_cycle_timestamp
+        )
 
     def generate_orders(self):
         for signal in self.signals:
@@ -226,10 +239,13 @@ class BaseStrategy(ABC):
     def on_preprocess_data(self):
         pass
 
-    def on_compute_pre_trade_metrics(self):
+    def on_update_open_orders(self):
         pass
 
-    def on_apply_guardrails(self):
+    def on_update_pnl(self):
+        pass
+
+    def on_update_exposures(self):
         pass
 
     def on_validate_orders(self):
