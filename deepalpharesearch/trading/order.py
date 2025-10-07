@@ -29,6 +29,7 @@ class Order:
         time_in_force: Time in force setting.
         exchange: Exchange name.
         order_id: Unique identifier for the order.
+        creation_ts: Timestamp when the order was created.
         order_price: Price in terms of the quote asset at submit-time.
         filled_price: Actual execution price in terms of the quote asset at trade-time.
         slippage: Slippage of the order.
@@ -48,6 +49,7 @@ class Order:
         type: OrderType,
         time_in_force: OrderTIF,
         exchange: str,
+        creation_ts: int = None,
     ):
         """Initialize a new order.
 
@@ -60,7 +62,7 @@ class Order:
             type: Order type (LIMIT/MARKET).
             time_in_force: Time in force setting.
             exchange: Exchange name.
-
+            creation_ts: Timestamp when the order was created.
         """
         self.pair = pair
         self.base_asset, self.quote_asset = split_pair(self.pair)
@@ -70,6 +72,7 @@ class Order:
         self.time_in_force = time_in_force
         self.exchange = exchange
         self.order_id = uuid.uuid4().hex  # 32-character hexadecimal string
+        self.creation_ts = creation_ts
 
         self.order_price = price
         self.filled_price = None
@@ -81,12 +84,6 @@ class Order:
         self.fee = None
 
         self.termination_ts = None
-
-    def __repr__(self):
-        return (
-            f"{self.direction} {self.qty} {self.pair} at {self.order_price} "
-            f"on {self.exchange} - {self.status}"
-        )
 
     def _change_status(self, new_status: OrderStatus) -> None:
         """Change the status of the order.

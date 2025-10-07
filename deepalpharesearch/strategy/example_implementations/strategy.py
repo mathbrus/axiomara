@@ -42,8 +42,12 @@ class BaseStrategyParameters(BaseModel):
     # Required parameters for all strategies
 
     # Optional parameters with defaults
-    individual_take_profit: float = Field(0.2, description="Individual position take profit percentage")
-    individual_stop_loss: float = Field(0.2, description="Individual position stop loss percentage")
+    individual_take_profit: float = Field(
+        0.2, description="Individual position take profit percentage"
+    )
+    individual_stop_loss: float = Field(
+        0.2, description="Individual position stop loss percentage"
+    )
     max_single_exposure: float = Field(0.2, description="Max exposure to single asset")
     max_open_orders: int = Field(10, description="Max number of open orders")
     rebalance_exchange: str = Field("binance", description="Exchange to rebalance on")
@@ -63,16 +67,16 @@ class BaseStrategy(ABC):
 
         orderbook = Orderbook()
         trading_manager = TradingManager(
-            orderbook=orderbook, 
-            portfolio=portfolio,
-            running_mode=running_mode
+            orderbook=orderbook, portfolio=portfolio, running_mode=running_mode
         )
         self.trading_manager = trading_manager
 
         self.risk_manager = RiskManager(
             portfolio_currency=self.trading_manager.portfolio.portfolio_currency,
         )
-        self.risk_manager.set_individual_take_profit(self.parameters.individual_take_profit)
+        self.risk_manager.set_individual_take_profit(
+            self.parameters.individual_take_profit
+        )
         self.risk_manager.set_individual_stop_loss(self.parameters.individual_stop_loss)
         self.risk_manager.set_max_single_exposure(self.parameters.max_single_exposure)
         self.risk_manager.set_max_open_orders(self.parameters.max_open_orders)
@@ -86,6 +90,7 @@ class BaseStrategy(ABC):
 
         self.pnl_guardrails_orders = []
         self.exposures_guardrails_orders = []
+        self.open_orders_to_cancel = []
 
         # Child classes can add custom attributes
         self.custom_attributes = {}
@@ -101,6 +106,7 @@ class BaseStrategy(ABC):
 
         self.update_open_orders()
         self.on_update_open_orders()
+        self.apply_open_orders_guardrails()
 
         self.update_pnl()
         self.on_update_pnl()
@@ -144,14 +150,17 @@ class BaseStrategy(ABC):
         """Preprocesses the data to be used in the strategy."""
         self.current_cycle_timestamp = self.data.last_timestamp
 
-    
     def update_open_orders(self):
         """Pre-trade risk management : Update the open orders for the portfolio."""
 
         open_orders = self.trading_manager.orderbook.submitted_orders
-        self.risk_manager.update_open_orders(
+        self.open_orders_to_cancel = self.risk_manager.update_open_orders(
             timestamp=self.current_cycle_timestamp, open_orders=open_orders
         )
+
+    def apply_open_orders_guardrails(self):
+        """Apply the open orders guardrails to the portfolio."""
+        self.trading_manager.cancel_orders(self.open_orders_to_cancel)
 
     def update_pnl(self):
         """Pre-trade risk management : Update the pnl for the portfolio."""
@@ -163,9 +172,7 @@ class BaseStrategy(ABC):
 
     def apply_pnl_guardrails(self):
         """Apply the pnl guardrails to the portfolio."""
-        for order in self.pnl_guardrails_orders:
-            self.trading_manager.orderbook.add_order(order)
-
+        self.trading_manager.add_orders(self.pnl_guardrails_orders)
         self.trading_manager.submit_all_pending_orders(
             timestamp=self.current_cycle_timestamp
         )
@@ -181,9 +188,7 @@ class BaseStrategy(ABC):
 
     def apply_exposures_guardrails(self):
         """Apply the exposures guardrails to the portfolio."""
-        for order in self.exposures_guardrails_orders:
-            self.trading_manager.orderbook.add_order(order)
-
+        self.trading_manager.add_orders(self.exposures_guardrails_orders)
         self.trading_manager.submit_all_pending_orders(
             timestamp=self.current_cycle_timestamp
         )
