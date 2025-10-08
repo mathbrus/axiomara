@@ -174,10 +174,7 @@ class BaseStrategy(ABC):
     def apply_pnl_guardrails(self):
         """Apply the pnl guardrails to the portfolio."""
         self.trading_manager.add_orders(self.pnl_guardrails_orders)
-        if self.running_mode == RunningMode.BACKTESTING:
-            data = self.data
-        else:
-            data = None
+        data = self.data if self.running_mode == RunningMode.BACKTESTING else None
         self.trading_manager.submit_all_pending_orders(data)
 
     def update_exposures(self):
@@ -190,10 +187,7 @@ class BaseStrategy(ABC):
     def apply_exposures_guardrails(self):
         """Apply the exposures guardrails to the portfolio."""
         self.trading_manager.add_orders(self.exposures_guardrails_orders)
-        if self.running_mode == RunningMode.BACKTESTING:
-            data = self.data
-        else:
-            data = None
+        data = self.data if self.running_mode == RunningMode.BACKTESTING else None
         self.trading_manager.submit_all_pending_orders(data)
 
     def generate_orders(self):
@@ -204,18 +198,12 @@ class BaseStrategy(ABC):
 
     def validate_orders(self):
         # Make sure that the orders are within the risk limits
-        validated_orders = self.risk_manager.validate_orders(self.candidates_orders)
-        for order in validated_orders:
-            self.trading_manager.orderbook.add_order(order)
+        self.validated_orders = self.risk_manager.validate_orders(self.candidates_orders)
 
     def submit_orders(self):
-        self.trading_manager.orderbook.submit_all_pending_orders()
-
-        # In backtesting mode, orders execution is simulated
-        if self.running_mode == RunningMode.BACKTESTING:
-            self.trading_manager.simulate_orders_execution(
-                timestamp=self.current_cycle_timestamp
-            )
+        self.trading_manager.add_orders(self.validated_orders)
+        data = self.data if self.running_mode == RunningMode.BACKTESTING else None
+        self.trading_manager.submit_all_pending_orders(data)
 
     def compute_post_trade_metrics(self):
         """Compute the post-trade risk management metrics."""

@@ -134,6 +134,13 @@ class Portfolio:
                 )
             return total_balance
 
+    def get_portfolio_currency_balance(self, exchange: str = None) -> float:
+        """Get the balance of the portfolio currency on one or all exchanges."""
+        if exchange is not None:
+            return self.portfolio_currency_balances[exchange]
+        else:
+            return sum(self.portfolio_currency_balances.values())
+
     def get_total_value(self, market_prices: Dict[str, float]) -> float:
         """Calculate the total value of the portfolio based on current market prices.
 
@@ -169,8 +176,8 @@ class Portfolio:
                         f"Asset {asset} not found in market prices. "
                         f"Cannot calculate total value of portfolio."
                     )
-        for exchange in self.portfolio_currency_balances.keys():
-            total_value += self.portfolio_currency_balances[exchange]
+        
+        total_value += self.get_portfolio_currency_balance()
 
         return total_value
 

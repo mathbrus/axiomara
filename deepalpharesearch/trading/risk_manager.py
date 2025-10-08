@@ -1,6 +1,7 @@
 import logging
 from typing import Dict, List
 
+from deepalpharesearch.trading.enums import OrderDirection, OrderType
 from deepalpharesearch.trading.order import Order
 from deepalpharesearch.trading.portfolio import Portfolio
 from deepalpharesearch.trading.utils import create_pair
@@ -12,6 +13,8 @@ class RiskManager:
     This class handles risk management operations including exposure limits,
     order validation, and automatic risk control orders such as take profit,
     stop loss, and rebalancing orders.
+
+    It follows a cycle-based logic, with updated data at the beginning of a trading cycle.
 
     Attributes
     ----------

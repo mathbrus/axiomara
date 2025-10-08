@@ -4,6 +4,7 @@ import traceback
 from deepalpharesearch.data_handlers.trial_data_handler import TrialDataHandler
 from deepalpharesearch.data.market_data import MultiLevelMarketData
 from deepalpharesearch.data_handlers.strategy_data_handler import StrategyDataHandler
+from deepalpharesearch.trading.enums import RunningMode
 from deepalpharesearch.trading.performance import Performance
 from deepalpharesearch.trading.portfolio import Portfolio
 from shared.logging.utils import prepare_trial_logging
@@ -27,8 +28,6 @@ class Backtester:
         trial_parameters: The strategy parameters values for the trial.
         trial_id: The ID of the trial.
         strategy: The trading strategy instance.
-        _portfolio: The trading portfolio.
-            Just used to initialise strategy and performance.
         performance: The performance tracker.
         trial_data_handler: The trial data handler.
         status: The status of the trial.
@@ -71,17 +70,9 @@ class Backtester:
             experiment_id=experiment_id,
         )
 
-        self._portfolio = Portfolio(
-            initial_balances=self.experiment_config["initial_investment"],
-            portfolio_currency=self.experiment_config["portfolio_currency"],
-        )
-
         self.performance = Performance(
-            initial_investment=self._portfolio.get_total_value(
-                market_prices=self.complete_market_data.get_current_market_prices(
-                    portfolio_currency=self.experiment_config["portfolio_currency"],
-                    index=0,
-                )
+            initial_investment=sum(
+                self.experiment_config["initial_investment"].values()
             )
         )
 
@@ -95,8 +86,14 @@ class Backtester:
             version=self.experiment_config["strategy_version"],
         )
 
+        portfolio = Portfolio(
+            initial_balances=self.experiment_config["initial_investment"],
+            portfolio_currency=self.experiment_config["portfolio_currency"],
+        )
+
         self.strategy = strategy_class(
-            portfolio=self._portfolio,
+            portfolio=portfolio,
+            running_mode=RunningMode.BACKTESTING,
             **self.trial_parameters,
         )
 
@@ -105,6 +102,7 @@ class Backtester:
         if self.logs_handler is not None:  # Not in test mode
             self.strategy.logger.addHandler(self.logs_handler)
             self.strategy.trading_manager.logger.addHandler(self.logs_handler)
+            self.strategy.risk_manager.logger.addHandler(self.logs_handler)
 
     def run(self) -> tuple[TrialStatus, str]:
         """Run the backtesting simulation.
@@ -205,6 +203,7 @@ class Backtester:
             logger.removeHandler(self.logs_handler)
             self.strategy.logger.removeHandler(self.logs_handler)
             self.strategy.trading_manager.logger.removeHandler(self.logs_handler)
+            self.strategy.risk_manager.logger.removeHandler(self.logs_handler)
             self.logs_handler.close()
 
             self.traceback_logger.removeHandler(self.traceback_handler)
