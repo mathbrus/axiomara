@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 from typing import Type, ClassVar
 
 from deepalpharesearch.data.market_data import MultiLevelMarketData
-from deepalpharesearch.trading.enums import RunningMode, RiskMetricsType
+from deepalpharesearch.trading.enums import RunningMode
 from deepalpharesearch.trading.orderbook import Orderbook
 from deepalpharesearch.trading.portfolio import Portfolio
 from deepalpharesearch.trading.risk_manager import RiskManager
@@ -26,14 +26,6 @@ class BaseStrategyParameters(BaseModel):
         max_single_exposure: Max exposure to single asset
         max_open_orders: Max number of open orders
         rebalance_exchange: Exchange to rebalance on
-        parameters: Strategy parameters
-        trading_manager: Trading manager
-        risk_manager: Risk manager
-        signals: List of signals
-        candidates_orders: List of candidate orders
-        data: Market data
-        running_mode: Running mode
-        custom_attributes: Custom attributes
 
     """
 
@@ -52,6 +44,29 @@ class BaseStrategyParameters(BaseModel):
 
 
 class BaseStrategy(ABC):
+    """Base class for all strategies.
+
+    This class defines the common interface for all strategies.
+
+    Attributes
+    ----------
+        parameters_model: The model for the strategy parameters
+        version: The version of the strategy
+        description: The description of the strategy
+        logger: The logger for the strategy
+        parameters: The parameters for the strategy
+        trading_manager: The trading manager for the strategy
+        risk_manager: The risk manager for the strategy
+        signals: The signals for the strategy
+        candidates_orders: The candidate orders for the strategy
+        data: The data for the strategy
+        running_mode: The running mode for the strategy
+        pnl_guardrails_orders: Cycle specific pnl guardrails orders
+        exposure_guardrails_orders: Cycle specific exposure guardrails orders
+        open_orders_to_cancel: Cycle specific open orders guardrails orders
+
+
+    """
 
     parameters_model: ClassVar[Type[BaseStrategyParameters]] = BaseStrategyParameters
     version: str = None
@@ -85,15 +100,14 @@ class BaseStrategy(ABC):
         self.data = None
 
         self.pnl_guardrails_orders = []
-        self.exposures_guardrails_orders = []
+        self.exposure_guardrails_orders = []
         self.open_orders_to_cancel = []
 
-        # Child classes can add custom attributes
-        self.custom_attributes = {}
+        self.running_mode = running_mode
 
     def run_cycle(self, data: MultiLevelMarketData):
 
-        self.cycle_start_timestamp = time.time()
+        self._execution_start_timestamp = time.time()
 
         self.update_data(data)
 
@@ -110,7 +124,7 @@ class BaseStrategy(ABC):
 
         self.update_exposures()
         self.on_update_exposures()
-        self.apply_exposures_guardrails()
+        self.apply_exposure_guardrails()
 
         # Main strategy logic
         self.generate_signals()
@@ -161,6 +175,7 @@ class BaseStrategy(ABC):
             self.open_orders_to_cancel,
             timestamp=timestamp,
         )
+        self.open_orders_to_cancel = []
 
     def update_pnl(self):
         """Pre-trade risk management : Update the pnl for the portfolio."""
@@ -173,19 +188,21 @@ class BaseStrategy(ABC):
         self.trading_manager.add_orders(self.pnl_guardrails_orders)
         data = self.data if self.running_mode == RunningMode.BACKTESTING else None
         self.trading_manager.submit_all_pending_orders(data)
+        self.pnl_guardrails_orders = []
 
     def update_exposures(self):
         """Pre-trade risk management : Update the exposures for the portfolio."""
-        self.exposures_guardrails_orders = self.risk_manager.update_exposures(
+        self.exposure_guardrails_orders = self.risk_manager.update_exposures(
             portfolio=self.trading_manager.portfolio,
             rebalance_exchange=self.parameters.rebalance_exchange,
         )
 
-    def apply_exposures_guardrails(self):
-        """Apply the exposures guardrails to the portfolio."""
-        self.trading_manager.add_orders(self.exposures_guardrails_orders)
+    def apply_exposure_guardrails(self):
+        """Apply the exposure guardrails to the portfolio."""
+        self.trading_manager.add_orders(self.exposure_guardrails_orders)
         data = self.data if self.running_mode == RunningMode.BACKTESTING else None
         self.trading_manager.submit_all_pending_orders(data)
+        self.exposure_guardrails_orders = []
 
     def generate_orders(self):
         for signal in self.signals:
@@ -204,7 +221,7 @@ class BaseStrategy(ABC):
         self.trading_manager.submit_all_pending_orders(data)
 
     def log_cycle(self):
-        execution_time = time.time() - self.cycle_start_timestamp
+        execution_time = time.time() - self._execution_start_timestamp
         self.logger.info(f"Cycle execution time: {execution_time} milliseconds.")
 
     def cleanup(self):
