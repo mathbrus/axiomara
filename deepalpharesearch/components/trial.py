@@ -13,8 +13,8 @@ from shared.types.data import TrialStatus
 logger = logging.getLogger(__name__)
 
 
-class Backtester:
-    """Backtester class that runs the backtest for a given trial.
+class Trial:
+    """Trial class that runs the backtest for a given trial.
 
     This class manages the backtesting process for trading strategies, including
     strategy execution, order management, and performance tracking.
@@ -42,7 +42,7 @@ class Backtester:
         trial_parameters: dict,
         data: MultiLevelMarketData,
     ):
-        """Initialize the backtester with configuration and experiment details.
+        """Initialize the trial with configuration and experiment details.
 
         Args:
         ----
@@ -121,7 +121,7 @@ class Backtester:
             A tuple of (status, traceback_message)
 
         """
-        logger.info("Starting backtesting...")
+        logger.info("Starting trial backtesting...")
 
         try:
 
@@ -165,11 +165,11 @@ class Backtester:
 
                 if current_timestamp == self.complete_market_data.last_timestamp:
                     logger.debug(
-                        "Reached the end of the market data, stopping backtesting."
+                        "Reached the end of the market data, stopping trial backtesting."
                     )
                     break
 
-            logger.info("Backtesting completed successfully.")
+            logger.info("Trial backtesting completed successfully.")
 
             self.status = TrialStatus.SUCCESS
             traceback_message = None

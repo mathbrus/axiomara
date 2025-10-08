@@ -18,7 +18,7 @@ from shared.types.data import MarketDataType, MarketDataStatus
 logger = logging.getLogger(__name__)
 
 
-class DataDownloader:
+class DataDownload:
     """A class to handle downloading and storing of market data.
 
     Attributes
@@ -44,7 +44,7 @@ class DataDownloader:
         until: str,
         candle_interval: str,
     ) -> None:
-        """Initialize the data downloader.
+        """Initialize the data download.
 
         Args:
         ----
@@ -65,7 +65,7 @@ class DataDownloader:
 
         self.market_data_handler = MarketDataHandler()
 
-        self.config = Config().get_data_downloader_config()
+        self.config = Config().get_data_download_config()
 
         self.status = None
 

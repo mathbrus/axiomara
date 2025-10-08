@@ -161,7 +161,7 @@ The trading engine is the core component that processes trading strategies and e
   - `command_handler.py`: Processes incoming commands
   - `commands_entrypoint.py`: Command routing
   - `config.yaml`: Configuration settings
-  - `components/`: Core engine components (backtester, datadownloader, experimenter)
+  - `components/`: Core engine components (trial, datadownload, experiment)
   - `strategies_implementation/`: Concrete trading strategy implementations
   - `strategy/`: Strategy framework and base classes
   - `trading/`: Trading execution logic (orders, wallet, engine, performance)

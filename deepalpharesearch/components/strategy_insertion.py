@@ -14,8 +14,8 @@ from shared.types.data import StrategyInsertionStatus
 logger = logging.getLogger(__name__)
 
 
-class StrategyInserter:
-    """Strategy inserter.
+class StrategyInsertion:
+    """Strategy insertion.
 
     Inserts a new strategy based on its raw code.
 
@@ -30,7 +30,7 @@ class StrategyInserter:
         self,
         raw_code: str,
     ):
-        """Initialize the strategy inserter.
+        """Initialize the strategy insertion.
 
         Args:
         ----

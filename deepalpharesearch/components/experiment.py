@@ -1,7 +1,7 @@
 import logging
 
-from deepalpharesearch.components.backtester import Backtester
-from deepalpharesearch.components.datadownloader import DataDownloader
+from deepalpharesearch.components.data_download import DataDownload
+from deepalpharesearch.components.trial import Trial
 from deepalpharesearch.data_handlers.market_data_handler import MarketDataHandler
 from deepalpharesearch.data_handlers.experiment_data_handler import (
     ExperimentDataHandler,
@@ -19,7 +19,7 @@ from shared.types.data import ExperimentStatus, TrialStatus
 logger = logging.getLogger(__name__)
 
 
-class Experimenter:
+class Experiment:
     """A class to manage and run experiments.
 
     Handles the execution of trading strategy experiments with multiple trials.
@@ -56,7 +56,7 @@ class Experimenter:
         max_backtesting_cycles: int,
         test_mode: bool = False,
     ):
-        """Initialize the experimenter.
+        """Initialize the experiment.
 
         Args:
         ----
@@ -159,14 +159,14 @@ class Experimenter:
                     base_asset=asset,
                     quote_asset=self.experiment_config["portfolio_currency"],
                 )
-                data_downloader = DataDownloader(
+                data_download = DataDownload(
                     exchange=exchange,
                     pair=pair,
                     since=self.experiment_config["since"],
                     until=self.experiment_config["until"],
                     candle_interval=self.experiment_config["candle_interval"],
                 )
-                rmdi, _ = data_downloader.run()
+                rmdi, _ = data_download.run()
                 required_market_data_ids.append(rmdi)
 
             logger.info("Downloading market data required for the benchmark ...")
@@ -178,14 +178,14 @@ class Experimenter:
                 quote_asset=self.experiment_config["portfolio_currency"],
             )
 
-            data_downloader = DataDownloader(
+            data_download = DataDownload(
                 exchange=self.benchmark_exchange,
                 pair=benchmark_pair,
                 since=self.experiment_config["since"],
                 until=self.experiment_config["until"],
                 candle_interval=self.experiment_config["candle_interval"],
             )
-            benchmark_market_data_id, _ = data_downloader.run()
+            benchmark_market_data_id, _ = data_download.run()
 
         # Load data (use the list for actual data loading)
         data = self.market_data_handler.load_data(
@@ -230,7 +230,7 @@ class Experimenter:
     def _run_trial(self, trial_id: str, params: dict) -> TrialStatus:
         """Run a single trial of the experiment.
 
-        Creates and runs a Backtester instance for a single trial with
+        Creates and runs a Trial instance for a single trial with
         specific strategy parameters.
 
         Args:
@@ -244,14 +244,14 @@ class Experimenter:
             A tuple of (status, traceback_message)
 
         """
-        with Backtester(
+        with Trial(
             experiment_config=self.experiment_config,
             experiment_id=self.experiment_id,
             trial_id=trial_id,
             trial_parameters=params,
             data=self.data,
-        ) as backtester:
-            trial_status, traceback_message = backtester.run()
+        ) as trial:
+            trial_status, traceback_message = trial.run()
 
         return trial_status, traceback_message
 
@@ -260,7 +260,7 @@ class Experimenter:
 
         This method executes the experiment by running multiple trials with
         different parameter combinations. Each trial is executed using a
-        Backtester instance with its own unique trial ID.
+        Trial instance with its own unique trial ID.
 
         Note:
         ----
@@ -289,7 +289,7 @@ class Experimenter:
                     else generate_random_id()
                 )
                 logger.info(
-                    f"Launching backtester for trial {trial_id} "
+                    f"Launching trial {trial_id} "
                     f"with parameters {params}"
                 )
                 trial_status, traceback_message = self._run_trial(trial_id, params)
