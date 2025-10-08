@@ -8,6 +8,7 @@ from deepalpharesearch.data_handlers.experiment_data_handler import (
 )
 from deepalpharesearch.trading.enums import CandleFocus
 from deepalpharesearch.trading.performance import Performance
+from deepalpharesearch.trading.utils import create_pair
 from deepalpharesearch.utils import (
     generate_random_id,
     iso8601_to_unix,
@@ -155,8 +156,8 @@ class Experimenter:
             required_market_data_ids = []
             for exchange, asset in self.experiment_config["trading_eac"].items():
                 pair = create_pair(
-                    base_currency=asset,
-                    quote_currency=self.experiment_config["portfolio_currency"],
+                    base_asset=asset,
+                    quote_asset=self.experiment_config["portfolio_currency"],
                 )
                 data_downloader = DataDownloader(
                     exchange=exchange,
@@ -173,8 +174,8 @@ class Experimenter:
             self.benchmark_exchange = self.experiment_config["benchmark_eac"][0]
             self.benchmark_asset = self.experiment_config["benchmark_eac"][1]
             benchmark_pair = create_pair(
-                base_currency=self.benchmark_asset,
-                quote_currency=self.experiment_config["portfolio_currency"],
+                base_asset=self.benchmark_asset,
+                quote_asset=self.experiment_config["portfolio_currency"],
             )
 
             data_downloader = DataDownloader(

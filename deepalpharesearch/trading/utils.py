@@ -1,27 +1,27 @@
 from typing import Tuple
 
 
-def create_pair(quote_currency: str, base_currency: str) -> str:
-    """Create a trading pair from a quote and base currency.
+def create_pair(quote_asset: str, base_asset: str) -> str:
+    """Create a trading pair from a quote and base asset.
 
     Args:
     ----
-        quote_currency: The quote currency.
-        base_currency: The base currency.
+        quote_asset: The quote asset.
+        base_asset: The base asset.
 
     Returns:
     -------
         The trading pair.
 
     """
-    return f"{quote_currency}/{base_currency}"
+    return f"{quote_asset}/{base_asset}"
 
 
 def split_pair(pair: str) -> Tuple[str, str]:
-    """Split a trading pair into its debit and credit components.
+    """Split a trading pair into its base and quote assets.
 
     This function takes a trading pair string in the format "BASE/QUOTE"
-    and splits it into its constituent currencies. For example, "BTC/USD"
+    and splits it into its constituent assets. For example, "BTC/USD"
     would be split into ("BTC", "USD").
 
     Args:
@@ -30,14 +30,7 @@ def split_pair(pair: str) -> Tuple[str, str]:
 
     Returns:
     -------
-        A tuple containing (base_currency, quote_currency).
-
-    Example:
-    -------
-        >>> split_pair("BTC/USD")
-        ('BTC', 'USD')
-        >>> split_pair("ETH/EUR")
-        ('ETH', 'EUR')
+        A tuple containing (base_asset, quote_asset).
 
     Raises:
     ------

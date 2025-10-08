@@ -199,7 +199,10 @@ class RiskManager:
                     / self._current_market_prices[asset]
                 )
                 qty_to_sell = self._assets_qty[self._current_cycle_timestamp][asset] - max_allowed_qty
-                pair_to_sell = create_pair(asset, self.portfolio_currency)
+                pair_to_sell = create_pair(
+                    base_asset=asset, 
+                    quote_asset=self.portfolio_currency
+                )
                 order = Order(
                     pair=pair_to_sell,
                     direction=OrderDirection.SHORT,
