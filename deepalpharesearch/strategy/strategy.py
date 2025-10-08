@@ -190,8 +190,7 @@ class BaseStrategy(ABC):
     def generate_orders(self):
         for signal in self.signals:
             order = signal.to_order()
-            if order is not None:
-                self.candidates_orders.append(order)
+            self.candidates_orders.append(order)
 
     def validate_orders(self):
         # Make sure that the orders are within the risk limits
