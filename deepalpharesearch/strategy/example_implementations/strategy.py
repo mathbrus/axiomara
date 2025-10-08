@@ -93,7 +93,7 @@ class BaseStrategy(ABC):
 
     def run_cycle(self, data: MultiLevelMarketData):
 
-        self.execution_start_timestamp = time.time()
+        self.cycle_start_timestamp = time.time()
 
         self.update_data(data)
 
@@ -123,9 +123,6 @@ class BaseStrategy(ABC):
 
         self.submit_orders()
         self.on_submit_orders()
-
-        self.compute_post_trade_metrics()
-        self.on_compute_post_trade_metrics()
 
         self.log_cycle()
         self.on_log_cycle()
@@ -198,24 +195,17 @@ class BaseStrategy(ABC):
 
     def validate_orders(self):
         # Make sure that the orders are within the risk limits
-        self.validated_orders = self.risk_manager.validate_orders(self.candidates_orders)
+        self.validated_orders = self.risk_manager.validate_orders(
+            self.candidates_orders
+        )
 
     def submit_orders(self):
         self.trading_manager.add_orders(self.validated_orders)
         data = self.data if self.running_mode == RunningMode.BACKTESTING else None
         self.trading_manager.submit_all_pending_orders(data)
 
-    def compute_post_trade_metrics(self):
-        """Compute the post-trade risk management metrics."""
-        self.risk_manager.update_risk_metrics(
-            portfolio=self.trading_manager.portfolio,
-            current_market_prices=self.current_market_prices,
-            timestamp=self.current_cycle_timestamp,
-            type=RiskMetricsType.POST_TRADE,
-        )
-
     def log_cycle(self):
-        execution_time = time.time() - self.execution_start_timestamp
+        execution_time = time.time() - self.cycle_start_timestamp
         self.logger.info(f"Cycle execution time: {execution_time} milliseconds.")
 
     def cleanup(self):
@@ -246,9 +236,6 @@ class BaseStrategy(ABC):
         pass
 
     def on_submit_orders(self):
-        pass
-
-    def on_compute_post_trade_metrics(self):
         pass
 
     def on_log_cycle(self):

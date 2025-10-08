@@ -22,6 +22,7 @@ class Performance:
         portfolio_value: List of portfolio values over time,
             only relevant if not benchmark.
         timestamps: List of timestamps in milliseconds for each measurement.
+        total_fees_paid: List of total fees paid over time.
 
     """
 
@@ -58,16 +59,23 @@ class Performance:
         self.timestamps = [initial_timestamp]
         self.net_profit = [0.0]
         self.portfolio_value = [initial_investment]
+        self.total_fees_paid = [0.0]
 
-    def add_snapshot(self, portfolio_value: float, timestamp: int) -> None:
+    def add_snapshot(
+        self, 
+        portfolio_value: float, 
+        total_fees_paid: float,
+        timestamp: int 
+        ) -> None:
         """Add a snapshot of the performance at a given timestamp.
 
         This method updates all performance metrics based on the current
-        portfolio value and timestamp.
+        portfolio value, total fees paid and timestamp.
 
         Args:
         ----
             portfolio_value: The current portfolio value.
+            total_fees_paid: The total fees paid.
             timestamp: The timestamp in milliseconds.
 
         Note:
@@ -81,6 +89,7 @@ class Performance:
             (portfolio_value - self.initial_investment) / self.initial_investment
         )
         self.net_profit.append(portfolio_value - self.initial_investment)
+        self.total_fees_paid.append(total_fees_paid)
         self.timestamps.append(timestamp)
 
     def summary(self) -> Dict[str, Any]:
@@ -108,6 +117,7 @@ class Performance:
         This method ensures data compatibility with PostgreSQL's constraints:
         - Timestamps are converted to datetime objects
         - ROI is rounded to 6 decimal places
+        - Total fees paid are rounded to 2 decimal places
         - Portfolio value and net profit are rounded to 2 decimal places
 
         Returns
@@ -118,6 +128,7 @@ class Performance:
                 - portfolio_value: Float values rounded to 2 decimals
                 - roi: Float values rounded to 6 decimals
                 - net_profit: Float values rounded to 2 decimals
+                - total_fees_paid: Float values rounded to 2 decimals
 
         """
         # Convert millisecond timestamps to datetime objects
@@ -130,8 +141,9 @@ class Performance:
                 "portfolio_value": np.round(
                     self.portfolio_value, 2
                 ),  # Round to 2 decimal places
-                "roi": np.round(self.roi, 6),  # Round to 6 decimal places
-                "net_profit": np.round(self.net_profit, 2),  # Round to 2 decimal places
+                "roi": np.round(self.roi, 6),
+                "net_profit": np.round(self.net_profit, 2),
+                "total_fees_paid": np.round(self.total_fees_paid, 2),
             }
         )
 

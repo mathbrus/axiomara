@@ -47,7 +47,6 @@ class RiskManager:
         self._assets_qty = {}
         self._realized_pnl = {}
         self._unrealized_pnl = {}
-        self._open_orders = {}
 
         self._current_market_prices = None
         self._current_cycle_timestamp = None
@@ -228,7 +227,6 @@ class RiskManager:
             open_orders: List of open orders to update.
 
         """
-        self._open_orders[self._current_cycle_timestamp] = open_orders
 
         orders_to_cancel = []
 
@@ -237,11 +235,6 @@ class RiskManager:
             if order.creation_ts < self._current_cycle_timestamp - self.max_orders_age:
                 orders_to_cancel.append(order)
 
-        # If we still have too many open orders, cancel the oldest ones
-        if (len(open_orders) - len(orders_to_cancel)) > self.max_open_orders:
-            sorted_open_orders = sorted(open_orders, key=lambda x: x.creation_ts)
-            orders_to_cancel.extend(sorted_open_orders[: -self.max_open_orders])
-
         return orders_to_cancel
 
     def validate_orders(self, candidate_orders: List[Order]) -> List[Order]:
@@ -249,15 +242,17 @@ class RiskManager:
 
         Args:
         ----
-            candidate_orders: List of orders to validate.
+            candidate_orders: List of candidate orders to validate.
 
         Returns:
         -------
-            List of validated orders that pass risk checks.
+            List of validated candidate orders.
 
         """
-        pass
 
-    def clear(self):
-        """Clear the risk manager's temporary state."""
-        self._guardrail_orders = []
+        # If we have too many open orders, cancel the oldest ones
+        if len(candidate_orders) > self.max_open_orders:
+            sorted_candidate_orders = sorted(candidate_orders, key=lambda x: x.creation_ts)
+            validated_orders = sorted_candidate_orders[-self.max_open_orders:]
+
+        return validated_orders

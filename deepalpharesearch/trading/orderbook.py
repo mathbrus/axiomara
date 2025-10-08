@@ -25,6 +25,8 @@ class Orderbook:
             OrderStatus.CANCELED: self._canceled_orders,
         }
 
+        self.total_fees_paid = 0.0
+
     def add_order(self, order: Order) -> None:
         """Add a pending order to the order book.
 
@@ -49,6 +51,9 @@ class Orderbook:
         """
         del self._MAPPING[order.previous_status][order.order_id]
         self._MAPPING[order.status][order.order_id] = order
+
+        if order.status == OrderStatus.FILLED:
+            self.total_fees_paid += order.fee
 
     @property
     def pending_orders(self) -> Dict[str, Order]:

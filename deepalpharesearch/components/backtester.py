@@ -159,6 +159,7 @@ class Backtester:
                             ],
                         )
                     ),
+                    self.strategy.trading_manager.orderbook.total_fees_paid,
                     current_timestamp,
                 )
 
