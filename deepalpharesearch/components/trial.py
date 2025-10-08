@@ -97,6 +97,14 @@ class Trial:
             **self.trial_parameters,
         )
 
+    def _validate_data(self):
+        """Validate the EAC's."""
+        for eac in self.strategy.required_eac:
+            if eac not in self.experiment_config["trading_eac"]:
+                raise ValueError(
+                    f"EAC {eac} is required by strategy but is not available in the data."
+                )
+
     def _setup_logging(self):
         """Setup the logging for the backtesting process."""
         if self.logs_handler is not None:  # Not in test mode
@@ -128,6 +136,7 @@ class Trial:
             self.trial_data_handler.insert_trial()
             self._load_strategy()
             self._setup_logging()
+            self._validate_data()
 
             start_ts = self.experiment_config["start_ts"]
             backtesting_cycle_window = self.experiment_config[

@@ -45,7 +45,7 @@ class Experiment:
         strategy_name: str,
         strategy_version: str,
         strategy_parameters: dict,
-        trading_eac: dict,
+        trading_eac: list,
         benchmark_eac: tuple,
         portfolio_currency: str,
         since: str,
@@ -64,7 +64,7 @@ class Experiment:
             strategy_name: Name of the strategy to use.
             strategy_version: Version of the strategy to use.
             strategy_parameters: Parameters of the strategy.
-            trading_eac: Dictionary of exchange and asset symbols relevant for trading.
+            trading_eac: List of exchange and asset symbols tuples relevant for trading.
             benchmark_eac: Tuple of exchange and asset symbol that is used as benchmark.
             portfolio_currency: Portfolio currency.
             since: Start time in ISO8601 format.
@@ -154,7 +154,7 @@ class Experiment:
             logger.info("Downloading market data required for the experiment ...")
 
             required_market_data_ids = []
-            for exchange, asset in self.experiment_config["trading_eac"].items():
+            for exchange, asset in self.experiment_config["trading_eac"]:
                 pair = create_pair(
                     base_asset=asset,
                     quote_asset=self.experiment_config["portfolio_currency"],

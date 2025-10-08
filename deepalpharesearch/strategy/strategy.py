@@ -105,6 +105,10 @@ class BaseStrategy(ABC):
 
         self.running_mode = running_mode
 
+        # To verify that the data is compatible with the strategy
+        # Child classes must fill self.required_eac
+        self.required_eac = []
+
     def run_cycle(self, data: MultiLevelMarketData):
 
         self._execution_start_timestamp = time.time()

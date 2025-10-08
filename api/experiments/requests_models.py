@@ -41,7 +41,7 @@ class ExperimentConfig(BaseModel):
     )
 
     # Data configuration
-    trading_eac: Dict[str, str] = Field(
+    trading_eac: List[tuple[str, str]] = Field(
         ..., description="Exchange-asset combinations that are relevant for trading"
     )
     benchmark_eac: tuple[str, str] = Field(
