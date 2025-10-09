@@ -168,7 +168,7 @@ class Trial:
                             ],
                         )
                     ),
-                    self.strategy.trading_manager.orderbook.total_fees_paid,
+                    self.strategy.trading_manager.total_fees_paid,
                     current_timestamp,
                 )
 

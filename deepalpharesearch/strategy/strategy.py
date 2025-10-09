@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 from typing import Type, ClassVar
 
 from deepalpharesearch.data.market_data import MultiLevelMarketData
-from deepalpharesearch.trading.enums import RunningMode
+from deepalpharesearch.trading.enums import RunningMode, RebalancingStrategy
 from deepalpharesearch.trading.portfolio import Portfolio
 from deepalpharesearch.trading.risk_manager import RiskManager
 from deepalpharesearch.trading.trading_manager import TradingManager
@@ -25,6 +25,8 @@ class BaseStrategyParameters(BaseModel):
         max_single_exposure: Max exposure to single asset
         max_open_orders: Max number of open orders
         rebalance_exchange: Exchange to rebalance on
+        rebalancing_strategy: Strategy to use for base currency rebalancing
+        rebalancing_strategy_margin: Margin above which the rebalancing strategy starts acting
 
     """
 
@@ -39,7 +41,13 @@ class BaseStrategyParameters(BaseModel):
     )
     max_single_exposure: float = Field(0.2, description="Max exposure to single asset")
     max_open_orders: int = Field(10, description="Max number of open orders")
-    rebalance_exchange: str = Field("binance", description="Exchange to rebalance on")
+    rebalance_exchanges: list = Field(["binance"], description="Exchanges to rebalance on")
+    rebalancing_strategy: RebalancingStrategy = Field(RebalancingStrategy.UNIFORM, 
+        description="Strategy to use for base currency rebalancing."
+    )
+    rebalancing_strategy_margin: float = Field(0.01, 
+        description="Margin above which the rebalancing strategy starts acting."
+    )
 
 
 class BaseStrategy(ABC):
@@ -86,13 +94,17 @@ class BaseStrategy(ABC):
         self.risk_manager = RiskManager(
             portfolio_currency=self.trading_manager.portfolio.portfolio_currency,
         )
+        self.rebalancer = Rebalancer()
+
         self.risk_manager.set_individual_take_profit(
             self.parameters.individual_take_profit
         )
         self.risk_manager.set_individual_stop_loss(self.parameters.individual_stop_loss)
         self.risk_manager.set_max_single_exposure(self.parameters.max_single_exposure)
         self.risk_manager.set_max_open_orders(self.parameters.max_open_orders)
-        self.risk_manager.set_rebalance_exchange(self.parameters.rebalance_exchange)
+        self.rebalancer.set_rebalance_exchanges(self.parameters.rebalance_exchanges)
+        self.rebalancer.set_rebalancing_strategy(self.parameters.rebalancing_strategy)
+        self.rebalancer.set_rebalancing_strategy_margin(self.parameters.rebalancing_strategy_margin)
 
         self.signals = []
         self.candidates_orders = []
@@ -116,6 +128,10 @@ class BaseStrategy(ABC):
 
         self.preprocess_data()
         self.on_preprocess_data()
+
+        self.update_rebalancing()
+        self.on_update_rebalancing()
+        self.apply_rebalancing()
 
         self.update_open_orders()
         self.on_update_open_orders()
@@ -158,14 +174,28 @@ class BaseStrategy(ABC):
         )
         self.risk_manager.update_market_prices(current_market_prices)
         self.risk_manager.update_cycle_timestamp(current_cycle_timestamp)
+        self.rebalancer.update_cycle_timestamp(current_cycle_timestamp)
 
     def preprocess_data(self):
         """Preprocesses the data to be used in the strategy."""
         pass
 
+    def update_rebalancing(self):
+        """Update the rebalancing for the portfolio by preparing transfers."""
+        self.rebalancing_transfers = self.rebalancer.update_rebalancing(
+            portfolio=self.trading_manager.portfolio,
+        )
+
+    def apply_rebalancing(self):
+        """Apply the portfolio currency rebalancing transfer operations."""
+        self.trading_manager.add_transfers(self.rebalancing_transfers)
+        self.trading_manager.submit_all_pending_transfers(
+            running_mode=self.running_mode
+        )
+        self.rebalancing_transfers = []
+
     def update_open_orders(self):
         """Pre-trade risk management : Update the open orders for the portfolio."""
-
         open_orders = self.trading_manager.orderbook.submitted_orders
         self.open_orders_to_cancel = self.risk_manager.update_open_orders(
             open_orders=open_orders
@@ -240,6 +270,9 @@ class BaseStrategy(ABC):
 
     # -------- Optional hooks --------
     def on_preprocess_data(self):
+        pass
+
+    def on_update_rebalacing(self):
         pass
 
     def on_update_open_orders(self):

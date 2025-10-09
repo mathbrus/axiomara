@@ -1,6 +1,6 @@
 from typing import Dict, List
 
-from deepalpharesearch.trading.enums import OrderStatus, OrderDirection
+from deepalpharesearch.trading.enums import OperationStatus, OrderDirection
 from deepalpharesearch.trading.order import Order
 from deepalpharesearch.trading.position import Position
 
@@ -61,7 +61,7 @@ class Portfolio:
             AssertionError: If the order is not in FILLED status.
 
         """
-        assert order.status == OrderStatus.FILLED
+        assert order.status == OperationStatus.FILLED
 
         if order.direction == OrderDirection.LONG:
 

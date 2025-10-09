@@ -125,4 +125,16 @@ class RunningMode(Enum):
 
     def __str__(self):
         return f"{self.name.lower()}"
+
+class RebalancingStrategy(Enum):
+    """Rebalancing strategy of the strategy.
+
+    This enum represents the different strategies to use for base currency rebalancing.
+    """
+
+    UNIFORM = "uniform"
+    NONE = "none"
+
+    def __str__(self):
+        return f"{self.name.lower()}"
         

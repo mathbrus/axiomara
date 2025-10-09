@@ -6,6 +6,7 @@ from deepalpharesearch.trading.enums import CandleFocus, OrderDirection, Running
 from deepalpharesearch.trading.order import Order
 from deepalpharesearch.trading.orderbook import Orderbook
 from deepalpharesearch.trading.portfolio import Portfolio
+from deepalpharesearch.trading.transferbook import Transferbook
 
 
 class TradingManager:
@@ -18,7 +19,9 @@ class TradingManager:
     Attributes
     ----------
         orderbook: The orderbook containing the managed orders.
+        transferbook : The transferbook containing the managed transfers.
         portfolio: The portfolio to manage funds for.
+        total_fees_paid: The total fees paid for the operations.
         running_mode: The running mode.
 
     """
@@ -39,15 +42,21 @@ class TradingManager:
         self.logger = logging.getLogger(__name__)
 
         self.orderbook = Orderbook()
+        self.transferbook = Transferbook()
         self.portfolio = portfolio
         self.running_mode = running_mode
+
+        self.total_fees_paid = 0.0
 
     def add_orders(self, orders: List[Order]) -> None:
         """Add orders to the orderbook."""
         for order in orders:
             self.orderbook.add_order(order)
-            self.logger.debug(f"Order for {order.pair} on {order.exchange} added to orderbook.")
 
+    def add_transfers(self, transfers: List[Transfer]) -> None:
+        """Add transfers to the transferbook."""
+        for transfer in transfers:
+            self.transferbook.add_transfer(transfer)
 
     def cancel_orders(self, orders: List[Order], timestamp: int) -> None:
         """Cancel orders from the orderbook."""
@@ -68,6 +77,18 @@ class TradingManager:
 
         if data is not None:
             self._simulate_orders_execution(data)
+
+    def submit_all_pending_transfers(self, running_mode: RunningMode) -> None:
+        """Submit all pending transfers."""
+        for transfer in self.transferbook.pending_transfers:
+            transfer.submit()
+            self.transfer.update_transfer(transfer)
+            self.logger.debug(
+                f"Transfer for {transfer.qty} {transfer.asset} from " \
+                f"{transfer.from_exchange} to {transfer.to_exchange} submitted."
+            )
+        if running_mode == RunningMode.BACKTESTING:
+            self._simulate_transfers_execution(transfer)
 
     def _simulate_orders_execution(self, data: MultiLevelMarketData) -> None:
         """Simulates the execution of submitted orders
@@ -104,6 +125,7 @@ class TradingManager:
                 )
                 self.orderbook.update_order(order)
                 self.portfolio.account_for_filled_order(order)
+                self.total_fees_paid += fee
 
                 self.logger.debug(f"Order {order.id} filled successfully.")
             else:
