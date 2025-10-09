@@ -1,0 +1,70 @@
+from deepalpharesearch.trading.trading_operation import TradingOperation
+
+
+class Transfer(TradingOperation):
+    """Transfer class.
+
+    This class handles the transfer of funds between exchanges. It inherits
+    common functionality from TradingOperation and adds transfer-specific
+    attributes and methods.
+
+    Attributes
+    ----------
+        asset: The asset to transfer.
+        from_exchange: The exchange to transfer from.
+        to_exchange: The exchange to transfer to.
+        amount: The amount to transfer.
+        id: Unique identifier for the transfer.
+        creation_ts: Timestamp when the transfer was created.
+        status: Current status of the transfer.
+        previous_status: Previous status of the transfer.
+        fee: The fee of the transfer.
+        termination_ts: Timestamp when the transfer was terminated.
+    """
+
+    def __init__(
+        self,
+        asset: str,
+        from_exchange: str, 
+        to_exchange: str, 
+        amount: float,
+        creation_ts: int = None,
+    ):
+        """Initialize the transfer.
+
+        Args:
+        ----
+            asset: The asset to transfer.
+            from_exchange: The exchange to transfer from.
+            to_exchange: The exchange to transfer to.
+            amount: The amount to transfer.
+            creation_ts: Timestamp when the transfer was created.
+                If not provided, uses the current time.
+        """
+        # Initialize parent class with amount as qty and creation_ts
+        super().__init__(qty=amount, creation_ts=creation_ts)
+        
+        # Transfer-specific attributes
+        self.asset = asset
+        self.from_exchange = from_exchange
+        self.to_exchange = to_exchange
+
+    def mark_as_completed(self, fee: float = None, timestamp: int = None) -> None:
+        """Mark the transfer as completed.
+
+        Updates the transfer with its completion details and changes its status
+        to FILLED.
+
+        Args:
+        ----
+            fee: Transfer fee.
+            timestamp: Unix timestamp when the transfer was completed.
+                If not provided, uses the current time.
+
+        Raises:
+        ------
+            TradingOperationError: If the transfer is not in SUBMITTED status.
+
+        """
+        # Call parent's mark_as_completed method
+        super().mark_as_completed(fee=fee, timestamp=timestamp)

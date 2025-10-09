@@ -1,22 +1,18 @@
-import uuid
-from datetime import datetime
-
-from deepalpharesearch.trading.exceptions import OrderError
 from deepalpharesearch.trading.enums import (
     OrderDirection,
-    OrderStatus,
     OrderTIF,
     OrderType,
 )
+from deepalpharesearch.trading.trading_operation import TradingOperation
 from deepalpharesearch.trading.utils import split_pair
 
 
-class Order:
+class Order(TradingOperation):
     """Represents a trading order in the system.
 
     This class handles order creation, status management, and execution
-    tracking for trading operations. It maintains the order's state and
-    provides methods to update it according to trading rules.
+    tracking for trading operations. It inherits common functionality from
+    TradingOperation and adds order-specific attributes and methods.
 
     Attributes
     ----------
@@ -28,7 +24,7 @@ class Order:
         type: Order type (LIMIT/MARKET).
         time_in_force: Time in force setting.
         exchange: Exchange name.
-        order_id: Unique identifier for the order.
+        id: Unique identifier for the order.
         creation_ts: Timestamp when the order was created.
         order_price: Price in terms of the quote asset at submit-time.
         filled_price: Actual execution price in terms of the quote asset at trade-time.
@@ -64,96 +60,22 @@ class Order:
             exchange: Exchange name.
             creation_ts: Timestamp when the order was created.
         """
+        # Initialize parent class with qty and creation_ts
+        super().__init__(qty=qty, creation_ts=creation_ts)
         
+        # Order-specific attributes
         self.pair = pair
         self.base_asset, self.quote_asset = split_pair(self.pair)
         self.direction = direction
-        self.qty = qty
         self.type = type
         self.time_in_force = time_in_force
         self.exchange = exchange
-        self.order_id = uuid.uuid4().hex  # 32-character hexadecimal string
-        self.creation_ts = creation_ts
-
+        
+        # Price-related attributes
         self.order_price = price
         self.filled_price = None
         self.slippage = None
 
-        self.status = OrderStatus.PENDING
-        self.previous_status = None
-
-        self.fee = None
-
-        self.termination_ts = None
-
-    def _change_status(self, new_status: OrderStatus) -> None:
-        """Change the status of the order.
-
-        This method enforces valid status transitions for orders:
-        - CANCELED: Only from SUBMITTED or PENDING
-        - SUBMITTED: Only from PENDING
-        - FILLED: Only from SUBMITTED
-
-        Args:
-        ----
-            new_status: The new status to set.
-
-        Raises:
-        ------
-            OrderError: If the status change is not allowed based on the
-                current status.
-
-        """
-        if new_status == OrderStatus.CANCELED and self.status not in [
-            OrderStatus.SUBMITTED,
-            OrderStatus.PENDING,
-        ]:
-            raise OrderError(
-                "Cannot cancel an order that is not in SUBMITTED or PENDING status."
-            )
-        elif new_status == OrderStatus.SUBMITTED and self.status != OrderStatus.PENDING:
-            raise OrderError("Cannot submit an order that is not in PENDING status.")
-        elif new_status == OrderStatus.FILLED and self.status != OrderStatus.SUBMITTED:
-            raise OrderError(
-                "Cannot mark an order as filled that is not in SUBMITTED status."
-            )
-        else:
-            self.previous_status = self.status
-            self.status = new_status
-
-    def submit(self) -> None:
-        """Submit the order to the exchange.
-
-        Changes the order status from PENDING to SUBMITTED.
-        This represents the order being sent to the exchange.
-
-        Raises
-        ------
-            OrderError: If the order is not in PENDING status.
-
-        """
-        self._change_status(OrderStatus.SUBMITTED)
-
-    def cancel(self, timestamp: int = None) -> None:
-        """Cancel the order.
-
-        Changes the order status to CANCELED and records the termination time.
-
-        Args:
-        ----
-            timestamp: Unix timestamp when the order was cancelled.
-                If not provided, uses the current time.
-
-        Raises:
-        ------
-            OrderError: If the order is not in SUBMITTED or PENDING status.
-
-        """
-        self._change_status(OrderStatus.CANCELED)
-        if timestamp:
-            self.termination_ts = timestamp
-        else:
-            self.termination_ts = datetime.now()
 
     def mark_as_filled(
         self, filled_price: float, fee: float, timestamp: int = None
@@ -173,14 +95,10 @@ class Order:
 
         Raises:
         ------
-            OrderError: If the order is not in SUBMITTED status.
+            TradingOperationError: If the order is not in SUBMITTED status.
 
         """
         self.filled_price = filled_price
         self.slippage = self.filled_price - self.order_price
-        self.fee = fee
-        self._change_status(OrderStatus.FILLED)
-        if timestamp:
-            self.termination_ts = timestamp
-        else:
-            self.termination_ts = datetime.now()
+        # Call parent's mark_as_completed method
+        super().mark_as_completed(fee=fee, timestamp=timestamp)

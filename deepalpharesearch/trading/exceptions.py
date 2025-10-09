@@ -7,32 +7,31 @@ class BacktestingCycleStopSignal(Exception):
         super().__init__(self.message)
 
 
-class OrderError(Exception):
-    """Exception raised for errors in order operations.
+class TradingOperationError(Exception):
+    """Exception raised for errors in trading operations.
 
-    This exception is raised when there are issues with order creation,
-    modification, or execution. It provides detailed error messages to
-    help diagnose and handle order-related problems.
+    This exception is raised when there are issues with trading operation
+    creation, modification, or execution. It provides detailed error messages to
+    help diagnose and handle operation-related problems.
 
     Attributes
     ----------
-        message: Detailed error message describing the order
-            operation failure.
+        message: Detailed error message describing the operation
+            failure.
 
     """
 
     def __init__(self, message: str):
-        """Initialize the order error.
+        """Initialize the trading operation error.
 
         Args:
         ----
-            message: Error message describing the order operation
-                failure. Should provide specific details about what went
-                wrong with the order.
+            message: Error message describing the operation failure.
+                Should provide specific details about what went wrong.
 
         Example:
         -------
-            >>> raise OrderError("Insufficient balance for order execution")
+            >>> raise TradingOperationError("Insufficient balance for operation execution")
 
         """
         super().__init__(message)

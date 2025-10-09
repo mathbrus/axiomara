@@ -29,8 +29,8 @@ class TrialDataHandler:
     """Handler for managing interactions with trial data.
 
     This class provides methods for storing and retrieving trial-related
-    data, including trial metadata, performance metrics, and orderbook
-    history. It manages database interactions for trial tracking and
+    data, including trial metadata and performance metrics. 
+    It manages database interactions for trial tracking and
     results storage.
 
     Attributes

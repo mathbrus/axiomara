@@ -17,14 +17,14 @@ class TradingManager:
 
     Attributes
     ----------
-        orderbook: The orderbook to manage orders.
+        orderbook: The orderbook containing the managed orders.
         portfolio: The portfolio to manage funds for.
         running_mode: The running mode.
 
     """
 
     def __init__(
-        self, orderbook: Orderbook, 
+        self, 
         portfolio: Portfolio,
         running_mode: RunningMode,
     ):
@@ -32,14 +32,13 @@ class TradingManager:
 
         Args:
         ----
-            orderbook: The orderbook to manage orders.
             portfolio: The portfolio to manage funds.
             running_mode: The running mode.
 
         """
         self.logger = logging.getLogger(__name__)
 
-        self.orderbook = orderbook
+        self.orderbook = Orderbook()
         self.portfolio = portfolio
         self.running_mode = running_mode
 
@@ -96,7 +95,7 @@ class TradingManager:
             if simulated_execution_price is None:
                 # Order is not in execution territory
                 self.logger.debug(
-                    f"Order {order.order_id} is not in execution territory."
+                    f"Order {order.id} is not in execution territory."
                 )
                 continue
             if self._has_sufficient_funding(order, simulated_execution_price, fee):
@@ -106,7 +105,7 @@ class TradingManager:
                 self.orderbook.update_order(order)
                 self.portfolio.account_for_filled_order(order)
 
-                self.logger.debug(f"Order {order.order_id} filled successfully.")
+                self.logger.debug(f"Order {order.id} filled successfully.")
             else:
                 order.cancel(timestamp=timestamp)
                 self.orderbook.update_order(order)

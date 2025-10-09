@@ -6,7 +6,6 @@ from typing import Type, ClassVar
 
 from deepalpharesearch.data.market_data import MultiLevelMarketData
 from deepalpharesearch.trading.enums import RunningMode
-from deepalpharesearch.trading.orderbook import Orderbook
 from deepalpharesearch.trading.portfolio import Portfolio
 from deepalpharesearch.trading.risk_manager import RiskManager
 from deepalpharesearch.trading.trading_manager import TradingManager
@@ -78,9 +77,9 @@ class BaseStrategy(ABC):
         # Validate parameters using the specific model for this strategy
         self.parameters = self.parameters_model(**kwargs)
 
-        orderbook = Orderbook()
         trading_manager = TradingManager(
-            orderbook=orderbook, portfolio=portfolio, running_mode=running_mode
+            portfolio=portfolio, 
+            running_mode=running_mode
         )
         self.trading_manager = trading_manager
 

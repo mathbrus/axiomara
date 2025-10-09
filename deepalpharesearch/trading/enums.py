@@ -28,18 +28,19 @@ class CandleFocus(Enum):
         return f"{self.name.lower()}"
 
 
-class OrderStatus(Enum):
-    """Status of a trading order in its lifecycle.
+class OperationStatus(Enum):
+    """Status of a trading operation in its lifecycle.
 
-    This enum represents the different states an order can be in,
-    from its creation to its final state (filled or canceled).
+    This enum represents the different states a trading operation can be in,
+    from its creation to its final state (filled or canceled). Used for
+    orders, transfers, and other trading operations.
 
     Attributes
     ----------
-        PENDING (str): Order has been created but not yet submitted.
-        SUBMITTED (str): Order has been submitted to the exchange.
-        FILLED (str): Order has been completely filled.
-        CANCELED (str): Order has been canceled before being filled.
+        PENDING (str): Operation has been created but not yet submitted.
+        SUBMITTED (str): Operation has been submitted to the exchange.
+        FILLED (str): Operation has been completely filled.
+        CANCELED (str): Operation has been canceled before being filled.
 
     """
 
@@ -50,7 +51,6 @@ class OrderStatus(Enum):
 
     def __str__(self):
         return f"{self.name.lower()}"
-
 
 class OrderDirection(Enum):
     """Direction of a trading order.
