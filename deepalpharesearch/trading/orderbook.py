@@ -36,10 +36,10 @@ class Orderbook:
 
         Note:
         ----
-            The order is stored using its order_id as the key.
+            The order is stored using its id as the key.
 
         """
-        self._pending_orders[order.order_id] = order
+        self._pending_orders[order.id] = order
 
     def update_order(self, order: Order) -> None:
         """Update an order in the order book.
@@ -49,8 +49,8 @@ class Orderbook:
             order: The order to update.
             
         """
-        del self._MAPPING[order.previous_status][order.order_id]
-        self._MAPPING[order.status][order.order_id] = order
+        del self._MAPPING[order.previous_status][order.id]
+        self._MAPPING[order.status][order.id] = order
 
         if order.status == OrderStatus.FILLED:
             self.total_fees_paid += order.fee
