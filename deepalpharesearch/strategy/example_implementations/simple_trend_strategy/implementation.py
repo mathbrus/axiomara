@@ -1,12 +1,9 @@
-from typing import List, ClassVar, Type
-
+from typing import ClassVar, Type
 from pydantic import Field, field_validator
 
-from deepalpharesearch.data.market_data import MultiLevelMarketData
-from deepalpharesearch.strategy.strategy import Strategy, BaseStrategyParameters
-from deepalpharesearch.trading.exceptions import BacktestingCycleStopSignal
-from deepalpharesearch.trading.order import Order, OrderDirection
-from deepalpharesearch.trading.target import Target
+from deepalpharesearch.strategy.strategy import BaseStrategy, BaseStrategyParameters
+from deepalpharesearch.trading.enums import OrderDirection, CandleFocus
+from deepalpharesearch.trading.signal import Signal
 
 
 class SimpleTrendStrategyParameters(BaseStrategyParameters):
@@ -20,12 +17,17 @@ class SimpleTrendStrategyParameters(BaseStrategyParameters):
     ----------
         lookback_periods: Number of periods to look back for trend analysis.
             Must be at least 1.
+        candle_focus: Which candle element to use for trend analysis.
+            Defaults to CLOSE price.
 
     """
 
     # Required parameters specific to this strategy
     lookback_periods: int = Field(
         default=10, description="Number of periods to look back for trend analysis"
+    )
+    candle_focus: CandleFocus = Field(
+        default=CandleFocus.CLOSE, description="Which candle element to use for trend analysis"
     )
 
     # Add validators for parameters
@@ -61,13 +63,13 @@ class SimpleTrendStrategyParameters(BaseStrategyParameters):
         return v
 
 
-class SimpleTrendStrategy(Strategy):
+class SimpleTrendStrategy(BaseStrategy):
     """Simple trend-following trading strategy implementation.
 
     This strategy implements a basic trend-following approach that goes long when
     the current price is higher than the price N periods ago, and short when it's lower.
     It's a straightforward implementation that demonstrates the basic structure
-    required for implementing a trading strategy in the system.
+    required for implementing a trading strategy in the new framework.
 
     The strategy is useful for:
     - Educational purposes and understanding strategy structure
@@ -78,6 +80,8 @@ class SimpleTrendStrategy(Strategy):
     ----------
         parameters_model: The parameter model class for this strategy, which
             includes additional parameters like lookback_periods.
+        version: The version of the strategy.
+        description: A description of what the strategy does.
 
     """
 
@@ -85,126 +89,94 @@ class SimpleTrendStrategy(Strategy):
     parameters_model: ClassVar[Type[SimpleTrendStrategyParameters]] = (
         SimpleTrendStrategyParameters
     )
-    version: str = "1.0.0"
-    description: str = "Simple trend-following trading strategy."
+    version: str = "2.0.0"
+    description: str = "Simple trend-following trading strategy example implementation."
 
-    def __init__(self, **kwargs):
-        """Initialize the simple trend strategy.
+    def generate_signals(self) -> None:
+        """Generate trading signals based on trend analysis.
 
-        Args:
-        ----
-            **kwargs: Keyword arguments passed to the parent Strategy class,
-                including exchanges, pairs, and strategy parameters.
+        This method implements the core trend-following logic:
+        - If current price > price N periods ago: generate LONG signal
+        - If current price < price N periods ago: generate SHORT signal
+        - If current price = price N periods ago: no signal
 
-        Note:
-        ----
-            Parameter validation is handled by the parent Strategy class
-            using the SimpleTrendStrategyParameters model.
+        The method iterates through all exchange-pair combinations and generates
+        appropriate signals based on the trend analysis.
 
         """
-        super().__init__(**kwargs)
-        # No need to explicitly validate parameters - already done in parent
+        self.logger.debug("Generating signals for simple trend strategy")
 
-    def _update_context(self, data: MultiLevelMarketData) -> None:
-        """Update the strategy's internal context with new market data.
+        # Get all exchange-pair combinations from the market data
+        for exchange, pair in self.data.get_exchange_pair_combinations():
+                try:
+                    # Get current price (most recent candle)
+                    _, current_price = self.data.get_value_from_candle(
+                        exchange,
+                        pair,
+                        self.parameters.candle_focus,
+                        index=-1,  # Most recent candle
+                    )
 
-        Args:
-        ----
-            data: Current market data.
+                    # Get historical price (N periods ago)
+                    _, historical_price = self.data.get_value_from_candle(
+                        exchange,
+                        pair,
+                        self.parameters.candle_focus,
+                        index=-(self.parameters.lookback_periods + 1),
+                    )
 
-        Note:
-        ----
-            This implementation simply stores the data and logs a debug
-            message. More complex strategies might perform additional
-            calculations or state updates.
+                    # Determine signal direction based on trend
+                    if current_price > historical_price:
+                        # Uptrend: go long
+                        direction = OrderDirection.LONG
+                        self.logger.debug(
+                            f"Uptrend detected for {pair} on {exchange}: "
+                            f"current={current_price} > historical={historical_price}"
+                        )
+                    elif current_price < historical_price:
+                        # Downtrend: go short
+                        direction = OrderDirection.SHORT
+                        self.logger.debug(
+                            f"Downtrend detected for {pair} on {exchange}: "
+                            f"current={current_price} < historical={historical_price}"
+                        )
+                    else:
+                        # No clear trend: skip this pair
+                        self.logger.debug(
+                            f"No clear trend for {pair} on {exchange}: "
+                            f"current={current_price} = historical={historical_price}"
+                        )
+                        continue
 
-        """
-        self.data = data
-        self.logger.debug("Strategy data context updated.")
+                    # Calculate position size (simplified: use a fixed percentage of portfolio)
+                    market_prices = self.data.get_current_market_prices(
+                        portfolio_currency=self.trading_manager.portfolio.portfolio_currency
+                    )
+                    portfolio_value = self.trading_manager.portfolio.get_total_value(market_prices)
+                    position_size_percentage = 0.05  # 5% of portfolio per position
+                    position_value = portfolio_value * position_size_percentage
+                    qty = position_value / current_price
 
-    def _update_targets(self) -> None:
-        """Update entry and exit targets based on current market conditions.
+                    # Create and add signal
+                    signal = Signal(
+                        pair=pair,
+                        direction=direction,
+                        price=current_price,
+                        qty=qty,
+                        exchange=exchange
+                    )
+                    
+                    self.signals.append(signal)
+                    self.logger.info(
+                        f"Generated {direction.value} signal for {pair} on {exchange}: "
+                        f"price={current_price}, qty={qty:.6f}"
+                    )
 
-        This implementation uses a simple trend-following approach:
-        - Entry target is set to the price N periods ago
-        - Exit target is set to the same price
-        - The lookback period is specified in the strategy parameters
+                except IndexError as e:
+                    # Not enough data or pair not found
+                    self.logger.warning(
+                        f"Insufficient data for trend analysis on {pair} ({exchange}): {e}"
+                    )
+                    continue
 
-        The strategy creates targets for each exchange and pair
-        combination, using the configured candle focus value.
-
-        """
-        # Simple trend following strategy: if price is higher than
-        # "lookback_periods" candles ago, go long, else go short
-        for exchange, pair in self.exchange_pairs.items():
-            # Use the lookback parameter from the model
-            try:
-                timestamp, target_value = self.data.get_value_from_candle(
-                    exchange,
-                    pair,
-                    self.params.candle_focus,
-                    index=-(self.params.lookback_periods + 1),
-                )
-                self.entry_targets[pair] = Target(target_value, 1, timestamp)
-                self.exit_targets[pair] = Target(target_value, 1, timestamp)
-            except IndexError:
-                message = (
-                    f"Not enough data history to look back "
-                    f"{self.params.lookback_periods} periods."
-                )
-                self.logger.warning(message)
-                raise BacktestingCycleStopSignal(message)
-
-    def _select_new_orders(self) -> List[Order]:
-        """Select which candidate orders to execute.
-
-        This implementation ensures only one order per pair is executed,
-        selecting the most profitable one based on the entry target price.
-
-        Returns:
-        -------
-            List of orders selected for execution.
-
-        Note:
-        ----
-            For each pair, if multiple candidate orders exist, the one
-            with the highest potential profit is selected. The profit
-            calculation differs for long and short positions.
-
-        """
-        self.logger.debug(
-            f"Selecting new orders out of candidate orders : {self.candidate_orders}"
-        )
-
-        new_orders = []
-
-        # We ensure that we do not have more than one open order per pair,
-        # and keep only the most profitable one
-
-        for pair in self.exchange_pairs.values():
-            candidate_orders = [
-                order for order in self.candidate_orders if order.pair == pair
-            ]
-
-            if len(candidate_orders) > 1:
-                # Keep only the most profitable order
-                order_to_keep = max(
-                    candidate_orders,
-                    key=lambda x: (
-                        self.entry_targets[pair].price - x.order_price
-                        if x.direction == OrderDirection.LONG
-                        else x.order_price - self.entry_targets[pair].price
-                    ),
-                )
-            elif len(candidate_orders) == 1:
-                order_to_keep = candidate_orders[0]
-            else:
-                continue
-
-            new_orders.append(order_to_keep)
-
-        self.candidate_orders = []
-
-        self.logger.debug(f"Selected new orders: {new_orders}")
-
-        return new_orders
+        self.logger.debug(f"Generated {len(self.signals)} signals total")

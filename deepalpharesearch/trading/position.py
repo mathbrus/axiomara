@@ -1,6 +1,7 @@
 from typing import Dict
 
-from deepalpharesearch.trading.utils import generate_random_id, split_pair
+from deepalpharesearch.trading.utils import split_pair
+from deepalpharesearch.utils import generate_random_id
 
 
 class Position:

@@ -71,9 +71,9 @@ class TradingManager:
         data: MultiLevelMarketData = None,
     ) -> None:
         """Submit all pending orders and simulate their execution if data is provided."""
-        for order in self.orderbook.pending_orders:
+        for order in self.orderbook.pending_operations:
             order.submit()
-            self.orderbook.update_order(order)
+            self.orderbook.update_operation(order)
             self.logger.debug(f"Order for {order.pair} on {order.exchange} submitted.")
 
         if data is not None:
@@ -85,15 +85,15 @@ class TradingManager:
         timestamp: int,
         ) -> None:
         """Submit all pending transfers."""
-        for transfer in self.transferbook.pending_transfers:
+        for transfer in self.transferbook.pending_operations:
             transfer.submit()
-            self.transfer.update_transfer(transfer)
+            self.transferbook.update_operation(transfer)
             self.logger.debug(
                 f"Transfer for {transfer.qty} {transfer.asset} from " \
                 f"{transfer.from_exchange} to {transfer.to_exchange} submitted."
             )
         if running_mode == RunningMode.BACKTESTING:
-            self._simulate_transfers_execution(transfer, timestamp)
+            self._simulate_transfers_execution(timestamp)
 
     def _simulate_orders_execution(self, data: MultiLevelMarketData) -> None:
         """Simulates the execution of submitted orders
@@ -113,7 +113,7 @@ class TradingManager:
             data: The data to use to simulate the orders execution.
 
         """
-        for order in self.orderbook.submitted_orders:
+        for order in self.orderbook.submitted_operations:
             simulated_execution_price, timestamp = self._simulate_execution_price(
                 order, data
             )
@@ -132,14 +132,14 @@ class TradingManager:
                 order.mark_as_filled(
                     simulated_execution_price, fee=fee, timestamp=timestamp
                 )
-                self.orderbook.update_order(order)
-                self.portfolio.account_for_filled_order(order)
+                self.orderbook.update_operation(order)
+                self.portfolio.account_for_filled_operation(order)
                 self.total_fees_paid += fee
 
                 self.logger.debug(f"Order {order.id} filled successfully.")
             else:
                 order.cancel(timestamp=timestamp)
-                self.orderbook.update_order(order)
+                self.orderbook.update_operation(order)
 
     def _simulate_transfers_execution(
         self,
@@ -157,18 +157,18 @@ class TradingManager:
         5. Removes handled transfers from the transferbook
 
         """
-        for transfer in self.transferbook.submitted_transfers:
+        for transfer in self.transferbook.submitted_operations:
             fee = 0.0  # TODO
             if self._has_sufficient_funding(transfer, fee):
                 transfer.mark_as_completed(fee=fee, timestamp=timestamp)
-                self.transferbook.update_transfer(transfer)
+                self.transferbook.update_operation(transfer)
                 self.portfolio.account_for_filled_operation(transfer)
                 self.total_fees_paid += fee
 
                 self.logger.debug(f"Transfer {transfer.id} completed successfully.")
             else:
                 transfer.cancel(timestamp=timestamp)
-                self.transferbook.update_transfer(transfer)
+                self.transferbook.update_operation(transfer)
 
     def _has_sufficient_funding(
         self, 

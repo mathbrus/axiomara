@@ -64,8 +64,8 @@ class Performance:
     def add_snapshot(
         self, 
         portfolio_value: float, 
-        total_fees_paid: float,
-        timestamp: int 
+        timestamp: int,
+        total_fees_paid: float = 0.0,
         ) -> None:
         """Add a snapshot of the performance at a given timestamp.
 
@@ -75,8 +75,8 @@ class Performance:
         Args:
         ----
             portfolio_value: The current portfolio value.
-            total_fees_paid: The total fees paid.
             timestamp: The timestamp in milliseconds.
+            total_fees_paid: The total fees paid. Defaults to 0.0.
 
         Note:
         ----

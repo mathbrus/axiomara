@@ -14,7 +14,7 @@ def create_pair(quote_asset: str, base_asset: str) -> str:
         The trading pair.
 
     """
-    return f"{quote_asset}/{base_asset}"
+    return f"{base_asset}/{quote_asset}"
 
 
 def split_pair(pair: str) -> Tuple[str, str]:

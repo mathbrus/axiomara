@@ -12,7 +12,7 @@ from deepalpharesearch.exceptions import (
     StrategyMetadataGenerationError,
     StrategyMetadataInsertionError,
 )
-from deepalpharesearch.strategy.strategy import Strategy, BaseStrategyParameters
+from deepalpharesearch.strategy.strategy import BaseStrategy, BaseStrategyParameters
 from deepalpharesearch.utils import generate_random_id
 from shared.minio.operations import upload_file
 from shared.minio.utils import read_strategy_from_object_store_as_text
@@ -57,7 +57,7 @@ class StrategyDataHandler:
         raw_code: str = None,
         name: str = None,
         version: str = None,
-    ) -> Strategy:
+    ) -> BaseStrategy:
         """Load the strategy class.
 
         Args:
@@ -96,8 +96,8 @@ class StrategyDataHandler:
             for obj in namespace.values():
                 if (
                     inspect.isclass(obj)
-                    and issubclass(obj, Strategy)
-                    and obj is not Strategy
+                    and issubclass(obj, BaseStrategy)
+                    and obj is not BaseStrategy
                 ):
                     self.strategy_class = obj
                 if (

@@ -162,15 +162,15 @@ class Trial:
                 self.strategy.run_cycle(data=masked_market_data)
 
                 self.performance.add_snapshot(
-                    self.strategy.trading_manager.portfolio.get_total_value(
+                    portfolio_value=self.strategy.trading_manager.portfolio.get_total_value(
                         market_prices=masked_market_data.get_current_market_prices(
                             portfolio_currency=self.experiment_config[
                                 "portfolio_currency"
                             ],
                         )
                     ),
-                    self.strategy.trading_manager.total_fees_paid,
-                    current_timestamp,
+                    timestamp=current_timestamp,
+                    total_fees_paid=self.strategy.trading_manager.total_fees_paid,
                 )
 
                 if current_timestamp == self.complete_market_data.last_timestamp:

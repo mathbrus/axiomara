@@ -30,7 +30,7 @@ class Rebalancer:
     def set_rebalance_exchanges(self, rebalance_exchanges: List[str]) -> None:
         self.rebalance_exchanges = rebalance_exchanges
 
-    def set_rebalancing_assets(self, rebalance_assets: List[str]) -> None:
+    def set_rebalance_assets(self, rebalance_assets: List[str]) -> None:
         self.rebalance_assets = rebalance_assets
 
     def set_rebalancing_strategy(self, rebalancing_strategy: RebalancingStrategy) -> None:
@@ -51,23 +51,23 @@ class Rebalancer:
                 portfolio=portfolio
             )
 
-    def update_rebalancing_uniform(
+    def _update_rebalancing_uniform(
         self, 
         portfolio: Portfolio,
         ) -> List[Transfer]:
         rebalancing_transfers = []
-        portfolio_assets_qty = portfolio.get_assets_qty()
+        portfolio_balances = portfolio.get_all_balances()
         for rebalance_asset in self.rebalance_assets:
-            total_asset_qty = portfolio_assets_qty[rebalance_asset]
-            target_asset_qty = total_asset_qty / len(self.rebalance_exchanges)
+            total_balance = portfolio_balances[rebalance_asset]
+            target_balance = total_balance / len(self.rebalance_exchanges)
             positive_deltas = {}
             negative_deltas = {}
             for rebalance_exchange in self.rebalance_exchanges:
-                exchange_qty = portfolio.get_balance(
+                exchange_balance = portfolio.get_balance(
                     asset=rebalance_asset,
                     exchange=rebalance_exchange
                     )
-                delta = exchange_qty - target_asset_qty
+                delta = exchange_balance - target_balance
                 if delta > 0.:
                     positive_deltas[rebalance_exchange] = delta
                 else:

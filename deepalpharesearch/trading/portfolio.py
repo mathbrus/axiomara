@@ -25,22 +25,22 @@ class Portfolio:
 
     def __init__(
         self,
-        initial_investment: Dict[str, float],
+        initial_balances: Dict[str, float],
         portfolio_currency: str,
     ):
         """Initialize the portfolio with initial balances.
 
         Args:
         ----
-            initial_investment: Dictionary mapping exchange names to their initial
-                investment amount in the portfolio currency.
+            initial_balances: Dictionary mapping exchange names to their initial
+                balance in the portfolio currency.
             portfolio_currency: The portfolio currency.
 
         """
         self._open_positions = {}
         self._closed_positions = {}
         self.portfolio_currency = portfolio_currency
-        self.portfolio_currency_balances = initial_investment
+        self.portfolio_currency_balances = initial_balances
 
     def account_for_filled_operation(self, operation: TradingOperation) -> None:
         """Account for a filled trading operation by updating the relevant positions.
@@ -118,28 +118,41 @@ class Portfolio:
 
         """
         if exchange is not None:
-            return self._open_positions[exchange][asset].qty
-        else:
-            total_balance = 0.0
-            asset_found = False
-            for exchange in self._open_positions.keys():
-                try:
-                    total_balance += self._open_positions[exchange][asset].qty
-                    asset_found = True
-                except KeyError:
-                    continue
-            if not asset_found:
+            if asset == self.portfolio_currency:
+                return self.portfolio_currency_balances[exchange]
+            elif asset in self._open_positions[exchange].keys():
+                return self._open_positions[exchange][asset].qty
+            else:
                 raise KeyError(
-                    f"Asset {asset} not found in any open positions of the portfolio."
+                    f"Asset {asset} not found in exchange {exchange} open positions of the portfolio."
                 )
-            return total_balance
-
-    def get_portfolio_currency_balance(self, exchange: str = None) -> float:
-        """Get the balance of the portfolio currency on one or all exchanges."""
-        if exchange is not None:
-            return self.portfolio_currency_balances[exchange]
         else:
-            return sum(self.portfolio_currency_balances.values())
+            if asset == self.portfolio_currency:
+                return sum(self.portfolio_currency_balances.values())
+            else:
+                total_balance = 0.0
+                asset_found = False
+                for exchange in self._open_positions.keys():
+                    if asset in self._open_positions[exchange].keys():
+                        total_balance += self._open_positions[exchange][asset].qty
+                        asset_found = True
+                if not asset_found:
+                    raise KeyError(
+                        f"Asset {asset} not found in any open positions of the portfolio."
+                    )
+                return total_balance
+
+    def get_all_balances(
+        self, 
+        ) -> Dict[str, float]:
+        """Get the balances of all assets in the portfolio, across all exchanges."""
+        balances = {}
+        for exchange in self._open_positions.keys():
+            for asset in self._open_positions[exchange].keys():
+                balances[asset] = self.get_balance(asset=asset, exchange=exchange)
+        balances[self.portfolio_currency] = self.get_balance(asset=self.portfolio_currency)
+
+        return balances
 
     def get_total_value(self, market_prices: Dict[str, float]) -> float:
         """Calculate the total value of the portfolio based on current market prices.
@@ -177,7 +190,7 @@ class Portfolio:
                         f"Cannot calculate total value of portfolio."
                     )
         
-        total_value += self.get_portfolio_currency_balance()
+        total_value += self.get_balance(asset=self.portfolio_currency)
 
         return total_value
 
@@ -203,19 +216,6 @@ class Portfolio:
 
         return exposures
 
-    def get_assets_qty(
-        self, 
-        ) -> Dict[str, float]:
-        """Get the qty of the assets in the portfolio, across all exchanges."""
-        assets_qty = {}
-        for exchange in self._open_positions.keys():
-            for asset, position in self._open_positions[exchange].items():
-                if asset not in assets_qty:
-                    assets_qty[asset] = 0.0
-                assets_qty[asset] += position.qty
-
-        return assets_qty
-
     @property
     def open_positions(self) -> List[Position]:
         """Get all open positions in the portfolio."""
@@ -233,6 +233,13 @@ class Portfolio:
             for _, position in self._closed_positions[exchange].items():
                 closed_positions.append(position)
         return closed_positions
+
+    @property
+    def positions(self) -> List[Position]:
+        """Get all positions in the portfolio."""
+        open_positions = self.open_positions
+        closed_positions = self.closed_positions
+        return open_positions + closed_positions
 
     def _close_position(self, exchange: str, asset: str) -> None:
         """Close a position.

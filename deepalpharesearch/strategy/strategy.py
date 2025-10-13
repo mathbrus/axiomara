@@ -184,9 +184,12 @@ class BaseStrategy(ABC):
 
     def update_rebalancing(self) -> None:
         """Update the rebalancing for the portfolio by preparing transfers."""
-        self.rebalancing_transfers = self.rebalancer.update_rebalancing(
-            portfolio=self.trading_manager.portfolio,
-        )
+        if len(self.parameters.rebalance_exchanges) > 1:
+            self.rebalancing_transfers = self.rebalancer.update_rebalancing(
+                portfolio=self.trading_manager.portfolio,
+            )
+        else:
+            self.rebalancing_transfers = []
 
     def apply_rebalancing(self) -> None:
         """Apply the portfolio currency rebalancing transfer operations."""
@@ -200,7 +203,7 @@ class BaseStrategy(ABC):
 
     def update_open_orders(self) -> None:
         """Pre-trade risk management : Update the open orders for the portfolio."""
-        open_orders = self.trading_manager.orderbook.submitted_orders
+        open_orders = self.trading_manager.orderbook.submitted_operations
         self.open_orders_to_cancel = self.risk_manager.update_open_orders(
             open_orders=open_orders
         )
@@ -278,7 +281,7 @@ class BaseStrategy(ABC):
     def on_preprocess_data(self) -> None:
         pass
 
-    def on_update_rebalacing(self) -> None:
+    def on_update_rebalancing(self) -> None:
         pass
 
     def on_update_open_orders(self) -> None:

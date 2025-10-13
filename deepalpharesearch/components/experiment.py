@@ -205,8 +205,8 @@ class Experiment:
         for i in range(self.benchmark_data.shape[0]):
 
             benchmark_pair = create_pair(
-                base_currency=self.benchmark_asset,
-                quote_currency=self.experiment_config["portfolio_currency"],
+                base_asset=self.benchmark_asset,
+                quote_asset=self.experiment_config["portfolio_currency"],
             )
             timestamp, _ = self.benchmark_data.get_value_from_candle(
                 exchange=self.benchmark_exchange,

@@ -44,7 +44,7 @@ class RiskManager:
         self.rebalance_exchange = None
 
         self._exposures = {}
-        self._assets_qty = {}
+        self._balances = {}
         self._realized_pnl = {}
         self._unrealized_pnl = {}
 
@@ -187,7 +187,7 @@ class RiskManager:
         self._exposures[self._current_cycle_timestamp] = portfolio.get_exposures(
             self._current_market_prices, total_portfolio_value
         )
-        self._assets_qty[self._current_cycle_timestamp] = portfolio.get_assets_qty()
+        self._balances[self._current_cycle_timestamp] = portfolio.get_all_balances()
 
         exposures_guardrails_orders = []
 
@@ -198,7 +198,7 @@ class RiskManager:
                     * total_portfolio_value
                     / self._current_market_prices[asset]
                 )
-                qty_to_sell = self._assets_qty[self._current_cycle_timestamp][asset] - max_allowed_qty
+                qty_to_sell = self._balances[self._current_cycle_timestamp][asset] - max_allowed_qty
                 pair_to_sell = create_pair(
                     base_asset=asset, 
                     quote_asset=self.portfolio_currency
