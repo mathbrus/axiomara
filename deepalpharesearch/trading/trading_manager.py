@@ -4,19 +4,18 @@ from typing import List
 from deepalpharesearch.data.market_data import MultiLevelMarketData
 from deepalpharesearch.trading.enums import CandleFocus, OperationType, OrderDirection, RunningMode
 from deepalpharesearch.trading.order import Order
-from deepalpharesearch.trading.orderbook import Orderbook
+from deepalpharesearch.trading.operation_book import OperationBook
 from deepalpharesearch.trading.portfolio import Portfolio
 from deepalpharesearch.trading.trading_operation import TradingOperation
 from deepalpharesearch.trading.transfer import Transfer
-from deepalpharesearch.trading.transferbook import Transferbook
 
 
 class TradingManager:
     """Trading manager for executing and managing trades.
 
-    This class handles the orderbook and interaction with exchanges.
-    It ensures proper order submission, as well as
-    funding validation and order simulation in backtesting mode.
+    This class handles the operations books and interaction with exchanges.
+    It ensures proper trading operations submission, as well as
+    funding validation and trading operation simulation in backtesting mode.
 
     Attributes
     ----------
@@ -43,8 +42,8 @@ class TradingManager:
         """
         self.logger = logging.getLogger(__name__)
 
-        self.orderbook = Orderbook()
-        self.transferbook = Transferbook()
+        self.orderbook = OperationBook()
+        self.transferbook = OperationBook()
         self.portfolio = portfolio
         self.running_mode = running_mode
 

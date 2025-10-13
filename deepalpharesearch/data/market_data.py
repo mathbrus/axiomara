@@ -44,7 +44,7 @@ class MultiLevelMarketData:
         self.shape = None
         self.last_timestamp = None
 
-    def _get_exchange_pair_combinations(self) -> List[Tuple[str, str]]:
+    def get_exchange_pair_combinations(self) -> List[Tuple[str, str]]:
         """Get all exchange-pair combinations from the data.
 
         Returns
@@ -135,7 +135,7 @@ class MultiLevelMarketData:
 
         """
         masked_market_data = MultiLevelMarketData()
-        for exchange, pair in self._get_exchange_pair_combinations():
+        for exchange, pair in self.get_exchange_pair_combinations():
             if timestamp_to > self.data.get(exchange).get(pair)["timestamp"].iloc[-1]:
                 logger.warning(
                     f"Tried to retrieve data up to timestamp {timestamp_to}, "
@@ -184,7 +184,7 @@ class MultiLevelMarketData:
             portfolio_currency: 1.0
         }  # The portfolio currency is always 1.0
         # Iterate through all exchanges and pairs to get the latest prices
-        for exchange, pair in self._get_exchange_pair_combinations():
+        for exchange, pair in self.get_exchange_pair_combinations():
             base_asset, quote_asset = split_pair(pair)
             if quote_asset == portfolio_currency:
                 market_prices[base_asset] = (
