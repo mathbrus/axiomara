@@ -1,7 +1,7 @@
 from typing import Dict, List
 
-from deepalpharesearch.trading.enums import OperationStatus, OrderDirection
-from deepalpharesearch.trading.order import Order
+from deepalpharesearch.trading.enums import OperationStatus, OperationType, OrderDirection
+from deepalpharesearch.trading.trading_operation import TradingOperation
 from deepalpharesearch.trading.position import Position
 
 
@@ -42,60 +42,60 @@ class Portfolio:
         self.portfolio_currency = portfolio_currency
         self.portfolio_currency_balances = initial_investment
 
-    def account_for_filled_order(self, order: Order) -> None:
-        """Account for a filled order by updating the relevant positions.
-
-        This method updates the portfolio positions based on the order's:
-        - Direction (LONG/SHORT)
-        - Quantity
-        - Price
-        - Exchange
-        - Trading pair
+    def account_for_filled_operation(self, operation: TradingOperation) -> None:
+        """Account for a filled trading operation by updating the relevant positions.
 
         Args:
         ----
-            order: The filled order to account for.
+            operation: The filled operation to account for.
 
         Raises:
         ------
-            AssertionError: If the order is not in FILLED status.
+            AssertionError: If the operation is not in FILLED status.
 
         """
-        assert order.status == OperationStatus.FILLED
+        assert operation.status == OperationStatus.FILLED
 
-        if order.direction == OrderDirection.LONG:
+        if operation.type == OperationType.TRANSFER:
+            transfer = operation
+            # TODO : implement for non portfolio_currency Transfers
+            self.portfolio_currency_balances[transfer.to_exchange] += transfer.qty
+            self.portfolio_currency_balances[transfer.from_exchange] -= transfer.qty + transfer.fee
+        elif operation.type == OperationType.ORDER:
+            order = operation
+            if order.direction == OrderDirection.LONG:
 
-            base_asset_qty_delta = order.qty - order.fee
-            quote_asset_qty_delta = -(order.qty * order.filled_price)
+                base_asset_qty_delta = order.qty - order.fee
+                quote_asset_qty_delta = -(order.qty * order.filled_price)
 
-            # TODO : verify if we have an open position
-            self._open_positions[order.exchange][order.base_asset].apply_delta(
-                delta=base_asset_qty_delta,
-                price=order.filled_price,
-            )
+                # TODO : verify if we have an open position
+                self._open_positions[order.exchange][order.base_asset].apply_delta(
+                    delta=base_asset_qty_delta,
+                    price=order.filled_price,
+                )
 
-            # Todo implement case where quote asset is not the portfolio currency
-            self.portfolio_currency_balances[order.exchange] += quote_asset_qty_delta
+                # Todo implement case where quote asset is not the portfolio currency
+                self.portfolio_currency_balances[order.exchange] += quote_asset_qty_delta
 
-            if self._open_positions[order.exchange][order.base_asset].is_closed:
-                self._close_position(order.exchange, order.base_asset)
+                if self._open_positions[order.exchange][order.base_asset].is_closed:
+                    self._close_position(order.exchange, order.base_asset)
 
-        elif order.direction == OrderDirection.SHORT:
+            elif order.direction == OrderDirection.SHORT:
 
-            base_asset_qty_delta = -order.qty
-            quote_asset_qty_delta = order.qty * order.filled_price - order.fee
+                base_asset_qty_delta = -order.qty
+                quote_asset_qty_delta = order.qty * order.filled_price - order.fee
 
-            # TODO : verify if we have an open position
-            self._open_positions[order.exchange][order.base_asset].apply_delta(
-                delta=base_asset_qty_delta,
-                price=order.filled_price,
-            )
+                # TODO : verify if we have an open position
+                self._open_positions[order.exchange][order.base_asset].apply_delta(
+                    delta=base_asset_qty_delta,
+                    price=order.filled_price,
+                )
 
-            # Todo implement case where quote asset is not the portfolio currency
-            self.portfolio_currency_balances[order.exchange] += quote_asset_qty_delta
+                # Todo implement case where quote asset is not the portfolio currency
+                self.portfolio_currency_balances[order.exchange] += quote_asset_qty_delta
 
-            if self._open_positions[order.exchange][order.base_asset].is_closed:
-                self._close_position(order.exchange, order.base_asset)
+                if self._open_positions[order.exchange][order.base_asset].is_closed:
+                    self._close_position(order.exchange, order.base_asset)
 
     def get_balance(self, asset: str, exchange: str = None) -> float:
         """Get the balance for a specific asset on one or all exchanges.
@@ -197,6 +197,8 @@ class Portfolio:
         exposures = {}
         for exchange in self._open_positions.keys():
             for asset, position in self._open_positions[exchange].items():
+                if asset not in exposures:
+                    exposures[asset] = 0.0
                 exposures[asset] += position.qty * market_prices[asset] / total_portfolio_value
 
         return exposures
@@ -208,6 +210,8 @@ class Portfolio:
         assets_qty = {}
         for exchange in self._open_positions.keys():
             for asset, position in self._open_positions[exchange].items():
+                if asset not in assets_qty:
+                    assets_qty[asset] = 0.0
                 assets_qty[asset] += position.qty
 
         return assets_qty

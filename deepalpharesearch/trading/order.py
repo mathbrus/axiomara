@@ -1,4 +1,5 @@
 from deepalpharesearch.trading.enums import (
+    OperationType,
     OrderDirection,
     OrderTIF,
     OrderType,
@@ -16,6 +17,7 @@ class Order(TradingOperation):
 
     Attributes
     ----------
+        type: Which OperationType the class represents.
         pair: Trading pair (e.g., 'BTC/USD').
         base_asset: The base asset of the trading pair.
         quote_asset: The quote asset of the trading pair.
@@ -35,6 +37,8 @@ class Order(TradingOperation):
         termination_ts: Timestamp when the order was terminated.
 
     """
+
+    type = OperationType.ORDER
 
     def __init__(
         self,

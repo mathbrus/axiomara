@@ -7,6 +7,7 @@ from typing import Type, ClassVar
 from deepalpharesearch.data.market_data import MultiLevelMarketData
 from deepalpharesearch.trading.enums import RunningMode, RebalancingStrategy
 from deepalpharesearch.trading.portfolio import Portfolio
+from deepalpharesearch.trading.rebalancer import Rebalancer
 from deepalpharesearch.trading.risk_manager import RiskManager
 from deepalpharesearch.trading.trading_manager import TradingManager
 
@@ -39,9 +40,10 @@ class BaseStrategyParameters(BaseModel):
     individual_stop_loss: float = Field(
         0.2, description="Individual position stop loss percentage"
     )
-    max_single_exposure: float = Field(0.2, description="Max exposure to single asset")
-    max_open_orders: int = Field(10, description="Max number of open orders")
-    rebalance_exchanges: list = Field(["binance"], description="Exchanges to rebalance on")
+    max_single_exposure: float = Field(0.2, description="Max exposure to single asset.")
+    max_open_orders: int = Field(10, description="Max number of open orders.")
+    rebalance_exchanges: list = Field(["binance"], description="Exchanges to rebalance on.")
+    rebalance_assets: list = Field(["USDT"], description="Assets to rebalance.")
     rebalancing_strategy: RebalancingStrategy = Field(RebalancingStrategy.UNIFORM, 
         description="Strategy to use for base currency rebalancing."
     )
@@ -79,7 +81,7 @@ class BaseStrategy(ABC):
     version: str = None
     description: str = None
 
-    def __init__(self, portfolio: Portfolio, running_mode: RunningMode, **kwargs):
+    def __init__(self, portfolio: Portfolio, running_mode: RunningMode, **kwargs) -> None:
         self.logger = logging.getLogger(__name__)
 
         # Validate parameters using the specific model for this strategy
@@ -103,6 +105,7 @@ class BaseStrategy(ABC):
         self.risk_manager.set_max_single_exposure(self.parameters.max_single_exposure)
         self.risk_manager.set_max_open_orders(self.parameters.max_open_orders)
         self.rebalancer.set_rebalance_exchanges(self.parameters.rebalance_exchanges)
+        self.rebalancer.set_rebalance_assets(self.parameters.rebalance_assets)
         self.rebalancer.set_rebalancing_strategy(self.parameters.rebalancing_strategy)
         self.rebalancer.set_rebalancing_strategy_margin(self.parameters.rebalancing_strategy_margin)
 
@@ -120,7 +123,7 @@ class BaseStrategy(ABC):
         # Child classes must fill self.required_eac
         self.required_eac = []
 
-    def run_cycle(self, data: MultiLevelMarketData):
+    def run_cycle(self, data: MultiLevelMarketData) -> None:
 
         self._execution_start_timestamp = time.time()
 
@@ -165,7 +168,7 @@ class BaseStrategy(ABC):
 
     # -------- Base implementations --------
 
-    def update_data(self, data):
+    def update_data(self, data: MultiLevelMarketData) -> None:
         """Replaces the data with the latest market data."""
         self.data = data
         current_cycle_timestamp = self.data.last_timestamp
@@ -174,34 +177,35 @@ class BaseStrategy(ABC):
         )
         self.risk_manager.update_market_prices(current_market_prices)
         self.risk_manager.update_cycle_timestamp(current_cycle_timestamp)
-        self.rebalancer.update_cycle_timestamp(current_cycle_timestamp)
 
-    def preprocess_data(self):
+    def preprocess_data(self) -> None:
         """Preprocesses the data to be used in the strategy."""
         pass
 
-    def update_rebalancing(self):
+    def update_rebalancing(self) -> None:
         """Update the rebalancing for the portfolio by preparing transfers."""
         self.rebalancing_transfers = self.rebalancer.update_rebalancing(
             portfolio=self.trading_manager.portfolio,
         )
 
-    def apply_rebalancing(self):
+    def apply_rebalancing(self) -> None:
         """Apply the portfolio currency rebalancing transfer operations."""
         self.trading_manager.add_transfers(self.rebalancing_transfers)
         self.trading_manager.submit_all_pending_transfers(
-            running_mode=self.running_mode
+            running_mode=self.running_mode,
+            # TODO : Find if the timestamp can be solved in a cleaner way
+            timestamp=self.risk_manager._current_cycle_timestamp
         )
         self.rebalancing_transfers = []
 
-    def update_open_orders(self):
+    def update_open_orders(self) -> None:
         """Pre-trade risk management : Update the open orders for the portfolio."""
         open_orders = self.trading_manager.orderbook.submitted_orders
         self.open_orders_to_cancel = self.risk_manager.update_open_orders(
             open_orders=open_orders
         )
 
-    def apply_open_orders_guardrails(self):
+    def apply_open_orders_guardrails(self) -> None:
         """Apply the open orders guardrails to the portfolio."""
         timestamp = self.data.last_timestamp
         self.trading_manager.cancel_orders(
@@ -210,88 +214,90 @@ class BaseStrategy(ABC):
         )
         self.open_orders_to_cancel = []
 
-    def update_pnl(self):
+    def update_pnl(self) -> None:
         """Pre-trade risk management : Update the pnl for the portfolio."""
         self.pnl_guardrails_orders = self.risk_manager.update_pnl(
             portfolio=self.trading_manager.portfolio,
         )
 
-    def apply_pnl_guardrails(self):
+    def apply_pnl_guardrails(self) -> None:
         """Apply the pnl guardrails to the portfolio."""
         self.trading_manager.add_orders(self.pnl_guardrails_orders)
         data = self.data if self.running_mode == RunningMode.BACKTESTING else None
         self.trading_manager.submit_all_pending_orders(data)
         self.pnl_guardrails_orders = []
 
-    def update_exposures(self):
+    def update_exposures(self) -> None:
         """Pre-trade risk management : Update the exposures for the portfolio."""
         self.exposure_guardrails_orders = self.risk_manager.update_exposures(
             portfolio=self.trading_manager.portfolio,
             rebalance_exchange=self.parameters.rebalance_exchange,
         )
 
-    def apply_exposure_guardrails(self):
+    def apply_exposure_guardrails(self) -> None:
         """Apply the exposure guardrails to the portfolio."""
         self.trading_manager.add_orders(self.exposure_guardrails_orders)
         data = self.data if self.running_mode == RunningMode.BACKTESTING else None
         self.trading_manager.submit_all_pending_orders(data)
         self.exposure_guardrails_orders = []
 
-    def generate_orders(self):
+    def generate_orders(self) -> None:
         for signal in self.signals:
             order = signal.to_order()
             self.candidates_orders.append(order)
 
-    def validate_orders(self):
+    def validate_orders(self) -> None:
         # Make sure that the orders are within the risk limits
         self.validated_orders = self.risk_manager.validate_orders(
             self.candidates_orders
         )
 
-    def submit_orders(self):
+    def submit_orders(self) -> None:
         self.trading_manager.add_orders(self.validated_orders)
         data = self.data if self.running_mode == RunningMode.BACKTESTING else None
         self.trading_manager.submit_all_pending_orders(data)
 
-    def log_cycle(self):
+    def log_cycle(self) -> None:
         execution_time = time.time() - self._execution_start_timestamp
         self.logger.info(f"Cycle execution time: {execution_time} milliseconds.")
 
-    def cleanup(self):
+    def cleanup(self) -> None:
         # Reset temporary state variables
         self.signals = []
         self.candidates_orders = []
+        self.validated_orders = []
+        self.rebalancing_transfers = []
 
     # -------- Mandatory child override --------
     @abstractmethod
-    def generate_signals(self):
+    def generate_signals(self) -> None:
         """User must implement strategy logic"""
         pass
 
     # -------- Optional hooks --------
-    def on_preprocess_data(self):
+    def on_preprocess_data(self) -> None:
         pass
 
-    def on_update_rebalacing(self):
+    def on_update_rebalacing(self) -> None:
         pass
 
-    def on_update_open_orders(self):
+    def on_update_open_orders(self) -> None:
         pass
 
-    def on_update_pnl(self):
+    def on_update_pnl(self) -> None:
         pass
 
-    def on_update_exposures(self):
+    def on_update_exposures(self) -> None:
         pass
 
-    def on_validate_orders(self):
+    def on_validate_orders(self) -> None:
         pass
 
-    def on_submit_orders(self):
+    def on_submit_orders(self) -> None:
         pass
 
-    def on_log_cycle(self):
+    def on_log_cycle(self) -> None:
         pass
 
-    def on_cleanup(self):
+    def on_cleanup(self) -> None:
         pass

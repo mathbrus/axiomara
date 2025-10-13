@@ -137,4 +137,16 @@ class RebalancingStrategy(Enum):
 
     def __str__(self):
         return f"{self.name.lower()}"
+
+class OperationType(Enum):
+    """Operation type.
+
+    This enum represents the different possible operation types.
+    """
+
+    ORDER = "order"
+    TRANSFER = "transfer"
+
+    def __str__(self):
+        return f"{self.name.lower()}"
         

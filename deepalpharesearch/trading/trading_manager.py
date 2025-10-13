@@ -2,10 +2,12 @@ import logging
 from typing import List
 
 from deepalpharesearch.data.market_data import MultiLevelMarketData
-from deepalpharesearch.trading.enums import CandleFocus, OrderDirection, RunningMode
+from deepalpharesearch.trading.enums import CandleFocus, OperationType, OrderDirection, RunningMode
 from deepalpharesearch.trading.order import Order
 from deepalpharesearch.trading.orderbook import Orderbook
 from deepalpharesearch.trading.portfolio import Portfolio
+from deepalpharesearch.trading.trading_operation import TradingOperation
+from deepalpharesearch.trading.transfer import Transfer
 from deepalpharesearch.trading.transferbook import Transferbook
 
 
@@ -78,7 +80,11 @@ class TradingManager:
         if data is not None:
             self._simulate_orders_execution(data)
 
-    def submit_all_pending_transfers(self, running_mode: RunningMode) -> None:
+    def submit_all_pending_transfers(
+        self, 
+        running_mode: RunningMode,
+        timestamp: int,
+        ) -> None:
         """Submit all pending transfers."""
         for transfer in self.transferbook.pending_transfers:
             transfer.submit()
@@ -88,7 +94,7 @@ class TradingManager:
                 f"{transfer.from_exchange} to {transfer.to_exchange} submitted."
             )
         if running_mode == RunningMode.BACKTESTING:
-            self._simulate_transfers_execution(transfer)
+            self._simulate_transfers_execution(transfer, timestamp)
 
     def _simulate_orders_execution(self, data: MultiLevelMarketData) -> None:
         """Simulates the execution of submitted orders
@@ -119,7 +125,11 @@ class TradingManager:
                     f"Order {order.id} is not in execution territory."
                 )
                 continue
-            if self._has_sufficient_funding(order, simulated_execution_price, fee):
+            if self._has_sufficient_funding(
+                order, 
+                fee, 
+                simulated_execution_price
+            ):
                 order.mark_as_filled(
                     simulated_execution_price, fee=fee, timestamp=timestamp
                 )
@@ -132,62 +142,101 @@ class TradingManager:
                 order.cancel(timestamp=timestamp)
                 self.orderbook.update_order(order)
 
+    def _simulate_transfers_execution(
+        self,
+        timestamp: int
+        ) -> None:
+        """Simulates the execution of submitted transfers
+        found in the transferbook.
+
+        For each submitted transfer:
+
+        1. Checks if there is sufficient funding
+        2. Cancels transfer if there is insufficient funding
+        3. Fills transfer if there is sufficient funding
+        4. Updates the portfolio balances
+        5. Removes handled transfers from the transferbook
+
+        """
+        for transfer in self.transferbook.submitted_transfers:
+            fee = 0.0  # TODO
+            if self._has_sufficient_funding(transfer, fee):
+                transfer.mark_as_completed(fee=fee, timestamp=timestamp)
+                self.transferbook.update_transfer(transfer)
+                self.portfolio.account_for_filled_operation(transfer)
+                self.total_fees_paid += fee
+
+                self.logger.debug(f"Transfer {transfer.id} completed successfully.")
+            else:
+                transfer.cancel(timestamp=timestamp)
+                self.transferbook.update_transfer(transfer)
+
     def _has_sufficient_funding(
         self, 
-        order: Order, 
-        simulated_execution_price: float, 
-        fee: float
+        operation: TradingOperation,
+        fee: float,
+        simulated_execution_price: float = None
     ) -> bool:
-        """Check if there is sufficient funding to execute the order.
-
-        This method verifies if the portfolio has enough balance to execute
-        the order based on its direction (LONG or SHORT).
+        """Check if there is sufficient funding to execute the operation.
 
         Args:
         ----
-            order: The order to check funding for.
-            simulated_execution_price: The simulated execution price of the order.
-            fee: The trading fee of the order.
+            operation: The operation to check funding for.
+            fee: The trading fee of the operation.
+            simulated_execution_price: The simulated execution price in case the operation is an order.
 
         Returns:
         -------
             True if there is sufficient funding, False otherwise.
 
-        Note:
-        ----
-            For LONG orders, checks if there's enough base asset balance.
-            For SHORT orders, checks if there's enough base asset balance.
-
         """
-        if order.direction == OrderDirection.LONG:
+        if operation.type == OperationType.ORDER:
+            order = operation
+            if order.direction == OrderDirection.LONG:
+                available_balance = self.portfolio.get_balance(
+                    order.exchange, order.quote_asset
+                )
+                if available_balance >= order.qty * simulated_execution_price + fee:
+                    return True
+                else:
+                    self.logger.debug(
+                        f"'{order.direction}' order failed : "
+                        f"Available balance of "
+                        f"{available_balance} "
+                        f"{order.quote_asset} is smaller than required amount of "
+                        f"{order.qty * simulated_execution_price + fee}."
+                    )
+            elif order.direction == OrderDirection.SHORT:
+                available_balance = self.portfolio.get_balance(
+                    order.exchange, order.base_asset
+                )
+                if available_balance >= order.qty + fee:
+                    return True
+                else:
+                    self.logger.debug(
+                        f"'{order.direction}' order failed : "
+                        f"Available balance of "
+                        f"{available_balance} "
+                        f"{order.base_asset} is smaller than required amount of "
+                        f"{order.qty + fee}."
+                    )
+            return False
+        elif operation.type == OperationType.Transfer:
+            transfer = operation
             available_balance = self.portfolio.get_balance(
-                order.exchange, order.quote_asset
+                transfer.from_exchange, transfer.asset
             )
-            if available_balance >= order.qty * simulated_execution_price + fee:
+            if available_balance >= transfer.qty + fee:
                 return True
             else:
                 self.logger.debug(
-                    f"'{order.direction}' order failed : "
+                    f"'Transfer from {transfer.from_exchange} failed: "
                     f"Available balance of "
                     f"{available_balance} "
-                    f"{order.quote_asset} is smaller than required amount of "
-                    f"{order.qty * simulated_execution_price + fee}."
+                    f"{transfer.asset} is smaller than required amount of "
+                    f"{transfer.qty + fee}."
                 )
-        elif order.direction == OrderDirection.SHORT:
-            available_balance = self.portfolio.get_balance(
-                order.exchange, order.base_asset
-            )
-            if available_balance >= order.qty + fee:
-                return True
-            else:
-                self.logger.debug(
-                    f"'{order.direction}' order failed : "
-                    f"Available balance of "
-                    f"{available_balance} "
-                    f"{order.base_asset} is smaller than required amount of "
-                    f"{order.qty + fee}."
-                )
-        return False
+                return False
 
     def _simulate_execution_price(
         self, order: Order, data: MultiLevelMarketData

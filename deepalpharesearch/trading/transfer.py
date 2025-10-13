@@ -1,3 +1,4 @@
+from deepalpharesearch.trading.enums import OperationType
 from deepalpharesearch.trading.trading_operation import TradingOperation
 
 
@@ -10,10 +11,11 @@ class Transfer(TradingOperation):
 
     Attributes
     ----------
+        type: Which OperationType the class represents.
         asset: The asset to transfer.
         from_exchange: The exchange to transfer from.
         to_exchange: The exchange to transfer to.
-        amount: The amount to transfer.
+        qty: The quantity to transfer.
         id: Unique identifier for the transfer.
         creation_ts: Timestamp when the transfer was created.
         status: Current status of the transfer.
@@ -22,12 +24,14 @@ class Transfer(TradingOperation):
         termination_ts: Timestamp when the transfer was terminated.
     """
 
+    type = OperationType.TRANSFER
+
     def __init__(
         self,
         asset: str,
         from_exchange: str, 
         to_exchange: str, 
-        amount: float,
+        qty: float,
         creation_ts: int = None,
     ):
         """Initialize the transfer.
@@ -37,12 +41,12 @@ class Transfer(TradingOperation):
             asset: The asset to transfer.
             from_exchange: The exchange to transfer from.
             to_exchange: The exchange to transfer to.
-            amount: The amount to transfer.
+            qty: The quantity to transfer.
             creation_ts: Timestamp when the transfer was created.
                 If not provided, uses the current time.
         """
         # Initialize parent class with amount as qty and creation_ts
-        super().__init__(qty=amount, creation_ts=creation_ts)
+        super().__init__(qty=qty, creation_ts=creation_ts)
         
         # Transfer-specific attributes
         self.asset = asset

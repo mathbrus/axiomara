@@ -111,6 +111,7 @@ class Trial:
             self.strategy.logger.addHandler(self.logs_handler)
             self.strategy.trading_manager.logger.addHandler(self.logs_handler)
             self.strategy.risk_manager.logger.addHandler(self.logs_handler)
+            self.strategy.rebalancer.logger.addHandler(self.logs_handler)
 
     def run(self) -> tuple[TrialStatus, str]:
         """Run the backtesting simulation.
@@ -214,6 +215,7 @@ class Trial:
             self.strategy.logger.removeHandler(self.logs_handler)
             self.strategy.trading_manager.logger.removeHandler(self.logs_handler)
             self.strategy.risk_manager.logger.removeHandler(self.logs_handler)
+            self.strategy.rebalancer.logger.removeHandler(self.logs_handler)
             self.logs_handler.close()
 
             self.traceback_logger.removeHandler(self.traceback_handler)

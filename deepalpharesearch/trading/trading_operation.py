@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from abc import ABC, abstractmethod
+from abc import ABC
 
 from deepalpharesearch.trading.exceptions import TradingOperationError
 from deepalpharesearch.trading.enums import OperationStatus
@@ -16,7 +16,8 @@ class TradingOperation(ABC):
 
     Attributes
     ----------
-        operation_id: Unique identifier for the operation.
+        type: Which OperationType the class represents.
+        id: Unique identifier for the operation.
         creation_ts: Timestamp when the operation was created.
         status: Current status of the operation.
         previous_status: Previous status of the operation.
@@ -25,6 +26,8 @@ class TradingOperation(ABC):
         exchange: Exchange name where the operation takes place.
 
     """
+
+    type = None
 
     def __init__(
         self,
