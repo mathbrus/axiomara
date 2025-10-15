@@ -113,7 +113,7 @@ class SimpleTrendStrategy(BaseStrategy):
                     _, current_price = self.data.get_value_from_candle(
                         exchange,
                         pair,
-                        self.parameters.candle_focus,
+                        self.parameters.candle_focus.value,
                         index=-1,  # Most recent candle
                     )
 
@@ -121,7 +121,7 @@ class SimpleTrendStrategy(BaseStrategy):
                     _, historical_price = self.data.get_value_from_candle(
                         exchange,
                         pair,
-                        self.parameters.candle_focus,
+                        self.parameters.candle_focus.value,
                         index=-(self.parameters.lookback_periods + 1),
                     )
 
@@ -163,7 +163,8 @@ class SimpleTrendStrategy(BaseStrategy):
                         direction=direction,
                         price=current_price,
                         qty=qty,
-                        exchange=exchange
+                        exchange=exchange,
+                        order_creation_ts=self.data.last_timestamp,
                     )
                     
                     self.signals.append(signal)

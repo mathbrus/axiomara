@@ -137,7 +137,7 @@ class RiskManager:
                     pair=position.pair,
                     direction=OrderDirection.SHORT,
                     qty=position.qty,
-                    type=OrderType.MARKET,
+                    order_type=OrderType.MARKET,
                     exchange=position.exchange,
                     creation_ts=self._current_cycle_timestamp,
                 )
@@ -192,7 +192,7 @@ class RiskManager:
                             pair=position.pair,
                             direction=OrderDirection.SHORT,
                             qty=qty_to_sell,
-                            type=OrderType.MARKET,
+                            order_type=OrderType.MARKET,
                             exchange=position.exchange,
                             creation_ts=self._current_cycle_timestamp,
                         )

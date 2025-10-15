@@ -197,8 +197,7 @@ class BaseStrategy(ABC):
         self.trading_manager.add_transfers(self.rebalancing_transfers)
         self.trading_manager.submit_all_pending_transfers(
             running_mode=self.running_mode,
-            # TODO : Find if the timestamp can be solved in a cleaner way
-            timestamp=self.risk_manager._current_cycle_timestamp
+            timestamp=self.data.last_timestamp
         )
         self.rebalancing_transfers = []
 
@@ -291,6 +290,9 @@ class BaseStrategy(ABC):
         pass
 
     def on_update_exposures(self) -> None:
+        pass
+
+    def on_generate_orders(self) -> None:
         pass
 
     def on_validate_orders(self) -> None:

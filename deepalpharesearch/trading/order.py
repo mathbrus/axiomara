@@ -4,6 +4,7 @@ from deepalpharesearch.trading.enums import (
     OrderTIF,
     OrderType,
 )
+from deepalpharesearch.trading.exceptions import TradingOperationError
 from deepalpharesearch.trading.trading_operation import TradingOperation
 from deepalpharesearch.trading.utils import split_pair
 
@@ -23,7 +24,7 @@ class Order(TradingOperation):
         quote_asset: The quote asset of the trading pair.
         direction: Order direction (LONG/SHORT).
         qty: Quantity of the base asset to trade.
-        type: Order type (LIMIT/MARKET).
+        order_type: Order type (LIMIT/MARKET).
         time_in_force: Time in force setting.
         exchange: Exchange name.
         id: Unique identifier for the order.
@@ -36,6 +37,14 @@ class Order(TradingOperation):
         fee: Trading fee for the order.
         termination_ts: Timestamp when the order was terminated.
 
+    Note:
+    ----
+        If price is not provided, the order is a market order.
+        If time_in_force is not provided, the order is a good till canceled order.
+        If order_type is not provided, the order is a market order.
+
+        If both price is set and market order is specified, the order becomes a LIMIT order.
+
     """
 
     type = OperationType.ORDER
@@ -44,11 +53,11 @@ class Order(TradingOperation):
         self,
         pair: str,
         direction: OrderDirection,
-        price: float,
         qty: float,
-        type: OrderType,
-        time_in_force: OrderTIF,
         exchange: str,
+        order_type: OrderType = OrderType.MARKET,
+        price: float = None,
+        time_in_force: OrderTIF = OrderTIF.GTC,
         creation_ts: int = None,
     ):
         """Initialize a new order.
@@ -59,11 +68,15 @@ class Order(TradingOperation):
             direction: Order direction (LONG/SHORT).
             price: Order price in terms of the quote asset.
             qty: Order quantity of the base asset.
-            type: Order type (LIMIT/MARKET).
+            order_type: Order type (LIMIT/MARKET).
             time_in_force: Time in force setting.
             exchange: Exchange name.
             creation_ts: Timestamp when the order was created.
         """
+
+        if price is not None and order_type == OrderType.MARKET:
+            order_type = OrderType.LIMIT
+
         # Initialize parent class with qty and creation_ts
         super().__init__(qty=qty, creation_ts=creation_ts)
         
@@ -71,7 +84,7 @@ class Order(TradingOperation):
         self.pair = pair
         self.base_asset, self.quote_asset = split_pair(self.pair)
         self.direction = direction
-        self.type = type
+        self.order_type = order_type
         self.time_in_force = time_in_force
         self.exchange = exchange
         
