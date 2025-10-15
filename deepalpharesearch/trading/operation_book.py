@@ -49,21 +49,21 @@ class OperationBook:
         self._MAPPING[operation.status][operation.id] = operation
 
     @property
-    def pending_operations(self) -> Dict[str, TradingOperation]:
+    def pending_operations(self) -> list[TradingOperation]:
         """Get all pending operations in the operations book."""
-        return self._pending_operations.values()
+        return list(self._pending_operations.values())
 
     @property
-    def submitted_operations(self) -> Dict[str, TradingOperation]:
+    def submitted_operations(self) -> list[TradingOperation]:
         """Get all submitted operations in the operations book."""
-        return self._submitted_operations.values()
+        return list(self._submitted_operations.values())
 
     @property
-    def filled_operations(self) -> Dict[str, TradingOperation]:
+    def filled_operations(self) -> list[TradingOperation]:
         """Get all filled operations in the operations book."""
-        return self._filled_operations.values()
+        return list(self._filled_operations.values())
 
     @property
-    def canceled_operations(self) -> Dict[str, TradingOperation]:
+    def canceled_operations(self) -> list[TradingOperation]:
         """Get all canceled operations in the operations book."""
-        return self._canceled_operations.values()
+        return list(self._canceled_operations.values())

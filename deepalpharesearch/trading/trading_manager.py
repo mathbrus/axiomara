@@ -1,3 +1,4 @@
+import copy
 import logging
 from typing import List
 
@@ -52,18 +53,18 @@ class TradingManager:
     def add_orders(self, orders: List[Order]) -> None:
         """Add orders to the orderbook."""
         for order in orders:
-            self.orderbook.add_order(order)
+            self.orderbook.add_operation(order)
 
     def add_transfers(self, transfers: List[Transfer]) -> None:
         """Add transfers to the transferbook."""
         for transfer in transfers:
-            self.transferbook.add_transfer(transfer)
+            self.transferbook.add_operation(transfer)
 
     def cancel_orders(self, orders: List[Order], timestamp: int) -> None:
         """Cancel orders from the orderbook."""
         for order in orders:
             order.cancel(timestamp=timestamp)
-            self.orderbook.update_order(order)
+            self.orderbook.update_operation(order)
             self.logger.debug(f"Order for {order.pair} on {order.exchange} canceled.")
 
     def submit_all_pending_orders(
@@ -71,7 +72,8 @@ class TradingManager:
         data: MultiLevelMarketData = None,
     ) -> None:
         """Submit all pending orders and simulate their execution if data is provided."""
-        for order in self.orderbook.pending_operations:
+        pending_orders = copy.deepcopy(self.orderbook.pending_operations)
+        for order in pending_orders:
             order.submit()
             self.orderbook.update_operation(order)
             self.logger.debug(f"Order for {order.pair} on {order.exchange} submitted.")
@@ -85,7 +87,8 @@ class TradingManager:
         timestamp: int,
         ) -> None:
         """Submit all pending transfers."""
-        for transfer in self.transferbook.pending_operations:
+        pending_transfers = copy.deepcopy(self.transferbook.pending_operations)
+        for transfer in pending_transfers:
             transfer.submit()
             self.transferbook.update_operation(transfer)
             self.logger.debug(
@@ -242,7 +245,7 @@ class TradingManager:
     ) -> tuple[float, int]:
         """Simulate the execution price of an order based on latest candle."""
         last_price = data.get_value_from_candle(
-            order.exchange, order.pair, CandleFocus.CLOSE, index=-1
+            order.exchange, order.pair, CandleFocus.CLOSE.value, index=-1
         )
         if order.direction == OrderDirection.LONG:
             if last_price < order.order_price:

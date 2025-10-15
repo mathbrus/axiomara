@@ -248,5 +248,7 @@ class RiskManager:
         if len(candidate_orders) > self.max_open_orders:
             sorted_candidate_orders = sorted(candidate_orders, key=lambda x: x.creation_ts)
             validated_orders = sorted_candidate_orders[-self.max_open_orders:]
+        else:
+            validated_orders = candidate_orders
 
         return validated_orders
