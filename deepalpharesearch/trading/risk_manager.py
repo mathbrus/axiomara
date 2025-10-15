@@ -4,7 +4,6 @@ from typing import Dict, List
 from deepalpharesearch.trading.enums import OrderDirection, OrderType
 from deepalpharesearch.trading.order import Order
 from deepalpharesearch.trading.portfolio import Portfolio
-from deepalpharesearch.trading.utils import create_pair
 
 
 class RiskManager:
@@ -23,7 +22,6 @@ class RiskManager:
         max_open_orders: The maximum number of open orders allowed.
         global_take_profit: The global take profit percentage.
         global_stop_loss: The global stop loss percentage.
-        rebalance_exchange: The exchange to use for rebalancing operations.
 
     """
 
@@ -41,7 +39,6 @@ class RiskManager:
         self.max_open_orders = None
         self.global_take_profit = None
         self.global_stop_loss = None
-        self.rebalance_exchange = None
 
         self._exposures = {}
         self._balances = {}
@@ -88,16 +85,6 @@ class RiskManager:
             stop_loss: Stop loss percentage as a decimal (e.g., -0.2 for -20%).
         """
         self.individual_stop_loss = stop_loss
-
-    def set_rebalance_exchange(self, exchange: str) -> None:
-        """Set the exchange to use for rebalancing operations.
-
-        Args:
-        ----
-            exchange: Exchange name for rebalancing.
-
-        """
-        self.rebalance_exchange = exchange
 
     def update_market_prices(self, current_market_prices: Dict[str, float]) -> None:
         """Update the current market prices for risk calculations.
@@ -165,14 +152,12 @@ class RiskManager:
     def update_exposures(
         self,
         portfolio: Portfolio,
-        rebalance_exchange: str,
     ) -> List[Order]:
         """Update the exposures tracking for the portfolio and generate guardrail orders if needed.
 
         Args:
         ----
             portfolio: The portfolio to analyze.
-            rebalance_exchange: The exchange to rebalance on.
 
         Returns:
         -------
@@ -180,41 +165,47 @@ class RiskManager:
 
         """
 
-        # TODO : this is an oversimplification, it only works if the rebalance exchange
-        # has enough assets to be able to sell all the required rebalance amount.
-
+        exposures_guardrails_orders = []
         total_portfolio_value = portfolio.get_total_value(self._current_market_prices)
         self._exposures[self._current_cycle_timestamp] = portfolio.get_exposures(
             self._current_market_prices, total_portfolio_value
         )
         self._balances[self._current_cycle_timestamp] = portfolio.get_all_balances()
 
-        exposures_guardrails_orders = []
-
         for asset in self._exposures[self._current_cycle_timestamp].keys():
             if self._exposures[self._current_cycle_timestamp][asset] > self.max_single_exposure:
-                max_allowed_qty = (
+                max_allowed_balance = (
                     self.max_single_exposure
                     * total_portfolio_value
                     / self._current_market_prices[asset]
                 )
-                qty_to_sell = self._balances[self._current_cycle_timestamp][asset] - max_allowed_qty
-                pair_to_sell = create_pair(
-                    base_asset=asset, 
-                    quote_asset=self.portfolio_currency
+                balance_delta = (
+                    self._balances[self._current_cycle_timestamp][asset] - max_allowed_balance
                 )
-                order = Order(
-                    pair=pair_to_sell,
-                    direction=OrderDirection.SHORT,
-                    qty=qty_to_sell,
-                    type=OrderType.MARKET,
-                    exchange=rebalance_exchange,
-                    creation_ts=self._current_cycle_timestamp,
-                )
-                exposures_guardrails_orders.append(order)
+
+                positions = [x for x in portfolio.positions if x.pair.base_asset == asset]
+                for position in positions:
+                    qty_to_sell = min(position.qty, balance_delta)
+
+                    exposures_guardrails_orders.append(
+                        Order(
+                            pair=position.pair,
+                            direction=OrderDirection.SHORT,
+                            qty=qty_to_sell,
+                            type=OrderType.MARKET,
+                            exchange=position.exchange,
+                            creation_ts=self._current_cycle_timestamp,
+                        )
+                    )
+                    balance_delta -= qty_to_sell
+
+                    if balance_delta == 0:
+                        break
+
                 self.logger.info(
-                    f"Generated exposures guardrail order for {pair_to_sell} given "
-                    f"{self._exposures[self._current_cycle_timestamp][asset]} % of exposure."
+                    f"Generated {len(exposures_guardrails_orders)} exposure guardrail orders "
+                    f"to compensate for {asset} exposure of "
+                    f"{self._exposures[self._current_cycle_timestamp][asset]} %."
                 )
         return exposures_guardrails_orders
 

@@ -25,7 +25,8 @@ class BaseStrategyParameters(BaseModel):
         individual_stop_loss: Individual position stop loss percentage
         max_single_exposure: Max exposure to single asset
         max_open_orders: Max number of open orders
-        rebalance_exchange: Exchange to rebalance on
+        rebalance_exchanges: Exchanges to rebalance on
+        rebalance_assets: Assets to rebalance
         rebalancing_strategy: Strategy to use for base currency rebalancing
         rebalancing_strategy_margin: Margin above which the rebalancing strategy starts acting
 
@@ -234,7 +235,6 @@ class BaseStrategy(ABC):
         """Pre-trade risk management : Update the exposures for the portfolio."""
         self.exposure_guardrails_orders = self.risk_manager.update_exposures(
             portfolio=self.trading_manager.portfolio,
-            rebalance_exchange=self.parameters.rebalance_exchange,
         )
 
     def apply_exposure_guardrails(self) -> None:
