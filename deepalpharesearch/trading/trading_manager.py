@@ -76,7 +76,7 @@ class TradingManager:
         for order in pending_orders:
             order.submit()
             self.orderbook.update_operation(order)
-            self.logger.debug(f"Order for {order.pair} on {order.exchange} submitted.")
+            self.logger.debug(f"{order.direction.value} order for {order.pair} on {order.exchange} submitted.")
 
         if data is not None:
             self._simulate_orders_execution(data)
@@ -196,7 +196,7 @@ class TradingManager:
             order = operation
             if order.direction == OrderDirection.LONG:
                 available_balance = self.portfolio.get_balance(
-                    order.exchange, order.quote_asset
+                    asset=order.quote_asset, exchange=order.exchange
                 )
                 if available_balance >= order.qty * simulated_execution_price + fee:
                     return True

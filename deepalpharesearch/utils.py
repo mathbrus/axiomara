@@ -1,5 +1,14 @@
+from collections import defaultdict
 from datetime import datetime, timezone
 import secrets
+
+
+class NestedDict(defaultdict):
+    """A 2-level defaultdict implementation for 2-level data storage."""
+
+    def __init__(self):
+        """Initialize a 2-level defaultdict."""
+        super().__init__(dict)  # second level is just a plain dict
 
 
 def iso8601_to_unix(iso_string: str) -> int:

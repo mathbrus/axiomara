@@ -153,7 +153,7 @@ class SimpleTrendStrategy(BaseStrategy):
                         portfolio_currency=self.trading_manager.portfolio.portfolio_currency
                     )
                     portfolio_value = self.trading_manager.portfolio.get_total_value(market_prices)
-                    position_size_percentage = 0.05  # 5% of portfolio per position
+                    position_size_percentage = 0.01  # 1% of portfolio per position
                     position_value = portfolio_value * position_size_percentage
                     qty = position_value / current_price
 

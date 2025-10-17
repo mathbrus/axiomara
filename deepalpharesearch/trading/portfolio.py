@@ -3,6 +3,7 @@ from typing import Dict, List
 from deepalpharesearch.trading.enums import OperationStatus, OperationType, OrderDirection
 from deepalpharesearch.trading.trading_operation import TradingOperation
 from deepalpharesearch.trading.position import Position
+from deepalpharesearch.utils import NestedDict
 
 
 class Portfolio:
@@ -37,8 +38,8 @@ class Portfolio:
             portfolio_currency: The portfolio currency.
 
         """
-        self._open_positions = {}
-        self._closed_positions = {}
+        self._open_positions = NestedDict()
+        self._closed_positions = NestedDict()
         self.portfolio_currency = portfolio_currency
         self.portfolio_currency_balances = initial_balances
 

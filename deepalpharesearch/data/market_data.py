@@ -1,29 +1,18 @@
 import logging
-from collections import defaultdict
 from typing import List, Tuple, Dict
 
 import pandas as pd
 
 from deepalpharesearch.trading.enums import CandleFocus
 from deepalpharesearch.trading.utils import split_pair
+from deepalpharesearch.utils import NestedDict
 
 
 logger = logging.getLogger(__name__)
 
 
-class NestedDict(defaultdict):
-    """A 2-level defaultdict implementation for multi-level data storage."""
-
-    def __init__(self):
-        """Initialize a 2-level defaultdict."""
-        super().__init__(dict)  # second level is just a plain dict
-
-    def __repr__(self):
-        return dict(self).__repr__()
-
-
 class MultiLevelMarketData:
-    """A class for managing multi-level data in memory.
+    """A class for managing market data in memory.
 
     This class provides methods for storing, retrieving, and manipulating
     data for multiple exchanges
