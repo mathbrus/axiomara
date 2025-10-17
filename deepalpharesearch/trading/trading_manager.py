@@ -210,7 +210,7 @@ class TradingManager:
                     )
             elif order.direction == OrderDirection.SHORT:
                 available_balance = self.portfolio.get_balance(
-                    order.exchange, order.base_asset
+                    asset=order.base_asset, exchange=order.exchange
                 )
                 if available_balance >= order.qty + fee:
                     return True
@@ -244,14 +244,13 @@ class TradingManager:
         self, order: Order, data: MultiLevelMarketData
     ) -> tuple[float, int]:
         """Simulate the execution price of an order based on latest candle."""
-        last_price = data.get_value_from_candle(
+        _, last_price = data.get_value_from_candle(
             order.exchange, order.pair, CandleFocus.CLOSE.value, index=-1
         )
         if order.direction == OrderDirection.LONG:
-            if last_price < order.order_price:
+            if last_price <= order.order_price:
                 return last_price, data.last_timestamp
         elif order.direction == OrderDirection.SHORT:
-            if last_price > order.order_price:
+            if last_price >= order.order_price:
                 return last_price, data.last_timestamp
-        else:
-            return None, None
+        return None, None

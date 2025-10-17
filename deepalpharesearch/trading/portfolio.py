@@ -68,7 +68,14 @@ class Portfolio:
                 base_asset_qty_delta = order.qty - order.fee
                 quote_asset_qty_delta = -(order.qty * order.filled_price)
 
-                # TODO : verify if we have an open position
+                # Creating empty position if it doesn't exist
+                if not self._positions_exists(order.exchange, order.base_asset):
+                    self._open_positions[order.exchange][order.base_asset] = Position(
+                        exchange=order.exchange,
+                        pair=order.pair,
+                        qty=0.,
+                        price=0.,
+                    )
                 self._open_positions[order.exchange][order.base_asset].apply_delta(
                     delta=base_asset_qty_delta,
                     price=order.filled_price,
@@ -120,9 +127,12 @@ class Portfolio:
         if exchange is not None:
             if asset == self.portfolio_currency:
                 return self.portfolio_currency_balances[exchange]
-            elif asset in self._open_positions[exchange].keys():
+            if exchange not in self._open_positions.keys():
+                return 0.0
+            if asset in self._open_positions[exchange].keys():
                 return self._open_positions[exchange][asset].qty
             else:
+                # TODO : should we return 0.0 here instead of raising an error?
                 raise KeyError(
                     f"Asset {asset} not found in exchange {exchange} open positions of the portfolio."
                 )
@@ -252,3 +262,17 @@ class Portfolio:
         """
         self._closed_positions[exchange][asset] = self._open_positions[exchange][asset]
         del self._open_positions[exchange][asset]
+
+    def _positions_exists(self, exchange: str, asset: str) -> bool:
+        """Check if a position exists.
+
+        Args:
+        ----
+            exchange: The exchange name.
+            asset: The asset symbol.
+        """
+        if exchange not in self._open_positions.keys():
+            return False
+        if asset not in self._open_positions[exchange].keys():
+            return False
+        return True

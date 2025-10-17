@@ -129,14 +129,14 @@ class SimpleTrendStrategy(BaseStrategy):
                     if current_price > historical_price:
                         # Uptrend: go long
                         direction = OrderDirection.LONG
-                        self.logger.debug(
+                        self.logger.info(
                             f"Uptrend detected for {pair} on {exchange}: "
                             f"current={current_price} > historical={historical_price}"
                         )
                     elif current_price < historical_price:
                         # Downtrend: go short
                         direction = OrderDirection.SHORT
-                        self.logger.debug(
+                        self.logger.info(
                             f"Downtrend detected for {pair} on {exchange}: "
                             f"current={current_price} < historical={historical_price}"
                         )
@@ -180,4 +180,4 @@ class SimpleTrendStrategy(BaseStrategy):
                     )
                     continue
 
-        self.logger.debug(f"Generated {len(self.signals)} signals total")
+        self.logger.info(f"Generated {len(self.signals)} signals total")
