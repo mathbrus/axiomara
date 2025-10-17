@@ -118,11 +118,10 @@ class Portfolio:
         -------
             The current balance of the asset (x exchange if provided).
 
-        Raises:
-        ------
-            KeyError:
-                If the exchange or asset symbol is not found
-                in the open positions of the portfolio.
+        Note:
+        ----
+            If the exchange or asset symbol is not found
+            in the open positions of the portfolio, the balance is returned as 0.0.
 
         """
         if exchange is not None:
@@ -133,24 +132,15 @@ class Portfolio:
             if asset in self._open_positions[exchange].keys():
                 return self._open_positions[exchange][asset].qty
             else:
-                # TODO : should we return 0.0 here instead of raising an error?
-                raise KeyError(
-                    f"Asset {asset} not found in exchange {exchange} open positions of the portfolio."
-                )
+                return 0.0
         else:
             if asset == self.portfolio_currency:
                 return sum(self.portfolio_currency_balances.values())
             else:
                 total_balance = 0.0
-                asset_found = False
                 for exchange in self._open_positions.keys():
                     if asset in self._open_positions[exchange].keys():
                         total_balance += self._open_positions[exchange][asset].qty
-                        asset_found = True
-                if not asset_found:
-                    raise KeyError(
-                        f"Asset {asset} not found in any open positions of the portfolio."
-                    )
                 return total_balance
 
     def get_all_balances(

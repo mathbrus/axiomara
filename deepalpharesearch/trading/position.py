@@ -71,6 +71,11 @@ class Position:
         return sum(self._deltas_list)
 
     @property
+    def value(self):
+        """Get the total value of the position."""
+        return self.qty * self.avg_price
+
+    @property
     def is_closed(self):
         """Get the closed status of the position."""
         return self.qty < 0.00000001  # Avoid floating point errors

@@ -130,7 +130,7 @@ class RiskManager:
             unrealized_pnl = position.get_unrealized_pnl(self._current_market_prices)
             self._unrealized_pnl[self._current_cycle_timestamp][position.id] = unrealized_pnl
 
-            unrealized_pnl_percentage = unrealized_pnl / position.qty
+            unrealized_pnl_percentage = unrealized_pnl / position.value
             if (unrealized_pnl_percentage > self.individual_take_profit) or (
                 unrealized_pnl_percentage < self.individual_stop_loss
             ):
