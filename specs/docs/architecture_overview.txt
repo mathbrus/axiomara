@@ -1,0 +1,8 @@
+This is a prompt to explain how to generate the architecture documentation for the project.
+The documentation is targeted at technical readers. Favor drawing over text where needed.
+
+Saved the documentation as markdown file in docs/architecture/overview.md.
+
+Start with a high level documentation of the trading engine, the backend and the frontend.
+Then dive deeped in the trading engine. In particular, explain the "flow" of the strategy framework,
+and how it uses all the functionalities provided by the "trading" module.
