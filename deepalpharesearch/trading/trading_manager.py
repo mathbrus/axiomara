@@ -3,7 +3,9 @@ import logging
 from typing import List
 
 from deepalpharesearch.data.market_data import MultiLevelMarketData
-from deepalpharesearch.trading.enums import CandleFocus, OperationType, OrderDirection, RunningMode
+from deepalpharesearch.trading.enums import (
+    CandleFocus, OperationType, OrderDirection, OrderType, RunningMode
+)
 from deepalpharesearch.trading.order import Order
 from deepalpharesearch.trading.operation_book import OperationBook
 from deepalpharesearch.trading.portfolio import Portfolio
@@ -247,10 +249,14 @@ class TradingManager:
         _, last_price = data.get_value_from_candle(
             order.exchange, order.pair, CandleFocus.CLOSE.value, index=-1
         )
-        if order.direction == OrderDirection.LONG:
-            if last_price <= order.order_price:
-                return last_price, data.last_timestamp
-        elif order.direction == OrderDirection.SHORT:
-            if last_price >= order.order_price:
-                return last_price, data.last_timestamp
-        return None, None
+        # Market orders are just executed at the latest price
+        if order.order_type == OrderType.MARKET:
+            return last_price, data.last_timestamp
+        elif order.order_type == OrderType.LIMIT:
+            if order.direction == OrderDirection.LONG:
+                if last_price <= order.order_price:
+                    return last_price, data.last_timestamp
+            elif order.direction == OrderDirection.SHORT:
+                if last_price >= order.order_price:
+                    return last_price, data.last_timestamp
+            return None, None

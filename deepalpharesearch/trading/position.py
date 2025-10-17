@@ -52,18 +52,18 @@ class Position:
         if delta < 0:
             self.realised_pnl += delta * (price - self.avg_price)
         else:
-            self.avg_price = (self.avg_price * self.quantity + price * delta) / (
-                self.quantity + delta
+            self.avg_price = (self.avg_price * self.qty + price * delta) / (
+                self.qty + delta
             )
 
         self._deltas_list.append(delta)
 
-    def get_unrealised_pnl(self, market_prices: Dict[str, float]):
-        """Get the unrealised PNL of the position."""
-        unrealised_pnl = self.quantity * (
+    def get_unrealized_pnl(self, market_prices: Dict[str, float]):
+        """Get the unrealized PNL of the position."""
+        unrealized_pnl = self.qty * (
             market_prices[self.base_asset] - self.avg_price
         )
-        return unrealised_pnl
+        return unrealized_pnl
 
     @property
     def qty(self):
@@ -73,4 +73,4 @@ class Position:
     @property
     def is_closed(self):
         """Get the closed status of the position."""
-        return self.quantity < 0.00000001  # Avoid floating point errors
+        return self.qty < 0.00000001  # Avoid floating point errors

@@ -73,7 +73,8 @@ class Order(TradingOperation):
             exchange: Exchange name.
             creation_ts: Timestamp when the order was created.
         """
-
+        if price is None and order_type == OrderType.LIMIT:
+            raise TradingOperationError("Price is required for LIMIT orders.")
         if price is not None and order_type == OrderType.MARKET:
             order_type = OrderType.LIMIT
 
@@ -116,6 +117,7 @@ class Order(TradingOperation):
 
         """
         self.filled_price = filled_price
-        self.slippage = self.filled_price - self.order_price
+        if self.order_type == OrderType.LIMIT:
+            self.slippage = self.filled_price - self.order_price
         # Call parent's mark_as_completed method
         super().mark_as_completed(fee=fee, timestamp=timestamp)

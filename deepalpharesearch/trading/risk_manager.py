@@ -4,6 +4,7 @@ from typing import Dict, List
 from deepalpharesearch.trading.enums import OrderDirection, OrderType
 from deepalpharesearch.trading.order import Order
 from deepalpharesearch.trading.portfolio import Portfolio
+from deepalpharesearch.utils import NestedDict
 
 
 class RiskManager:
@@ -43,7 +44,7 @@ class RiskManager:
         self._exposures = {}
         self._balances = {}
         self._realized_pnl = {}
-        self._unrealized_pnl = {}
+        self._unrealized_pnl = NestedDict()
 
         self._current_market_prices = None
         self._current_cycle_timestamp = None
