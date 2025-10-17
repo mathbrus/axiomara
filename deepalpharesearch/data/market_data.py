@@ -6,6 +6,8 @@ import pandas as pd
 from deepalpharesearch.trading.enums import CandleFocus
 from deepalpharesearch.trading.utils import split_pair
 from deepalpharesearch.utils import NestedDict
+from shared.logging.event_logger import EventLogger
+from shared.logging.logs import LogKey
 
 
 logger = logging.getLogger(__name__)
@@ -21,6 +23,7 @@ class MultiLevelMarketData:
 
     Attributes
     ----------
+        logger: Logger.
         data: Nested dictionary storing market data organized by exchange and pair.
         shape: The shape of the data.
         last_timestamp: The last timestamp of the data.
@@ -29,6 +32,7 @@ class MultiLevelMarketData:
 
     def __init__(self):
         """Initialize the MultiLevelMarketData class."""
+        self.logger = EventLogger(logger)
         self.data = NestedDict()
         self.shape = None
         self.last_timestamp = None
@@ -125,11 +129,11 @@ class MultiLevelMarketData:
         """
         masked_market_data = MultiLevelMarketData()
         for exchange, pair in self.get_exchange_pair_combinations():
-            if timestamp_to > self.data.get(exchange).get(pair)["timestamp"].iloc[-1]:
-                logger.warning(
-                    f"Tried to retrieve data up to timestamp {timestamp_to}, "
-                    f"which is beyond the latest "
-                    f"({self.data.get(exchange).get(pair)['timestamp'].iloc[-1]})."
+            if timestamp_to > self.last_timestamp:
+                self.logger.log(
+                    LogKey.MARKET_DATA_MASK_TIMESTAMP_TO_BEYOND_LAST_TIMESTAMP,
+                    timestamp_to=timestamp_to,
+                    latest_timestamp=self.last_timestamp,
                 )
             masked_data = self.data.get(exchange).get(pair)[
                 self.data.get(exchange).get(pair)["timestamp"] <= timestamp_to

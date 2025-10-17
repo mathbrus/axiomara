@@ -11,7 +11,8 @@ from deepalpharesearch.trading.operation_book import OperationBook
 from deepalpharesearch.trading.portfolio import Portfolio
 from deepalpharesearch.trading.trading_operation import TradingOperation
 from deepalpharesearch.trading.transfer import Transfer
-
+from shared.logging.event_logger import EventLogger
+from shared.logging.logs import LogKey
 
 class TradingManager:
     """Trading manager for executing and managing trades.
@@ -22,6 +23,7 @@ class TradingManager:
 
     Attributes
     ----------
+        logger: Logger.
         orderbook: The orderbook containing the managed orders.
         transferbook : The transferbook containing the managed transfers.
         portfolio: The portfolio to manage funds for.
@@ -43,7 +45,8 @@ class TradingManager:
             running_mode: The running mode.
 
         """
-        self.logger = logging.getLogger(__name__)
+        logger = logging.getLogger(__name__)
+        self.logger = EventLogger(logger)
 
         self.orderbook = OperationBook()
         self.transferbook = OperationBook()
@@ -67,7 +70,11 @@ class TradingManager:
         for order in orders:
             order.cancel(timestamp=timestamp)
             self.orderbook.update_operation(order)
-            self.logger.debug(f"Order for {order.pair} on {order.exchange} canceled.")
+            self.logger.log(
+                LogKey.TRADING_MANAGER_ORDER_CANCELED,
+                pair=order.pair,
+                exchange=order.exchange,
+            )
 
     def submit_all_pending_orders(
         self,
@@ -78,8 +85,14 @@ class TradingManager:
         for order in pending_orders:
             order.submit()
             self.orderbook.update_operation(order)
-            self.logger.debug(f"{order.direction.value} order for {order.pair} on {order.exchange} submitted.")
-
+            self.logger.log(
+                LogKey.TRADING_MANAGER_ORDER_SUBMITTED,
+                direction=order.direction.value,
+                qty=order.qty,
+                pair=order.pair,
+                exchange=order.exchange,
+            )
+        
         if data is not None:
             self._simulate_orders_execution(data)
 
@@ -93,9 +106,11 @@ class TradingManager:
         for transfer in pending_transfers:
             transfer.submit()
             self.transferbook.update_operation(transfer)
-            self.logger.debug(
-                f"Transfer for {transfer.qty} {transfer.asset} from " \
-                f"{transfer.from_exchange} to {transfer.to_exchange} submitted."
+            self.logger.log(LogKey.TRADING_MANAGER_TRANSFER_SUBMITTED,
+                qty=transfer.qty,
+                asset=transfer.asset,
+                from_exchange=transfer.from_exchange,
+                to_exchange=transfer.to_exchange,
             )
         if running_mode == RunningMode.BACKTESTING:
             self._simulate_transfers_execution(timestamp)
@@ -125,8 +140,9 @@ class TradingManager:
             fee = 0.0  # TODO
             if simulated_execution_price is None:
                 # Order is not in execution territory
-                self.logger.debug(
-                    f"Order {order.id} is not in execution territory."
+                self.logger.log(
+                    LogKey.TRADING_MANAGER_ORDER_NOT_IN_EXECUTION_TERRITORY,
+                    id=order.id,
                 )
                 continue
             if self._has_sufficient_funding(
@@ -141,10 +157,17 @@ class TradingManager:
                 self.portfolio.account_for_filled_operation(order)
                 self.total_fees_paid += fee
 
-                self.logger.debug(f"Order {order.id} filled successfully.")
+                self.logger.log(
+                    LogKey.TRADING_MANAGER_ORDER_FILLED,
+                    id=order.id,
+                )
             else:
                 order.cancel(timestamp=timestamp)
                 self.orderbook.update_operation(order)
+                self.logger.log(
+                    LogKey.TRADING_MANAGER_ORDER_CANCELED_INSUFFICIENT_FUNDS,
+                    id=order.id,
+                )
 
     def _simulate_transfers_execution(
         self,
@@ -170,10 +193,17 @@ class TradingManager:
                 self.portfolio.account_for_filled_operation(transfer)
                 self.total_fees_paid += fee
 
-                self.logger.debug(f"Transfer {transfer.id} completed successfully.")
+                self.logger.log(
+                    LogKey.TRADING_MANAGER_TRANSFER_COMPLETED,
+                    id=transfer.id,
+                )
             else:
                 transfer.cancel(timestamp=timestamp)
                 self.transferbook.update_operation(transfer)
+                self.logger.log(
+                    LogKey.TRADING_MANAGER_TRANSFER_CANCELED_INSUFFICIENT_FUNDS,
+                    id=transfer.id,
+                )
 
     def _has_sufficient_funding(
         self, 
@@ -217,14 +247,7 @@ class TradingManager:
                 if available_balance >= order.qty + fee:
                     return True
                 else:
-                    self.logger.debug(
-                        f"'{order.direction}' order failed : "
-                        f"Available balance of "
-                        f"{available_balance} "
-                        f"{order.base_asset} is smaller than required amount of "
-                        f"{order.qty + fee}."
-                    )
-            return False
+                    return False
         elif operation.type == OperationType.Transfer:
             transfer = operation
             available_balance = self.portfolio.get_balance(
@@ -233,13 +256,6 @@ class TradingManager:
             if available_balance >= transfer.qty + fee:
                 return True
             else:
-                self.logger.debug(
-                    f"'Transfer from {transfer.from_exchange} failed: "
-                    f"Available balance of "
-                    f"{available_balance} "
-                    f"{transfer.asset} is smaller than required amount of "
-                    f"{transfer.qty + fee}."
-                )
                 return False
 
     def _simulate_execution_price(

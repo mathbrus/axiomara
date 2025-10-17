@@ -14,6 +14,8 @@ from deepalpharesearch.utils import (
     iso8601_to_unix,
     candle_interval_to_unix,
 )
+from shared.logging.event_logger import EventLogger
+from shared.logging.logs import LogKey
 from shared.types.data import ExperimentStatus, TrialStatus
 
 logger = logging.getLogger(__name__)
@@ -26,6 +28,7 @@ class Experiment:
 
     Attributes
     ----------
+        logger: Logger.
         experiment_config : Dictionary containing the experiment config.
         experiment_id: Unique identifier for the experiment.
         experiment_data_handler: Handler for experiment data storage.
@@ -82,6 +85,7 @@ class Experiment:
                 the backtesting cycle window is smaller than the candle interval.
 
         """
+        self.logger = EventLogger(logger)
         self.test_mode = test_mode
 
         self.experiment_config = {
@@ -151,7 +155,9 @@ class Experiment:
             required_market_data_ids = ["TEST_MARKET_DATA_OBJECT_ID"]
             benchmark_market_data_id = "TEST_BENCHMARK_MARKET_DATA_OBJECT_ID"
         else:
-            logger.info("Downloading market data required for the experiment ...")
+            self.logger.log(
+                LogKey.EXPERIMENT_DATA_DOWNLOAD, experiment_id=self.experiment_id
+            )
 
             required_market_data_ids = []
             for exchange, asset in self.experiment_config["trading_eac"]:
@@ -169,7 +175,9 @@ class Experiment:
                 rmdi, _ = data_download.run()
                 required_market_data_ids.append(rmdi)
 
-            logger.info("Downloading market data required for the benchmark ...")
+            self.logger.log(
+                LogKey.EXPERIMENT_BENCHMARK_DATA_DOWNLOAD, experiment_id=self.experiment_id
+            )
 
             self.benchmark_exchange = self.experiment_config["benchmark_eac"][0]
             self.benchmark_asset = self.experiment_config["benchmark_eac"][1]
@@ -268,7 +276,7 @@ class Experiment:
             for each strategy parameter.
 
         """
-        logger.info(f"Starting experiment {self.experiment_id} ...")
+        self.logger.log(LogKey.EXPERIMENT_START, experiment_id=self.experiment_id)
 
         traceback_messages = []
 
@@ -288,20 +296,18 @@ class Experiment:
                     if self.test_mode
                     else generate_random_id()
                 )
-                logger.info(
-                    f"Launching trial {trial_id} "
-                    f"with parameters {params}"
-                )
+                self.logger.log(LogKey.EXPERIMENT_SPAWN_TRIAL, trial_id=trial_id, params=params)
                 trial_status, traceback_message = self._run_trial(trial_id, params)
                 if trial_status == TrialStatus.FAILED:
                     self.status = ExperimentStatus.FAILED
                     traceback_messages.append(traceback_message)
 
-            logger.debug("Computing performance of benchmark...")
             self._compute_performance_of_benchmark()
-            logger.info("Experiment completed.")
+            self.logger.log(LogKey.EXPERIMENT_COMPLETE, experiment_id=self.experiment_id)
         except Exception as e:
-            logger.exception(f"Error during experiment execution. {e}")
+            self.logger.log(
+                LogKey.EXPERIMENT_ERROR, experiment_id=self.experiment_id, error=e, exc=True
+            )
             self.status = ExperimentStatus.FAILED
 
         return self.status, traceback_messages

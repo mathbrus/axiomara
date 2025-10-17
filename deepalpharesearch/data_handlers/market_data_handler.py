@@ -11,6 +11,8 @@ from deepalpharesearch.utils import (
     generate_random_id,
     int_timestamp_to_datetime,
 )
+from shared.logging.event_logger import EventLogger
+from shared.logging.logs import LogKey
 from shared.postgres.operations import (
     insert_into_table,
     update_table,
@@ -41,6 +43,7 @@ class MarketDataHandler:
 
     Attributes
     ----------
+        logger: Logger.
         engine: Database engine for data persistence.
         metadata: Database metadata for data persistence.
 
@@ -48,6 +51,7 @@ class MarketDataHandler:
 
     def __init__(self):
         """Initialize the market data handler."""
+        self.logger = EventLogger(logger)
         self.engine = get_database_engine()
         self.metadata = get_database_metadata()
 
@@ -228,13 +232,13 @@ class MarketDataHandler:
 
         market_data = MultiLevelMarketData()
 
-        for identifier, master_table_entry in mapping.items():
+        for table_id, master_table_entry in mapping.items():
             try:
                 candles_data = read_dataframe_from_table(
                     table_type=TableType.MARKET_DATA,
                     engine=self.engine,
                     metadata=self.metadata,
-                    **{"id": identifier},
+                    **{"id": table_id},
                 )
 
                 # Convert timestamp column from datetime to milliseconds timestamp
@@ -243,8 +247,11 @@ class MarketDataHandler:
                 )
 
             except ProgrammingError as e:
-                logger.debug(
-                    f"Table does not exist for identifier {identifier}: {str(e)}"
+                market_data.logger.log(
+                    LogKey.MARKET_DATA_HANDLER_LOAD_TABLE_NOT_FOUND,
+                    table_id=table_id,
+                    error=e,
+                    exc=True,
                 )
                 continue
 

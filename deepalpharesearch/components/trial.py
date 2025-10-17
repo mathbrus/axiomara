@@ -7,6 +7,8 @@ from deepalpharesearch.data_handlers.strategy_data_handler import StrategyDataHa
 from deepalpharesearch.trading.enums import RunningMode
 from deepalpharesearch.trading.performance import Performance
 from deepalpharesearch.trading.portfolio import Portfolio
+from shared.logging.event_logger import EventLogger
+from shared.logging.logs import LogKey
 from shared.logging.utils import prepare_trial_logging
 from shared.types.data import TrialStatus
 
@@ -23,6 +25,10 @@ class Trial:
 
     Attributes
     ----------
+        logger: Logger.
+        logs_handler: Logs handler.
+        traceback_handler: Traceback handler.
+        traceback_logger: Traceback logger.
         experiment_config: The experiment configuration.
         complete_market_data: The complete market data.
         trial_parameters: The strategy parameters values for the trial.
@@ -53,8 +59,9 @@ class Trial:
             data: The market data.
 
         """
+        self.logger = EventLogger(logger)
         self.logs_handler, self.traceback_handler, self.traceback_logger = (
-            prepare_trial_logging(trial_id, logger)
+            prepare_trial_logging(trial_id, self.logger.logger)
         )
 
         self.experiment_config = experiment_config
@@ -108,8 +115,8 @@ class Trial:
     def _setup_logging(self):
         """Setup the logging for the backtesting process."""
         if self.logs_handler is not None:  # Not in test mode
-            self.strategy.logger.addHandler(self.logs_handler)
-            self.strategy.trading_manager.logger.addHandler(self.logs_handler)
+            self.strategy.logger.logger.addHandler(self.logs_handler)
+            self.strategy.trading_manager.logger.logger.addHandler(self.logs_handler)
             self.strategy.risk_manager.logger.addHandler(self.logs_handler)
             self.strategy.rebalancer.logger.addHandler(self.logs_handler)
 
@@ -130,7 +137,7 @@ class Trial:
             A tuple of (status, traceback_message)
 
         """
-        logger.info("Starting trial backtesting...")
+        self.logger.log(LogKey.TRIAL_START, trial_id=self.trial_id)
 
         try:
 
@@ -147,9 +154,13 @@ class Trial:
 
             for i in range(1, max_backtesting_cycles):
 
-                logger.debug(f"Backtesting iteration number : {i}")
-
                 current_timestamp = start_ts + i * backtesting_cycle_window
+
+                self.logger.log(
+                    LogKey.TRIAL_START_ITERATION, 
+                    iteration=i,
+                    current_timestamp=current_timestamp,
+                )
 
                 current_timestamp = min(
                     current_timestamp, self.complete_market_data.last_timestamp
@@ -174,18 +185,18 @@ class Trial:
                 )
 
                 if current_timestamp == self.complete_market_data.last_timestamp:
-                    logger.debug(
-                        "Reached the end of the market data, stopping trial backtesting."
+                    self.logger.log(
+                        LogKey.TRIAL_END_DATA_REACHED, 
                     )
                     break
 
-            logger.info("Trial backtesting completed successfully.")
+            self.logger.log(LogKey.TRIAL_COMPLETE, trial_id=self.trial_id)
 
             self.status = TrialStatus.SUCCESS
             traceback_message = None
 
         except Exception as e:
-            logger.error(f"Trial {self.trial_id} failed. {e}")
+            self.logger.log(LogKey.TRIAL_ERROR, trial_id=self.trial_id, error=e, exc=True)
             if self.traceback_logger is not None:  # Not in test mode
                 self.traceback_logger.exception(f"Trial {self.trial_id} failed")
 
@@ -212,8 +223,8 @@ class Trial:
 
         if self.logs_handler:  # Not in test mode
             logger.removeHandler(self.logs_handler)
-            self.strategy.logger.removeHandler(self.logs_handler)
-            self.strategy.trading_manager.logger.removeHandler(self.logs_handler)
+            self.strategy.logger.logger.removeHandler(self.logs_handler)
+            self.strategy.trading_manager.logger.logger.removeHandler(self.logs_handler)
             self.strategy.risk_manager.logger.removeHandler(self.logs_handler)
             self.strategy.rebalancer.logger.removeHandler(self.logs_handler)
             self.logs_handler.close()

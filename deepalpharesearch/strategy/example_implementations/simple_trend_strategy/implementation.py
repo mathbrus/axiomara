@@ -4,6 +4,7 @@ from pydantic import Field, field_validator
 from deepalpharesearch.strategy.strategy import BaseStrategy, BaseStrategyParameters
 from deepalpharesearch.trading.enums import OrderDirection, CandleFocus
 from deepalpharesearch.trading.signal import Signal
+from shared.logging.logs import LogKey
 
 
 class SimpleTrendStrategyParameters(BaseStrategyParameters):
@@ -104,7 +105,10 @@ class SimpleTrendStrategy(BaseStrategy):
         appropriate signals based on the trend analysis.
 
         """
-        self.logger.debug("Generating signals for simple trend strategy")
+        self.logger.log(
+            LogKey.STRATEGY_CUSTOM_DEBUG,
+            message="Generating signals for simple trend strategy",
+        )
 
         # Get all exchange-pair combinations from the market data
         for exchange, pair in self.data.get_exchange_pair_combinations():
@@ -129,22 +133,25 @@ class SimpleTrendStrategy(BaseStrategy):
                     if current_price > historical_price:
                         # Uptrend: go long
                         direction = OrderDirection.LONG
-                        self.logger.info(
-                            f"Uptrend detected for {pair} on {exchange}: "
-                            f"current={current_price} > historical={historical_price}"
+                        self.logger.log(
+                            LogKey.STRATEGY_CUSTOM_INFO,
+                            message=f"Uptrend detected for {pair} on {exchange}: "
+                            f"current={current_price} > historical={historical_price}",
                         )
                     elif current_price < historical_price:
                         # Downtrend: go short
                         direction = OrderDirection.SHORT
-                        self.logger.info(
-                            f"Downtrend detected for {pair} on {exchange}: "
-                            f"current={current_price} < historical={historical_price}"
+                        self.logger.log(
+                            LogKey.STRATEGY_CUSTOM_INFO,
+                            message=f"Downtrend detected for {pair} on {exchange}: "
+                            f"current={current_price} < historical={historical_price}",
                         )
                     else:
                         # No clear trend: skip this pair
-                        self.logger.debug(
-                            f"No clear trend for {pair} on {exchange}: "
-                            f"current={current_price} = historical={historical_price}"
+                        self.logger.log(
+                            LogKey.STRATEGY_CUSTOM_DEBUG,
+                            message=f"No clear trend for {pair} on {exchange}: "
+                            f"current={current_price} = historical={historical_price}",
                         )
                         continue
 
@@ -168,16 +175,21 @@ class SimpleTrendStrategy(BaseStrategy):
                     )
                     
                     self.signals.append(signal)
-                    self.logger.info(
-                        f"Generated {direction.value} signal for {pair} on {exchange}: "
-                        f"price={current_price}, qty={qty:.6f}"
+                    self.logger.log(
+                        LogKey.STRATEGY_CUSTOM_INFO,
+                        message=f"Generated {direction.value} signal for {pair} on {exchange}: "
+                        f"price={current_price}, qty={qty:.6f}",
                     )
 
                 except IndexError as e:
                     # Not enough data or pair not found
-                    self.logger.warning(
-                        f"Insufficient data for trend analysis on {pair} ({exchange}): {e}"
+                    self.logger.log(
+                        LogKey.STRATEGY_CUSTOM_WARNING,
+                        message=f"Insufficient data for trend analysis on {pair} ({exchange}): {e}",
                     )
                     continue
 
-        self.logger.info(f"Generated {len(self.signals)} signals total")
+        self.logger.log(
+            LogKey.STRATEGY_CUSTOM_INFO,
+            message=f"Generated {len(self.signals)} signals total",
+        )

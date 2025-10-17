@@ -10,6 +10,8 @@ from deepalpharesearch.trading.portfolio import Portfolio
 from deepalpharesearch.trading.rebalancer import Rebalancer
 from deepalpharesearch.trading.risk_manager import RiskManager
 from deepalpharesearch.trading.trading_manager import TradingManager
+from shared.logging.event_logger import EventLogger
+from shared.logging.logs import LogKey
 
 
 class BaseStrategyParameters(BaseModel):
@@ -83,7 +85,8 @@ class BaseStrategy(ABC):
     description: str = None
 
     def __init__(self, portfolio: Portfolio, running_mode: RunningMode, **kwargs) -> None:
-        self.logger = logging.getLogger(__name__)
+        logger = logging.getLogger(__name__)
+        self.logger = EventLogger(logger)
 
         # Validate parameters using the specific model for this strategy
         self.parameters = self.parameters_model(**kwargs)
@@ -261,7 +264,10 @@ class BaseStrategy(ABC):
 
     def log_cycle(self) -> None:
         execution_time = time.time() - self._execution_start_timestamp
-        self.logger.info(f"Cycle execution time: {execution_time} milliseconds.")
+        self.logger.log(
+            LogKey.STRATEGY_CYCLE_EXECUTION_TIME,
+            execution_time=execution_time,
+        )
 
     def cleanup(self) -> None:
         # Reset temporary state variables

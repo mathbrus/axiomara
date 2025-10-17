@@ -1,0 +1,222 @@
+from enum import Enum
+import logging
+
+class LogKey(Enum):
+    EXPERIMENT_DATA_DOWNLOAD = "EXPERIMENT_DATA_DOWNLOAD"
+    EXPERIMENT_BENCHMARK_DATA_DOWNLOAD = "EXPERIMENT_BENCHMARK_DATA_DOWNLOAD"
+    EXPERIMENT_START = "EXPERIMENT_START"
+    EXPERIMENT_SPAWN_TRIAL = "EXPERIMENT_SPAWN_TRIAL"
+    EXPERIMENT_COMPLETE = "EXPERIMENT_COMPLETE"
+    EXPERIMENT_ERROR = "EXPERIMENT_ERROR"
+    TRIAL_START = "TRIAL_START"
+    TRIAL_START_ITERATION = "TRIAL_START_ITERATION"
+    TRIAL_END_DATA_REACHED = "TRIAL_END_DATA_REACHED"
+    TRIAL_COMPLETE = "TRIAL_COMPLETE"
+    TRIAL_ERROR = "TRIAL_ERROR"
+    DATA_DOWNLOAD_START = "DATA_DOWNLOAD_START"
+    DATA_DOWNLOAD_REUSE = "DATA_DOWNLOAD_REUSE"
+    DATA_DOWNLOAD_CREATE_NEW = "DATA_DOWNLOAD_CREATE_NEW"
+    DATA_DOWNLOAD_COMPLETE = "DATA_DOWNLOAD_COMPLETE"
+    DATA_DOWNLOAD_ERROR = "DATA_DOWNLOAD_ERROR"
+    DATA_DOWNLOAD_OVERVIEW = "DATA_DOWNLOAD_OVERVIEW"
+    DATA_DOWNLOAD_BATCH = "DATA_DOWNLOAD_BATCH"
+    DATA_DOWNLOAD_BATCH_NO_DATA = "DATA_DOWNLOAD_BATCH_NO_DATA"
+    DATA_DOWNLOAD_INCONSISTENCY_FIRST_TS = "DATA_DOWNLOAD_INCONSISTENCY_FIRST_TS"
+    DATA_DOWNLOAD_INCONSISTENCY_LAST_TS = "DATA_DOWNLOAD_INCONSISTENCY_LAST_TS"
+    STRATEGY_INSERTION_COMPLETE = "STRATEGY_INSERTION_COMPLETE"
+    STRATEGY_INSERTION_LOADING_ERROR = "STRATEGY_INSERTION_LOADING_ERROR"
+    STRATEGY_INSERTION_VALIDATION_ERROR = "STRATEGY_INSERTION_VALIDATION_ERROR"
+    STRATEGY_INSERTION_METADATA_GENERATION_ERROR = "STRATEGY_INSERTION_METADATA_GENERATION_ERROR"
+    STRATEGY_INSERTION_UPLOADING_ERROR = "STRATEGY_INSERTION_UPLOADING_ERROR"
+    STRATEGY_INSERTION_METADATA_INSERTION_ERROR = "STRATEGY_INSERTION_METADATA_INSERTION_ERROR"
+    STRATEGY_INSERTION_UNKNOWN_ERROR = "STRATEGY_INSERTION_UNKNOWN_ERROR"
+    MARKET_DATA_MASK_TIMESTAMP_TO_BEYOND_LAST_TIMESTAMP = "MARKET_DATA_MASK_TIMESTAMP_TO_BEYOND_LAST_TIMESTAMP"
+    MARKET_DATA_HANDLER_LOAD_TABLE_NOT_FOUND = "MARKET_DATA_HANDLER_LOAD_TABLE_NOT_FOUND"
+    STRATEGY_CYCLE_EXECUTION_TIME = "STRATEGY_CYCLE_EXECUTION_TIME"
+    STRATEGY_CUSTOM_DEBUG = "STRATEGY_CUSTOM_DEBUG"
+    STRATEGY_CUSTOM_INFO = "STRATEGY_CUSTOM_INFO"
+    STRATEGY_CUSTOM_WARNING = "STRATEGY_CUSTOM_WARNING"
+    STRATEGY_CUSTOM_ERROR = "STRATEGY_CUSTOM_ERROR"
+    TRADING_MANAGER_ORDER_CANCELED = "TRADING_MANAGER_ORDER_CANCELED"
+    TRADING_MANAGER_ORDER_SUBMITTED = "TRADING_MANAGER_ORDER_SUBMITTED"
+    TRADING_MANAGER_TRANSFER_SUBMITTED = "TRADING_MANAGER_TRANSFER_SUBMITTED"
+    TRADING_MANAGER_ORDER_NOT_IN_EXECUTION_TERRITORY = "TRADING_MANAGER_ORDER_NOT_IN_EXECUTION_TERRITORY"
+    TRADING_MANAGER_ORDER_FILLED = "TRADING_MANAGER_ORDER_FILLED"
+    TRADING_MANAGER_ORDER_CANCELED_INSUFFICIENT_FUNDS = "TRADING_MANAGER_ORDER_CANCELED_INSUFFICIENT_FUNDS"
+    TRADING_MANAGER_TRANSFER_COMPLETED = "TRADING_MANAGER_TRANSFER_COMPLETED"
+    TRADING_MANAGER_TRANSFER_CANCELED_INSUFFICIENT_FUNDS = "TRADING_MANAGER_TRANSFER_CANCELED_INSUFFICIENT_FUNDS"
+
+LOG_MESSAGES = {
+    LogKey.EXPERIMENT_DATA_DOWNLOAD: {
+        "level": logging.INFO,
+        "message": "Downloading data required for the experiment {experiment_id}.",
+    },
+    LogKey.EXPERIMENT_BENCHMARK_DATA_DOWNLOAD: {
+        "level": logging.INFO,
+        "message": "Downloading benchmark data required for the experiment {experiment_id}.",
+    },
+    LogKey.EXPERIMENT_START: {
+        "level": logging.INFO,
+        "message": "Starting experiment {experiment_id}.",
+    },
+    LogKey.EXPERIMENT_SPAWN_TRIAL: {
+        "level": logging.DEBUG,
+        "message": "Spawning trial {trial_id} with parameters {params}.",
+    },
+    LogKey.EXPERIMENT_COMPLETE: {
+        "level": logging.INFO,
+        "message": "Experiment {experiment_id} completed.",
+    },
+    LogKey.EXPERIMENT_ERROR: {
+        "level": logging.ERROR,
+        "message": "Experiment {experiment_id} failed with error {error}.",
+    },
+    LogKey.TRIAL_START: {
+        "level": logging.INFO,
+        "message": "Starting trial {trial_id}.",
+    },
+    LogKey.TRIAL_START_ITERATION: {
+        "level": logging.DEBUG,
+        "message": "Starting backtesting iteration {iteration} with timestamp {current_timestamp}.",
+    },
+    LogKey.TRIAL_END_DATA_REACHED: {
+        "level": logging.DEBUG,
+        "message": "Reached the end of the market data, stopping trial.",
+    },
+    LogKey.TRIAL_COMPLETE: {
+        "level": logging.INFO,
+        "message": "Trial {trial_id} completed.",
+    },
+    LogKey.TRIAL_ERROR: {
+        "level": logging.ERROR,
+        "message": "Trial {trial_id} failed with error {error}.",
+    },
+    LogKey.DATA_DOWNLOAD_START: {
+        "level": logging.INFO,
+        "message": "Downloading data for pair {pair} on exchange {exchange} since {since} until {until} with candle interval {candle_interval}.",
+    },
+    LogKey.DATA_DOWNLOAD_REUSE: {
+        "level": logging.INFO,
+        "message": "A compatible market data object already exists, reusing it.",
+    },
+    LogKey.DATA_DOWNLOAD_CREATE_NEW: {
+        "level": logging.INFO,
+        "message": "No compatible market data object found, creating a new one.",
+    },
+    LogKey.DATA_DOWNLOAD_COMPLETE: {
+        "level": logging.INFO,
+        "message": "Market data object {market_data_id} downloaded and persisted.",
+    },
+    LogKey.DATA_DOWNLOAD_ERROR: {
+        "level": logging.ERROR,
+        "message": "Error downloading and persisting data: {error}.",
+    },
+    LogKey.DATA_DOWNLOAD_OVERVIEW: {
+        "level": logging.DEBUG,
+        "message": "Downloading {total_rows_needed} rows in {num_batches} batches of max {batch_size} rows each.",
+    },
+    LogKey.DATA_DOWNLOAD_BATCH: {
+        "level": logging.DEBUG,
+        "message": "Downloading batch {batch_num} of {num_batches}.",
+    },
+    LogKey.DATA_DOWNLOAD_BATCH_NO_DATA: {
+        "level": logging.WARNING,
+        "message": "No data returned for batch {batch_num} of {num_batches}, stopping pagination.",
+    },
+    LogKey.DATA_DOWNLOAD_INCONSISTENCY_FIRST_TS: {
+        "level": logging.WARNING,
+        "message": "The first timestamp ({first_ts}) is not close enough to the start_ts ({start_ts}), considering the candle_interval.",
+    },
+    LogKey.DATA_DOWNLOAD_INCONSISTENCY_LAST_TS: {
+        "level": logging.WARNING,
+        "message": "The last timestamp ({last_ts}) is not close enough to the end_ts ({end_ts}), considering the candle_interval.",
+    },
+    LogKey.STRATEGY_INSERTION_COMPLETE: {
+        "level": logging.INFO,
+        "message": "Strategy {strategy_name} inserted.",
+    },
+    LogKey.STRATEGY_INSERTION_LOADING_ERROR: {
+        "level": logging.ERROR,
+        "message": "Error while loading strategy {strategy_name}: {error}.",
+    },
+    LogKey.STRATEGY_INSERTION_VALIDATION_ERROR: {
+        "level": logging.ERROR,
+        "message": "Error while validating strategy {strategy_name}: {error}.",
+    },
+    LogKey.STRATEGY_INSERTION_METADATA_GENERATION_ERROR: {
+        "level": logging.ERROR,
+        "message": "Error while generating metadata for strategy {strategy_name}: {error}.",
+    },
+    LogKey.STRATEGY_INSERTION_UPLOADING_ERROR: {
+        "level": logging.ERROR,
+        "message": "Error while uploading strategy {strategy_name}: {error}.",
+    },
+    LogKey.STRATEGY_INSERTION_METADATA_INSERTION_ERROR: {
+        "level": logging.ERROR,
+        "message": "Error while inserting metadata for strategy {strategy_name}: {error}.",
+    },
+    LogKey.STRATEGY_INSERTION_UNKNOWN_ERROR: {
+        "level": logging.ERROR,
+        "message": "Unknown error while inserting strategy {strategy_name}: {error}.",
+    },
+    LogKey.MARKET_DATA_MASK_TIMESTAMP_TO_BEYOND_LAST_TIMESTAMP: {
+        "level": logging.WARNING,
+        "message": "The timestamp to mask ({timestamp_to}) is beyond the latest timestamp ({latest_timestamp}), stopping masking.",
+    },
+    LogKey.MARKET_DATA_HANDLER_LOAD_TABLE_NOT_FOUND: {
+        "level": logging.WARNING,
+        "message": "Table {table_id} does not exist: {error}.",
+    },
+    LogKey.STRATEGY_CYCLE_EXECUTION_TIME: {
+        "level": logging.INFO,
+        "message": "Cycle execution time: {execution_time} seconds.",
+    },
+    LogKey.TRADING_MANAGER_ORDER_CANCELED: {
+        "level": logging.DEBUG,
+        "message": "Order for {pair} on {exchange} canceled.",
+    },
+    LogKey.TRADING_MANAGER_ORDER_SUBMITTED: {
+        "level": logging.DEBUG,
+        "message": "{direction} order with qty of {qty} submitted for {pair} on {exchange}.",
+    },
+    LogKey.TRADING_MANAGER_TRANSFER_SUBMITTED: {
+        "level": logging.DEBUG,
+        "message": "Transfer of {qty} {asset} from {from_exchange} to {to_exchange} submitted.",
+    },
+    LogKey.TRADING_MANAGER_ORDER_NOT_IN_EXECUTION_TERRITORY: {
+        "level": logging.DEBUG,
+        "message": "Order {id} is not in execution territory, keeping it in the orderbook.",
+    },
+    LogKey.TRADING_MANAGER_ORDER_FILLED: {
+        "level": logging.DEBUG,
+        "message": "Order {id} filled.",
+    },
+    LogKey.TRADING_MANAGER_ORDER_CANCELED_INSUFFICIENT_FUNDS: {
+        "level": logging.DEBUG,
+        "message": "Order {id} canceled due to insufficient funds.",
+    },
+    LogKey.TRADING_MANAGER_TRANSFER_COMPLETED: {
+        "level": logging.DEBUG,
+        "message": "Transfer {id} completed.",
+    },
+    LogKey.TRADING_MANAGER_TRANSFER_CANCELED_INSUFFICIENT_FUNDS: {
+        "level": logging.DEBUG,
+        "message": "Transfer {id} canceled due to insufficient funds.",
+    },
+    LogKey.STRATEGY_CUSTOM_DEBUG: {
+        "level": logging.DEBUG,
+        "message": "{message}",
+    },
+    LogKey.STRATEGY_CUSTOM_INFO: {
+        "level": logging.INFO,
+        "message": "{message}",
+    },
+    LogKey.STRATEGY_CUSTOM_WARNING: {
+        "level": logging.WARNING,
+        "message": "{message}",
+    },
+    LogKey.STRATEGY_CUSTOM_ERROR: {
+        "level": logging.ERROR,
+        "message": "{message}",
+    },
+}

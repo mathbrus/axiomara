@@ -8,6 +8,8 @@ from deepalpharesearch.exceptions import (
     StrategyUploadingError,
     StrategyMetadataInsertionError,
 )
+from shared.logging.event_logger import EventLogger
+from shared.logging.logs import LogKey
 from shared.types.data import StrategyInsertionStatus
 
 
@@ -21,6 +23,7 @@ class StrategyInsertion:
 
     Attributes
     ----------
+        logger: Logger.
         raw_code: The raw code of the strategy.
         status: Status of the strategy insertion.
 
@@ -37,6 +40,7 @@ class StrategyInsertion:
             raw_code: The raw code of the strategy.
 
         """
+        self.logger = EventLogger(logger)
         self.raw_code = raw_code
         self.status = None
 
@@ -52,42 +56,58 @@ class StrategyInsertion:
 
             self.status = StrategyInsertionStatus.SUCCESS
 
-            logger.info(
-                f"✓ Strategy '{strategy_data_handler.name}' inserted successfully"
+            self.logger.log(
+                LogKey.STRATEGY_INSERTION_COMPLETE,
+                strategy_name=strategy_data_handler.name,
             )
 
         except StrategyLoadingError as e:
             self.status = StrategyInsertionStatus.FAILED
-            logger.exception(
-                f"✗ Error while loading strategy '{strategy_data_handler.name}': {e}"
+            self.logger.log(
+                LogKey.STRATEGY_INSERTION_LOADING_ERROR,
+                strategy_name=strategy_data_handler.name,
+                error=e,
+                exc=True,
             )
         except StrategyValidationError as e:
             self.status = StrategyInsertionStatus.FAILED
-            logger.exception(
-                f"✗ Error while validating strategy '{strategy_data_handler.name}': {e}"
+            self.logger.log(
+                LogKey.STRATEGY_INSERTION_VALIDATION_ERROR,
+                strategy_name=strategy_data_handler.name,
+                error=e,
+                exc=True,
             )
         except StrategyMetadataGenerationError as e:
             self.status = StrategyInsertionStatus.FAILED
-            logger.exception(
-                "✗ Error while generating metadata "
-                f"for strategy '{strategy_data_handler.name}': {e}"
+            self.logger.log(
+                LogKey.STRATEGY_INSERTION_METADATA_GENERATION_ERROR,
+                strategy_name=strategy_data_handler.name,
+                error=e,
+                exc=True,
             )
         except StrategyUploadingError as e:
             self.status = StrategyInsertionStatus.FAILED
-            logger.exception(
-                f"✗ Error while uploading strategy '{strategy_data_handler.name}': {e}"
+            self.logger.log(
+                LogKey.STRATEGY_INSERTION_UPLOADING_ERROR,
+                strategy_name=strategy_data_handler.name,
+                error=e,
+                exc=True,
             )
         except StrategyMetadataInsertionError as e:
             self.status = StrategyInsertionStatus.FAILED
-            logger.exception(
-                "✗ Error while inserting metadata for strategy "
-                f"'{strategy_data_handler.name}': {e}"
+            self.logger.log(
+                LogKey.STRATEGY_INSERTION_METADATA_INSERTION_ERROR,
+                strategy_name=strategy_data_handler.name,
+                error=e,
+                exc=True,
             )
         except Exception as e:
             self.status = StrategyInsertionStatus.FAILED
-            logger.exception(
-                f"✗ Unknown error while inserting strategy "
-                f"'{strategy_data_handler.name}': {e}"
+            self.logger.log(
+                LogKey.STRATEGY_INSERTION_UNKNOWN_ERROR,
+                strategy_name=strategy_data_handler.name,
+                error=e,
+                exc=True,
             )
 
         return self.status
