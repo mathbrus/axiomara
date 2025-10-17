@@ -1,37 +1,33 @@
 # DeepAlphaResearch.ai Architecture Overview
 
 ## Table of Contents
-1. [High-Level Architecture](#high-level-architecture)
-2. [Trading Engine](#trading-engine)
-3. [Backend API](#backend-api)
-4. [Frontend UI](#frontend-ui)
-5. [Strategy Framework Flow](#strategy-framework-flow)
-6. [Infrastructure Components](#infrastructure-components)
-7. [Data Flow](#data-flow)
+1. [High-Level System Architecture](#high-level-system-architecture)
+2. [Component Overview](#component-overview)
+3. [Trading Engine Architecture](#trading-engine-architecture)
+4. [Backend API Architecture](#backend-api-architecture)
+5. [Frontend Architecture](#frontend-architecture)
+6. [Data Flow and Experiment Lifecycle](#data-flow-and-experiment-lifecycle)
+7. [Infrastructure and Deployment](#infrastructure-and-deployment)
 
-## High-Level Architecture
+## High-Level System Architecture
 
-DeepAlphaResearch.ai is a comprehensive algorithmic trading research platform built with a microservices architecture. The system consists of three main components:
-
-- **Trading Engine**: Core backtesting and strategy execution engine
-- **Backend API**: FastAPI-based REST API for data management and experiment orchestration
-- **Frontend UI**: Next.js-based web interface for user interaction
+DeepAlphaResearch.ai is a comprehensive algorithmic trading platform that enables users to develop, test, and deploy trading strategies through a web-based interface. The system follows a microservices architecture with clear separation of concerns.
 
 ```mermaid
 graph TB
     subgraph "Frontend Layer"
-        UI[Next.js UI<br/>Port 3000]
+        UI[Next.js Frontend<br/>Port 3000]
     end
     
     subgraph "API Layer"
         API[FastAPI Backend<br/>Port 8000]
     end
     
-    subgraph "Trading Engine"
-        TE[Trading Engine<br/>Python Worker]
+    subgraph "Processing Layer"
+        TE[Trading Engine<br/>Python Service]
     end
     
-    subgraph "Infrastructure"
+    subgraph "Data Layer"
         PG[(PostgreSQL<br/>Port 5432)]
         RD[(Redis<br/>Port 6379)]
         MINIO[(MinIO<br/>Port 9000)]
@@ -40,419 +36,355 @@ graph TB
     UI -->|HTTP/REST| API
     API -->|Redis Pub/Sub| TE
     API -->|SQL| PG
-    API -->|S3 API| MINIO
     TE -->|SQL| PG
-    TE -->|S3 API| MINIO
-    TE -->|Pub/Sub| RD
-    API -->|Pub/Sub| RD
+    TE -->|Object Storage| MINIO
+    TE -->|Commands| RD
+    API -->|Commands| RD
 ```
 
-## Trading Engine
+### Core Components
 
-The trading engine is the core component responsible for executing trading strategies and managing backtesting simulations. It operates as a background worker that listens for commands via Redis pub/sub.
+1. **Frontend (UI)**: Next.js-based web application providing user interface
+2. **Backend API**: FastAPI service handling HTTP requests and business logic
+3. **Trading Engine**: Core Python service executing trading strategies and backtesting
+4. **PostgreSQL**: Primary database for structured data storage
+5. **Redis**: Message broker for asynchronous communication
+6. **MinIO**: Object storage for strategy code and trial logs
 
-### Key Components
+## Component Overview
 
-#### 1. Strategy Framework
-The strategy framework provides a standardized interface for implementing trading strategies:
+### Trading Engine Architecture
 
-- **BaseStrategy**: Abstract base class defining the strategy lifecycle
-- **BaseStrategyParameters**: Pydantic model for strategy configuration
-- **Strategy Execution Flow**: Standardized cycle-based execution
-
-#### 2. Trading Module
-Core trading functionality including:
-
-- **TradingManager**: Manages orders, transfers, and execution
-- **Portfolio**: Tracks balances and positions across exchanges
-- **RiskManager**: Implements risk controls and guardrails
-- **Rebalancer**: Handles portfolio rebalancing operations
-- **Order Management**: Order creation, validation, and execution
-- **Performance Tracking**: Real-time performance metrics
-
-#### 3. Experiment Management
-- **Experiment**: Orchestrates multiple trials with different parameters
-- **Trial**: Executes individual backtesting runs
-- **Data Management**: Handles market data loading and validation
+The trading engine is the heart of the system, responsible for executing trading strategies and managing the backtesting process.
 
 ```mermaid
 graph TD
-    subgraph "Strategy Framework"
-        BS[BaseStrategy]
-        BSP[BaseStrategyParameters]
-        BS -->|inherits| S1[SimpleTrendStrategy]
-        BS -->|inherits| S2[MomentumStrategy]
-        BS -->|inherits| S3[MeanReversionStrategy]
+    subgraph "Trading Engine Core"
+        CM[Command Manager]
+        EXP[Experiment Manager]
+        TR[Trial Manager]
+        SM[Strategy Manager]
     end
     
-    subgraph "Trading Module"
-        TM[TradingManager]
-        P[Portfolio]
-        RM[RiskManager]
-        R[Rebalancer]
-        O[Order Management]
-        PERF[Performance]
+    subgraph "Trading Components"
+        TM[Trading Manager]
+        PM[Portfolio Manager]
+        RM[Risk Manager]
+        RB[Rebalancer]
     end
     
-    subgraph "Experiment Management"
-        EXP[Experiment]
-        TRIAL[Trial]
-        DM[Data Management]
+    subgraph "Data Management"
+        MDH[Market Data Handler]
+        SDH[Strategy Data Handler]
+        TDH[Trial Data Handler]
+        EDH[Experiment Data Handler]
     end
     
-    BS --> TM
-    TM --> P
+    CM --> EXP
+    EXP --> TR
+    TR --> SM
+    SM --> TM
+    TM --> PM
     TM --> RM
-    TM --> R
-    TM --> O
-    TM --> PERF
+    TM --> RB
     
-    EXP --> TRIAL
-    TRIAL --> BS
-    TRIAL --> DM
+    TR --> MDH
+    TR --> TDH
+    EXP --> EDH
+    SM --> SDH
 ```
 
-## Backend API
+#### Key Trading Engine Components
 
-The backend API is built with FastAPI and provides REST endpoints for:
+- **Command Manager**: Handles incoming Redis commands and routes them to appropriate handlers
+- **Experiment Manager**: Orchestrates multi-trial experiments with different parameter combinations
+- **Trial Manager**: Executes individual backtesting trials
+- **Strategy Manager**: Loads and manages trading strategy instances
+- **Trading Manager**: Handles order execution and portfolio operations
+- **Portfolio Manager**: Manages account balances and positions
+- **Risk Manager**: Implements risk controls and guardrails
+- **Rebalancer**: Handles portfolio rebalancing operations
 
-### API Endpoints
+### Backend API Architecture
 
-#### Experiments
-- `POST /api/experiments/` - Create new experiments
-- `GET /api/experiments/` - List all experiments
-- `GET /api/experiments/metrics/benchmark/{experiment_id}` - Get benchmark metrics
-
-#### Strategies
-- `GET /api/strategies/` - List available strategies
-- `GET /api/strategies/{name}/{version}` - Get strategy code
-- `POST /api/strategies/` - Insert new strategy
-
-#### Market Data
-- `GET /api/market_data/` - List market data objects
-- `GET /api/market_data/{id}` - Get specific market data
-- `POST /api/market_data/` - Create market data object
-
-#### Trials
-- `GET /api/trials/{experiment_id}` - Get trial results
-- `GET /api/trials/{trial_id}/performance` - Get trial performance
-- `GET /api/trials/{trial_id}/logs` - Get trial logs
-
-### Architecture Pattern
-The API follows a clean architecture pattern with:
-- **Endpoints**: Route handlers and request/response models
-- **Request Models**: Pydantic models for input validation
-- **Response Models**: Pydantic models for output serialization
-- **Shared Infrastructure**: Database, Redis, and MinIO utilities
+The FastAPI backend provides RESTful endpoints for the frontend and handles data persistence.
 
 ```mermaid
 graph LR
-    subgraph "API Layer"
-        EP[Endpoints]
-        RM[Request Models]
-        RESM[Response Models]
+    subgraph "API Endpoints"
+        EXP_EP[Experiments API]
+        STR_EP[Strategies API]
+        TRIAL_EP[Trials API]
+        MD_EP[Market Data API]
     end
     
-    subgraph "Shared Infrastructure"
-        DB[(PostgreSQL)]
-        REDIS[(Redis)]
-        MINIO[(MinIO)]
+    subgraph "Data Models"
+        REQ[Request Models]
+        RESP[Response Models]
     end
     
-    EP --> RM
-    EP --> RESM
-    EP -->|SQL| DB
-    EP -->|Pub/Sub| REDIS
-    EP -->|S3 API| MINIO
+    subgraph "Services"
+        PG_SVC[PostgreSQL Service]
+        RD_SVC[Redis Service]
+        MINIO_SVC[MinIO Service]
+    end
+    
+    EXP_EP --> REQ
+    EXP_EP --> RESP
+    STR_EP --> REQ
+    STR_EP --> RESP
+    TRIAL_EP --> REQ
+    TRIAL_EP --> RESP
+    MD_EP --> REQ
+    MD_EP --> RESP
+    
+    EXP_EP --> PG_SVC
+    EXP_EP --> RD_SVC
+    STR_EP --> PG_SVC
+    STR_EP --> MINIO_SVC
+    TRIAL_EP --> PG_SVC
+    TRIAL_EP --> MINIO_SVC
+    MD_EP --> PG_SVC
 ```
 
-## Frontend UI
+#### API Endpoints
 
-The frontend is built with Next.js 15 and React 19, providing a modern web interface for:
+- **Experiments API** (`/api/experiments/`): Create and manage trading experiments
+- **Strategies API** (`/api/strategies/`): Manage trading strategies and their code
+- **Trials API** (`/api/trials/`): Access trial results and performance data
+- **Market Data API** (`/api/market_data/`): Query and manage market data
 
-### Main Pages
-- **Dashboard**: Overview of experiments and trials
-- **Strategy**: Strategy management and exploration
-- **Explore**: Market data exploration and visualization
+### Frontend Architecture
 
-### Key Features
-- **Responsive Design**: Tailwind CSS for modern UI
-- **State Management**: React Query for server state
-- **Type Safety**: TypeScript throughout
-- **Component Architecture**: Reusable UI components
-
-### Component Structure
-```
-ui/src/
-├── app/                    # Next.js app router pages
-├── components/            # Reusable UI components
-│   ├── dashboard/        # Dashboard-specific components
-│   ├── strategy/         # Strategy management components
-│   ├── explore/          # Data exploration components
-│   └── ui/               # Base UI components
-├── hooks/                # Custom React hooks
-├── services/             # API service layer
-└── types/                # TypeScript type definitions
-```
+The frontend is built with Next.js and provides a modern, responsive interface for users.
 
 ```mermaid
 graph TD
-    subgraph "Frontend Architecture"
-        APP[Next.js App Router]
-        PAGES[Pages]
-        COMP[Components]
-        HOOKS[Hooks]
-        SERVICES[Services]
-        TYPES[Types]
-    end
-    
     subgraph "Pages"
         DASH[Dashboard]
-        STRAT[Strategy]
+        EXP[Experiment]
+        STR[Strategy]
         EXPL[Explore]
     end
     
     subgraph "Components"
-        UI[UI Components]
-        DASH_COMP[Dashboard Components]
-        STRAT_COMP[Strategy Components]
-        EXPL_COMP[Explore Components]
+        EXP_LIST[Experiment List]
+        EXP_FORM[Experiment Form]
+        STR_LIST[Strategy List]
+        OHLCV[OHLCV Data]
     end
     
-    APP --> PAGES
-    PAGES --> DASH
-    PAGES --> STRAT
-    PAGES --> EXPL
+    subgraph "Services"
+        API_SVC[API Service]
+        EXP_SVC[Experiment Service]
+        STR_SVC[Strategy Service]
+    end
     
-    PAGES --> COMP
-    COMP --> UI
-    COMP --> DASH_COMP
-    COMP --> STRAT_COMP
-    COMP --> EXPL_COMP
+    subgraph "Hooks"
+        EXP_HOOK[useExperimentForm]
+        EXP_LIST_HOOK[useExperiments]
+        STR_HOOK[useStrategies]
+        OHLCV_HOOK[useOHLCV]
+    end
     
-    COMP --> HOOKS
-    HOOKS --> SERVICES
-    SERVICES --> TYPES
+    DASH --> EXP_LIST
+    EXP --> EXP_FORM
+    STR --> STR_LIST
+    EXPL --> OHLCV
+    
+    EXP_LIST --> EXP_LIST_HOOK
+    EXP_FORM --> EXP_HOOK
+    STR_LIST --> STR_HOOK
+    OHLCV --> OHLCV_HOOK
+    
+    EXP_HOOK --> EXP_SVC
+    EXP_LIST_HOOK --> EXP_SVC
+    STR_HOOK --> STR_SVC
+    OHLCV_HOOK --> API_SVC
 ```
 
-## Strategy Framework Flow
+## Data Flow and Experiment Lifecycle
 
-The strategy framework implements a sophisticated execution flow that ensures proper risk management and order handling:
+### Complete Experiment Flow
 
-### Strategy Execution Cycle
+The following diagram illustrates the complete flow from experiment creation to completion:
 
 ```mermaid
 sequenceDiagram
-    participant Trial
-    participant Strategy
-    participant RiskManager
-    participant TradingManager
-    participant Portfolio
+    participant U as User
+    participant UI as Frontend
+    participant API as Backend API
+    participant RD as Redis
+    participant TE as Trading Engine
+    participant PG as PostgreSQL
+    participant MINIO as MinIO
     
-    Trial->>Strategy: run_cycle(data)
-    
-    Note over Strategy: Data Update Phase
-    Strategy->>Strategy: update_data(data)
-    Strategy->>RiskManager: update_market_prices()
-    
-    Note over Strategy: Preprocessing Phase
-    Strategy->>Strategy: preprocess_data()
-    Strategy->>Strategy: on_preprocess_data()
-    
-    Note over Strategy: Rebalancing Phase
-    Strategy->>Strategy: update_rebalancing()
-    Strategy->>Strategy: apply_rebalancing()
-    Strategy->>TradingManager: add_transfers()
-    Strategy->>TradingManager: submit_all_pending_transfers()
-    
-    Note over Strategy: Risk Management Phase
-    Strategy->>Strategy: update_open_orders()
-    Strategy->>RiskManager: update_open_orders()
-    Strategy->>Strategy: apply_open_orders_guardrails()
-    
-    Strategy->>Strategy: update_pnl()
-    Strategy->>RiskManager: update_pnl()
-    Strategy->>Strategy: apply_pnl_guardrails()
-    
-    Strategy->>Strategy: update_exposures()
-    Strategy->>RiskManager: update_exposures()
-    Strategy->>Strategy: apply_exposure_guardrails()
-    
-    Note over Strategy: Strategy Logic Phase
-    Strategy->>Strategy: generate_signals()
-    Strategy->>Strategy: generate_orders()
-    Strategy->>Strategy: validate_orders()
-    Strategy->>RiskManager: validate_orders()
-    Strategy->>Strategy: submit_orders()
-    Strategy->>TradingManager: add_orders()
-    Strategy->>TradingManager: submit_all_pending_orders()
-    
-    Note over Strategy: Cleanup Phase
-    Strategy->>Strategy: log_cycle()
-    Strategy->>Strategy: cleanup()
-```
-
-### Key Phases
-
-1. **Data Update**: Updates market data and risk manager with current prices
-2. **Preprocessing**: Strategy-specific data preparation
-3. **Rebalancing**: Portfolio rebalancing across exchanges
-4. **Risk Management**: 
-   - Open orders management
-   - PnL guardrails
-   - Exposure limits
-5. **Strategy Logic**: Signal generation and order creation
-6. **Order Validation**: Risk-based order validation
-7. **Order Submission**: Order execution and portfolio updates
-8. **Cleanup**: State reset and logging
-
-### Trading Module Integration
-
-The strategy framework leverages the trading module through several key components:
-
-```mermaid
-graph TB
-    subgraph "Strategy Framework"
-        BS[BaseStrategy]
-        SIG[Signals]
-        ORD[Orders]
-    end
-    
-    subgraph "Trading Module"
-        TM[TradingManager]
-        OB[OperationBook]
-        TB[TransferBook]
-        P[Portfolio]
-        RM[RiskManager]
-        R[Rebalancer]
-    end
-    
-    subgraph "Core Operations"
-        O[Order]
-        T[Transfer]
-        POS[Position]
-        PERF[Performance]
-    end
-    
-    BS --> SIG
-    SIG --> ORD
-    ORD --> TM
-    TM --> OB
-    TM --> TB
-    TM --> P
-    TM --> RM
-    TM --> R
-    
-    OB --> O
-    TB --> T
-    P --> POS
-    P --> PERF
-```
-
-## Infrastructure Components
-
-### Database (PostgreSQL)
-- **Experiments**: Experiment metadata and configuration
-- **Trials**: Trial results and performance data
-- **Strategies**: Strategy metadata and versions
-- **Market Data**: Market data object references
-- **Performance**: Historical performance snapshots
-
-### Redis
-- **Pub/Sub**: Command communication between API and trading engine
-- **Channel**: `engine_commands_channel` for command distribution
-
-### MinIO (S3-Compatible Object Store)
-- **Strategies**: Raw strategy code storage
-- **Trial Logs**: Detailed execution logs
-- **Market Data**: Large market data files
-
-### Docker Compose Services
-```mermaid
-graph TB
-    subgraph "Application Services"
-        UI[UI :3000]
-        API[API :8000]
-        TE[Trading Engine]
-    end
-    
-    subgraph "Infrastructure Services"
-        PG[PostgreSQL :5432]
-        RD[Redis :6379]
-        MINIO[MinIO :9000/9001]
-    end
-    
-    UI --> API
-    API --> TE
-    API --> PG
-    API --> RD
-    API --> MINIO
-    TE --> PG
-    TE --> RD
-    TE --> MINIO
-```
-
-## Data Flow
-
-### Experiment Creation Flow
-```mermaid
-sequenceDiagram
-    participant User
-    participant UI
-    participant API
-    participant Redis
-    participant TradingEngine
-    participant DB
-    participant MinIO
-    
-    User->>UI: Create Experiment
+    U->>UI: Create Experiment
     UI->>API: POST /api/experiments/
-    API->>Redis: publish_command("create_experiment")
-    API->>User: {"status": "experiment_creation_submitted"}
+    API->>RD: Publish "create_experiment" command
+    API->>UI: Return "experiment_creation_submitted"
     
-    TradingEngine->>Redis: subscribe_to_commands()
-    Redis->>TradingEngine: command message
-    TradingEngine->>TradingEngine: create_experiment()
-    TradingEngine->>DB: insert_experiment()
+    RD->>TE: Receive command
+    TE->>TE: Create Experiment instance
+    TE->>PG: Insert experiment record
     
     loop For each trial
-        TradingEngine->>TradingEngine: _run_trial()
-        TradingEngine->>DB: insert_trial()
-        TradingEngine->>TradingEngine: load_strategy()
-        TradingEngine->>TradingEngine: run backtesting cycles
-        TradingEngine->>DB: persist_performance_data()
-        TradingEngine->>MinIO: persist_trial_logs()
+        TE->>TE: Create Trial instance
+        TE->>TE: Load strategy class
+        TE->>TE: Initialize portfolio
+        TE->>TE: Load market data
+        
+        loop For each backtesting cycle
+            TE->>TE: Run strategy cycle
+            TE->>TE: Generate signals
+            TE->>TE: Execute orders
+            TE->>TE: Update portfolio
+            TE->>TE: Apply risk controls
+        end
+        
+        TE->>TE: Calculate performance
+        TE->>PG: Store trial results
+        TE->>MINIO: Store trial logs
     end
     
-    TradingEngine->>DB: complete_experiment()
+    TE->>TE: Calculate benchmark performance
+    TE->>PG: Update experiment status
+    
+    U->>UI: View Results
+    UI->>API: GET /api/experiments/
+    API->>PG: Query experiment data
+    API->>UI: Return experiment list
+    
+    UI->>API: GET /api/trials/{experiment_id}
+    API->>PG: Query trial data
+    API->>UI: Return trial results
+```
+
+### Example Experiment Creation
+
+Here's an example of creating an experiment via the REST API:
+
+```bash
+curl -X POST "http://localhost:8000/api/experiments/" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "number_of_trials": 3,
+    "strategy_name": "ExampleStrategy",
+    "strategy_version": "1.0.0",
+    "strategy_parameters": {
+      "param1": [0.1, 0.2, 0.3],
+      "param2": [10, 20, 30]
+    },
+    "trading_eac": [["binance", "BTC"], ["binance", "ETH"]],
+    "benchmark_eac": ["binance", "BTC"],
+    "portfolio_currency": "USDT",
+    "since": "2023-01-01T00:00:00Z",
+    "until": "2023-12-31T23:59:59Z",
+    "candle_interval": "1h",
+    "initial_investment": {"binance": 10000.0},
+    "backtesting_cycle_window": 3600000,
+    "max_backtesting_cycles": 8760
+  }'
 ```
 
 ### Strategy Execution Flow
+
 ```mermaid
-sequenceDiagram
-    participant Trial
-    participant Strategy
-    participant Data
-    participant RiskManager
-    participant TradingManager
-    participant Portfolio
+graph TD
+    subgraph "Strategy Cycle"
+        A[Load Market Data] --> B[Preprocess Data]
+        B --> C[Update Rebalancing]
+        C --> D[Update Open Orders]
+        D --> E[Update PnL]
+        E --> F[Update Exposures]
+        F --> G[Generate Signals]
+        G --> H[Generate Orders]
+        H --> I[Validate Orders]
+        I --> J[Submit Orders]
+        J --> K[Log Cycle]
+        K --> L[Cleanup]
+    end
     
-    Trial->>Strategy: run_cycle(masked_data)
+    subgraph "Risk Management"
+        RM1[PnL Guardrails]
+        RM2[Exposure Guardrails]
+        RM3[Open Orders Guardrails]
+    end
     
-    Strategy->>Data: get_current_market_prices()
-    Strategy->>RiskManager: update_market_prices()
+    E --> RM1
+    F --> RM2
+    D --> RM3
     
-    Strategy->>Strategy: generate_signals()
-    Strategy->>Strategy: generate_orders()
-    Strategy->>RiskManager: validate_orders()
-    Strategy->>TradingManager: add_orders()
-    Strategy->>TradingManager: submit_all_pending_orders()
-    
-    TradingManager->>Portfolio: account_for_filled_operation()
-    TradingManager->>Portfolio: update_balances()
-    
-    Strategy->>Strategy: log_cycle()
-    Strategy->>Strategy: cleanup()
+    RM1 --> H
+    RM2 --> H
+    RM3 --> H
 ```
 
-This architecture provides a robust, scalable platform for algorithmic trading research with clear separation of concerns, comprehensive risk management, and modern web-based user interface.
+## Infrastructure and Deployment
+
+### Docker Compose Architecture
+
+The system is deployed using Docker Compose with the following services:
+
+```mermaid
+graph TB
+    subgraph "Application Services"
+        API_SVC[api:8000]
+        UI_SVC[ui:3000]
+        TE_SVC[trading_engine]
+    end
+    
+    subgraph "Data Services"
+        PG_SVC[postgres:5432]
+        RD_SVC[redis:6379]
+        MINIO_SVC[minio:9000/9001]
+    end
+    
+    subgraph "External Dependencies"
+        MARKET[Market Data APIs]
+    end
+    
+    UI_SVC --> API_SVC
+    API_SVC --> RD_SVC
+    API_SVC --> PG_SVC
+    TE_SVC --> RD_SVC
+    TE_SVC --> PG_SVC
+    TE_SVC --> MINIO_SVC
+    TE_SVC --> MARKET
+```
+
+### Data Storage Strategy
+
+- **PostgreSQL**: Stores structured data including experiments, trials, strategies metadata, and performance metrics
+- **MinIO**: Stores unstructured data including strategy source code, trial logs, and traceback information
+- **Redis**: Handles message queuing and caching for real-time communication
+
+### Key Design Principles
+
+1. **Separation of Concerns**: Clear boundaries between frontend, API, and trading engine
+2. **Asynchronous Processing**: Redis-based command queuing for scalable experiment execution
+3. **Data Persistence**: Comprehensive logging and result storage for analysis
+4. **Modular Architecture**: Pluggable strategy system with standardized interfaces
+5. **Risk Management**: Built-in risk controls and guardrails for safe strategy execution
+
+## Technology Stack
+
+### Backend
+- **Python 3.x**: Core trading engine and API
+- **FastAPI**: Modern, fast web framework for APIs
+- **SQLAlchemy**: Database ORM
+- **Redis**: Message broker and caching
+- **PostgreSQL**: Primary database
+
+### Frontend
+- **Next.js 15**: React framework with App Router
+- **TypeScript**: Type-safe development
+- **Tailwind CSS**: Utility-first CSS framework
+- **TanStack Query**: Data fetching and caching
+
+### Infrastructure
+- **Docker**: Containerization
+- **Docker Compose**: Multi-service orchestration
+- **MinIO**: S3-compatible object storage
+
+This architecture provides a robust, scalable foundation for algorithmic trading research and development, enabling users to efficiently develop, test, and analyze trading strategies through a comprehensive web-based platform.
