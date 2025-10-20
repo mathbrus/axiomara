@@ -23,7 +23,7 @@ flowchart TD
     I --> J[update_exposures]
     J --> J1[on_update_exposures]
     J1 --> K[apply_exposure_guardrails]
-    K --> L[generate_signals (abstract)]
+    K --> L[generate_signals]
     L --> M[generate_orders]
     M --> M1[on_generate_orders]
     M1 --> N[validate_orders]
