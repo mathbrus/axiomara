@@ -18,15 +18,6 @@ Then, explain how to create a new strategy:
 - go over the list of the available hooks
 - explain how to add custom strategy logging events using LogKeys such as STRATEGY_CUSTOM_DEBUG
 
-Then, explain how strategies are added
+Finally, explain how strategies are added
 - either they are "baked in" under "strategy/example_implementations"
 - either they are added through the corresponding backend endpoint
-
-The finally explain how the different pieces of the trading framework fit together
-- strategy
-- signal
-- trial
-- trading manager
-- operation books (orderbook, transferbook)
-- portfolio
-- rebalancer

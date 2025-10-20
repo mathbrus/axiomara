@@ -1,390 +1,127 @@
-# DeepAlphaResearch.ai Architecture Overview
+## DeepAlphaResearch.ai — Architecture Overview
 
-## Table of Contents
-1. [High-Level System Architecture](#high-level-system-architecture)
-2. [Component Overview](#component-overview)
-3. [Trading Engine Architecture](#trading-engine-architecture)
-4. [Backend API Architecture](#backend-api-architecture)
-5. [Frontend Architecture](#frontend-architecture)
-6. [Data Flow and Experiment Lifecycle](#data-flow-and-experiment-lifecycle)
-7. [Infrastructure and Deployment](#infrastructure-and-deployment)
+This document provides a high‑level view of the system architecture for technical readers. It focuses on the major components and how they interact, the storage layers, code organization, and how the system is composed and run with Docker and Docker Compose.
 
-## High-Level System Architecture
-
-DeepAlphaResearch.ai is a comprehensive algorithmic trading platform that enables users to develop, test, and deploy trading strategies through a web-based interface. The system follows a microservices architecture with clear separation of concerns.
+### System at a Glance
 
 ```mermaid
-graph TB
-    subgraph "Frontend Layer"
-        UI[Next.js Frontend<br/>Port 3000]
-    end
+flowchart LR
+  subgraph Client
+    UI[Next.js Frontend]
+  end
 
-    subgraph "API Layer"
-        API[FastAPI Backend<br/>Port 8000]
-    end
+  subgraph Platform
+    API[FastAPI Backend]
+    TE[Trading Engine Service]
+    R[(Redis)]
+    PG[(PostgreSQL)]
+    MINIO[(MinIO Object Store)]
+  end
 
-    subgraph "Processing Layer"
-        TE[Trading Engine<br/>Python Service]
-    end
-
-    subgraph "Data Layer"
-        PG[(PostgreSQL<br/>Port 5432)]
-        RD[(Redis<br/>Port 6379)]
-        MINIO[(MinIO<br/>Port 9000)]
-    end
-
-    UI -->|HTTP/REST| API
-    API -->|Redis Pub/Sub| TE
-    API -->|SQL| PG
-    TE -->|SQL| PG
-    TE -->|Object Storage| MINIO
-    TE -->|Commands| RD
-    API -->|Commands| RD
+  UI <--> API
+  API <--> PG
+  API <--> MINIO
+  API <--> R
+  TE <--> PG
+  TE <--> R
+  TE <--> MINIO
 ```
 
-### Core Components
+---
 
-1. **Frontend (UI)**: Next.js-based web application providing user interface
-2. **Backend API**: FastAPI service handling HTTP requests and business logic
-3. **Trading Engine**: Core Python service executing trading strategies and backtesting
-4. **PostgreSQL**: Primary database for structured data storage
-5. **Redis**: Message broker for asynchronous communication
-6. **MinIO**: Object storage for strategy code and trial logs
+## High‑Level Software Architecture
 
-## Component Overview
-
-### Trading Engine Architecture
-
-The trading engine is the heart of the system, responsible for executing trading strategies and managing the backtesting process.
-
-```mermaid
-graph TD
-    subgraph "Trading Engine Core"
-        CM[Command Manager]
-        EXP[Experiment Manager]
-        TR[Trial Manager]
-        SM[Strategy Manager]
-    end
-
-    subgraph "Trading Components"
-        TM[Trading Manager]
-        PM[Portfolio Manager]
-        RM[Risk Manager]
-        RB[Rebalancer]
-    end
-
-    subgraph "Data Management"
-        MDH[Market Data Handler]
-        SDH[Strategy Data Handler]
-        TDH[Trial Data Handler]
-        EDH[Experiment Data Handler]
-    end
-
-    CM --> EXP
-    EXP --> TR
-    TR --> SM
-    SM --> TM
-    TM --> PM
-    TM --> RM
-    TM --> RB
-
-    TR --> MDH
-    TR --> TDH
-    EXP --> EDH
-    SM --> SDH
-```
-
-#### Key Trading Engine Components
-
-- **Command Manager**: Handles incoming Redis commands and routes them to appropriate handlers
-- **Experiment Manager**: Orchestrates multi-trial experiments with different parameter combinations
-- **Trial Manager**: Executes individual backtesting trials
-- **Strategy Manager**: Loads and manages trading strategy instances
-- **Trading Manager**: Handles order execution and portfolio operations
-- **Portfolio Manager**: Manages account balances and positions
-- **Risk Manager**: Implements risk controls and guardrails
-- **Rebalancer**: Handles portfolio rebalancing operations
-
-### Backend API Architecture
-
-The FastAPI backend provides RESTful endpoints for the frontend and handles data persistence.
-
-```mermaid
-graph LR
-    subgraph "API Endpoints"
-        EXP_EP[Experiments API]
-        STR_EP[Strategies API]
-        TRIAL_EP[Trials API]
-        MD_EP[Market Data API]
-    end
-
-    subgraph "Data Models"
-        REQ[Request Models]
-        RESP[Response Models]
-    end
-
-    subgraph "Services"
-        PG_SVC[PostgreSQL Service]
-        RD_SVC[Redis Service]
-        MINIO_SVC[MinIO Service]
-    end
-
-    EXP_EP --> REQ
-    EXP_EP --> RESP
-    STR_EP --> REQ
-    STR_EP --> RESP
-    TRIAL_EP --> REQ
-    TRIAL_EP --> RESP
-    MD_EP --> REQ
-    MD_EP --> RESP
-
-    EXP_EP --> PG_SVC
-    EXP_EP --> RD_SVC
-    STR_EP --> PG_SVC
-    STR_EP --> MINIO_SVC
-    TRIAL_EP --> PG_SVC
-    TRIAL_EP --> MINIO_SVC
-    MD_EP --> PG_SVC
-```
-
-#### API Endpoints
-
-- **Experiments API** (`/api/experiments/`): Create and manage trading experiments
-- **Strategies API** (`/api/strategies/`): Manage trading strategies and their code
-- **Trials API** (`/api/trials/`): Access trial results and performance data
-- **Market Data API** (`/api/market_data/`): Query and manage market data
-
-### Frontend Architecture
-
-The frontend is built with Next.js and provides a modern, responsive interface for users.
-
-```mermaid
-graph TD
-    subgraph "Pages"
-        DASH[Dashboard]
-        EXP[Experiment]
-        STR[Strategy]
-        EXPL[Explore]
-    end
-
-    subgraph "Components"
-        EXP_LIST[Experiment List]
-        EXP_FORM[Experiment Form]
-        STR_LIST[Strategy List]
-        OHLCV[OHLCV Data]
-    end
-
-    subgraph "Services"
-        API_SVC[API Service]
-        EXP_SVC[Experiment Service]
-        STR_SVC[Strategy Service]
-    end
-
-    subgraph "Hooks"
-        EXP_HOOK[useExperimentForm]
-        EXP_LIST_HOOK[useExperiments]
-        STR_HOOK[useStrategies]
-        OHLCV_HOOK[useOHLCV]
-    end
-
-    DASH --> EXP_LIST
-    EXP --> EXP_FORM
-    STR --> STR_LIST
-    EXPL --> OHLCV
-
-    EXP_LIST --> EXP_LIST_HOOK
-    EXP_FORM --> EXP_HOOK
-    STR_LIST --> STR_HOOK
-    OHLCV --> OHLCV_HOOK
-
-    EXP_HOOK --> EXP_SVC
-    EXP_LIST_HOOK --> EXP_SVC
-    STR_HOOK --> STR_SVC
-    OHLCV_HOOK --> API_SVC
-```
-
-## Data Flow and Experiment Lifecycle
-
-### Complete Experiment Flow
-
-The following diagram illustrates the complete flow from experiment creation to completion:
-
-```mermaid
-sequenceDiagram
-    participant U as User
-    participant UI as Frontend
-    participant API as Backend API
-    participant RD as Redis
-    participant TE as Trading Engine
-    participant PG as PostgreSQL
-    participant MINIO as MinIO
-
-    U->>UI: Create Experiment
-    UI->>API: POST /api/experiments/
-    API->>RD: Publish "create_experiment" command
-    API->>UI: Return "experiment_creation_submitted"
-
-    RD->>TE: Receive command
-    TE->>TE: Create Experiment instance
-    TE->>PG: Insert experiment record
-
-    loop For each trial
-        TE->>TE: Create Trial instance
-        TE->>TE: Load strategy class
-        TE->>TE: Initialize portfolio
-        TE->>TE: Load market data
-
-        loop For each backtesting cycle
-            TE->>TE: Run strategy cycle
-            TE->>TE: Generate signals
-            TE->>TE: Execute orders
-            TE->>TE: Update portfolio
-            TE->>TE: Apply risk controls
-        end
-
-        TE->>TE: Calculate performance
-        TE->>PG: Store trial results
-        TE->>MINIO: Store trial logs
-    end
-
-    TE->>TE: Calculate benchmark performance
-    TE->>PG: Update experiment status
-
-    U->>UI: View Results
-    UI->>API: GET /api/experiments/
-    API->>PG: Query experiment data
-    API->>UI: Return experiment list
-
-    UI->>API: GET /api/trials/{experiment_id}
-    API->>PG: Query trial data
-    API->>UI: Return trial results
-```
-
-### Example Experiment Creation
-
-Here's an example of creating an experiment via the REST API:
-
-```bash
-curl -X POST "http://localhost:8000/api/experiments/" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "number_of_trials": 3,
-    "strategy_name": "ExampleStrategy",
-    "strategy_version": "1.0.0",
-    "strategy_parameters": {
-      "param1": [0.1, 0.2, 0.3],
-      "param2": [10, 20, 30]
-    },
-    "trading_eac": [["binance", "BTC"], ["binance", "ETH"]],
-    "benchmark_eac": ["binance", "BTC"],
-    "portfolio_currency": "USDT",
-    "since": "2023-01-01T00:00:00Z",
-    "until": "2023-12-31T23:59:59Z",
-    "candle_interval": "1h",
-    "initial_investment": {"binance": 10000.0},
-    "backtesting_cycle_window": 3600000,
-    "max_backtesting_cycles": 8760
-  }'
-```
-
-### Strategy Execution Flow
-
-```mermaid
-graph TD
-    subgraph "Strategy Cycle"
-        A[Load Market Data] --> B[Preprocess Data]
-        B --> C[Update Rebalancing]
-        C --> D[Update Open Orders]
-        D --> E[Update PnL]
-        E --> F[Update Exposures]
-        F --> G[Generate Signals]
-        G --> H[Generate Orders]
-        H --> I[Validate Orders]
-        I --> J[Submit Orders]
-        J --> K[Log Cycle]
-        K --> L[Cleanup]
-    end
-
-    subgraph "Risk Management"
-        RM1[PnL Guardrails]
-        RM2[Exposure Guardrails]
-        RM3[Open Orders Guardrails]
-    end
-
-    E --> RM1
-    F --> RM2
-    D --> RM3
-
-    RM1 --> H
-    RM2 --> H
-    RM3 --> H
-```
-
-## Infrastructure and Deployment
-
-### Docker Compose Architecture
-
-The system is deployed using Docker Compose with the following services:
-
-```mermaid
-graph TB
-    subgraph "Application Services"
-        API_SVC[api:8000]
-        UI_SVC[ui:3000]
-        TE_SVC[trading_engine]
-    end
-
-    subgraph "Data Services"
-        PG_SVC[postgres:5432]
-        RD_SVC[redis:6379]
-        MINIO_SVC[minio:9000/9001]
-    end
-
-    subgraph "External Dependencies"
-        MARKET[Market Data APIs]
-    end
-
-    UI_SVC --> API_SVC
-    API_SVC --> RD_SVC
-    API_SVC --> PG_SVC
-    TE_SVC --> RD_SVC
-    TE_SVC --> PG_SVC
-    TE_SVC --> MINIO_SVC
-    TE_SVC --> MARKET
-```
-
-### Data Storage Strategy
-
-- **PostgreSQL**: Stores structured data including experiments, trials, strategies metadata, and performance metrics
-- **MinIO**: Stores unstructured data including strategy source code, trial logs, and traceback information
-- **Redis**: Handles message queuing and caching for real-time communication
-
-### Key Design Principles
-
-1. **Separation of Concerns**: Clear boundaries between frontend, API, and trading engine
-2. **Asynchronous Processing**: Redis-based command queuing for scalable experiment execution
-3. **Data Persistence**: Comprehensive logging and result storage for analysis
-4. **Modular Architecture**: Pluggable strategy system with standardized interfaces
-5. **Risk Management**: Built-in risk controls and guardrails for safe strategy execution
-
-## Technology Stack
+### Trading engine
+The trading engine is a Python service that executes strategies, manages positions and orders, and produces trial‑level logs and events. It communicates with Redis for fast coordination, uses PostgreSQL for durable state, and interacts with MinIO to load strategies and persist trial logs. The engine exposes no public HTTP API; it is orchestrated by the backend and internal queues/state.
 
 ### Backend
-- **Python 3.x**: Core trading engine and API
-- **FastAPI**: Modern, fast web framework for APIs
-- **SQLAlchemy**: Database ORM
-- **Redis**: Message broker and caching
-- **PostgreSQL**: Primary database
+The backend is a FastAPI application. It exposes REST endpoints to:
+- manage strategies, experiments, and trials
+- coordinate runs with the trading engine
+- index and serve metadata from PostgreSQL
+- store and retrieve artifacts (strategies, datasets, trial logs) from MinIO
+
+It also parses trial‑level logs to reconstruct events and surface them to clients.
 
 ### Frontend
-- **Next.js 15**: React framework with App Router
-- **TypeScript**: Type-safe development
-- **Tailwind CSS**: Utility-first CSS framework
-- **TanStack Query**: Data fetching and caching
+The frontend is a Next.js application. It calls the backend API to manage strategies/experiments, view trial runs, and inspect performance metrics. It does not connect directly to the trading engine or the databases.
 
-### Infrastructure
-- **Docker**: Containerization
-- **Docker Compose**: Multi-service orchestration
-- **MinIO**: S3-compatible object storage
+Note: Details of engine internals, backend endpoint specifics, and frontend inner workings are intentionally not covered here.
 
-This architecture provides a robust, scalable foundation for algorithmic trading research and development, enabling users to efficiently develop, test, and analyze trading strategies through a comprehensive web-based platform.
+---
+
+## Storage Layers
+
+### Database (PostgreSQL)
+Primary system of record for metadata: strategies, experiments, trials, run states, and other relational data required by the backend and engine. The DB is provisioned as a Docker service and exposes port 5432 within the compose network.
+
+### Object storage (MinIO)
+S3‑compatible object store. Used to persist:
+- strategy sources/bundles
+- experiment datasets and artifacts
+- trial‑level logs and outputs
+
+The backend and trading engine access MinIO using shared bucket and directory conventions (e.g., `OBJECT_STORE_STRATEGIES_DIR`, `OBJECT_STORE_TRIAL_LOGS_DIR`).
+
+### Logs (trial‑level)
+The trading engine emits structured logs per trial. Logs are shipped to object storage so the backend can parse them to reconstruct events, statuses, and performance snapshots without tight coupling to the engine. Backend jobs periodically/optimistically parse new logs and update DB metadata.
+
+---
+
+## Code Organization
+
+### Trading engine (`deepalpharesearch/`)
+Contains the engine core (execution, risk, positions), components to manage trials and experiments, and utilities. It also includes an entrypoint for containerized execution and a `requirements.txt` for dependency isolation.
+
+### Backend (`api/`)
+FastAPI application with endpoints organized by domain: market data, strategies, experiments, and trials. Request/response models are colocated per domain for clarity.
+
+### Frontend (`ui/`)
+Next.js app with pages and components for managing strategies/experiments and visualizing trial outcomes.
+
+### Shared code (`shared/`)
+Reusable modules for logging, PostgreSQL access, Redis operations, MinIO access, and shared types. This code is baked into both the backend and engine images to avoid duplication.
+
+---
+
+## Docker and Docker Compose
+
+### Services
+- API (`api`): Built from `api/Dockerfile`. Runs the FastAPI app via Uvicorn on port 8000.
+- Frontend (`ui`): Built from `ui/Dockerfile`. Serves the Next.js app on port 3000. Points to the API via `NEXT_PUBLIC_API_URL`.
+- Trading engine (`trading_engine`): Built from `deepalpharesearch/Dockerfile`. Runs the engine via `entrypoint.sh` and has access to Redis, PostgreSQL, and MinIO.
+- Redis (`redis`): In‑memory data store and coordination layer.
+- PostgreSQL (`postgres`): Primary relational database with a named volume for durability.
+- MinIO (`minio`): S3‑compatible object storage with a named volume and health checks.
+
+### Networking and environment
+All services share a Docker Compose network, enabling them to reference one another by service name (e.g., `postgres`, `redis`, `minio`, `api`). Environment variables are injected to:
+- point services at `postgres`, `redis`, and `minio`
+- configure authentication for MinIO
+- configure object store bucket and directory layout
+
+### Lifecycle and health checks
+The API and engine depend on `postgres`, `redis`, and `minio` health, ensuring services come up in a safe order. Redis and MinIO have explicit health checks; PostgreSQL is checked with `pg_isready`.
+
+### Images and build context
+Each service has its own Dockerfile optimized for layer caching:
+- Backend and engine copy `shared/` into the image to reuse infrastructure clients and types.
+- The frontend uses a multi‑stage build (deps → builder → runner) and runs as a non‑root user.
+
+---
+
+## Operational Notes
+
+- Secrets: Default credentials are development‑only. For production, supply secrets via a secure mechanism (e.g., Docker secrets or an external secret manager) and disable default admin users.
+- Observability: Ensure container logs are shipped to your centralized log system. Trial‑level logs should continue to be written to object storage for backend parsing.
+- Data durability: PostgreSQL and MinIO use named volumes. Back up volumes regularly and test restoration.
+
+---
+
+## Appendix: Key Env Vars (selected)
+
+- `POSTGRES_*`: DB connectivity for API and engine
+- `REDIS_HOST`, `REDIS_PORT`: Redis endpoint
+- `MINIO_*`: MinIO credentials and endpoint
+- `OBJECT_STORE_BUCKET_NAME`: shared bucket name
+- `OBJECT_STORE_STRATEGIES_DIR`, `OBJECT_STORE_TRIAL_LOGS_DIR`: directory layout in bucket
