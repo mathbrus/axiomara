@@ -118,8 +118,8 @@ class Trial:
         if self.logs_handler is not None:  # Not in test mode
             self.strategy.logger.logger.addHandler(self.logs_handler)
             self.strategy.trading_manager.logger.logger.addHandler(self.logs_handler)
-            self.strategy.risk_manager.logger.addHandler(self.logs_handler)
-            self.strategy.rebalancer.logger.addHandler(self.logs_handler)
+            self.strategy.risk_manager.logger.logger.addHandler(self.logs_handler)
+            self.strategy.rebalancer.logger.logger.addHandler(self.logs_handler)
 
     def run(self) -> tuple[TrialStatus, str]:
         """Run the backtesting simulation.
@@ -228,8 +228,8 @@ class Trial:
             logger.removeHandler(self.logs_handler)
             self.strategy.logger.logger.removeHandler(self.logs_handler)
             self.strategy.trading_manager.logger.logger.removeHandler(self.logs_handler)
-            self.strategy.risk_manager.logger.removeHandler(self.logs_handler)
-            self.strategy.rebalancer.logger.removeHandler(self.logs_handler)
+            self.strategy.risk_manager.logger.logger.removeHandler(self.logs_handler)
+            self.strategy.rebalancer.logger.logger.removeHandler(self.logs_handler)
             self.logs_handler.close()
 
             self.traceback_logger.removeHandler(self.traceback_handler)

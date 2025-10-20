@@ -25,4 +25,8 @@ FEES = {
         FeeType.MAKER: 0.0008,
         FeeType.TAKER: 0.001,
     },
+    "bitfinex": {
+        FeeType.MAKER: 0.001,
+        FeeType.TAKER: 0.001,
+    },
 }

@@ -10,6 +10,7 @@ then you must verify each test to see if it is still relevant, and adapt it if n
 Files to ignore:
 - enums
 - exceptions
+- fees
 - utils
 
 Every test should follow the AAA pattern (arrange, act, assert) and should isolate units of logic.
