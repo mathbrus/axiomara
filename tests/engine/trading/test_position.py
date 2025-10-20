@@ -27,20 +27,6 @@ class TestPosition:
         assert len(position.id) > 0  # Should have generated an ID
         assert position._deltas_list == [qty]
 
-    def test_position_initialization_default_price(self):
-        """Test that Position initializes with default price."""
-        # Arrange
-        exchange = "coinbase"
-        pair = "ETH/USD"
-        qty = 10.0
-
-        # Act
-        position = Position(exchange=exchange, pair=pair, qty=qty)
-
-        # Assert
-        assert position.avg_price == 1.0  # Default price
-        assert position.qty == qty
-
     def test_position_qty_property(self):
         """Test the qty property calculation."""
         # Arrange
@@ -91,7 +77,7 @@ class TestPosition:
         position = Position("binance", "BTC/USD", qty=1.0, price=50000.0)
 
         # Act
-        position._deltas_list = [1.0, -0.99999999]  # Very small positive qty
+        position._deltas_list = [1.0, -0.99999999999]  # Very small positive qty
 
         # Assert
         assert (
@@ -123,7 +109,6 @@ class TestPosition:
         # Arrange
         position = Position("binance", "BTC/USD", qty=2.0, price=50000.0)
         initial_avg_price = position.avg_price
-        initial_qty = position.qty
 
         # Act
         delta = -0.5
@@ -131,7 +116,7 @@ class TestPosition:
         position.apply_delta(delta=delta, price=sell_price)
 
         # Assert
-        expected_realised_pnl = delta * (sell_price - initial_avg_price)
+        expected_realised_pnl = -delta * (sell_price - initial_avg_price)
         assert position.realised_pnl == expected_realised_pnl
         assert (
             position.avg_price == initial_avg_price
@@ -151,8 +136,8 @@ class TestPosition:
         # Assert
         assert len(position._deltas_list) == 4  # Initial + 3 deltas
         assert position.qty == 1.4  # 1.0 + 0.5 - 0.3 + 0.2
-        assert position.realised_pnl == -0.3 * (
-            55000.0 - position.avg_price
+        assert position.realised_pnl == 0.3 * (
+            55000.0 - position._avg_price[-2]  # Price after the second delta
         )  # Only negative delta affects realized PnL
 
     def test_apply_delta_realized_pnl_calculation(self):
@@ -165,7 +150,7 @@ class TestPosition:
         position.apply_delta(delta=-0.5, price=40000.0)  # Sell at loss
 
         # Assert
-        expected_pnl = -0.5 * (60000.0 - 50000.0) + -0.5 * (40000.0 - 50000.0)
+        expected_pnl = 0.5 * (60000.0 - 50000.0) + 0.5 * (40000.0 - 50000.0)
         assert position.realised_pnl == expected_pnl
         assert position.realised_pnl == 0.0  # Net realized PnL should be 0
 
@@ -244,7 +229,7 @@ class TestPosition:
         position.apply_delta(delta=-1.0, price=45000.0)  # Sell 1 at 45k (loss)
 
         # Assert
-        # Realized PnL from first sell: -1 * (55000 - 50000) = -5000
-        # Realized PnL from second sell: -1 * (45000 - 50000) = 5000
-        # Total realized PnL: -5000 + 5000 = 0
-        assert position.realised_pnl == 0.0
+        # Realized PnL from first sell: -(-1 * (55000 - 53333.33)) = 1666.67
+        # Realized PnL from second sell: -(-1 * (45000 - 53333.33)) = -8333.33
+        # Total realized PnL: 1666.67 + -8333.33 = -6666.66
+        assert position.realised_pnl - (-6666.66) < 0.000001

@@ -26,7 +26,7 @@ class Position:
 
     """
 
-    def __init__(self, exchange: str, pair: str, qty: float, price: float = 1.0):
+    def __init__(self, exchange: str, pair: str, qty: float, price: float):
         """Initialize a position.
 
         Args:
@@ -43,17 +43,17 @@ class Position:
         self.base_asset, self.quote_asset = split_pair(pair)
 
         self._deltas_list = [qty]
-        self.avg_price = price
+        self._avg_price = [price]
 
         self.realised_pnl = 0.0
 
     def apply_delta(self, delta: float, price: float):
         """Apply a delta to the position."""
         if delta < 0:
-            self.realised_pnl += delta * (price - self.avg_price)
+            self.realised_pnl -= delta * (price - self.avg_price)
         else:
-            self.avg_price = (self.avg_price * self.qty + price * delta) / (
-                self.qty + delta
+            self._avg_price.append(
+                (self.avg_price * self.qty + price * delta) / (self.qty + delta)
             )
 
         self._deltas_list.append(delta)
@@ -67,6 +67,11 @@ class Position:
     def qty(self):
         """Get the quantity of the position."""
         return sum(self._deltas_list)
+
+    @property
+    def avg_price(self):
+        """Get the average price of the position."""
+        return self._avg_price[-1]
 
     @property
     def value(self):

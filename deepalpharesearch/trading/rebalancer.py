@@ -76,6 +76,7 @@ class Rebalancer:
             rebalancing_transfers = self._update_rebalancing_uniform(
                 portfolio=portfolio
             )
+            return rebalancing_transfers
 
     def _update_rebalancing_uniform(
         self,
@@ -97,6 +98,10 @@ class Rebalancer:
                     positive_deltas[rebalance_exchange] = delta
                 else:
                     negative_deltas[rebalance_exchange] = delta
+
+            # Special case when portfolio is evenly distributed
+            if len(positive_deltas) == 0 or len(negative_deltas) == 0:
+                return []
 
             # Calculate the largest absolute delta across all exchanges
             largest_absolute_delta = max(
