@@ -1,12 +1,25 @@
-This is a prompt to explain how to generate the architecture documentation for the project.
+This is a prompt to explain how to generate the architecture overview documentation for the project.
 The documentation is targeted at technical readers, and is made by a professional documenter. 
 Favor drawing over text where needed.
 
-Saved the documentation as markdown file in docs/architecture/overview.md.
+Save the documentation as markdown file in docs/architecture/overview.md.
+In case the markdown file alread exist, evaluate it and adapt what is not relevant anymore.
 
-Start with a high level software architecture documentation of the trading engine, the backend and the frontend.
-Do not details all the endpoints of the API nor the inner workings of the frontend.
+Start with a high level software architecture documentation that covers these pieces: 
+- The trading engine
+- The backend.
+- The frontend.
+Do not detail what is inside the trading engine, nor the endpoints of the API or the inner workings of the frontend.
 
-After the high-level overview, deep-dive into the flow of the project. 
-Explain how a user starts with an experiment (give an example rest API call to create an experiment),
-and how the different elements of the app come into play until the end of the experiment.
+Continue by explaining how the storage layers work:
+- The database
+- The object storage for strategies, experiments, data
+- Logs for trial-level infos (they get parsed by the backend to retrieve events)
+
+Explain how the code is organised:
+- trading engine
+- backend
+- frontend
+- shared code
+
+After the high-level overview, deep-dive into how the app is organised with docker and docker-compose.
