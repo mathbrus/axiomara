@@ -73,7 +73,7 @@ services:
   test_trading_engine:
     build:
       context: .
-      dockerfile: tests/deepalpharesearch/Dockerfile.test
+      dockerfile: tests/engine/Dockerfile.test
     environment:
       - PYTHONPATH=/app
       - PYTHONUNBUFFERED=1

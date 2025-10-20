@@ -13,7 +13,7 @@ COPY deepalpharesearch ./deepalpharesearch
 COPY shared ./shared
 
 # Copy test files
-COPY tests/deepalpharesearch ./tests
+COPY tests/engine ./tests
 
 # Set Python path to include the root directory
 ENV PYTHONPATH=/app
