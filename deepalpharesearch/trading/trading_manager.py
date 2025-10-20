@@ -274,7 +274,7 @@ class TradingManager:
                         required_amount=order.qty + fee,
                     )
                     return False
-        elif operation.type == OperationType.Transfer:
+        elif operation.type == OperationType.TRANSFER:
             transfer = operation
             available_balance = self.portfolio.get_balance(
                 transfer.from_exchange, transfer.asset

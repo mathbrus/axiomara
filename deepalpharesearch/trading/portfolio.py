@@ -160,7 +160,9 @@ class Portfolio:
         balances = {}
         for exchange in self._open_positions.keys():
             for asset in self._open_positions[exchange].keys():
-                balances[asset] = self.get_balance(asset=asset, exchange=exchange)
+                if asset not in balances.keys():
+                    balances[asset] = 0.0
+                balances[asset] += self.get_balance(asset=asset, exchange=exchange)
         balances[self.portfolio_currency] = self.get_balance(
             asset=self.portfolio_currency
         )

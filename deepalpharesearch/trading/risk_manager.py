@@ -204,7 +204,7 @@ class RiskManager:
                 )
 
                 positions = [
-                    x for x in portfolio.positions if x.pair.base_asset == asset
+                    pos for pos in portfolio.positions if pos.base_asset == asset
                 ]
                 for position in positions:
                     qty_to_sell = min(position.qty, balance_delta)
@@ -262,6 +262,10 @@ class RiskManager:
             List of validated candidate orders.
 
         """
+        if self.max_open_orders is None:
+            validated_orders = candidate_orders
+            return validated_orders
+
         # If we have too many open orders, cancel the oldest ones
         if len(candidate_orders) > self.max_open_orders:
             sorted_candidate_orders = sorted(

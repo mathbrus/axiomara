@@ -4,6 +4,8 @@ from typing import List
 from deepalpharesearch.trading.enums import RebalancingStrategy
 from deepalpharesearch.trading.portfolio import Portfolio
 from deepalpharesearch.trading.transfer import Transfer
+from shared.logging.event_logger import EventLogger
+from shared.logging.logs import LogKey
 
 
 class Rebalancer:
@@ -13,17 +15,19 @@ class Rebalancer:
 
     Attributes
     ----------
+        logger: The logger.
         rebalance_exchanges: The exchanges to rebalance on.
         rebalance_assets: The assets to rebalance.
         rebalancing_strategy: The strategy to use for rebalancing.
-        rebalancing_strategy_margin: The margin above which the
-            rebalancing strategy starts acting.
+        rebalancing_strategy_margin: The margin in % of the target balance
+            above which the rebalancing strategy starts acting.
 
     """
 
     def __init__(self) -> None:
         """Initialize the rebalancer."""
-        self.logger = logging.getLogger(__name__)
+        logger = logging.getLogger(__name__)
+        self.logger = EventLogger(logger)
         self.rebalance_exchanges = []
         self.rebalance_assets = []
         self.rebalancing_strategy = None
@@ -95,9 +99,9 @@ class Rebalancer:
                 )
                 delta = exchange_balance - target_balance
                 if delta > 0.0:
-                    positive_deltas[rebalance_exchange] = delta
+                    positive_deltas[rebalance_exchange] = delta / target_balance
                 else:
-                    negative_deltas[rebalance_exchange] = delta
+                    negative_deltas[rebalance_exchange] = delta / target_balance
 
             # Special case when portfolio is evenly distributed
             if len(positive_deltas) == 0 or len(negative_deltas) == 0:
@@ -121,8 +125,8 @@ class Rebalancer:
                     negative_deltas.keys(), key=lambda x: abs(negative_deltas[x])
                 )
 
-                # Calculate transfer amount (minimum of absolute deltas)
-                transfer_amount = min(
+                # Calculate transfer amount (minimum of absolute deltas percentage)
+                transfer_amount_prc = min(
                     positive_deltas[max_positive_exchange],
                     abs(negative_deltas[max_negative_exchange]),
                 )
@@ -132,18 +136,20 @@ class Rebalancer:
                     asset=rebalance_asset,
                     from_exchange=max_positive_exchange,
                     to_exchange=max_negative_exchange,
-                    qty=transfer_amount,
+                    qty=transfer_amount_prc * target_balance,
                 )
                 rebalancing_transfers.append(transfer)
-                self.logger.debug(
-                    f"New rebalancing transfer : {transfer_amount} "
-                    f"{rebalance_asset} from {max_positive_exchange} "
-                    "to {max_negative_exchange}."
+                self.logger.log(
+                    LogKey.REBALANCER_NEW_TRANSFER,
+                    qty=transfer_amount_prc * target_balance,
+                    asset=rebalance_asset,
+                    from_exchange=max_positive_exchange,
+                    to_exchange=max_negative_exchange,
                 )
 
                 # Update deltas
-                positive_deltas[max_positive_exchange] -= transfer_amount
-                negative_deltas[max_negative_exchange] += transfer_amount
+                positive_deltas[max_positive_exchange] -= transfer_amount_prc
+                negative_deltas[max_negative_exchange] += transfer_amount_prc
 
                 # Recalculate the largest absolute delta
                 largest_absolute_delta = max(

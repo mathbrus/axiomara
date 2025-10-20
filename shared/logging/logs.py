@@ -68,6 +68,7 @@ class LogKey(Enum):
     RISK_MANAGER_EXPOSURE_GUARDRAIL_ORDERS_GENERATED = (
         "RISK_MANAGER_EXPOSURE_GUARDRAIL_ORDERS_GENERATED"
     )
+    REBALANCER_NEW_TRANSFER = "REBALANCER_NEW_TRANSFER"
 
 
 LOG_MESSAGES = {
@@ -272,5 +273,10 @@ LOG_MESSAGES = {
         "message": "Generated {number_exposure_guardrails_orders} "
         "exposure guardrail orders "
         "to compensate for {asset} exposure of {exposure} %.",
+    },
+    LogKey.REBALANCER_NEW_TRANSFER: {
+        "level": logging.DEBUG,
+        "message": "New rebalancing transfer : {qty} {asset} "
+        "from {from_exchange} to {to_exchange}.",
     },
 }

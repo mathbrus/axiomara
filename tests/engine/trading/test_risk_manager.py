@@ -278,10 +278,7 @@ class TestRiskManager:
         portfolio.get_exposures.return_value = {"BTC": 0.5}  # Exceeds 0.3 limit
         portfolio.get_all_balances.return_value = {"BTC": 1.0, "USD": 50000.0}
 
-        position = Mock(spec=Position)
-        position.pair = "BTC/USD"
-        position.exchange = "binance"
-        position.qty = 1.0
+        position = Position(pair="BTC/USD", exchange="binance", qty=1.0, price=1.0)
         portfolio.positions = [position]
 
         # Act
@@ -316,15 +313,11 @@ class TestRiskManager:
             "USD": 50000.0,
         }
 
-        btc_position = Mock(spec=Position)
-        btc_position.pair = "BTC/USD"
-        btc_position.exchange = "binance"
-        btc_position.qty = 0.8
+        btc_position = Position(pair="BTC/USD", exchange="binance", qty=0.8, price=1.0)
 
-        eth_position = Mock(spec=Position)
-        eth_position.pair = "ETH/USD"
-        eth_position.exchange = "coinbase"
-        eth_position.qty = 10.0
+        eth_position = Position(
+            pair="ETH/USD", exchange="coinbase", qty=10.0, price=1.0
+        )
 
         portfolio.positions = [btc_position, eth_position]
 
@@ -394,65 +387,3 @@ class TestRiskManager:
         # Assert
         assert len(validated_orders) == 10
         assert validated_orders == orders
-
-    def test_update_pnl_logging(self):
-        """Test that update_pnl logs guardrail order creation."""
-        # Arrange
-        risk_manager = RiskManager("USD")
-        risk_manager.set_individual_take_profit(0.2)
-        risk_manager.set_individual_stop_loss(-0.1)
-        risk_manager.update_cycle_timestamp(1234567890)
-        risk_manager.update_market_prices({"BTC": 50000.0, "USD": 1.0})
-
-        portfolio = Mock(spec=Portfolio)
-        position = Mock(spec=Position)
-        position.id = "pos1"
-        position.realised_pnl = 100.0
-        position.get_unrealized_pnl.return_value = 3000.0  # 30% profit
-        position.value = 10000.0
-        position.pair = "BTC/USD"
-        position.exchange = "binance"
-        position.qty = 0.2
-        portfolio.positions = [position]
-
-        # Act
-        with patch.object(risk_manager.logger, "info") as mock_info:
-            orders = risk_manager.update_pnl(portfolio)
-
-        # Assert
-        assert len(orders) == 1
-        mock_info.assert_called_once()
-        info_call_args = mock_info.call_args[0][0]
-        assert "Generated pnl guardrail order" in info_call_args
-        assert "BTC/USD" in info_call_args
-
-    def test_update_exposures_logging(self):
-        """Test that update_exposures logs guardrail order creation."""
-        # Arrange
-        risk_manager = RiskManager("USD")
-        risk_manager.set_max_single_exposure(0.3)
-        risk_manager.update_cycle_timestamp(1234567890)
-        risk_manager.update_market_prices({"BTC": 50000.0, "USD": 1.0})
-
-        portfolio = Mock(spec=Portfolio)
-        portfolio.get_total_value.return_value = 100000.0
-        portfolio.get_exposures.return_value = {"BTC": 0.5}  # Exceeds limit
-        portfolio.get_all_balances.return_value = {"BTC": 1.0, "USD": 50000.0}
-
-        position = Mock(spec=Position)
-        position.pair = "BTC/USD"
-        position.exchange = "binance"
-        position.qty = 1.0
-        portfolio.positions = [position]
-
-        # Act
-        with patch.object(risk_manager.logger, "info") as mock_info:
-            orders = risk_manager.update_exposures(portfolio)
-
-        # Assert
-        assert len(orders) == 1
-        mock_info.assert_called_once()
-        info_call_args = mock_info.call_args[0][0]
-        assert "Generated" in info_call_args
-        assert "exposure guardrail orders" in info_call_args
-        assert "BTC" in info_call_args

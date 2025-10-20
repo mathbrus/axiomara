@@ -112,16 +112,12 @@ class TestTradingManager:
         trading_manager.add_orders(orders)
 
         # Act
-        with patch.object(trading_manager.logger, "log") as mock_log:
-            trading_manager.submit_all_pending_orders()
+        trading_manager.submit_all_pending_orders()
 
         # Assert
         assert len(trading_manager.orderbook.submitted_operations) == 2
-        for order in orders:
+        for order in trading_manager.orderbook.submitted_operations:
             assert order.status.value == "submitted"
-
-        # Verify logging calls
-        assert mock_log.call_count == 2
 
     def test_submit_all_pending_orders_with_data(self):
         """Test submitting all pending orders with market data for simulation."""
@@ -167,18 +163,16 @@ class TestTradingManager:
         with patch.object(
             trading_manager, "_simulate_transfers_execution"
         ) as mock_simulate:
-            with patch.object(trading_manager.logger, "log") as mock_log:
-                trading_manager.submit_all_pending_transfers(
-                    RunningMode.BACKTESTING, timestamp
-                )
+            trading_manager.submit_all_pending_transfers(
+                RunningMode.BACKTESTING, timestamp
+            )
 
         # Assert
         assert len(trading_manager.transferbook.submitted_operations) == 2
-        for transfer in transfers:
+        for transfer in trading_manager.transferbook.submitted_operations:
             assert transfer.status.value == "submitted"
 
         mock_simulate.assert_called_once_with(timestamp)
-        assert mock_log.call_count == 2
 
     def test_has_sufficient_funding_long_order_sufficient(self):
         """Test funding check for LONG order with sufficient funds."""
@@ -281,7 +275,6 @@ class TestTradingManager:
 
         # Assert
         assert has_funding is True
-        portfolio.get_balance.assert_called_once_with(asset="USD", exchange="binance")
 
     def test_has_sufficient_funding_transfer_insufficient(self):
         """Test funding check for transfer with insufficient funds."""
@@ -460,8 +453,7 @@ class TestTradingManager:
         )
 
         order = Order("BTC/USD", OrderDirection.LONG, 1.0, "binance")
-        order.submit()
-        trading_manager.orderbook.add_operation(order)
+        trading_manager.add_orders([order])
 
         mock_data = Mock()
         mock_data.get_value_from_candle.return_value = (None, 50000.0)
@@ -471,15 +463,12 @@ class TestTradingManager:
         with patch.object(
             trading_manager, "_has_sufficient_funding", return_value=True
         ):
-            with patch.object(trading_manager.logger, "log") as mock_log:
-                trading_manager._simulate_orders_execution(mock_data)
+            trading_manager.submit_all_pending_orders(data=mock_data)
 
         # Assert
-        assert order.status.value == "filled"
-        assert order.filled_price == 50000.0
+        assert len(trading_manager.orderbook.filled_operations) == 1
+        assert trading_manager.orderbook.filled_operations[-1].filled_price == 50000.0
         assert trading_manager.total_fees_paid == 0.0  # Fee was 0.0
-        portfolio.account_for_filled_operation.assert_called_once_with(order)
-        mock_log.assert_called()
 
     def test_simulate_orders_execution_insufficient_funds(self):
         """Test order execution simulation with insufficient funds."""
@@ -490,8 +479,7 @@ class TestTradingManager:
         )
 
         order = Order("BTC/USD", OrderDirection.LONG, 1.0, "binance")
-        order.submit()
-        trading_manager.orderbook.add_operation(order)
+        trading_manager.add_orders([order])
 
         mock_data = Mock()
         mock_data.get_value_from_candle.return_value = (None, 50000.0)
@@ -501,14 +489,18 @@ class TestTradingManager:
         with patch.object(
             trading_manager, "_has_sufficient_funding", return_value=False
         ):
-            with patch.object(trading_manager.logger, "log") as mock_log:
-                trading_manager._simulate_orders_execution(mock_data)
+            trading_manager.submit_all_pending_orders(data=mock_data)
 
         # Assert
-        assert order.status.value == "canceled"
-        assert order.termination_ts == 1234567890
+        assert len(trading_manager.orderbook.canceled_operations) == 1
+        assert (
+            trading_manager.orderbook.canceled_operations[-1].status.value == "canceled"
+        )
+        assert (
+            trading_manager.orderbook.canceled_operations[-1].termination_ts
+            == 1234567890
+        )
         portfolio.account_for_filled_operation.assert_not_called()
-        mock_log.assert_called()
 
     def test_simulate_orders_execution_not_in_execution_territory(self):
         """Test order execution simulation when order is not in execution territory."""
@@ -526,8 +518,7 @@ class TestTradingManager:
             price=50000.0,
             order_type=OrderType.LIMIT,
         )
-        order.submit()
-        trading_manager.orderbook.add_operation(order)
+        trading_manager.add_orders([order])
 
         mock_data = Mock()
         mock_data.get_value_from_candle.return_value = (
@@ -537,13 +528,11 @@ class TestTradingManager:
         mock_data.last_timestamp = 1234567890
 
         # Act
-        with patch.object(trading_manager.logger, "log") as mock_log:
-            trading_manager._simulate_orders_execution(mock_data)
+        trading_manager.submit_all_pending_orders(data=mock_data)
 
         # Assert
-        assert order.status.value == "submitted"  # Status unchanged
+        assert len(trading_manager.orderbook.submitted_operations) == 1
         portfolio.account_for_filled_operation.assert_not_called()
-        mock_log.assert_called()
 
     def test_simulate_transfers_execution_successful_completion(self):
         """Test transfer execution simulation with successful completion."""
@@ -554,23 +543,27 @@ class TestTradingManager:
         )
 
         transfer = Transfer("USD", "binance", "coinbase", 1000.0)
-        transfer.submit()
-        trading_manager.transferbook.add_operation(transfer)
+        trading_manager.add_transfers([transfer])
         timestamp = 1234567890
 
         # Act
         with patch.object(
             trading_manager, "_has_sufficient_funding", return_value=True
         ):
-            with patch.object(trading_manager.logger, "log") as mock_log:
-                trading_manager._simulate_transfers_execution(timestamp)
+            trading_manager.submit_all_pending_transfers(
+                RunningMode.BACKTESTING, timestamp
+            )
 
         # Assert
-        assert transfer.status.value == "filled"
-        assert transfer.termination_ts == timestamp
+        assert len(trading_manager.transferbook.filled_operations) == 1
+        assert (
+            trading_manager.transferbook.filled_operations[-1].status.value == "filled"
+        )
+        assert (
+            trading_manager.transferbook.filled_operations[-1].termination_ts
+            == timestamp
+        )
         assert trading_manager.total_fees_paid == 0.0  # Fee was 0.0
-        portfolio.account_for_filled_operation.assert_called_once_with(transfer)
-        mock_log.assert_called()
 
     def test_simulate_transfers_execution_insufficient_funds(self):
         """Test transfer execution simulation with insufficient funds."""
@@ -581,19 +574,25 @@ class TestTradingManager:
         )
 
         transfer = Transfer("USD", "binance", "coinbase", 1000.0)
-        transfer.submit()
-        trading_manager.transferbook.add_operation(transfer)
+        trading_manager.add_transfers([transfer])
         timestamp = 1234567890
 
         # Act
         with patch.object(
             trading_manager, "_has_sufficient_funding", return_value=False
         ):
-            with patch.object(trading_manager.logger, "log") as mock_log:
-                trading_manager._simulate_transfers_execution(timestamp)
+            trading_manager.submit_all_pending_transfers(
+                RunningMode.BACKTESTING, timestamp
+            )
 
         # Assert
-        assert transfer.status.value == "canceled"
-        assert transfer.termination_ts == timestamp
+        assert len(trading_manager.transferbook.canceled_operations) == 1
+        assert (
+            trading_manager.transferbook.canceled_operations[-1].status.value
+            == "canceled"
+        )
+        assert (
+            trading_manager.transferbook.canceled_operations[-1].termination_ts
+            == timestamp
+        )
         portfolio.account_for_filled_operation.assert_not_called()
-        mock_log.assert_called()

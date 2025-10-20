@@ -94,7 +94,7 @@ class TestRebalancer:
         rebalancer.set_rebalancing_strategy(RebalancingStrategy.UNIFORM)
         rebalancer.set_rebalance_exchanges(["binance", "coinbase"])
         rebalancer.set_rebalance_assets(["USD"])
-        rebalancer.set_rebalancing_strategy_margin(100.0)  # High margin
+        rebalancer.set_rebalancing_strategy_margin(1.0)  # Margin of 100%.
 
         # Create portfolio with equal balances on both exchanges
         portfolio = Portfolio(
@@ -115,7 +115,7 @@ class TestRebalancer:
         rebalancer.set_rebalancing_strategy(RebalancingStrategy.UNIFORM)
         rebalancer.set_rebalance_exchanges(["binance", "coinbase"])
         rebalancer.set_rebalance_assets(["USD"])
-        rebalancer.set_rebalancing_strategy_margin(50.0)
+        rebalancer.set_rebalancing_strategy_margin(0.05)
 
         # Create portfolio with uneven USD distribution
         portfolio = Portfolio(
@@ -142,7 +142,7 @@ class TestRebalancer:
         rebalancer.set_rebalancing_strategy(RebalancingStrategy.UNIFORM)
         rebalancer.set_rebalance_exchanges(["binance", "coinbase", "kraken"])
         rebalancer.set_rebalance_assets(["USD"])
-        rebalancer.set_rebalancing_strategy_margin(50.0)
+        rebalancer.set_rebalancing_strategy_margin(0.05)
 
         # Create portfolio with uneven USD distribution
         portfolio = Portfolio(
@@ -166,7 +166,7 @@ class TestRebalancer:
         rebalancer.set_rebalancing_strategy(RebalancingStrategy.UNIFORM)
         rebalancer.set_rebalance_exchanges(["binance", "coinbase"])
         rebalancer.set_rebalance_assets(["USD"])
-        rebalancer.set_rebalancing_strategy_margin(200.0)  # High margin
+        rebalancer.set_rebalancing_strategy_margin(2.0)  # High margin
 
         # Create portfolio with small imbalance (within margin threshold)
         portfolio = Portfolio(
@@ -187,7 +187,7 @@ class TestRebalancer:
         rebalancer.set_rebalancing_strategy(RebalancingStrategy.UNIFORM)
         rebalancer.set_rebalance_exchanges(["binance", "coinbase"])
         rebalancer.set_rebalance_assets(["USD", "BTC"])
-        rebalancer.set_rebalancing_strategy_margin(50.0)
+        rebalancer.set_rebalancing_strategy_margin(0.05)
 
         # Create portfolio with USD balances and BTC positions
         portfolio = Portfolio(
@@ -218,7 +218,7 @@ class TestRebalancer:
         rebalancer.set_rebalancing_strategy(RebalancingStrategy.UNIFORM)
         rebalancer.set_rebalance_exchanges(["binance", "coinbase", "kraken"])
         rebalancer.set_rebalance_assets(["USD"])
-        rebalancer.set_rebalancing_strategy_margin(100.0)
+        rebalancer.set_rebalancing_strategy_margin(1.0)
 
         # Create portfolio with very uneven USD distribution
         portfolio = Portfolio(
