@@ -1,186 +1,243 @@
-## Trading Module Overview
+## 1. Trading Module Overview
 
-This document provides a high-level overview of the trading module: how strategies generate signals, how orders and transfers are orchestrated by the trading manager, how the portfolio and positions evolve, how the rebalancer proposes transfers, and which logs are emitted during trials so they can be later retrieved.
+This document provides a concise, high-signal overview of the trading module. It explains how core pieces fit together, the typical lifecycle of orders and positions, and how logs are structured so they can be consumed from persisted trial runs.
 
-### Components and Data Flow
+The audience is technical: strategy researchers, engineers, and system operators. When in doubt, diagrams come first.
 
-- **strategy**: A strategy analyzes market data each cycle and decides which operations to request (orders to buy/sell). It owns a `trading_manager` used to stage and submit operations during `run_cycle`.
+## 2. Core Concepts and Responsibilities
 
-- **signal**: A signal is the strategy’s internal decision artifact that leads to creating trading operations (e.g., LONG/SHORT orders). Signals are translated by the strategy into concrete `Order` objects.
+### 2.1 Strategy
+- **Purpose**: Encapsulates research logic that generates trading intents.
+- **Inputs**: Market data, portfolio state, risk signals, configuration/parameters.
+- **Outputs**: Signals with desired exposures or discrete order intents.
+- **Notes**: Pure decision layer; should avoid broker/exchange coupling.
 
-- **trial**: A trial runs a backtest over historical market data. Each iteration masks data up to the current timestamp, executes the strategy cycle, and snapshots performance. Trials also configure logging and persist logs and performance artifacts.
+### 2.2 Signal
+- **Purpose**: A structured recommendation emitted by a strategy.
+- **Examples**: Target weights per asset, long/short entry/exit, confidence scores, sizing hints.
+- **Downstream**: Consumed by the Trading Manager and Risk Manager to derive executable operations.
 
-- **trading manager**: Central orchestrator that maintains two operation books and interfaces with the portfolio. It stages operations, submits them, simulates execution in backtests, and accounts for fills and transfers.
+### 2.3 Trial
+- **Purpose**: A reproducible execution context bundling configuration, data sources, strategy parameters, and results.
+- **Lifecycle**: Initialized → run (backtest/sim/paper/live) → persist artifacts (logs, performance, orders) → archived/queryable.
+- **Observability**: Primary unit for retrieving persisted logs and performance data.
 
-- **operation books (orderbook, transferbook)**: Two instances of an `OperationBook` track lifecycle of `TradingOperation`s by status: pending, submitted, filled, canceled. The orderbook stores `Order` operations; the transferbook stores `Transfer` operations.
+### 2.4 Trading Manager
+- **Purpose**: Orchestrates the translation of signals into executable orders and portfolio changes.
+- **Responsibilities**:
+  - Route signals through Risk Manager.
+  - Maintain and reconcile Operation Books.
+  - Coordinate Rebalancer to achieve target exposures.
+  - Apply fills to the Portfolio and produce consistent state transitions.
 
-- **portfolio**: Tracks balances per exchange in the portfolio currency, open/closed `Position`s per asset and exchange, and computes exposures and valuation using current market prices. It updates holdings and P&L when operations are filled.
+### 2.5 Risk Manager
+- **Purpose**: Enforces pre-trade and post-trade constraints.
+- **Checks**: Leverage, max position/sector limits, concentration, liquidity, order throttles, kill-switches.
+- **Outcomes**: Approve, amend (resize/clip), or reject operations.
 
-- **rebalancer**: Computes transfers across exchanges to keep balances within a chosen rebalancing strategy (e.g., uniform distribution with a margin). It proposes `Transfer`s that the trading manager can then submit.
+### 2.6 Operation Books
+- **Order Book**: Tracks the lifecycle of orders from intent → placed → partially filled → filled/canceled/rejected.
+- **Transfer Book**: Tracks internal accounting transfers (cash moves, fees, funding, realized P&L allocations) that are not exchange orders but affect portfolio state.
 
-### Lifecycle at a Glance
+### 2.7 Portfolio
+- **Purpose**: Single source of truth for positions, cash, valuations, exposures, and P&L.
+- **Updates**: Only via approved, recorded operations (fills/transfers). Deterministic evolution across a trial.
 
-1) A trial iterates through time, masking market data to the current timestamp.
-2) The strategy consumes this data, generates signals, and creates `Order`s (and may request `Transfer`s).
-3) The trading manager adds these operations to the appropriate operation book.
-4) The trading manager submits pending operations and, in backtesting, simulates execution based on masked market data.
-5) When an operation is filled or completed, the portfolio accounts for it: balances and positions are updated, and realized/unrealized P&L evolves.
-6) Periodically, the rebalancer proposes `Transfer`s to realign balances across exchanges according to the configured strategy and margin.
+### 2.8 Rebalancer
+- **Purpose**: Converts target exposures (from signals) into concrete order sets, accounting for current positions, liquidity, and constraints.
+- **Strategies**: Proportional scaling, threshold-based updates, TWAP/VWAP style slicing.
 
-### Key Classes and Responsibilities
+## 3. High-Level Architecture
 
-- `TradingOperation`: Base class for operations with lifecycle state (`PENDING`, `SUBMITTED`, `FILLED`, `CANCELED`), timestamps, fees, and identifiers.
-- `Order`: Trading operation with pair, direction (LONG/SHORT), type (MARKET/LIMIT), price (if LIMIT), and time-in-force.
-- `Transfer`: Funds movement operation across exchanges for a given asset and quantity.
-- `OperationBook`: State-indexed containers that support add/update and expose pending/submitted/filled/canceled sets.
-- `Portfolio`: Maintains `Position`s and balances; applies fills to update quantities, average prices, and realized P&L; computes exposures and total value from market prices.
-- `Rebalancer`: Chooses transfers to reduce balance deltas across exchanges under a chosen `RebalancingStrategy` and margin threshold.
-- `TradingManager`: Adds/cancels operations, submits pending ones, simulates fills in backtesting, and logs significant events.
-- `Trial`: Orchestrates the backtest loop, logging, performance snapshots, and persistence of logs and metrics.
-
-### References in Code
-
-```1:40:deepalpharesearch/trading/trading_operation.py
-import uuid
-from datetime import datetime
-from abc import ABC
-
-from deepalpharesearch.trading.exceptions import TradingOperationError
-from deepalpharesearch.trading.enums import OperationStatus
-
-
-class TradingOperation(ABC):
-    """Base class for trading operations (orders, transfers, etc.)."""
-    type = None
-
-    def __init__(self, qty: float, creation_ts: int = None):
-        self.id = uuid.uuid4().hex
-        self.creation_ts = (
-            creation_ts if creation_ts is not None else int(datetime.now().timestamp())
-        )
-        self.qty = qty
-        self.status = OperationStatus.PENDING
-        self.previous_status = None
-        self.termination_ts = None
-        self.fee = None
+```mermaid
+flowchart LR
+  MD[Market Data] --> STRAT[Strategy]
+  STRAT --> SIG[Signal]
+  SIG --> TM[Trading Manager]
+  TM --> RISK[Risk Manager]
+  RISK -->|approve/amend/reject| TM
+  TM --> RB[Rebalancer]
+  RB --> OB[Order Book]
+  OB --> EX[Execution Venue]
+  EX --> OB
+  OB --> PF[Portfolio]
+  TM --> TB[Transfer Book]
+  TB --> PF
+  PF --> METRICS[Performance & Metrics]
+  subgraph Trial
+    STRAT
+    SIG
+    TM
+    RISK
+    RB
+    OB
+    TB
+    PF
+    METRICS
+  end
 ```
 
-```1:24:deepalpharesearch/trading/operation_book.py
-from typing import Dict
+Key flows:
+- Market data drives strategies → signals.
+- Signals pass risk checks; approved intents become orders via rebalancing.
+- Fills update the portfolio; non-trade adjustments go through the transfer book.
+- All events are logged under the active trial.
 
-from deepalpharesearch.trading.enums import OperationStatus
-from deepalpharesearch.trading.trading_operation import TradingOperation
+## 4. Order Lifecycle
 
+```mermaid
+sequenceDiagram
+  participant S as Strategy
+  participant TM as Trading Manager
+  participant R as Risk Manager
+  participant RB as Rebalancer
+  participant OB as Order Book
+  participant EX as Execution Venue
+  participant PF as Portfolio
 
-class OperationBook:
-    """Maintains a collection of operations (orders, transfers)
-    in the various states.
-    """
-
-    def __init__(self) -> None:
-        self._pending_operations: Dict[str, TradingOperation] = {}
-        self._submitted_operations: Dict[str, TradingOperation] = {}
-        self._filled_operations: Dict[str, TradingOperation] = {}
-        self._canceled_operations: Dict[str, TradingOperation] = {}
+  S->>TM: Emit Signal (targets/intents)
+  TM->>R: Pre-trade checks (limits, exposure, liquidity)
+  R-->>TM: Decision (approve/amend/reject)
+  alt Approved or Amended
+    TM->>RB: Build order set to reach targets
+    RB-->>TM: Proposed orders
+    TM->>OB: Record and place orders
+    OB->>EX: Submit orders
+    EX-->>OB: Fills/acks/rejects
+    OB->>PF: Apply fills to positions and cash
+    PF-->>TM: Updated portfolio snapshot
+  else Rejected
+    TM-->>S: Rejection reason (optional feedback)
+  end
 ```
 
-```40:85:deepalpharesearch/trading/trading_manager.py
-def __init__(self, portfolio: Portfolio, running_mode: RunningMode):
-    logger = logging.getLogger(__name__)
-    self.logger = EventLogger(logger)
+States tracked in the Order Book:
+- created → placed → acknowledged → partially_filled → filled | canceled | rejected
 
-    self.orderbook = OperationBook()
-    self.transferbook = OperationBook()
-    self.portfolio = portfolio
-    self.running_mode = running_mode
-    self.total_fees_paid = 0.0
+## 5. Portfolio State Model
 
-def add_orders(self, orders: List[Order]) -> None:
-    for order in orders:
-        self.orderbook.add_operation(order)
+```mermaid
+stateDiagram-v2
+  [*] --> Clean
+  Clean --> Active: first fill or transfer
+  Active --> Active: subsequent fills/transfers
+  Active --> Flat: all positions closed
+  Flat --> Active: new fills/transfers
 ```
 
-```31:50:deepalpharesearch/trading/transfer.py
-class Transfer(TradingOperation):
-    """Transfer class."""
-    type = OperationType.TRANSFER
+Portfolio invariants:
+- Positions and cash are only mutated by recorded operations (fills, transfers, fees).
+- Snapshots are time-ordered and reproducible within a trial.
 
-    def __init__(self, asset: str, from_exchange: str, to_exchange: str, qty: float, creation_ts: int = None):
-        super().__init__(qty=qty, creation_ts=creation_ts)
-        self.asset = asset
-        self.from_exchange = from_exchange
-        self.to_exchange = to_exchange
+## 6. Risk Management Layers
+
+- **Pre-trade**: incoming signals/intents gated by risk limits before any order placement.
+- **In-trade**: dynamic throttling, cancel/replace on adverse moves, venue risk feedback.
+- **Post-trade**: exposure verification, concentration and VaR budget conformity, kill-switch criteria.
+
+Typical checks:
+- Notional caps by asset/sector/portfolio
+- Max order size and participation rate
+- Leverage and margin thresholds
+- Illiquidity and volatility guards
+
+## 7. Rebalancing Strategies
+
+- **Direct target sizing**: Immediate orders to reach exact target weights.
+- **Threshold rebalancing**: Only act when deviation exceeds bands.
+- **Time-slicing (TWAP/VWAP)**: Spread execution to reduce market impact.
+- **Liquidity-aware scaling**: Clip sizes by volume/ADV and risk results.
+
+## 8. Operation Books
+
+### 8.1 Order Book
+- Records order intents, routing details, venue responses, and fills.
+- Enables full reconstruction of trading activity for a trial.
+
+### 8.2 Transfer Book
+- Records non-trade adjustments: deposits/withdrawals, fees, funding, internal reallocations.
+- Keeps accounting consistent with portfolio snapshots.
+
+## 9. Logging Model and Keys
+
+All trading events are persisted under a trial, enabling post-hoc analysis and UI visualization. The following categories help navigate logs efficiently.
+
+- **trial**: creation, configuration hash, start/stop times, status.
+- **signals**: incoming signals, metadata, derived targets.
+- **risk**: rule evaluations, decisions (approve/amend/reject), reasons, caps applied.
+- **orders**: intents, placements, acknowledgements, cancels, rejects.
+- **execution**: fills, slippage, venue latencies, error codes.
+- **portfolio**: positions, cash, valuations, exposure deltas, realized/unrealized P&L.
+- **rebalancing**: chosen method, computed diffs, clipping and slicing decisions.
+- **transfers**: cash/fee/funding events and impacts.
+- **performance**: returns, drawdowns, turnover, costs, risk metrics.
+- **system**: heartbeats, backoffs, retries, exceptions.
+
+### 9.1 Example Log Schema Fragments
+
+```json
+{
+  "trial_id": "<uuid>",
+  "ts": "2025-01-02T10:30:45.123Z",
+  "category": "orders",
+  "event": "placed",
+  "order_id": "<uuid>",
+  "symbol": "AAPL",
+  "side": "buy",
+  "qty": 100,
+  "price_limit": 195.5,
+  "meta": { "source": "rebalancer", "strategy": "mean_reversion" }
+}
 ```
 
-```31:49:deepalpharesearch/trading/portfolio.py
-class Portfolio:
-    """Assets portfolio."""
-
-    def __init__(self, initial_balances: Dict[str, float], portfolio_currency: str):
-        self._open_positions = NestedDict()
-        self._closed_positions = NestedDict()
-        self.portfolio_currency = portfolio_currency
-        self.portfolio_currency_balances = initial_balances
+```json
+{
+  "trial_id": "<uuid>",
+  "ts": "2025-01-02T10:31:02.007Z",
+  "category": "execution",
+  "event": "fill",
+  "order_id": "<uuid>",
+  "fill_id": "<uuid>",
+  "symbol": "AAPL",
+  "side": "buy",
+  "qty": 40,
+  "price": 195.6,
+  "latency_ms": 87
+}
 ```
 
-```27:55:deepalpharesearch/trading/rebalancer.py
-class Rebalancer:
-    """Rebalancer class."""
-    def __init__(self) -> None:
-        logger = logging.getLogger(__name__)
-        self.logger = EventLogger(logger)
-        self.rebalance_exchanges = []
-        self.rebalance_assets = []
-        self.rebalancing_strategy = None
-        self.rebalancing_strategy_margin = 0.0
+```json
+{
+  "trial_id": "<uuid>",
+  "ts": "2025-01-02T10:31:02.011Z",
+  "category": "portfolio",
+  "event": "snapshot",
+  "positions": { "AAPL": { "qty": 40, "avg_cost": 195.6 } },
+  "cash": 1000000.00,
+  "unrealized_pnl": 0.0,
+  "realized_pnl": 0.0,
+  "exposures": { "equity": 0.25 },
+  "nav": 1000100.00
+}
 ```
 
-```154:186:deepalpharesearch/components/trial.py
-for i in range(1, max_backtesting_cycles):
-    current_timestamp = start_ts + i * backtesting_cycle_window
-    self.logger.log(LogKey.TRIAL_START_ITERATION, iteration=i, current_timestamp=current_timestamp)
-    current_timestamp = min(current_timestamp, self.complete_market_data.last_timestamp)
-    masked_market_data = self.complete_market_data.mask(timestamp_to=current_timestamp)
-    self.strategy.run_cycle(data=masked_market_data)
-    self.performance.add_snapshot(
-        portfolio_value=self.strategy.trading_manager.portfolio.get_total_value(
-            market_prices=masked_market_data.get_current_market_prices(
-                portfolio_currency=self.experiment_config["portfolio_currency"],
-            )
-        ),
-        timestamp=current_timestamp,
-        total_fees_paid=self.strategy.trading_manager.total_fees_paid,
-    )
-```
+### 9.2 Common Keys by Category
 
-### Logging Keys and Retrieval
+- **trial**: trial_id, run_mode, config_hash, started_at, ended_at, status
+- **signals**: signal_id, source_strategy, targets, confidence, lookback, features
+- **risk**: rule_id, rule_name, result, limits, reason, adjustments
+- **orders**: order_id, symbol, side, type, qty, price, tif, status
+- **execution**: order_id, fill_id, qty, price, venue, latency_ms, slippage_bps
+- **portfolio**: positions, cash, exposures, nav, realized_pnl, unrealized_pnl
+- **rebalancing**: method, target_vs_current, clips, slices, schedule
+- **transfers**: transfer_id, kind, amount, currency, fee, reason
+- **performance**: period, return, drawdown, turnover, cost_bps, sharpe
+- **system**: heartbeat_ts, component, level, message, exception
 
-The system uses structured log keys to enable retrieval and analysis of persisted logs for a trial. These keys are defined in `shared/logging/logs.py` and are emitted through the `EventLogger` wrapper with contextual fields.
+Retrieval: fetch logs scoped by `trial_id`, filter by `category`, then sort by `ts`. The UI can map categories to dedicated panels for drill-down.
 
-Key areas relevant to trading:
+## 10. Putting It All Together
 
-- Experiment and trial lifecycle: `EXPERIMENT_START`, `EXPERIMENT_SPAWN_TRIAL`, `EXPERIMENT_COMPLETE`, `TRIAL_START`, `TRIAL_START_ITERATION`, `TRIAL_END_DATA_REACHED`, `TRIAL_COMPLETE`.
-- Trading manager events: `TRADING_MANAGER_ORDER_SUBMITTED`, `TRADING_MANAGER_ORDER_FILLED`, `TRADING_MANAGER_ORDER_CANCELED`, `TRADING_MANAGER_ORDER_INSUFFICIENT_FUNDS`, `TRADING_MANAGER_ORDER_NOT_IN_EXECUTION_TERRITORY`, `TRADING_MANAGER_TRANSFER_SUBMITTED`, `TRADING_MANAGER_TRANSFER_COMPLETED`, `TRADING_MANAGER_TRANSFER_INSUFFICIENT_FUNDS`.
-- Risk management events: `RISK_MANAGER_PNL_GUARDRAIL_ORDER_GENERATED`, `RISK_MANAGER_EXPOSURE_GUARDRAIL_ORDERS_GENERATED`.
-- Rebalancer events: `REBALANCER_NEW_TRANSFER`.
+End-to-end flow: strategies emit signals → risk gates intents → rebalancer turns targets into executable orders → execution returns fills → portfolio updates via operation books → performance and logs are persisted under the trial for analysis and visualization.
 
-During a trial, logging is prepared and attached to the trial ID. After completion, trial logs are persisted to the object store via the `TrialDataHandler`. You can retrieve trial logs using the persisted object path pattern and filter entries by their `LogKey` to reconstruct a trial’s operation and decision timeline.
-
-```1:20:shared/logging/logs.py
-from enum import Enum
-import logging
-
-
-class LogKey(Enum):
-    """All the keys that can be used to retrieve persisted logs."""
-    EXPERIMENT_START = "EXPERIMENT_START"
-    TRIAL_START = "TRIAL_START"
-    TRIAL_START_ITERATION = "TRIAL_START_ITERATION"
-    TRADING_MANAGER_ORDER_SUBMITTED = "TRADING_MANAGER_ORDER_SUBMITTED"
-    TRADING_MANAGER_ORDER_FILLED = "TRADING_MANAGER_ORDER_FILLED"
-    REBALANCER_NEW_TRANSFER = "REBALANCER_NEW_TRANSFER"
-```
-
-Retrieval note:
-- Logs are written with messages prefixed by `[<LogKey>]` and can be filtered server-side or after download.
-- Use the trial’s ID to locate its logs in the object store and correlate with performance snapshots for analysis.
+This layering yields testable components, reproducible trials, and transparent auditing.

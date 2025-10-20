@@ -1,18 +1,21 @@
 This is a prompt to explain how to generate the trading module overview documentation.
-The documentation is targeted at technical readers, and is made by a professional documenter.
-Favor drawing over text where needed.
+The documentation is targeted at readers expecting high quality documentation, and is made by a professional documenter.
+The content must be easy to read an well formatted, so that it can be used on a documentation website.
+Organise the documentation around clear sections and subsections with numbers.
+Favor drawing over text or code. Ensure that the drawings are clear, and logically organised.
 
 Save the documentation as markdown file in docs/trading/overview.md.
 In case the markdown file alread exist, evaluate it and adapt what is not relevant anymore.
 
-Explain how the different pieces of the trading framework fit together
+Explain how the different pieces of the trading framework fit together (group them logically).
 - strategy
 - signal
 - trial
 - trading manager
+- risk manager
 - operation books (orderbook, transferbook)
 - portfolio
 - rebalancer
 
 Then, explain what kind of logs keys exist, and explain that they can be retrieved from
-the persisted logs of a trial.
+the persisted logs of a trial. Group them into categories for easier display.

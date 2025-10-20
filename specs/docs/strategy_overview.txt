@@ -1,6 +1,8 @@
 This is a prompt to explain how to generate the strategy framework overview documentation.
-The documentation is targeted at technical readers, and is made by a professional documenter.
-Favor drawing over text where needed.
+The documentation is targeted at readers expecting high quality documentation, and is made by a professional documenter.
+The content must be easy to read an well formatted, so that it can be used on a documentation website.
+Organise the documentation around clear sections and subsections with numbers.
+Favor drawing over text or code. Ensure that the drawings are clear, and logically organised.
 
 Save the documentation as markdown file in docs/strategy/overview.md.
 In case the markdown file alread exist, evaluate it and adapt what is not relevant anymore.
@@ -11,6 +13,8 @@ Start by explaining the flow of a strategy:
 - explain the concept of hooks (the "on_xxx" methods)
 - explain the risk management
 - explain the rebalancing
+When making a drawing of the flow, group the individual steps into categories (risk management, ...)
+that can be grouped in distincted colors.
 
 Then, explain how to create a new strategy:
 - strategies implementations need to inherit from the base strategy class
