@@ -1,11 +1,12 @@
 """Unit tests for the operation book module."""
+
 from deepalpharesearch.trading.operation_book import OperationBook
 from deepalpharesearch.trading.trading_operation import TradingOperation
 
 
 class ConcreteTradingOperation(TradingOperation):
     """Concrete implementation of TradingOperation for testing."""
-    
+
     def __init__(self, qty: float, creation_ts: int = None):
         super().__init__(qty=qty, creation_ts=creation_ts)
 
@@ -200,7 +201,7 @@ class TestOperationBook:
         """Test operation book with operations in different statuses."""
         # Arrange
         book = OperationBook()
-        
+
         # Create operations in different states
         pending_op = ConcreteTradingOperation(qty=100.0)
         submitted_op = ConcreteTradingOperation(qty=200.0)
@@ -209,17 +210,17 @@ class TestOperationBook:
 
         # Add and update operations to different states
         book.add_operation(pending_op)
-        
+
         book.add_operation(submitted_op)
         submitted_op.submit()
         book.update_operation(submitted_op)
-        
+
         book.add_operation(filled_op)
         filled_op.submit()
         book.update_operation(filled_op)
         filled_op.mark_as_completed(fee=10.0)
         book.update_operation(filled_op)
-        
+
         book.add_operation(canceled_op)
         canceled_op.cancel()
         book.update_operation(canceled_op)
@@ -229,7 +230,7 @@ class TestOperationBook:
         assert len(book.submitted_operations) == 1
         assert len(book.filled_operations) == 1
         assert len(book.canceled_operations) == 1
-        
+
         assert pending_op in book.pending_operations
         assert submitted_op in book.submitted_operations
         assert filled_op in book.filled_operations

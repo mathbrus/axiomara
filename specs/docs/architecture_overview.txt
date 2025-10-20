@@ -1,11 +1,11 @@
 This is a prompt to explain how to generate the architecture overview documentation for the project.
-The documentation is targeted at technical readers, and is made by a professional documenter. 
+The documentation is targeted at technical readers, and is made by a professional documenter.
 Favor drawing over text where needed.
 
 Save the documentation as markdown file in docs/architecture/overview.md.
 In case the markdown file alread exist, evaluate it and adapt what is not relevant anymore.
 
-Start with a high level software architecture documentation that covers these pieces: 
+Start with a high level software architecture documentation that covers these pieces:
 - The trading engine
 - The backend.
 - The frontend.

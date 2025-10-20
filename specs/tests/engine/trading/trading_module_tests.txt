@@ -8,7 +8,7 @@ In case a certain test file already exists,
 then you must verify each test to see if it is still relevant, and adapt it if needed.
 
 Files to ignore:
-- enums 
+- enums
 - exceptions
 - utils
 
@@ -16,5 +16,3 @@ Every test should follow the AAA pattern (arrange, act, assert) and should isola
 Focus on behavior, not internal logic. Tests must ensure that the result is correct.
 
 For repeated setup logic, use small setup helpers or fixtures.
-
-

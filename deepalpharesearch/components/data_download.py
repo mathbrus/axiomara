@@ -58,7 +58,6 @@ class DataDownload:
             candle_interval: Interval for OHLCV candles (e.g., '1m', '1h', '1d').
 
         """
-
         self.logger = EventLogger(logger)
 
         self.exchange = exchange
@@ -97,11 +96,11 @@ class DataDownload:
 
         """
         self.logger.log(
-            LogKey.DATA_DOWNLOAD_START, 
-            pair=self.pair, 
-            exchange=self.exchange, 
-            since=self.since, 
-            until=self.until, 
+            LogKey.DATA_DOWNLOAD_START,
+            pair=self.pair,
+            exchange=self.exchange,
+            since=self.since,
+            until=self.until,
             candle_interval=self.candle_interval,
         )
 
@@ -116,7 +115,7 @@ class DataDownload:
         # Verify if we download a new market data object or reuse an existing one
         if market_data_entry:
             self.logger.log(
-                LogKey.DATA_DOWNLOAD_REUSE, 
+                LogKey.DATA_DOWNLOAD_REUSE,
             )
 
             table_id = market_data_entry["table_id"]
@@ -126,7 +125,7 @@ class DataDownload:
 
         else:
             self.logger.log(
-                LogKey.DATA_DOWNLOAD_CREATE_NEW, 
+                LogKey.DATA_DOWNLOAD_CREATE_NEW,
             )
 
             table_id = None
@@ -165,8 +164,8 @@ class DataDownload:
             except Exception as e:
                 self.status = MarketDataStatus.FAILED
                 self.logger.log(
-                    LogKey.DATA_DOWNLOAD_ERROR, 
-                    error=e, 
+                    LogKey.DATA_DOWNLOAD_ERROR,
+                    error=e,
                     exc=True,
                 )
 

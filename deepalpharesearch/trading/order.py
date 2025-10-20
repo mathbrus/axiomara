@@ -16,7 +16,7 @@ class Order(TradingOperation):
     tracking for trading operations. It inherits common functionality from
     TradingOperation and adds order-specific attributes and methods.
 
-    Attributes
+    Attributes:
     ----------
         type: Which OperationType the class represents.
         pair: Trading pair (e.g., 'BTC/USD').
@@ -72,6 +72,7 @@ class Order(TradingOperation):
             time_in_force: Time in force setting.
             exchange: Exchange name.
             creation_ts: Timestamp when the order was created.
+
         """
         if price is None and order_type == OrderType.LIMIT:
             raise TradingOperationError("Price is required for LIMIT orders.")
@@ -80,7 +81,7 @@ class Order(TradingOperation):
 
         # Initialize parent class with qty and creation_ts
         super().__init__(qty=qty, creation_ts=creation_ts)
-        
+
         # Order-specific attributes
         self.pair = pair
         self.base_asset, self.quote_asset = split_pair(self.pair)
@@ -88,12 +89,11 @@ class Order(TradingOperation):
         self.order_type = order_type
         self.time_in_force = time_in_force
         self.exchange = exchange
-        
+
         # Price-related attributes
         self.order_price = price
         self.filled_price = None
         self.slippage = None
-
 
     def mark_as_filled(
         self, filled_price: float, fee: float, timestamp: int = None

@@ -1,6 +1,10 @@
 from typing import Dict, List
 
-from deepalpharesearch.trading.enums import OperationStatus, OperationType, OrderDirection
+from deepalpharesearch.trading.enums import (
+    OperationStatus,
+    OperationType,
+    OrderDirection,
+)
 from deepalpharesearch.trading.trading_operation import TradingOperation
 from deepalpharesearch.trading.position import Position
 from deepalpharesearch.utils import NestedDict
@@ -61,7 +65,9 @@ class Portfolio:
             transfer = operation
             # TODO : implement for non portfolio_currency Transfers
             self.portfolio_currency_balances[transfer.to_exchange] += transfer.qty
-            self.portfolio_currency_balances[transfer.from_exchange] -= transfer.qty + transfer.fee
+            self.portfolio_currency_balances[transfer.from_exchange] -= (
+                transfer.qty + transfer.fee
+            )
         elif operation.type == OperationType.ORDER:
             order = operation
             if order.direction == OrderDirection.LONG:
@@ -74,8 +80,8 @@ class Portfolio:
                     self._open_positions[order.exchange][order.base_asset] = Position(
                         exchange=order.exchange,
                         pair=order.pair,
-                        qty=0.,
-                        price=0.,
+                        qty=0.0,
+                        price=0.0,
                     )
                 self._open_positions[order.exchange][order.base_asset].apply_delta(
                     delta=base_asset_qty_delta,
@@ -83,7 +89,9 @@ class Portfolio:
                 )
 
                 # Todo implement case where quote asset is not the portfolio currency
-                self.portfolio_currency_balances[order.exchange] += quote_asset_qty_delta
+                self.portfolio_currency_balances[
+                    order.exchange
+                ] += quote_asset_qty_delta
 
                 if self._open_positions[order.exchange][order.base_asset].is_closed:
                     self._close_position(order.exchange, order.base_asset)
@@ -100,7 +108,9 @@ class Portfolio:
                 )
 
                 # Todo implement case where quote asset is not the portfolio currency
-                self.portfolio_currency_balances[order.exchange] += quote_asset_qty_delta
+                self.portfolio_currency_balances[
+                    order.exchange
+                ] += quote_asset_qty_delta
 
                 if self._open_positions[order.exchange][order.base_asset].is_closed:
                     self._close_position(order.exchange, order.base_asset)
@@ -144,14 +154,16 @@ class Portfolio:
                 return total_balance
 
     def get_all_balances(
-        self, 
-        ) -> Dict[str, float]:
+        self,
+    ) -> Dict[str, float]:
         """Get the balances of all assets in the portfolio, across all exchanges."""
         balances = {}
         for exchange in self._open_positions.keys():
             for asset in self._open_positions[exchange].keys():
                 balances[asset] = self.get_balance(asset=asset, exchange=exchange)
-        balances[self.portfolio_currency] = self.get_balance(asset=self.portfolio_currency)
+        balances[self.portfolio_currency] = self.get_balance(
+            asset=self.portfolio_currency
+        )
 
         return balances
 
@@ -190,16 +202,14 @@ class Portfolio:
                         f"Asset {asset} not found in market prices. "
                         f"Cannot calculate total value of portfolio."
                     )
-        
+
         total_value += self.get_balance(asset=self.portfolio_currency)
 
         return total_value
 
     def get_exposures(
-        self, 
-        market_prices: Dict[str, float],
-        total_portfolio_value: float
-        ) -> Dict[str, float]:
+        self, market_prices: Dict[str, float], total_portfolio_value: float
+    ) -> Dict[str, float]:
         """Get the exposures of the portfolio based on the market prices.
 
         Args:
@@ -213,7 +223,9 @@ class Portfolio:
             for asset, position in self._open_positions[exchange].items():
                 if asset not in exposures:
                     exposures[asset] = 0.0
-                exposures[asset] += position.qty * market_prices[asset] / total_portfolio_value
+                exposures[asset] += (
+                    position.qty * market_prices[asset] / total_portfolio_value
+                )
 
         return exposures
 
@@ -261,6 +273,7 @@ class Portfolio:
         ----
             exchange: The exchange name.
             asset: The asset symbol.
+
         """
         if exchange not in self._open_positions.keys():
             return False

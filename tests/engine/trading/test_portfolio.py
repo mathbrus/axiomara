@@ -3,9 +3,9 @@
 import pytest
 
 from deepalpharesearch.trading.enums import OrderDirection
+from deepalpharesearch.trading.order import Order
 from deepalpharesearch.trading.portfolio import Portfolio
 from deepalpharesearch.trading.position import Position
-from deepalpharesearch.trading.order import Order
 from deepalpharesearch.trading.transfer import Transfer
 
 
@@ -20,8 +20,7 @@ class TestPortfolio:
 
         # Act
         portfolio = Portfolio(
-            initial_balances=initial_balances,
-            portfolio_currency=portfolio_currency
+            initial_balances=initial_balances, portfolio_currency=portfolio_currency
         )
 
         # Assert
@@ -34,15 +33,11 @@ class TestPortfolio:
         """Test accounting for a filled LONG order."""
         # Arrange
         portfolio = Portfolio(
-            initial_balances={"binance": 10000.0},
-            portfolio_currency="USD"
+            initial_balances={"binance": 10000.0}, portfolio_currency="USD"
         )
-        
+
         order = Order(
-            pair="BTC/USD",
-            direction=OrderDirection.LONG,
-            qty=1.0,
-            exchange="binance"
+            pair="BTC/USD", direction=OrderDirection.LONG, qty=1.0, exchange="binance"
         )
         order.submit()
         order.mark_as_filled(filled_price=50000.0, fee=50.0)
@@ -57,25 +52,23 @@ class TestPortfolio:
         assert position.base_asset == "BTC"
         assert position.qty == 0.95  # 1.0 - 0.05 (fee in base asset)
         assert position.avg_price == 50000.0
-        assert portfolio.portfolio_currency_balances["binance"] == 5000.0  # 10000 - 50000
+        assert (
+            portfolio.portfolio_currency_balances["binance"] == 5000.0
+        )  # 10000 - 50000
 
     def test_account_for_filled_operation_short_order(self):
         """Test accounting for a filled SHORT order."""
         # Arrange
         portfolio = Portfolio(
-            initial_balances={"binance": 10000.0},
-            portfolio_currency="USD"
+            initial_balances={"binance": 10000.0}, portfolio_currency="USD"
         )
-        
+
         # First create a position to short against
         position = Position("binance", "BTC/USD", qty=2.0, price=50000.0)
         portfolio._open_positions["binance"]["BTC"] = position
-        
+
         order = Order(
-            pair="BTC/USD",
-            direction=OrderDirection.SHORT,
-            qty=1.0,
-            exchange="binance"
+            pair="BTC/USD", direction=OrderDirection.SHORT, qty=1.0, exchange="binance"
         )
         order.submit()
         order.mark_as_filled(filled_price=45000.0, fee=25.0)
@@ -85,20 +78,19 @@ class TestPortfolio:
 
         # Assert
         assert portfolio.open_positions[0].qty == 1.0  # 2.0 - 1.0
-        assert portfolio.portfolio_currency_balances["binance"] == 14475.0  # 10000 + 45000 - 25
+        assert (
+            portfolio.portfolio_currency_balances["binance"] == 14475.0
+        )  # 10000 + 45000 - 25
 
     def test_account_for_filled_operation_transfer(self):
         # Arrange
         portfolio = Portfolio(
             initial_balances={"binance": 10000.0, "coinbase": 5000.0},
-            portfolio_currency="USD"
+            portfolio_currency="USD",
         )
-        
+
         transfer = Transfer(
-            asset="USD",
-            from_exchange="binance",
-            to_exchange="coinbase",
-            qty=2000.0
+            asset="USD", from_exchange="binance", to_exchange="coinbase", qty=2000.0
         )
         transfer.submit()
         transfer.mark_as_completed(fee=10.0)
@@ -107,22 +99,22 @@ class TestPortfolio:
         portfolio.account_for_filled_operation(transfer)
 
         # Assert
-        assert portfolio.portfolio_currency_balances["binance"] == 7990.0  # 10000 - 2000 - 10
-        assert portfolio.portfolio_currency_balances["coinbase"] == 7000.0  # 5000 + 2000
+        assert (
+            portfolio.portfolio_currency_balances["binance"] == 7990.0
+        )  # 10000 - 2000 - 10
+        assert (
+            portfolio.portfolio_currency_balances["coinbase"] == 7000.0
+        )  # 5000 + 2000
 
     def test_account_for_filled_operation_invalid_status_raises_error(self):
         """Test that accounting for non-filled operation raises AssertionError."""
         # Arrange
         portfolio = Portfolio(
-            initial_balances={"binance": 10000.0},
-            portfolio_currency="USD"
+            initial_balances={"binance": 10000.0}, portfolio_currency="USD"
         )
-        
+
         order = Order(
-            pair="BTC/USD",
-            direction=OrderDirection.LONG,
-            qty=1.0,
-            exchange="binance"
+            pair="BTC/USD", direction=OrderDirection.LONG, qty=1.0, exchange="binance"
         )
         # Order is in PENDING status, not FILLED
 
@@ -135,7 +127,7 @@ class TestPortfolio:
         # Arrange
         portfolio = Portfolio(
             initial_balances={"binance": 10000.0, "coinbase": 5000.0},
-            portfolio_currency="USD"
+            portfolio_currency="USD",
         )
 
         # Act
@@ -148,10 +140,9 @@ class TestPortfolio:
         """Test getting balance for non-portfolio currency on specific exchange."""
         # Arrange
         portfolio = Portfolio(
-            initial_balances={"binance": 10000.0},
-            portfolio_currency="USD"
+            initial_balances={"binance": 10000.0}, portfolio_currency="USD"
         )
-        
+
         # Create a position
         position = Position("binance", "BTC/USD", qty=1.5, price=50000.0)
         portfolio._open_positions["binance"]["BTC"] = position
@@ -166,8 +157,7 @@ class TestPortfolio:
         """Test getting balance for asset not found on exchange."""
         # Arrange
         portfolio = Portfolio(
-            initial_balances={"binance": 10000.0},
-            portfolio_currency="USD"
+            initial_balances={"binance": 10000.0}, portfolio_currency="USD"
         )
 
         # Act
@@ -180,8 +170,7 @@ class TestPortfolio:
         """Test getting balance for exchange not found."""
         # Arrange
         portfolio = Portfolio(
-            initial_balances={"binance": 10000.0},
-            portfolio_currency="USD"
+            initial_balances={"binance": 10000.0}, portfolio_currency="USD"
         )
 
         # Act
@@ -195,7 +184,7 @@ class TestPortfolio:
         # Arrange
         portfolio = Portfolio(
             initial_balances={"binance": 10000.0, "coinbase": 5000.0},
-            portfolio_currency="USD"
+            portfolio_currency="USD",
         )
 
         # Act
@@ -209,9 +198,9 @@ class TestPortfolio:
         # Arrange
         portfolio = Portfolio(
             initial_balances={"binance": 10000.0, "coinbase": 5000.0},
-            portfolio_currency="USD"
+            portfolio_currency="USD",
         )
-        
+
         # Create positions on different exchanges
         btc_binance = Position("binance", "BTC/USD", qty=1.0, price=50000.0)
         btc_coinbase = Position("coinbase", "BTC/USD", qty=0.5, price=50000.0)
@@ -229,9 +218,9 @@ class TestPortfolio:
         # Arrange
         portfolio = Portfolio(
             initial_balances={"binance": 10000.0, "coinbase": 5000.0},
-            portfolio_currency="USD"
+            portfolio_currency="USD",
         )
-        
+
         # Create positions
         btc_position = Position("binance", "BTC/USD", qty=1.0, price=50000.0)
         eth_position = Position("coinbase", "ETH/USD", qty=10.0, price=3000.0)
@@ -250,16 +239,15 @@ class TestPortfolio:
         """Test calculating total portfolio value."""
         # Arrange
         portfolio = Portfolio(
-            initial_balances={"binance": 10000.0},
-            portfolio_currency="USD"
+            initial_balances={"binance": 10000.0}, portfolio_currency="USD"
         )
-        
+
         # Create positions
         btc_position = Position("binance", "BTC/USD", qty=1.0, price=50000.0)
         eth_position = Position("binance", "ETH/USD", qty=10.0, price=3000.0)
         portfolio._open_positions["binance"]["BTC"] = btc_position
         portfolio._open_positions["binance"]["ETH"] = eth_position
-        
+
         market_prices = {"BTC": 60000.0, "ETH": 3500.0, "USD": 1.0}
 
         # Act
@@ -273,35 +261,33 @@ class TestPortfolio:
         """Test that get_total_value raises error for missing asset in market prices."""
         # Arrange
         portfolio = Portfolio(
-            initial_balances={"binance": 10000.0},
-            portfolio_currency="USD"
+            initial_balances={"binance": 10000.0}, portfolio_currency="USD"
         )
-        
+
         btc_position = Position("binance", "BTC/USD", qty=1.0, price=50000.0)
         portfolio._open_positions["binance"]["BTC"] = btc_position
-        
+
         market_prices = {"ETH": 3000.0, "USD": 1.0}  # Missing BTC
 
         # Act & Assert
         with pytest.raises(ValueError) as exc_info:
             portfolio.get_total_value(market_prices)
-        
+
         assert "Asset BTC not found in market prices" in str(exc_info.value)
 
     def test_get_exposures(self):
         """Test getting portfolio exposures."""
         # Arrange
         portfolio = Portfolio(
-            initial_balances={"binance": 10000.0},
-            portfolio_currency="USD"
+            initial_balances={"binance": 10000.0}, portfolio_currency="USD"
         )
-        
+
         # Create positions
         btc_position = Position("binance", "BTC/USD", qty=1.0, price=50000.0)
         eth_position = Position("binance", "ETH/USD", qty=10.0, price=3000.0)
         portfolio._open_positions["binance"]["BTC"] = btc_position
         portfolio._open_positions["binance"]["ETH"] = eth_position
-        
+
         market_prices = {"BTC": 60000.0, "ETH": 3500.0, "USD": 1.0}
         total_portfolio_value = 10000.0 + 60000.0 + 35000.0  # 105000
 
@@ -318,10 +304,9 @@ class TestPortfolio:
         """Test the open_positions property."""
         # Arrange
         portfolio = Portfolio(
-            initial_balances={"binance": 10000.0},
-            portfolio_currency="USD"
+            initial_balances={"binance": 10000.0}, portfolio_currency="USD"
         )
-        
+
         btc_position = Position("binance", "BTC/USD", qty=1.0, price=50000.0)
         eth_position = Position("coinbase", "ETH/USD", qty=10.0, price=3000.0)
         portfolio._open_positions["binance"]["BTC"] = btc_position
@@ -339,10 +324,9 @@ class TestPortfolio:
         """Test the closed_positions property."""
         # Arrange
         portfolio = Portfolio(
-            initial_balances={"binance": 10000.0},
-            portfolio_currency="USD"
+            initial_balances={"binance": 10000.0}, portfolio_currency="USD"
         )
-        
+
         btc_position = Position("binance", "BTC/USD", qty=0.0, price=50000.0)
         eth_position = Position("coinbase", "ETH/USD", qty=0.0, price=3000.0)
         portfolio._closed_positions["binance"]["BTC"] = btc_position
@@ -360,10 +344,9 @@ class TestPortfolio:
         """Test the positions property (open + closed)."""
         # Arrange
         portfolio = Portfolio(
-            initial_balances={"binance": 10000.0},
-            portfolio_currency="USD"
+            initial_balances={"binance": 10000.0}, portfolio_currency="USD"
         )
-        
+
         open_position = Position("binance", "BTC/USD", qty=1.0, price=50000.0)
         closed_position = Position("coinbase", "ETH/USD", qty=0.0, price=3000.0)
         portfolio._open_positions["binance"]["BTC"] = open_position
@@ -381,10 +364,9 @@ class TestPortfolio:
         """Test closing a position."""
         # Arrange
         portfolio = Portfolio(
-            initial_balances={"binance": 10000.0},
-            portfolio_currency="USD"
+            initial_balances={"binance": 10000.0}, portfolio_currency="USD"
         )
-        
+
         btc_position = Position("binance", "BTC/USD", qty=1.0, price=50000.0)
         portfolio._open_positions["binance"]["BTC"] = btc_position
 
@@ -400,10 +382,9 @@ class TestPortfolio:
         """Test checking if a position exists."""
         # Arrange
         portfolio = Portfolio(
-            initial_balances={"binance": 10000.0},
-            portfolio_currency="USD"
+            initial_balances={"binance": 10000.0}, portfolio_currency="USD"
         )
-        
+
         btc_position = Position("binance", "BTC/USD", qty=1.0, price=50000.0)
         portfolio._open_positions["binance"]["BTC"] = btc_position
 
@@ -416,15 +397,11 @@ class TestPortfolio:
         """Test that LONG order creates position if it doesn't exist."""
         # Arrange
         portfolio = Portfolio(
-            initial_balances={"binance": 10000.0},
-            portfolio_currency="USD"
+            initial_balances={"binance": 10000.0}, portfolio_currency="USD"
         )
-        
+
         order = Order(
-            pair="BTC/USD",
-            direction=OrderDirection.LONG,
-            qty=1.0,
-            exchange="binance"
+            pair="BTC/USD", direction=OrderDirection.LONG, qty=1.0, exchange="binance"
         )
         order.submit()
         order.mark_as_filled(filled_price=50000.0, fee=50.0)
@@ -443,19 +420,18 @@ class TestPortfolio:
         """Test that position is closed when quantity becomes zero."""
         # Arrange
         portfolio = Portfolio(
-            initial_balances={"binance": 10000.0},
-            portfolio_currency="USD"
+            initial_balances={"binance": 10000.0}, portfolio_currency="USD"
         )
-        
+
         # Create a position with small quantity
         position = Position("binance", "BTC/USD", qty=0.0000001, price=50000.0)
         portfolio._open_positions["binance"]["BTC"] = position
-        
+
         order = Order(
             pair="BTC/USD",
             direction=OrderDirection.SHORT,
             qty=0.0000001,
-            exchange="binance"
+            exchange="binance",
         )
         order.submit()
         order.mark_as_filled(filled_price=50000.0, fee=0.0)

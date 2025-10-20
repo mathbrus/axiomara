@@ -18,8 +18,7 @@ class TestPerformance:
 
         # Act
         performance = Performance(
-            initial_investment=initial_investment,
-            initial_timestamp=initial_timestamp
+            initial_investment=initial_investment, initial_timestamp=initial_timestamp
         )
 
         # Assert
@@ -41,7 +40,7 @@ class TestPerformance:
         performance = Performance(
             initial_investment=initial_investment,
             initial_timestamp=initial_timestamp,
-            is_benchmark=True
+            is_benchmark=True,
         )
 
         # Assert
@@ -79,7 +78,7 @@ class TestPerformance:
         performance.add_snapshot(
             portfolio_value=portfolio_value,
             timestamp=timestamp,
-            total_fees_paid=total_fees_paid
+            total_fees_paid=total_fees_paid,
         )
 
         # Assert
@@ -102,7 +101,7 @@ class TestPerformance:
         performance.add_snapshot(
             portfolio_value=portfolio_value,
             timestamp=timestamp,
-            total_fees_paid=total_fees_paid
+            total_fees_paid=total_fees_paid,
         )
 
         # Assert
@@ -118,10 +117,7 @@ class TestPerformance:
         timestamp = 1234567890
 
         # Act
-        performance.add_snapshot(
-            portfolio_value=portfolio_value,
-            timestamp=timestamp
-        )
+        performance.add_snapshot(portfolio_value=portfolio_value, timestamp=timestamp)
 
         # Assert
         assert performance.total_fees_paid[-1] == 0.0
@@ -133,9 +129,15 @@ class TestPerformance:
         performance = Performance(initial_investment=10000.0, initial_timestamp=0)
 
         # Act
-        performance.add_snapshot(portfolio_value=11000.0, timestamp=1000, total_fees_paid=10.0)
-        performance.add_snapshot(portfolio_value=12000.0, timestamp=2000, total_fees_paid=25.0)
-        performance.add_snapshot(portfolio_value=9500.0, timestamp=3000, total_fees_paid=40.0)
+        performance.add_snapshot(
+            portfolio_value=11000.0, timestamp=1000, total_fees_paid=10.0
+        )
+        performance.add_snapshot(
+            portfolio_value=12000.0, timestamp=2000, total_fees_paid=25.0
+        )
+        performance.add_snapshot(
+            portfolio_value=9500.0, timestamp=3000, total_fees_paid=40.0
+        )
 
         # Assert
         assert len(performance.portfolio_value) == 4  # Initial + 3 snapshots
@@ -153,7 +155,9 @@ class TestPerformance:
         """Test the summary method."""
         # Arrange
         performance = Performance(initial_investment=10000.0, initial_timestamp=0)
-        performance.add_snapshot(portfolio_value=12000.0, timestamp=1000, total_fees_paid=50.0)
+        performance.add_snapshot(
+            portfolio_value=12000.0, timestamp=1000, total_fees_paid=50.0
+        )
 
         # Act
         summary = performance.summary()
@@ -168,7 +172,9 @@ class TestPerformance:
         """Test the summary method with negative ROI."""
         # Arrange
         performance = Performance(initial_investment=10000.0, initial_timestamp=0)
-        performance.add_snapshot(portfolio_value=8000.0, timestamp=1000, total_fees_paid=30.0)
+        performance.add_snapshot(
+            portfolio_value=8000.0, timestamp=1000, total_fees_paid=30.0
+        )
 
         # Act
         summary = performance.summary()
@@ -181,7 +187,9 @@ class TestPerformance:
         """Test the summary method with rounding."""
         # Arrange
         performance = Performance(initial_investment=10000.0, initial_timestamp=0)
-        performance.add_snapshot(portfolio_value=12345.67, timestamp=1000, total_fees_paid=12.34)
+        performance.add_snapshot(
+            portfolio_value=12345.67, timestamp=1000, total_fees_paid=12.34
+        )
 
         # Act
         summary = performance.summary()
@@ -190,17 +198,19 @@ class TestPerformance:
         assert summary["roi"] == "23.4567%"  # Rounded to 6 decimal places
         assert summary["net_profit"] == 2345.67
 
-    @patch('deepalpharesearch.trading.performance.int_timestamp_to_datetime')
+    @patch("deepalpharesearch.trading.performance.int_timestamp_to_datetime")
     def test_to_dataframe_method(self, mock_timestamp_converter):
         """Test the to_dataframe method."""
         # Arrange
         mock_timestamp_converter.side_effect = [
-            pd.Timestamp('2023-01-01'),
-            pd.Timestamp('2023-01-02')
+            pd.Timestamp("2023-01-01"),
+            pd.Timestamp("2023-01-02"),
         ]
-        
+
         performance = Performance(initial_investment=10000.0, initial_timestamp=0)
-        performance.add_snapshot(portfolio_value=12345.67, timestamp=1000, total_fees_paid=12.34)
+        performance.add_snapshot(
+            portfolio_value=12345.67, timestamp=1000, total_fees_paid=12.34
+        )
 
         # Act
         df = performance.to_dataframe()
@@ -209,15 +219,19 @@ class TestPerformance:
         assert isinstance(df, pd.DataFrame)
         assert len(df) == 2  # Initial + 1 snapshot
         assert list(df.columns) == [
-            "timestamp", "portfolio_value", "roi", "net_profit", "total_fees_paid"
+            "timestamp",
+            "portfolio_value",
+            "roi",
+            "net_profit",
+            "total_fees_paid",
         ]
-        
+
         # Check data types and rounding
         assert df["portfolio_value"].dtype == np.float64
         assert df["roi"].dtype == np.float64
         assert df["net_profit"].dtype == np.float64
         assert df["total_fees_paid"].dtype == np.float64
-        
+
         # Check rounding
         assert df["portfolio_value"].iloc[0] == 10000.0
         assert df["portfolio_value"].iloc[1] == 12345.67
@@ -243,9 +257,7 @@ class TestPerformance:
         """Test performance tracking with benchmark flag."""
         # Arrange
         performance = Performance(
-            initial_investment=1.0,
-            initial_timestamp=0,
-            is_benchmark=True
+            initial_investment=1.0, initial_timestamp=0, is_benchmark=True
         )
 
         # Act
@@ -267,7 +279,7 @@ class TestPerformance:
         performance.add_snapshot(
             portfolio_value=portfolio_value,
             timestamp=1000,
-            total_fees_paid=total_fees_paid
+            total_fees_paid=total_fees_paid,
         )
 
         # Assert

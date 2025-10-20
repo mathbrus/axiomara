@@ -62,11 +62,11 @@ class Performance:
         self.total_fees_paid = [0.0]
 
     def add_snapshot(
-        self, 
-        portfolio_value: float, 
+        self,
+        portfolio_value: float,
         timestamp: int,
         total_fees_paid: float = 0.0,
-        ) -> None:
+    ) -> None:
         """Add a snapshot of the performance at a given timestamp.
 
         This method updates all performance metrics based on the current

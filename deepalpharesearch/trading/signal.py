@@ -9,16 +9,16 @@ class Signal:
     """
 
     def __init__(
-        self, 
-        pair: str, 
-        direction: OrderDirection, 
+        self,
+        pair: str,
+        direction: OrderDirection,
         qty: float,
         exchange: str,
-        price: float = None, 
+        price: float = None,
         order_creation_ts: int = None,
         order_time_in_force: OrderTIF = OrderTIF.GTC,
         order_type: OrderType = OrderType.MARKET,
-        ):
+    ):
         """Initialize a trading signal.
 
         Args:
@@ -31,6 +31,7 @@ class Signal:
             order_creation_ts: The creation timestamp for the order. If not provided, the current time is used.
             order_time_in_force: The time in force for the order. If not provided, GTC is used.
             order_type: The type of the order. If not provided, the order is a MARKET order.
+
         """
         self.pair = pair
         self.direction = direction

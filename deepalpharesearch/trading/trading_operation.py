@@ -44,7 +44,9 @@ class TradingOperation(ABC):
 
         """
         self.id = uuid.uuid4().hex  # 32-character hexadecimal string
-        self.creation_ts = creation_ts if creation_ts is not None else int(datetime.now().timestamp())
+        self.creation_ts = (
+            creation_ts if creation_ts is not None else int(datetime.now().timestamp())
+        )
         self.qty = qty
 
         self.status = OperationStatus.PENDING
@@ -77,9 +79,17 @@ class TradingOperation(ABC):
             raise TradingOperationError(
                 "Cannot cancel an operation that is not in SUBMITTED or PENDING status."
             )
-        elif new_status == OperationStatus.SUBMITTED and self.status != OperationStatus.PENDING:
-            raise TradingOperationError("Cannot submit an operation that is not in PENDING status.")
-        elif new_status == OperationStatus.FILLED and self.status != OperationStatus.SUBMITTED:
+        elif (
+            new_status == OperationStatus.SUBMITTED
+            and self.status != OperationStatus.PENDING
+        ):
+            raise TradingOperationError(
+                "Cannot submit an operation that is not in PENDING status."
+            )
+        elif (
+            new_status == OperationStatus.FILLED
+            and self.status != OperationStatus.SUBMITTED
+        ):
             raise TradingOperationError(
                 "Cannot mark an operation as filled that is not in SUBMITTED status."
             )
@@ -93,7 +103,7 @@ class TradingOperation(ABC):
         Changes the operation status from PENDING to SUBMITTED.
         This represents the operation being sent to the exchange.
 
-        Raises:
+        Raises
         ------
             TradingOperationError: If the operation is not in PENDING status.
 

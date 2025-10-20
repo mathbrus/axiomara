@@ -75,6 +75,7 @@ class RiskManager:
         Args:
         ----
             take_profit: Take profit percentage as a decimal (e.g., 0.2 for 20%).
+
         """
         self.individual_take_profit = take_profit
 
@@ -84,6 +85,7 @@ class RiskManager:
         Args:
         ----
             stop_loss: Stop loss percentage as a decimal (e.g., -0.2 for -20%).
+
         """
         self.individual_stop_loss = stop_loss
 
@@ -93,6 +95,7 @@ class RiskManager:
         Args:
         ----
             current_market_prices: Current market prices for all assets.
+
         """
         self._current_market_prices = current_market_prices
 
@@ -102,6 +105,7 @@ class RiskManager:
         Args:
         ----
             current_cycle_timestamp: Current cycle timestamp.
+
         """
         self._current_cycle_timestamp = current_cycle_timestamp
 
@@ -122,13 +126,17 @@ class RiskManager:
         """
         self._realized_pnl[self._current_cycle_timestamp] = {}
         for position in portfolio.positions:
-            self._realized_pnl[self._current_cycle_timestamp][position.id] = position.realised_pnl
+            self._realized_pnl[self._current_cycle_timestamp][
+                position.id
+            ] = position.realised_pnl
 
         pnl_guardrails_orders = []
 
         for position in portfolio.positions:
             unrealized_pnl = position.get_unrealized_pnl(self._current_market_prices)
-            self._unrealized_pnl[self._current_cycle_timestamp][position.id] = unrealized_pnl
+            self._unrealized_pnl[self._current_cycle_timestamp][
+                position.id
+            ] = unrealized_pnl
 
             unrealized_pnl_percentage = unrealized_pnl / position.value
             if (unrealized_pnl_percentage > self.individual_take_profit) or (
@@ -165,7 +173,6 @@ class RiskManager:
             List of exposures guardrail orders to be executed.
 
         """
-
         exposures_guardrails_orders = []
         total_portfolio_value = portfolio.get_total_value(self._current_market_prices)
         self._exposures[self._current_cycle_timestamp] = portfolio.get_exposures(
@@ -174,17 +181,23 @@ class RiskManager:
         self._balances[self._current_cycle_timestamp] = portfolio.get_all_balances()
 
         for asset in self._exposures[self._current_cycle_timestamp].keys():
-            if self._exposures[self._current_cycle_timestamp][asset] > self.max_single_exposure:
+            if (
+                self._exposures[self._current_cycle_timestamp][asset]
+                > self.max_single_exposure
+            ):
                 max_allowed_balance = (
                     self.max_single_exposure
                     * total_portfolio_value
                     / self._current_market_prices[asset]
                 )
                 balance_delta = (
-                    self._balances[self._current_cycle_timestamp][asset] - max_allowed_balance
+                    self._balances[self._current_cycle_timestamp][asset]
+                    - max_allowed_balance
                 )
 
-                positions = [x for x in portfolio.positions if x.pair.base_asset == asset]
+                positions = [
+                    x for x in portfolio.positions if x.pair.base_asset == asset
+                ]
                 for position in positions:
                     qty_to_sell = min(position.qty, balance_delta)
 
@@ -210,10 +223,7 @@ class RiskManager:
                 )
         return exposures_guardrails_orders
 
-    def update_open_orders(
-        self,
-        open_orders: List[Order]
-    ) -> List[Order]:
+    def update_open_orders(self, open_orders: List[Order]) -> List[Order]:
         """Update the open orders tracking for the portfolio
         and generate the list of orders to cancel.
 
@@ -222,7 +232,6 @@ class RiskManager:
             open_orders: List of open orders to update.
 
         """
-
         orders_to_cancel = []
 
         # Cancel orders that are older than the max_orders_age
@@ -244,11 +253,12 @@ class RiskManager:
             List of validated candidate orders.
 
         """
-
         # If we have too many open orders, cancel the oldest ones
         if len(candidate_orders) > self.max_open_orders:
-            sorted_candidate_orders = sorted(candidate_orders, key=lambda x: x.creation_ts)
-            validated_orders = sorted_candidate_orders[-self.max_open_orders:]
+            sorted_candidate_orders = sorted(
+                candidate_orders, key=lambda x: x.creation_ts
+            )
+            validated_orders = sorted_candidate_orders[-self.max_open_orders :]
         else:
             validated_orders = candidate_orders
 

@@ -45,13 +45,16 @@ class BaseStrategyParameters(BaseModel):
     )
     max_single_exposure: float = Field(0.2, description="Max exposure to single asset.")
     max_open_orders: int = Field(10, description="Max number of open orders.")
-    rebalance_exchanges: list = Field(["binance"], description="Exchanges to rebalance on.")
-    rebalance_assets: list = Field(["USDT"], description="Assets to rebalance.")
-    rebalancing_strategy: RebalancingStrategy = Field(RebalancingStrategy.UNIFORM, 
-        description="Strategy to use for base currency rebalancing."
+    rebalance_exchanges: list = Field(
+        ["binance"], description="Exchanges to rebalance on."
     )
-    rebalancing_strategy_margin: float = Field(0.01, 
-        description="Margin above which the rebalancing strategy starts acting."
+    rebalance_assets: list = Field(["USDT"], description="Assets to rebalance.")
+    rebalancing_strategy: RebalancingStrategy = Field(
+        RebalancingStrategy.UNIFORM,
+        description="Strategy to use for base currency rebalancing.",
+    )
+    rebalancing_strategy_margin: float = Field(
+        0.01, description="Margin above which the rebalancing strategy starts acting."
     )
 
 
@@ -84,17 +87,16 @@ class BaseStrategy(ABC):
     version: str = None
     description: str = None
 
-    def __init__(self, portfolio: Portfolio, running_mode: RunningMode, **kwargs) -> None:
+    def __init__(
+        self, portfolio: Portfolio, running_mode: RunningMode, **kwargs
+    ) -> None:
         logger = logging.getLogger(__name__)
         self.logger = EventLogger(logger)
 
         # Validate parameters using the specific model for this strategy
         self.parameters = self.parameters_model(**kwargs)
 
-        trading_manager = TradingManager(
-            portfolio=portfolio, 
-            running_mode=running_mode
-        )
+        trading_manager = TradingManager(portfolio=portfolio, running_mode=running_mode)
         self.trading_manager = trading_manager
 
         self.risk_manager = RiskManager(
@@ -111,7 +113,9 @@ class BaseStrategy(ABC):
         self.rebalancer.set_rebalance_exchanges(self.parameters.rebalance_exchanges)
         self.rebalancer.set_rebalance_assets(self.parameters.rebalance_assets)
         self.rebalancer.set_rebalancing_strategy(self.parameters.rebalancing_strategy)
-        self.rebalancer.set_rebalancing_strategy_margin(self.parameters.rebalancing_strategy_margin)
+        self.rebalancer.set_rebalancing_strategy_margin(
+            self.parameters.rebalancing_strategy_margin
+        )
 
         self.signals = []
         self.candidates_orders = []
@@ -199,8 +203,7 @@ class BaseStrategy(ABC):
         """Apply the portfolio currency rebalancing transfer operations."""
         self.trading_manager.add_transfers(self.rebalancing_transfers)
         self.trading_manager.submit_all_pending_transfers(
-            running_mode=self.running_mode,
-            timestamp=self.data.last_timestamp
+            running_mode=self.running_mode, timestamp=self.data.last_timestamp
         )
         self.rebalancing_transfers = []
 

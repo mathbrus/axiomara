@@ -4,7 +4,11 @@ from typing import List
 
 from deepalpharesearch.data.market_data import MultiLevelMarketData
 from deepalpharesearch.trading.enums import (
-    CandleFocus, OperationType, OrderDirection, OrderType, RunningMode
+    CandleFocus,
+    OperationType,
+    OrderDirection,
+    OrderType,
+    RunningMode,
 )
 from deepalpharesearch.trading.order import Order
 from deepalpharesearch.trading.operation_book import OperationBook
@@ -13,6 +17,7 @@ from deepalpharesearch.trading.trading_operation import TradingOperation
 from deepalpharesearch.trading.transfer import Transfer
 from shared.logging.event_logger import EventLogger
 from shared.logging.logs import LogKey
+
 
 class TradingManager:
     """Trading manager for executing and managing trades.
@@ -33,7 +38,7 @@ class TradingManager:
     """
 
     def __init__(
-        self, 
+        self,
         portfolio: Portfolio,
         running_mode: RunningMode,
     ):
@@ -92,21 +97,22 @@ class TradingManager:
                 pair=order.pair,
                 exchange=order.exchange,
             )
-        
+
         if data is not None:
             self._simulate_orders_execution(data)
 
     def submit_all_pending_transfers(
-        self, 
+        self,
         running_mode: RunningMode,
         timestamp: int,
-        ) -> None:
+    ) -> None:
         """Submit all pending transfers."""
         pending_transfers = copy.deepcopy(self.transferbook.pending_operations)
         for transfer in pending_transfers:
             transfer.submit()
             self.transferbook.update_operation(transfer)
-            self.logger.log(LogKey.TRADING_MANAGER_TRANSFER_SUBMITTED,
+            self.logger.log(
+                LogKey.TRADING_MANAGER_TRANSFER_SUBMITTED,
                 qty=transfer.qty,
                 asset=transfer.asset,
                 from_exchange=transfer.from_exchange,
@@ -145,11 +151,7 @@ class TradingManager:
                     id=order.id,
                 )
                 continue
-            if self._has_sufficient_funding(
-                order, 
-                fee, 
-                simulated_execution_price
-            ):
+            if self._has_sufficient_funding(order, fee, simulated_execution_price):
                 order.mark_as_filled(
                     simulated_execution_price, fee=fee, timestamp=timestamp
                 )
@@ -169,10 +171,7 @@ class TradingManager:
                     id=order.id,
                 )
 
-    def _simulate_transfers_execution(
-        self,
-        timestamp: int
-        ) -> None:
+    def _simulate_transfers_execution(self, timestamp: int) -> None:
         """Simulates the execution of submitted transfers
         found in the transferbook.
 
@@ -206,10 +205,10 @@ class TradingManager:
                 )
 
     def _has_sufficient_funding(
-        self, 
+        self,
         operation: TradingOperation,
         fee: float,
-        simulated_execution_price: float = None
+        simulated_execution_price: float = None,
     ) -> bool:
         """Check if there is sufficient funding to execute the operation.
 

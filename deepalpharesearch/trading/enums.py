@@ -52,6 +52,7 @@ class OperationStatus(Enum):
     def __str__(self):
         return f"{self.name.lower()}"
 
+
 class OrderDirection(Enum):
     """Direction of a trading order.
 
@@ -126,6 +127,7 @@ class RunningMode(Enum):
     def __str__(self):
         return f"{self.name.lower()}"
 
+
 class RebalancingStrategy(Enum):
     """Rebalancing strategy of the strategy.
 
@@ -138,6 +140,7 @@ class RebalancingStrategy(Enum):
     def __str__(self):
         return f"{self.name.lower()}"
 
+
 class OperationType(Enum):
     """Operation type.
 
@@ -149,4 +152,3 @@ class OperationType(Enum):
 
     def __str__(self):
         return f"{self.name.lower()}"
-        

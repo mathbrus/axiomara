@@ -22,6 +22,7 @@ class Transfer(TradingOperation):
         previous_status: Previous status of the transfer.
         fee: The fee of the transfer.
         termination_ts: Timestamp when the transfer was terminated.
+
     """
 
     type = OperationType.TRANSFER
@@ -29,8 +30,8 @@ class Transfer(TradingOperation):
     def __init__(
         self,
         asset: str,
-        from_exchange: str, 
-        to_exchange: str, 
+        from_exchange: str,
+        to_exchange: str,
         qty: float,
         creation_ts: int = None,
     ):
@@ -44,10 +45,11 @@ class Transfer(TradingOperation):
             qty: The quantity to transfer.
             creation_ts: Timestamp when the transfer was created.
                 If not provided, uses the current time.
+
         """
         # Initialize parent class with amount as qty and creation_ts
         super().__init__(qty=qty, creation_ts=creation_ts)
-        
+
         # Transfer-specific attributes
         self.asset = asset
         self.from_exchange = from_exchange

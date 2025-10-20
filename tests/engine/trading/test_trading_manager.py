@@ -2,10 +2,10 @@
 
 from unittest.mock import Mock, patch
 
-from deepalpharesearch.trading.enums import RunningMode, OrderDirection, OrderType
-from deepalpharesearch.trading.trading_manager import TradingManager
-from deepalpharesearch.trading.portfolio import Portfolio
+from deepalpharesearch.trading.enums import OrderDirection, OrderType, RunningMode
 from deepalpharesearch.trading.order import Order
+from deepalpharesearch.trading.portfolio import Portfolio
+from deepalpharesearch.trading.trading_manager import TradingManager
 from deepalpharesearch.trading.transfer import Transfer
 
 
@@ -32,11 +32,13 @@ class TestTradingManager:
         """Test adding orders to the orderbook."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
-        trading_manager = TradingManager(portfolio=portfolio, running_mode=RunningMode.BACKTESTING)
-        
+        trading_manager = TradingManager(
+            portfolio=portfolio, running_mode=RunningMode.BACKTESTING
+        )
+
         orders = [
             Order("BTC/USD", OrderDirection.LONG, 1.0, "binance"),
-            Order("ETH/USD", OrderDirection.SHORT, 2.0, "coinbase")
+            Order("ETH/USD", OrderDirection.SHORT, 2.0, "coinbase"),
         ]
 
         # Act
@@ -51,11 +53,13 @@ class TestTradingManager:
         """Test adding transfers to the transferbook."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
-        trading_manager = TradingManager(portfolio=portfolio, running_mode=RunningMode.BACKTESTING)
-        
+        trading_manager = TradingManager(
+            portfolio=portfolio, running_mode=RunningMode.BACKTESTING
+        )
+
         transfers = [
             Transfer("USD", "binance", "coinbase", 1000.0),
-            Transfer("BTC", "coinbase", "binance", 0.5)
+            Transfer("BTC", "coinbase", "binance", 0.5),
         ]
 
         # Act
@@ -70,24 +74,26 @@ class TestTradingManager:
         """Test canceling orders."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
-        trading_manager = TradingManager(portfolio=portfolio, running_mode=RunningMode.BACKTESTING)
-        
+        trading_manager = TradingManager(
+            portfolio=portfolio, running_mode=RunningMode.BACKTESTING
+        )
+
         orders = [
             Order("BTC/USD", OrderDirection.LONG, 1.0, "binance"),
-            Order("ETH/USD", OrderDirection.SHORT, 2.0, "coinbase")
+            Order("ETH/USD", OrderDirection.SHORT, 2.0, "coinbase"),
         ]
         trading_manager.add_orders(orders)
         timestamp = 1234567890
 
         # Act
-        with patch.object(trading_manager.logger, 'log') as mock_log:
+        with patch.object(trading_manager.logger, "log") as mock_log:
             trading_manager.cancel_orders(orders, timestamp)
 
         # Assert
         for order in orders:
             assert order.status.value == "canceled"
             assert order.termination_ts == timestamp
-        
+
         # Verify logging calls
         assert mock_log.call_count == 2
 
@@ -95,23 +101,25 @@ class TestTradingManager:
         """Test submitting all pending orders without market data."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
-        trading_manager = TradingManager(portfolio=portfolio, running_mode=RunningMode.BACKTESTING)
-        
+        trading_manager = TradingManager(
+            portfolio=portfolio, running_mode=RunningMode.BACKTESTING
+        )
+
         orders = [
             Order("BTC/USD", OrderDirection.LONG, 1.0, "binance"),
-            Order("ETH/USD", OrderDirection.SHORT, 2.0, "coinbase")
+            Order("ETH/USD", OrderDirection.SHORT, 2.0, "coinbase"),
         ]
         trading_manager.add_orders(orders)
 
         # Act
-        with patch.object(trading_manager.logger, 'log') as mock_log:
+        with patch.object(trading_manager.logger, "log") as mock_log:
             trading_manager.submit_all_pending_orders()
 
         # Assert
         assert len(trading_manager.orderbook.submitted_operations) == 2
         for order in orders:
             assert order.status.value == "submitted"
-        
+
         # Verify logging calls
         assert mock_log.call_count == 2
 
@@ -119,18 +127,22 @@ class TestTradingManager:
         """Test submitting all pending orders with market data for simulation."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
-        trading_manager = TradingManager(portfolio=portfolio, running_mode=RunningMode.BACKTESTING)
-        
+        trading_manager = TradingManager(
+            portfolio=portfolio, running_mode=RunningMode.BACKTESTING
+        )
+
         order = Order("BTC/USD", OrderDirection.LONG, 1.0, "binance")
         trading_manager.add_orders([order])
-        
+
         # Mock market data
         mock_data = Mock()
         mock_data.get_value_from_candle.return_value = (None, 50000.0)
         mock_data.last_timestamp = 1234567890
 
         # Act
-        with patch.object(trading_manager, '_simulate_orders_execution') as mock_simulate:
+        with patch.object(
+            trading_manager, "_simulate_orders_execution"
+        ) as mock_simulate:
             trading_manager.submit_all_pending_orders(data=mock_data)
 
         # Assert
@@ -140,35 +152,42 @@ class TestTradingManager:
         """Test submitting all pending transfers."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
-        trading_manager = TradingManager(portfolio=portfolio, running_mode=RunningMode.BACKTESTING)
-        
+        trading_manager = TradingManager(
+            portfolio=portfolio, running_mode=RunningMode.BACKTESTING
+        )
+
         transfers = [
             Transfer("USD", "binance", "coinbase", 1000.0),
-            Transfer("BTC", "coinbase", "binance", 0.5)
+            Transfer("BTC", "coinbase", "binance", 0.5),
         ]
         trading_manager.add_transfers(transfers)
         timestamp = 1234567890
 
         # Act
-        with patch.object(trading_manager, '_simulate_transfers_execution') as mock_simulate:
-            with patch.object(trading_manager.logger, 'log') as mock_log:
-                trading_manager.submit_all_pending_transfers(RunningMode.BACKTESTING, timestamp)
+        with patch.object(
+            trading_manager, "_simulate_transfers_execution"
+        ) as mock_simulate:
+            with patch.object(trading_manager.logger, "log") as mock_log:
+                trading_manager.submit_all_pending_transfers(
+                    RunningMode.BACKTESTING, timestamp
+                )
 
         # Assert
         assert len(trading_manager.transferbook.submitted_operations) == 2
         for transfer in transfers:
             assert transfer.status.value == "submitted"
-        
+
         mock_simulate.assert_called_once_with(timestamp)
         assert mock_log.call_count == 2
-
 
     def test_has_sufficient_funding_long_order_sufficient(self):
         """Test funding check for LONG order with sufficient funds."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
-        trading_manager = TradingManager(portfolio=portfolio, running_mode=RunningMode.BACKTESTING)
-        
+        trading_manager = TradingManager(
+            portfolio=portfolio, running_mode=RunningMode.BACKTESTING
+        )
+
         order = Order("BTC/USD", OrderDirection.LONG, 1.0, "binance")
         order.quote_asset = "USD"
         portfolio.get_balance.return_value = 60000.0  # Sufficient funds
@@ -176,7 +195,9 @@ class TestTradingManager:
         execution_price = 50000.0
 
         # Act
-        has_funding = trading_manager._has_sufficient_funding(order, fee, execution_price)
+        has_funding = trading_manager._has_sufficient_funding(
+            order, fee, execution_price
+        )
 
         # Assert
         assert has_funding is True
@@ -186,8 +207,10 @@ class TestTradingManager:
         """Test funding check for LONG order with insufficient funds."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
-        trading_manager = TradingManager(portfolio=portfolio, running_mode=RunningMode.BACKTESTING)
-        
+        trading_manager = TradingManager(
+            portfolio=portfolio, running_mode=RunningMode.BACKTESTING
+        )
+
         order = Order("BTC/USD", OrderDirection.LONG, 1.0, "binance")
         order.quote_asset = "USD"
         portfolio.get_balance.return_value = 40000.0  # Insufficient funds
@@ -195,7 +218,9 @@ class TestTradingManager:
         execution_price = 50000.0
 
         # Act
-        has_funding = trading_manager._has_sufficient_funding(order, fee, execution_price)
+        has_funding = trading_manager._has_sufficient_funding(
+            order, fee, execution_price
+        )
 
         # Assert
         assert has_funding is False
@@ -204,8 +229,10 @@ class TestTradingManager:
         """Test funding check for SHORT order with sufficient funds."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
-        trading_manager = TradingManager(portfolio=portfolio, running_mode=RunningMode.BACKTESTING)
-        
+        trading_manager = TradingManager(
+            portfolio=portfolio, running_mode=RunningMode.BACKTESTING
+        )
+
         order = Order("BTC/USD", OrderDirection.SHORT, 1.0, "binance")
         order.base_asset = "BTC"
         portfolio.get_balance.return_value = 2.0  # Sufficient BTC
@@ -222,8 +249,10 @@ class TestTradingManager:
         """Test funding check for SHORT order with insufficient funds."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
-        trading_manager = TradingManager(portfolio=portfolio, running_mode=RunningMode.BACKTESTING)
-        
+        trading_manager = TradingManager(
+            portfolio=portfolio, running_mode=RunningMode.BACKTESTING
+        )
+
         order = Order("BTC/USD", OrderDirection.SHORT, 1.0, "binance")
         order.base_asset = "BTC"
         portfolio.get_balance.return_value = 0.5  # Insufficient BTC
@@ -239,8 +268,10 @@ class TestTradingManager:
         """Test funding check for transfer with sufficient funds."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
-        trading_manager = TradingManager(portfolio=portfolio, running_mode=RunningMode.BACKTESTING)
-        
+        trading_manager = TradingManager(
+            portfolio=portfolio, running_mode=RunningMode.BACKTESTING
+        )
+
         transfer = Transfer("USD", "binance", "coinbase", 1000.0)
         portfolio.get_balance.return_value = 2000.0  # Sufficient funds
         fee = 5.0
@@ -256,8 +287,10 @@ class TestTradingManager:
         """Test funding check for transfer with insufficient funds."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
-        trading_manager = TradingManager(portfolio=portfolio, running_mode=RunningMode.BACKTESTING)
-        
+        trading_manager = TradingManager(
+            portfolio=portfolio, running_mode=RunningMode.BACKTESTING
+        )
+
         transfer = Transfer("USD", "binance", "coinbase", 1000.0)
         portfolio.get_balance.return_value = 500.0  # Insufficient funds
         fee = 5.0
@@ -272,10 +305,14 @@ class TestTradingManager:
         """Test execution price simulation for market order."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
-        trading_manager = TradingManager(portfolio=portfolio, running_mode=RunningMode.BACKTESTING)
-        
-        order = Order("BTC/USD", OrderDirection.LONG, 1.0, "binance", order_type=OrderType.MARKET)
-        
+        trading_manager = TradingManager(
+            portfolio=portfolio, running_mode=RunningMode.BACKTESTING
+        )
+
+        order = Order(
+            "BTC/USD", OrderDirection.LONG, 1.0, "binance", order_type=OrderType.MARKET
+        )
+
         mock_data = Mock()
         mock_data.get_value_from_candle.return_value = (None, 50000.0)
         mock_data.last_timestamp = 1234567890
@@ -286,18 +323,32 @@ class TestTradingManager:
         # Assert
         assert price == 50000.0
         assert timestamp == 1234567890
-        mock_data.get_value_from_candle.assert_called_once_with("binance", "BTC/USD", "close", index=-1)
+        mock_data.get_value_from_candle.assert_called_once_with(
+            "binance", "BTC/USD", "close", index=-1
+        )
 
     def test_simulate_execution_price_limit_order_long_executable(self):
         """Test execution price simulation for executable LONG limit order."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
-        trading_manager = TradingManager(portfolio=portfolio, running_mode=RunningMode.BACKTESTING)
-        
-        order = Order("BTC/USD", OrderDirection.LONG, 1.0, "binance", price=50000.0, order_type=OrderType.LIMIT)
-        
+        trading_manager = TradingManager(
+            portfolio=portfolio, running_mode=RunningMode.BACKTESTING
+        )
+
+        order = Order(
+            "BTC/USD",
+            OrderDirection.LONG,
+            1.0,
+            "binance",
+            price=50000.0,
+            order_type=OrderType.LIMIT,
+        )
+
         mock_data = Mock()
-        mock_data.get_value_from_candle.return_value = (None, 49000.0)  # Price below limit
+        mock_data.get_value_from_candle.return_value = (
+            None,
+            49000.0,
+        )  # Price below limit
         mock_data.last_timestamp = 1234567890
 
         # Act
@@ -311,12 +362,24 @@ class TestTradingManager:
         """Test execution price simulation for non-executable LONG limit order."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
-        trading_manager = TradingManager(portfolio=portfolio, running_mode=RunningMode.BACKTESTING)
-        
-        order = Order("BTC/USD", OrderDirection.LONG, 1.0, "binance", price=50000.0, order_type=OrderType.LIMIT)
-        
+        trading_manager = TradingManager(
+            portfolio=portfolio, running_mode=RunningMode.BACKTESTING
+        )
+
+        order = Order(
+            "BTC/USD",
+            OrderDirection.LONG,
+            1.0,
+            "binance",
+            price=50000.0,
+            order_type=OrderType.LIMIT,
+        )
+
         mock_data = Mock()
-        mock_data.get_value_from_candle.return_value = (None, 51000.0)  # Price above limit
+        mock_data.get_value_from_candle.return_value = (
+            None,
+            51000.0,
+        )  # Price above limit
         mock_data.last_timestamp = 1234567890
 
         # Act
@@ -330,12 +393,24 @@ class TestTradingManager:
         """Test execution price simulation for executable SHORT limit order."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
-        trading_manager = TradingManager(portfolio=portfolio, running_mode=RunningMode.BACKTESTING)
-        
-        order = Order("BTC/USD", OrderDirection.SHORT, 1.0, "binance", price=50000.0, order_type=OrderType.LIMIT)
-        
+        trading_manager = TradingManager(
+            portfolio=portfolio, running_mode=RunningMode.BACKTESTING
+        )
+
+        order = Order(
+            "BTC/USD",
+            OrderDirection.SHORT,
+            1.0,
+            "binance",
+            price=50000.0,
+            order_type=OrderType.LIMIT,
+        )
+
         mock_data = Mock()
-        mock_data.get_value_from_candle.return_value = (None, 51000.0)  # Price above limit
+        mock_data.get_value_from_candle.return_value = (
+            None,
+            51000.0,
+        )  # Price above limit
         mock_data.last_timestamp = 1234567890
 
         # Act
@@ -349,12 +424,24 @@ class TestTradingManager:
         """Test execution price simulation for non-executable SHORT limit order."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
-        trading_manager = TradingManager(portfolio=portfolio, running_mode=RunningMode.BACKTESTING)
-        
-        order = Order("BTC/USD", OrderDirection.SHORT, 1.0, "binance", price=50000.0, order_type=OrderType.LIMIT)
-        
+        trading_manager = TradingManager(
+            portfolio=portfolio, running_mode=RunningMode.BACKTESTING
+        )
+
+        order = Order(
+            "BTC/USD",
+            OrderDirection.SHORT,
+            1.0,
+            "binance",
+            price=50000.0,
+            order_type=OrderType.LIMIT,
+        )
+
         mock_data = Mock()
-        mock_data.get_value_from_candle.return_value = (None, 49000.0)  # Price below limit
+        mock_data.get_value_from_candle.return_value = (
+            None,
+            49000.0,
+        )  # Price below limit
         mock_data.last_timestamp = 1234567890
 
         # Act
@@ -368,19 +455,23 @@ class TestTradingManager:
         """Test order execution simulation with successful fill."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
-        trading_manager = TradingManager(portfolio=portfolio, running_mode=RunningMode.BACKTESTING)
-        
+        trading_manager = TradingManager(
+            portfolio=portfolio, running_mode=RunningMode.BACKTESTING
+        )
+
         order = Order("BTC/USD", OrderDirection.LONG, 1.0, "binance")
         order.submit()
         trading_manager.orderbook.add_operation(order)
-        
+
         mock_data = Mock()
         mock_data.get_value_from_candle.return_value = (None, 50000.0)
         mock_data.last_timestamp = 1234567890
 
         # Act
-        with patch.object(trading_manager, '_has_sufficient_funding', return_value=True):
-            with patch.object(trading_manager.logger, 'log') as mock_log:
+        with patch.object(
+            trading_manager, "_has_sufficient_funding", return_value=True
+        ):
+            with patch.object(trading_manager.logger, "log") as mock_log:
                 trading_manager._simulate_orders_execution(mock_data)
 
         # Assert
@@ -394,19 +485,23 @@ class TestTradingManager:
         """Test order execution simulation with insufficient funds."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
-        trading_manager = TradingManager(portfolio=portfolio, running_mode=RunningMode.BACKTESTING)
-        
+        trading_manager = TradingManager(
+            portfolio=portfolio, running_mode=RunningMode.BACKTESTING
+        )
+
         order = Order("BTC/USD", OrderDirection.LONG, 1.0, "binance")
         order.submit()
         trading_manager.orderbook.add_operation(order)
-        
+
         mock_data = Mock()
         mock_data.get_value_from_candle.return_value = (None, 50000.0)
         mock_data.last_timestamp = 1234567890
 
         # Act
-        with patch.object(trading_manager, '_has_sufficient_funding', return_value=False):
-            with patch.object(trading_manager.logger, 'log') as mock_log:
+        with patch.object(
+            trading_manager, "_has_sufficient_funding", return_value=False
+        ):
+            with patch.object(trading_manager.logger, "log") as mock_log:
                 trading_manager._simulate_orders_execution(mock_data)
 
         # Assert
@@ -419,18 +514,30 @@ class TestTradingManager:
         """Test order execution simulation when order is not in execution territory."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
-        trading_manager = TradingManager(portfolio=portfolio, running_mode=RunningMode.BACKTESTING)
-        
-        order = Order("BTC/USD", OrderDirection.LONG, 1.0, "binance", price=50000.0, order_type=OrderType.LIMIT)
+        trading_manager = TradingManager(
+            portfolio=portfolio, running_mode=RunningMode.BACKTESTING
+        )
+
+        order = Order(
+            "BTC/USD",
+            OrderDirection.LONG,
+            1.0,
+            "binance",
+            price=50000.0,
+            order_type=OrderType.LIMIT,
+        )
         order.submit()
         trading_manager.orderbook.add_operation(order)
-        
+
         mock_data = Mock()
-        mock_data.get_value_from_candle.return_value = (None, 51000.0)  # Price above limit
+        mock_data.get_value_from_candle.return_value = (
+            None,
+            51000.0,
+        )  # Price above limit
         mock_data.last_timestamp = 1234567890
 
         # Act
-        with patch.object(trading_manager.logger, 'log') as mock_log:
+        with patch.object(trading_manager.logger, "log") as mock_log:
             trading_manager._simulate_orders_execution(mock_data)
 
         # Assert
@@ -442,16 +549,20 @@ class TestTradingManager:
         """Test transfer execution simulation with successful completion."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
-        trading_manager = TradingManager(portfolio=portfolio, running_mode=RunningMode.BACKTESTING)
-        
+        trading_manager = TradingManager(
+            portfolio=portfolio, running_mode=RunningMode.BACKTESTING
+        )
+
         transfer = Transfer("USD", "binance", "coinbase", 1000.0)
         transfer.submit()
         trading_manager.transferbook.add_operation(transfer)
         timestamp = 1234567890
 
         # Act
-        with patch.object(trading_manager, '_has_sufficient_funding', return_value=True):
-            with patch.object(trading_manager.logger, 'log') as mock_log:
+        with patch.object(
+            trading_manager, "_has_sufficient_funding", return_value=True
+        ):
+            with patch.object(trading_manager.logger, "log") as mock_log:
                 trading_manager._simulate_transfers_execution(timestamp)
 
         # Assert
@@ -465,16 +576,20 @@ class TestTradingManager:
         """Test transfer execution simulation with insufficient funds."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
-        trading_manager = TradingManager(portfolio=portfolio, running_mode=RunningMode.BACKTESTING)
-        
+        trading_manager = TradingManager(
+            portfolio=portfolio, running_mode=RunningMode.BACKTESTING
+        )
+
         transfer = Transfer("USD", "binance", "coinbase", 1000.0)
         transfer.submit()
         trading_manager.transferbook.add_operation(transfer)
         timestamp = 1234567890
 
         # Act
-        with patch.object(trading_manager, '_has_sufficient_funding', return_value=False):
-            with patch.object(trading_manager.logger, 'log') as mock_log:
+        with patch.object(
+            trading_manager, "_has_sufficient_funding", return_value=False
+        ):
+            with patch.object(trading_manager.logger, "log") as mock_log:
                 trading_manager._simulate_transfers_execution(timestamp)
 
         # Assert

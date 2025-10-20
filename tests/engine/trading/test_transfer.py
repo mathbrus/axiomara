@@ -26,7 +26,7 @@ class TestTransfer:
             from_exchange=from_exchange,
             to_exchange=to_exchange,
             qty=qty,
-            creation_ts=creation_ts
+            creation_ts=creation_ts,
         )
 
         # Assert
@@ -49,13 +49,15 @@ class TestTransfer:
         current_time = 1234567890
 
         # Act
-        with patch('deepalpharesearch.trading.trading_operation.datetime') as mock_datetime:
+        with patch(
+            "deepalpharesearch.trading.trading_operation.datetime"
+        ) as mock_datetime:
             mock_datetime.now.return_value.timestamp.return_value = current_time
             transfer = Transfer(
                 asset=asset,
                 from_exchange=from_exchange,
                 to_exchange=to_exchange,
-                qty=qty
+                qty=qty,
             )
 
         # Assert
@@ -66,10 +68,7 @@ class TestTransfer:
         """Test that Transfer properly inherits from TradingOperation."""
         # Arrange
         transfer = Transfer(
-            asset="USD",
-            from_exchange="binance",
-            to_exchange="coinbase",
-            qty=1000.0
+            asset="USD", from_exchange="binance", to_exchange="coinbase", qty=1000.0
         )
 
         # Act
@@ -84,10 +83,7 @@ class TestTransfer:
         """Test marking a transfer as completed with fee and timestamp."""
         # Arrange
         transfer = Transfer(
-            asset="USD",
-            from_exchange="binance",
-            to_exchange="coinbase",
-            qty=1000.0
+            asset="USD", from_exchange="binance", to_exchange="coinbase", qty=1000.0
         )
         transfer.submit()
         fee = 5.0
@@ -105,16 +101,15 @@ class TestTransfer:
         """Test marking a transfer as completed without fee and timestamp."""
         # Arrange
         transfer = Transfer(
-            asset="BTC",
-            from_exchange="binance",
-            to_exchange="coinbase",
-            qty=0.5
+            asset="BTC", from_exchange="binance", to_exchange="coinbase", qty=0.5
         )
         transfer.submit()
         current_time = 1234567890
 
         # Act
-        with patch('deepalpharesearch.trading.trading_operation.datetime') as mock_datetime:
+        with patch(
+            "deepalpharesearch.trading.trading_operation.datetime"
+        ) as mock_datetime:
             mock_datetime.now.return_value.timestamp.return_value = current_time
             transfer.mark_as_completed()
 
@@ -127,17 +122,16 @@ class TestTransfer:
         """Test marking a transfer as completed with fee only."""
         # Arrange
         transfer = Transfer(
-            asset="ETH",
-            from_exchange="coinbase",
-            to_exchange="binance",
-            qty=2.0
+            asset="ETH", from_exchange="coinbase", to_exchange="binance", qty=2.0
         )
         transfer.submit()
         fee = 0.01
         current_time = 1234567890
 
         # Act
-        with patch('deepalpharesearch.trading.trading_operation.datetime') as mock_datetime:
+        with patch(
+            "deepalpharesearch.trading.trading_operation.datetime"
+        ) as mock_datetime:
             mock_datetime.now.return_value.timestamp.return_value = current_time
             transfer.mark_as_completed(fee=fee)
 
@@ -150,18 +144,18 @@ class TestTransfer:
         """Test that marking as completed from non-SUBMITTED status raises error."""
         # Arrange
         transfer = Transfer(
-            asset="USD",
-            from_exchange="binance",
-            to_exchange="coinbase",
-            qty=1000.0
+            asset="USD", from_exchange="binance", to_exchange="coinbase", qty=1000.0
         )
         # Transfer is in PENDING status, not SUBMITTED
 
         # Act & Assert
         with pytest.raises(TradingOperationError) as exc_info:
             transfer.mark_as_completed()
-        
-        assert "Cannot mark an operation as filled that is not in SUBMITTED status" in str(exc_info.value)
+
+        assert (
+            "Cannot mark an operation as filled that is not in SUBMITTED status"
+            in str(exc_info.value)
+        )
 
     def test_transfer_with_different_assets(self):
         """Test transfer creation with different assets."""
@@ -183,9 +177,15 @@ class TestTransfer:
         transfer3 = Transfer("ETH", "kraken", "binance", 2.0)
 
         # Assert
-        assert transfer1.from_exchange == "binance" and transfer1.to_exchange == "coinbase"
-        assert transfer2.from_exchange == "coinbase" and transfer2.to_exchange == "kraken"
-        assert transfer3.from_exchange == "kraken" and transfer3.to_exchange == "binance"
+        assert (
+            transfer1.from_exchange == "binance" and transfer1.to_exchange == "coinbase"
+        )
+        assert (
+            transfer2.from_exchange == "coinbase" and transfer2.to_exchange == "kraken"
+        )
+        assert (
+            transfer3.from_exchange == "kraken" and transfer3.to_exchange == "binance"
+        )
 
     def test_transfer_with_different_quantities(self):
         """Test transfer creation with different quantities."""
@@ -207,7 +207,7 @@ class TestTransfer:
             from_exchange="binance",
             to_exchange="coinbase",
             qty=1000.0,
-            creation_ts=1234567890
+            creation_ts=1234567890,
         )
 
         # Act & Assert - Initial state
@@ -232,10 +232,7 @@ class TestTransfer:
         """Test transfer cancellation lifecycle."""
         # Arrange
         transfer = Transfer(
-            asset="BTC",
-            from_exchange="binance",
-            to_exchange="coinbase",
-            qty=0.5
+            asset="BTC", from_exchange="binance", to_exchange="coinbase", qty=0.5
         )
 
         # Act & Assert - Submit then cancel
@@ -251,10 +248,7 @@ class TestTransfer:
         """Test transfer cancellation from pending status."""
         # Arrange
         transfer = Transfer(
-            asset="ETH",
-            from_exchange="coinbase",
-            to_exchange="binance",
-            qty=2.0
+            asset="ETH", from_exchange="coinbase", to_exchange="binance", qty=2.0
         )
 
         # Act

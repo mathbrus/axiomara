@@ -60,9 +60,7 @@ class Position:
 
     def get_unrealized_pnl(self, market_prices: Dict[str, float]):
         """Get the unrealized PNL of the position."""
-        unrealized_pnl = self.qty * (
-            market_prices[self.base_asset] - self.avg_price
-        )
+        unrealized_pnl = self.qty * (market_prices[self.base_asset] - self.avg_price)
         return unrealized_pnl
 
     @property

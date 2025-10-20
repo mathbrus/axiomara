@@ -3,10 +3,10 @@
 from unittest.mock import Mock, patch
 
 from deepalpharesearch.trading.enums import OrderDirection, OrderType
-from deepalpharesearch.trading.risk_manager import RiskManager
+from deepalpharesearch.trading.order import Order
 from deepalpharesearch.trading.portfolio import Portfolio
 from deepalpharesearch.trading.position import Position
-from deepalpharesearch.trading.order import Order
+from deepalpharesearch.trading.risk_manager import RiskManager
 
 
 class TestRiskManager:
@@ -113,7 +113,7 @@ class TestRiskManager:
         risk_manager.set_individual_stop_loss(-0.1)
         risk_manager.update_cycle_timestamp(1234567890)
         risk_manager.update_market_prices({"BTC": 50000.0, "USD": 1.0})
-        
+
         portfolio = Mock(spec=Portfolio)
         position = Mock(spec=Position)
         position.id = "pos1"
@@ -141,7 +141,7 @@ class TestRiskManager:
         risk_manager.set_individual_stop_loss(-0.1)
         risk_manager.update_cycle_timestamp(1234567890)
         risk_manager.update_market_prices({"BTC": 50000.0, "USD": 1.0})
-        
+
         portfolio = Mock(spec=Portfolio)
         position = Mock(spec=Position)
         position.id = "pos1"
@@ -175,7 +175,7 @@ class TestRiskManager:
         risk_manager.set_individual_stop_loss(-0.1)
         risk_manager.update_cycle_timestamp(1234567890)
         risk_manager.update_market_prices({"BTC": 50000.0, "USD": 1.0})
-        
+
         portfolio = Mock(spec=Portfolio)
         position = Mock(spec=Position)
         position.id = "pos1"
@@ -204,7 +204,7 @@ class TestRiskManager:
         risk_manager.set_individual_stop_loss(-0.1)
         risk_manager.update_cycle_timestamp(1234567890)
         risk_manager.update_market_prices({"BTC": 50000.0, "ETH": 3000.0, "USD": 1.0})
-        
+
         portfolio = Mock(spec=Portfolio)
         position1 = Mock(spec=Position)
         position1.id = "pos1"
@@ -214,7 +214,7 @@ class TestRiskManager:
         position1.pair = "BTC/USD"
         position1.exchange = "binance"
         position1.qty = 0.2
-        
+
         position2 = Mock(spec=Position)
         position2.id = "pos2"
         position2.realised_pnl = 50.0
@@ -223,7 +223,7 @@ class TestRiskManager:
         position2.pair = "ETH/USD"
         position2.exchange = "coinbase"
         position2.qty = 3.33
-        
+
         portfolio.positions = [position1, position2]
 
         # Act
@@ -242,11 +242,15 @@ class TestRiskManager:
         risk_manager.set_max_single_exposure(0.5)
         risk_manager.update_cycle_timestamp(1234567890)
         risk_manager.update_market_prices({"BTC": 50000.0, "ETH": 3000.0, "USD": 1.0})
-        
+
         portfolio = Mock(spec=Portfolio)
         portfolio.get_total_value.return_value = 100000.0
         portfolio.get_exposures.return_value = {"BTC": 0.3, "ETH": 0.2}
-        portfolio.get_all_balances.return_value = {"BTC": 0.6, "ETH": 6.67, "USD": 50000.0}
+        portfolio.get_all_balances.return_value = {
+            "BTC": 0.6,
+            "ETH": 6.67,
+            "USD": 50000.0,
+        }
         portfolio.positions = []
 
         # Act
@@ -255,7 +259,11 @@ class TestRiskManager:
         # Assert
         assert orders == []
         assert risk_manager._exposures[1234567890] == {"BTC": 0.3, "ETH": 0.2}
-        assert risk_manager._balances[1234567890] == {"BTC": 0.6, "ETH": 6.67, "USD": 50000.0}
+        assert risk_manager._balances[1234567890] == {
+            "BTC": 0.6,
+            "ETH": 6.67,
+            "USD": 50000.0,
+        }
 
     def test_update_exposures_violation_triggered(self):
         """Test update_exposures when exposure violation is triggered."""
@@ -264,12 +272,12 @@ class TestRiskManager:
         risk_manager.set_max_single_exposure(0.3)
         risk_manager.update_cycle_timestamp(1234567890)
         risk_manager.update_market_prices({"BTC": 50000.0, "USD": 1.0})
-        
+
         portfolio = Mock(spec=Portfolio)
         portfolio.get_total_value.return_value = 100000.0
         portfolio.get_exposures.return_value = {"BTC": 0.5}  # Exceeds 0.3 limit
         portfolio.get_all_balances.return_value = {"BTC": 1.0, "USD": 50000.0}
-        
+
         position = Mock(spec=Position)
         position.pair = "BTC/USD"
         position.exchange = "binance"
@@ -295,22 +303,29 @@ class TestRiskManager:
         risk_manager.set_max_single_exposure(0.2)
         risk_manager.update_cycle_timestamp(1234567890)
         risk_manager.update_market_prices({"BTC": 50000.0, "ETH": 3000.0, "USD": 1.0})
-        
+
         portfolio = Mock(spec=Portfolio)
         portfolio.get_total_value.return_value = 100000.0
-        portfolio.get_exposures.return_value = {"BTC": 0.4, "ETH": 0.3}  # Both exceed 0.2 limit
-        portfolio.get_all_balances.return_value = {"BTC": 0.8, "ETH": 10.0, "USD": 50000.0}
-        
+        portfolio.get_exposures.return_value = {
+            "BTC": 0.4,
+            "ETH": 0.3,
+        }  # Both exceed 0.2 limit
+        portfolio.get_all_balances.return_value = {
+            "BTC": 0.8,
+            "ETH": 10.0,
+            "USD": 50000.0,
+        }
+
         btc_position = Mock(spec=Position)
         btc_position.pair = "BTC/USD"
         btc_position.exchange = "binance"
         btc_position.qty = 0.8
-        
+
         eth_position = Mock(spec=Position)
         eth_position.pair = "ETH/USD"
         eth_position.exchange = "coinbase"
         eth_position.qty = 10.0
-        
+
         portfolio.positions = [btc_position, eth_position]
 
         # Act
@@ -328,8 +343,10 @@ class TestRiskManager:
         # Arrange
         risk_manager = RiskManager("USD")
         risk_manager.set_max_open_orders(10)
-        
-        orders = [Order("BTC/USD", OrderDirection.LONG, 1.0, "binance") for _ in range(5)]
+
+        orders = [
+            Order("BTC/USD", OrderDirection.LONG, 1.0, "binance") for _ in range(5)
+        ]
 
         # Act
         validated_orders = risk_manager.validate_orders(orders)
@@ -343,8 +360,10 @@ class TestRiskManager:
         # Arrange
         risk_manager = RiskManager("USD")
         risk_manager.set_max_open_orders(3)
-        
-        orders = [Order("BTC/USD", OrderDirection.LONG, 1.0, "binance") for _ in range(5)]
+
+        orders = [
+            Order("BTC/USD", OrderDirection.LONG, 1.0, "binance") for _ in range(5)
+        ]
         # Set different creation timestamps
         for i, order in enumerate(orders):
             order.creation_ts = 1000 + i
@@ -364,8 +383,10 @@ class TestRiskManager:
         # Arrange
         risk_manager = RiskManager("USD")
         # max_open_orders is None
-        
-        orders = [Order("BTC/USD", OrderDirection.LONG, 1.0, "binance") for _ in range(10)]
+
+        orders = [
+            Order("BTC/USD", OrderDirection.LONG, 1.0, "binance") for _ in range(10)
+        ]
 
         # Act
         validated_orders = risk_manager.validate_orders(orders)
@@ -382,7 +403,7 @@ class TestRiskManager:
         risk_manager.set_individual_stop_loss(-0.1)
         risk_manager.update_cycle_timestamp(1234567890)
         risk_manager.update_market_prices({"BTC": 50000.0, "USD": 1.0})
-        
+
         portfolio = Mock(spec=Portfolio)
         position = Mock(spec=Position)
         position.id = "pos1"
@@ -395,7 +416,7 @@ class TestRiskManager:
         portfolio.positions = [position]
 
         # Act
-        with patch.object(risk_manager.logger, 'info') as mock_info:
+        with patch.object(risk_manager.logger, "info") as mock_info:
             orders = risk_manager.update_pnl(portfolio)
 
         # Assert
@@ -412,12 +433,12 @@ class TestRiskManager:
         risk_manager.set_max_single_exposure(0.3)
         risk_manager.update_cycle_timestamp(1234567890)
         risk_manager.update_market_prices({"BTC": 50000.0, "USD": 1.0})
-        
+
         portfolio = Mock(spec=Portfolio)
         portfolio.get_total_value.return_value = 100000.0
         portfolio.get_exposures.return_value = {"BTC": 0.5}  # Exceeds limit
         portfolio.get_all_balances.return_value = {"BTC": 1.0, "USD": 50000.0}
-        
+
         position = Mock(spec=Position)
         position.pair = "BTC/USD"
         position.exchange = "binance"
@@ -425,7 +446,7 @@ class TestRiskManager:
         portfolio.positions = [position]
 
         # Act
-        with patch.object(risk_manager.logger, 'info') as mock_info:
+        with patch.object(risk_manager.logger, "info") as mock_info:
             orders = risk_manager.update_exposures(portfolio)
 
         # Assert

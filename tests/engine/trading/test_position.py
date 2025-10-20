@@ -1,4 +1,5 @@
 """Unit tests for the position module."""
+
 from deepalpharesearch.trading.position import Position
 
 
@@ -93,7 +94,9 @@ class TestPosition:
         position._deltas_list = [1.0, -0.99999999]  # Very small positive qty
 
         # Assert
-        assert position.is_closed is True  # Should be considered closed due to tolerance
+        assert (
+            position.is_closed is True
+        )  # Should be considered closed due to tolerance
 
     def test_apply_delta_positive_delta(self):
         """Test applying a positive delta (buying more)."""
@@ -108,7 +111,9 @@ class TestPosition:
         position.apply_delta(delta=delta, price=new_price)
 
         # Assert
-        expected_avg_price = (initial_avg_price * initial_qty + new_price * delta) / (initial_qty + delta)
+        expected_avg_price = (initial_avg_price * initial_qty + new_price * delta) / (
+            initial_qty + delta
+        )
         assert position.avg_price == expected_avg_price
         assert position._deltas_list == [1.0, delta]
         assert position.realised_pnl == 0.0  # No realized PnL for positive delta
@@ -128,7 +133,9 @@ class TestPosition:
         # Assert
         expected_realised_pnl = delta * (sell_price - initial_avg_price)
         assert position.realised_pnl == expected_realised_pnl
-        assert position.avg_price == initial_avg_price  # Avg price unchanged for negative delta
+        assert (
+            position.avg_price == initial_avg_price
+        )  # Avg price unchanged for negative delta
         assert position._deltas_list == [2.0, delta]
 
     def test_apply_delta_multiple_operations(self):
@@ -144,7 +151,9 @@ class TestPosition:
         # Assert
         assert len(position._deltas_list) == 4  # Initial + 3 deltas
         assert position.qty == 1.4  # 1.0 + 0.5 - 0.3 + 0.2
-        assert position.realised_pnl == -0.3 * (55000.0 - position.avg_price)  # Only negative delta affects realized PnL
+        assert position.realised_pnl == -0.3 * (
+            55000.0 - position.avg_price
+        )  # Only negative delta affects realized PnL
 
     def test_apply_delta_realized_pnl_calculation(self):
         """Test realized PnL calculation with multiple sells."""

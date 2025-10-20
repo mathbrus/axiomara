@@ -157,7 +157,7 @@ class Trial:
                 current_timestamp = start_ts + i * backtesting_cycle_window
 
                 self.logger.log(
-                    LogKey.TRIAL_START_ITERATION, 
+                    LogKey.TRIAL_START_ITERATION,
                     iteration=i,
                     current_timestamp=current_timestamp,
                 )
@@ -186,7 +186,7 @@ class Trial:
 
                 if current_timestamp == self.complete_market_data.last_timestamp:
                     self.logger.log(
-                        LogKey.TRIAL_END_DATA_REACHED, 
+                        LogKey.TRIAL_END_DATA_REACHED,
                     )
                     break
 
@@ -196,7 +196,9 @@ class Trial:
             traceback_message = None
 
         except Exception as e:
-            self.logger.log(LogKey.TRIAL_ERROR, trial_id=self.trial_id, error=e, exc=True)
+            self.logger.log(
+                LogKey.TRIAL_ERROR, trial_id=self.trial_id, error=e, exc=True
+            )
             if self.traceback_logger is not None:  # Not in test mode
                 self.traceback_logger.exception(f"Trial {self.trial_id} failed")
 

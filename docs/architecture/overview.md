@@ -18,21 +18,21 @@ graph TB
     subgraph "Frontend Layer"
         UI[Next.js Frontend<br/>Port 3000]
     end
-    
+
     subgraph "API Layer"
         API[FastAPI Backend<br/>Port 8000]
     end
-    
+
     subgraph "Processing Layer"
         TE[Trading Engine<br/>Python Service]
     end
-    
+
     subgraph "Data Layer"
         PG[(PostgreSQL<br/>Port 5432)]
         RD[(Redis<br/>Port 6379)]
         MINIO[(MinIO<br/>Port 9000)]
     end
-    
+
     UI -->|HTTP/REST| API
     API -->|Redis Pub/Sub| TE
     API -->|SQL| PG
@@ -65,21 +65,21 @@ graph TD
         TR[Trial Manager]
         SM[Strategy Manager]
     end
-    
+
     subgraph "Trading Components"
         TM[Trading Manager]
         PM[Portfolio Manager]
         RM[Risk Manager]
         RB[Rebalancer]
     end
-    
+
     subgraph "Data Management"
         MDH[Market Data Handler]
         SDH[Strategy Data Handler]
         TDH[Trial Data Handler]
         EDH[Experiment Data Handler]
     end
-    
+
     CM --> EXP
     EXP --> TR
     TR --> SM
@@ -87,7 +87,7 @@ graph TD
     TM --> PM
     TM --> RM
     TM --> RB
-    
+
     TR --> MDH
     TR --> TDH
     EXP --> EDH
@@ -117,18 +117,18 @@ graph LR
         TRIAL_EP[Trials API]
         MD_EP[Market Data API]
     end
-    
+
     subgraph "Data Models"
         REQ[Request Models]
         RESP[Response Models]
     end
-    
+
     subgraph "Services"
         PG_SVC[PostgreSQL Service]
         RD_SVC[Redis Service]
         MINIO_SVC[MinIO Service]
     end
-    
+
     EXP_EP --> REQ
     EXP_EP --> RESP
     STR_EP --> REQ
@@ -137,7 +137,7 @@ graph LR
     TRIAL_EP --> RESP
     MD_EP --> REQ
     MD_EP --> RESP
-    
+
     EXP_EP --> PG_SVC
     EXP_EP --> RD_SVC
     STR_EP --> PG_SVC
@@ -166,37 +166,37 @@ graph TD
         STR[Strategy]
         EXPL[Explore]
     end
-    
+
     subgraph "Components"
         EXP_LIST[Experiment List]
         EXP_FORM[Experiment Form]
         STR_LIST[Strategy List]
         OHLCV[OHLCV Data]
     end
-    
+
     subgraph "Services"
         API_SVC[API Service]
         EXP_SVC[Experiment Service]
         STR_SVC[Strategy Service]
     end
-    
+
     subgraph "Hooks"
         EXP_HOOK[useExperimentForm]
         EXP_LIST_HOOK[useExperiments]
         STR_HOOK[useStrategies]
         OHLCV_HOOK[useOHLCV]
     end
-    
+
     DASH --> EXP_LIST
     EXP --> EXP_FORM
     STR --> STR_LIST
     EXPL --> OHLCV
-    
+
     EXP_LIST --> EXP_LIST_HOOK
     EXP_FORM --> EXP_HOOK
     STR_LIST --> STR_HOOK
     OHLCV --> OHLCV_HOOK
-    
+
     EXP_HOOK --> EXP_SVC
     EXP_LIST_HOOK --> EXP_SVC
     STR_HOOK --> STR_SVC
@@ -218,22 +218,22 @@ sequenceDiagram
     participant TE as Trading Engine
     participant PG as PostgreSQL
     participant MINIO as MinIO
-    
+
     U->>UI: Create Experiment
     UI->>API: POST /api/experiments/
     API->>RD: Publish "create_experiment" command
     API->>UI: Return "experiment_creation_submitted"
-    
+
     RD->>TE: Receive command
     TE->>TE: Create Experiment instance
     TE->>PG: Insert experiment record
-    
+
     loop For each trial
         TE->>TE: Create Trial instance
         TE->>TE: Load strategy class
         TE->>TE: Initialize portfolio
         TE->>TE: Load market data
-        
+
         loop For each backtesting cycle
             TE->>TE: Run strategy cycle
             TE->>TE: Generate signals
@@ -241,20 +241,20 @@ sequenceDiagram
             TE->>TE: Update portfolio
             TE->>TE: Apply risk controls
         end
-        
+
         TE->>TE: Calculate performance
         TE->>PG: Store trial results
         TE->>MINIO: Store trial logs
     end
-    
+
     TE->>TE: Calculate benchmark performance
     TE->>PG: Update experiment status
-    
+
     U->>UI: View Results
     UI->>API: GET /api/experiments/
     API->>PG: Query experiment data
     API->>UI: Return experiment list
-    
+
     UI->>API: GET /api/trials/{experiment_id}
     API->>PG: Query trial data
     API->>UI: Return trial results
@@ -304,17 +304,17 @@ graph TD
         J --> K[Log Cycle]
         K --> L[Cleanup]
     end
-    
+
     subgraph "Risk Management"
         RM1[PnL Guardrails]
         RM2[Exposure Guardrails]
         RM3[Open Orders Guardrails]
     end
-    
+
     E --> RM1
     F --> RM2
     D --> RM3
-    
+
     RM1 --> H
     RM2 --> H
     RM3 --> H
@@ -333,17 +333,17 @@ graph TB
         UI_SVC[ui:3000]
         TE_SVC[trading_engine]
     end
-    
+
     subgraph "Data Services"
         PG_SVC[postgres:5432]
         RD_SVC[redis:6379]
         MINIO_SVC[minio:9000/9001]
     end
-    
+
     subgraph "External Dependencies"
         MARKET[Market Data APIs]
     end
-    
+
     UI_SVC --> API_SVC
     API_SVC --> RD_SVC
     API_SVC --> PG_SVC

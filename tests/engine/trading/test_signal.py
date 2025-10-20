@@ -1,8 +1,8 @@
 """Unit tests for the signal module."""
 
 from deepalpharesearch.trading.enums import OrderDirection, OrderTIF, OrderType
-from deepalpharesearch.trading.signal import Signal
 from deepalpharesearch.trading.order import Order
+from deepalpharesearch.trading.signal import Signal
 
 
 class TestSignal:
@@ -29,7 +29,7 @@ class TestSignal:
             price=price,
             order_creation_ts=order_creation_ts,
             order_time_in_force=order_time_in_force,
-            order_type=order_type
+            order_type=order_type,
         )
 
         # Assert
@@ -51,12 +51,7 @@ class TestSignal:
         exchange = "coinbase"
 
         # Act
-        signal = Signal(
-            pair=pair,
-            direction=direction,
-            qty=qty,
-            exchange=exchange
-        )
+        signal = Signal(pair=pair, direction=direction, qty=qty, exchange=exchange)
 
         # Assert
         assert signal.pair == pair
@@ -76,7 +71,7 @@ class TestSignal:
             direction=OrderDirection.LONG,
             qty=1.0,
             exchange="binance",
-            order_type=OrderType.MARKET
+            order_type=OrderType.MARKET,
         )
 
         # Act
@@ -102,7 +97,7 @@ class TestSignal:
             exchange="coinbase",
             price=3000.0,
             order_type=OrderType.LIMIT,
-            order_time_in_force=OrderTIF.day
+            order_time_in_force=OrderTIF.day,
         )
 
         # Act
@@ -127,7 +122,7 @@ class TestSignal:
             direction=OrderDirection.LONG,
             qty=1000.0,
             exchange="kraken",
-            order_creation_ts=creation_ts
+            order_creation_ts=creation_ts,
         )
 
         # Act
@@ -140,10 +135,7 @@ class TestSignal:
         """Test converting signal to order without creation timestamp."""
         # Arrange
         signal = Signal(
-            pair="BTC/USD",
-            direction=OrderDirection.LONG,
-            qty=1.0,
-            exchange="binance"
+            pair="BTC/USD", direction=OrderDirection.LONG, qty=1.0, exchange="binance"
         )
 
         # Act
@@ -165,8 +157,17 @@ class TestSignal:
     def test_signal_with_different_order_types(self):
         """Test signal creation with different order types."""
         # Arrange & Act
-        market_signal = Signal("BTC/USD", OrderDirection.LONG, 1.0, "binance", order_type=OrderType.MARKET)
-        limit_signal = Signal("BTC/USD", OrderDirection.LONG, 1.0, "binance", price=50000.0, order_type=OrderType.LIMIT)
+        market_signal = Signal(
+            "BTC/USD", OrderDirection.LONG, 1.0, "binance", order_type=OrderType.MARKET
+        )
+        limit_signal = Signal(
+            "BTC/USD",
+            OrderDirection.LONG,
+            1.0,
+            "binance",
+            price=50000.0,
+            order_type=OrderType.LIMIT,
+        )
 
         # Assert
         assert market_signal.order_type == OrderType.MARKET
@@ -175,8 +176,20 @@ class TestSignal:
     def test_signal_with_different_time_in_force(self):
         """Test signal creation with different time in force settings."""
         # Arrange & Act
-        gtc_signal = Signal("BTC/USD", OrderDirection.LONG, 1.0, "binance", order_time_in_force=OrderTIF.GTC)
-        day_signal = Signal("BTC/USD", OrderDirection.LONG, 1.0, "binance", order_time_in_force=OrderTIF.day)
+        gtc_signal = Signal(
+            "BTC/USD",
+            OrderDirection.LONG,
+            1.0,
+            "binance",
+            order_time_in_force=OrderTIF.GTC,
+        )
+        day_signal = Signal(
+            "BTC/USD",
+            OrderDirection.LONG,
+            1.0,
+            "binance",
+            order_time_in_force=OrderTIF.day,
+        )
 
         # Assert
         assert gtc_signal.order_time_in_force == OrderTIF.GTC
@@ -211,7 +224,9 @@ class TestSignal:
         # Arrange & Act
         small_signal = Signal("BTC/USD", OrderDirection.LONG, 0.001, "binance")
         large_signal = Signal("BTC/USD", OrderDirection.LONG, 100.0, "binance")
-        fractional_signal = Signal("BTC/USD", OrderDirection.LONG, 0.00000001, "binance")
+        fractional_signal = Signal(
+            "BTC/USD", OrderDirection.LONG, 0.00000001, "binance"
+        )
 
         # Assert
         assert small_signal.qty == 0.001
@@ -229,7 +244,7 @@ class TestSignal:
             price=50000.0,
             order_creation_ts=1234567890,
             order_time_in_force=OrderTIF.day,
-            order_type=OrderType.LIMIT
+            order_type=OrderType.LIMIT,
         )
 
         # Act
@@ -254,7 +269,7 @@ class TestSignal:
             qty=1.0,
             exchange="binance",
             price=50000.0,
-            order_type=OrderType.MARKET
+            order_type=OrderType.MARKET,
         )
 
         # Act

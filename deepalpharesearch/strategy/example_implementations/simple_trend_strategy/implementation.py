@@ -28,7 +28,8 @@ class SimpleTrendStrategyParameters(BaseStrategyParameters):
         default=10, description="Number of periods to look back for trend analysis"
     )
     candle_focus: CandleFocus = Field(
-        default=CandleFocus.CLOSE, description="Which candle element to use for trend analysis"
+        default=CandleFocus.CLOSE,
+        description="Which candle element to use for trend analysis",
     )
 
     # Add validators for parameters
@@ -112,82 +113,84 @@ class SimpleTrendStrategy(BaseStrategy):
 
         # Get all exchange-pair combinations from the market data
         for exchange, pair in self.data.get_exchange_pair_combinations():
-                try:
-                    # Get current price (most recent candle)
-                    _, current_price = self.data.get_value_from_candle(
-                        exchange,
-                        pair,
-                        self.parameters.candle_focus.value,
-                        index=-1,  # Most recent candle
-                    )
+            try:
+                # Get current price (most recent candle)
+                _, current_price = self.data.get_value_from_candle(
+                    exchange,
+                    pair,
+                    self.parameters.candle_focus.value,
+                    index=-1,  # Most recent candle
+                )
 
-                    # Get historical price (N periods ago)
-                    _, historical_price = self.data.get_value_from_candle(
-                        exchange,
-                        pair,
-                        self.parameters.candle_focus.value,
-                        index=-(self.parameters.lookback_periods + 1),
-                    )
+                # Get historical price (N periods ago)
+                _, historical_price = self.data.get_value_from_candle(
+                    exchange,
+                    pair,
+                    self.parameters.candle_focus.value,
+                    index=-(self.parameters.lookback_periods + 1),
+                )
 
-                    # Determine signal direction based on trend
-                    if current_price > historical_price:
-                        # Uptrend: go long
-                        direction = OrderDirection.LONG
-                        self.logger.log(
-                            LogKey.STRATEGY_CUSTOM_INFO,
-                            message=f"Uptrend detected for {pair} on {exchange}: "
-                            f"current={current_price} > historical={historical_price}",
-                        )
-                    elif current_price < historical_price:
-                        # Downtrend: go short
-                        direction = OrderDirection.SHORT
-                        self.logger.log(
-                            LogKey.STRATEGY_CUSTOM_INFO,
-                            message=f"Downtrend detected for {pair} on {exchange}: "
-                            f"current={current_price} < historical={historical_price}",
-                        )
-                    else:
-                        # No clear trend: skip this pair
-                        self.logger.log(
-                            LogKey.STRATEGY_CUSTOM_DEBUG,
-                            message=f"No clear trend for {pair} on {exchange}: "
-                            f"current={current_price} = historical={historical_price}",
-                        )
-                        continue
-
-                    # Calculate position size (simplified: use a fixed percentage of portfolio)
-                    market_prices = self.data.get_current_market_prices(
-                        portfolio_currency=self.trading_manager.portfolio.portfolio_currency
-                    )
-                    portfolio_value = self.trading_manager.portfolio.get_total_value(market_prices)
-                    position_size_percentage = 0.01  # 1% of portfolio per position
-                    position_value = portfolio_value * position_size_percentage
-                    qty = position_value / current_price
-
-                    # Create and add signal
-                    signal = Signal(
-                        pair=pair,
-                        direction=direction,
-                        price=current_price,
-                        qty=qty,
-                        exchange=exchange,
-                        order_creation_ts=self.data.last_timestamp,
-                    )
-                    
-                    self.signals.append(signal)
+                # Determine signal direction based on trend
+                if current_price > historical_price:
+                    # Uptrend: go long
+                    direction = OrderDirection.LONG
                     self.logger.log(
                         LogKey.STRATEGY_CUSTOM_INFO,
-                        message=f"Generated {direction.value} signal for {pair} on {exchange}: "
-                        f"price={current_price}, qty={qty:.6f}",
+                        message=f"Uptrend detected for {pair} on {exchange}: "
+                        f"current={current_price} > historical={historical_price}",
                     )
-
-                except IndexError as e:
-                    # Not enough data or pair not found
+                elif current_price < historical_price:
+                    # Downtrend: go short
+                    direction = OrderDirection.SHORT
                     self.logger.log(
-                        LogKey.STRATEGY_CUSTOM_WARNING,
-                        message=f"Insufficient data for trend analysis on {pair} ({exchange}): {e}",
+                        LogKey.STRATEGY_CUSTOM_INFO,
+                        message=f"Downtrend detected for {pair} on {exchange}: "
+                        f"current={current_price} < historical={historical_price}",
+                    )
+                else:
+                    # No clear trend: skip this pair
+                    self.logger.log(
+                        LogKey.STRATEGY_CUSTOM_DEBUG,
+                        message=f"No clear trend for {pair} on {exchange}: "
+                        f"current={current_price} = historical={historical_price}",
                     )
                     continue
+
+                # Calculate position size (simplified: use a fixed percentage of portfolio)
+                market_prices = self.data.get_current_market_prices(
+                    portfolio_currency=self.trading_manager.portfolio.portfolio_currency
+                )
+                portfolio_value = self.trading_manager.portfolio.get_total_value(
+                    market_prices
+                )
+                position_size_percentage = 0.01  # 1% of portfolio per position
+                position_value = portfolio_value * position_size_percentage
+                qty = position_value / current_price
+
+                # Create and add signal
+                signal = Signal(
+                    pair=pair,
+                    direction=direction,
+                    price=current_price,
+                    qty=qty,
+                    exchange=exchange,
+                    order_creation_ts=self.data.last_timestamp,
+                )
+
+                self.signals.append(signal)
+                self.logger.log(
+                    LogKey.STRATEGY_CUSTOM_INFO,
+                    message=f"Generated {direction.value} signal for {pair} on {exchange}: "
+                    f"price={current_price}, qty={qty:.6f}",
+                )
+
+            except IndexError as e:
+                # Not enough data or pair not found
+                self.logger.log(
+                    LogKey.STRATEGY_CUSTOM_WARNING,
+                    message=f"Insufficient data for trend analysis on {pair} ({exchange}): {e}",
+                )
+                continue
 
         self.logger.log(
             LogKey.STRATEGY_CUSTOM_INFO,

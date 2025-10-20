@@ -7,8 +7,8 @@ from deepalpharesearch.trading.enums import (
     OperationStatus,
     OperationType,
     OrderDirection,
-    OrderType,
     OrderTIF,
+    OrderType,
 )
 from deepalpharesearch.trading.exceptions import TradingOperationError
 from deepalpharesearch.trading.order import Order
@@ -26,12 +26,7 @@ class TestOrder:
         exchange = "binance"
 
         # Act
-        order = Order(
-            pair=pair,
-            direction=direction,
-            qty=qty,
-            exchange=exchange
-        )
+        order = Order(pair=pair, direction=direction, qty=qty, exchange=exchange)
 
         # Assert
         assert order.type == OperationType.ORDER
@@ -65,7 +60,7 @@ class TestOrder:
             qty=qty,
             price=price,
             exchange=exchange,
-            order_type=order_type
+            order_type=order_type,
         )
 
         # Assert
@@ -93,7 +88,7 @@ class TestOrder:
             exchange=exchange,
             order_type=OrderType.LIMIT,
             time_in_force=time_in_force,
-            creation_ts=creation_ts
+            creation_ts=creation_ts,
         )
 
         # Assert
@@ -116,7 +111,7 @@ class TestOrder:
             qty=qty,
             price=price,
             exchange=exchange,
-            order_type=OrderType.MARKET
+            order_type=OrderType.MARKET,
         )
 
         # Assert
@@ -138,19 +133,16 @@ class TestOrder:
                 direction=direction,
                 qty=qty,
                 exchange=exchange,
-                order_type=OrderType.LIMIT
+                order_type=OrderType.LIMIT,
             )
-        
+
         assert "Price is required for LIMIT orders" in str(exc_info.value)
 
     def test_mark_as_filled_market_order(self):
         """Test marking a market order as filled."""
         # Arrange
         order = Order(
-            pair="BTC/USD",
-            direction=OrderDirection.LONG,
-            qty=1.0,
-            exchange="binance"
+            pair="BTC/USD", direction=OrderDirection.LONG, qty=1.0, exchange="binance"
         )
         order.submit()
         filled_price = 50000.0
@@ -176,7 +168,7 @@ class TestOrder:
             qty=2.0,
             price=2000.0,
             exchange="coinbase",
-            order_type=OrderType.LIMIT
+            order_type=OrderType.LIMIT,
         )
         order.submit()
         filled_price = 1950.0  # Better price than limit
@@ -202,7 +194,7 @@ class TestOrder:
             qty=1.0,
             price=50000.0,
             exchange="binance",
-            order_type=OrderType.LIMIT
+            order_type=OrderType.LIMIT,
         )
         order.submit()
         filled_price = 50100.0  # Worse price than limit
@@ -218,10 +210,7 @@ class TestOrder:
         """Test marking as filled without timestamp (uses current time)."""
         # Arrange
         order = Order(
-            pair="BTC/USD",
-            direction=OrderDirection.LONG,
-            qty=1.0,
-            exchange="binance"
+            pair="BTC/USD", direction=OrderDirection.LONG, qty=1.0, exchange="binance"
         )
         order.submit()
         filled_price = 50000.0
@@ -229,7 +218,9 @@ class TestOrder:
         current_time = 1234567890
 
         # Act
-        with patch('deepalpharesearch.trading.trading_operation.datetime') as mock_datetime:
+        with patch(
+            "deepalpharesearch.trading.trading_operation.datetime"
+        ) as mock_datetime:
             mock_datetime.now.return_value.timestamp.return_value = current_time
             order.mark_as_filled(filled_price=filled_price, fee=fee)
 
@@ -240,27 +231,24 @@ class TestOrder:
         """Test that marking as filled from non-SUBMITTED status raises error."""
         # Arrange
         order = Order(
-            pair="BTC/USD",
-            direction=OrderDirection.LONG,
-            qty=1.0,
-            exchange="binance"
+            pair="BTC/USD", direction=OrderDirection.LONG, qty=1.0, exchange="binance"
         )
         # Order is in PENDING status, not SUBMITTED
 
         # Act & Assert
         with pytest.raises(TradingOperationError) as exc_info:
             order.mark_as_filled(filled_price=50000.0, fee=10.0)
-        
-        assert "Cannot mark an operation as filled that is not in SUBMITTED status" in str(exc_info.value)
+
+        assert (
+            "Cannot mark an operation as filled that is not in SUBMITTED status"
+            in str(exc_info.value)
+        )
 
     def test_order_inheritance_from_trading_operation(self):
         """Test that Order properly inherits from TradingOperation."""
         # Arrange
         order = Order(
-            pair="BTC/USD",
-            direction=OrderDirection.LONG,
-            qty=1.0,
-            exchange="binance"
+            pair="BTC/USD", direction=OrderDirection.LONG, qty=1.0, exchange="binance"
         )
 
         # Act
@@ -270,4 +258,3 @@ class TestOrder:
         # Assert
         assert order.status == OperationStatus.CANCELED
         assert order.previous_status == OperationStatus.SUBMITTED
-

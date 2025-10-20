@@ -4,25 +4,26 @@ from shared.logging.logs import LOG_MESSAGES, LogKey
 
 
 class EventLogger:
-    """
-    Event logger class that logs messages using predefined templates and severity levels.
+    """Event logger class that logs messages using predefined templates and severity levels.
 
-    Attributes:
+    Attributes
     ----------
         logger: The logger to log to.
+
     """
+
     def __init__(self, logger: logging.Logger):
         self.logger = logger
 
     def log(self, log_key: LogKey, exc: bool = False, **kwargs):
-        """
-        Logs a message using predefined templates and severity levels.
+        """Logs a message using predefined templates and severity levels.
 
         Args:
         ----
             log_key: The key of the log to log.
             exc: Whether to log an exception.
             kwargs: The keyword arguments to log.
+
         """
         if log_key not in LOG_MESSAGES:
             self.logger.warning(f"Unknown log key: {log_key}")
@@ -39,4 +40,3 @@ class EventLogger:
             return
 
         self.logger.log(level, f"[{log_key.value}] {message}", exc_info=exc)
-

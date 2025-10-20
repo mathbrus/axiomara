@@ -1,13 +1,13 @@
 This is a prompt to explain how to generate the strategy framework overview documentation.
-The documentation is targeted at technical readers, and is made by a professional documenter. 
+The documentation is targeted at technical readers, and is made by a professional documenter.
 Favor drawing over text where needed.
 
-Save the documentation as markdown file in docs/strategy/overview.md. 
+Save the documentation as markdown file in docs/strategy/overview.md.
 In case the markdown file alread exist, evaluate it and adapt what is not relevant anymore.
 
 Start by explaining the flow of a strategy:
 - strategies are run in "cycles"
-- for each cycle, explain the steps 
+- for each cycle, explain the steps
 - explain the concept of hooks (the "on_xxx" methods)
 - explain the risk management
 - explain the rebalancing

@@ -5,6 +5,7 @@ from deepalpharesearch.trading.enums import RebalancingStrategy
 from deepalpharesearch.trading.portfolio import Portfolio
 from deepalpharesearch.trading.transfer import Transfer
 
+
 class Rebalancer:
     """Rebalancer class.
 
@@ -16,6 +17,7 @@ class Rebalancer:
         rebalance_assets: The assets to rebalance.
         rebalancing_strategy: The strategy to use for rebalancing.
         rebalancing_strategy_margin: The margin above which the rebalancing strategy starts acting.
+
     """
 
     def __init__(self) -> None:
@@ -33,16 +35,20 @@ class Rebalancer:
     def set_rebalance_assets(self, rebalance_assets: List[str]) -> None:
         self.rebalance_assets = rebalance_assets
 
-    def set_rebalancing_strategy(self, rebalancing_strategy: RebalancingStrategy) -> None:
+    def set_rebalancing_strategy(
+        self, rebalancing_strategy: RebalancingStrategy
+    ) -> None:
         self.rebalancing_strategy = rebalancing_strategy
 
-    def set_rebalancing_strategy_margin(self, rebalancing_strategy_margin: float) -> None:
+    def set_rebalancing_strategy_margin(
+        self, rebalancing_strategy_margin: float
+    ) -> None:
         self.rebalancing_strategy_margin = rebalancing_strategy_margin
 
     def update_rebalancing(
-        self, 
+        self,
         portfolio: Portfolio,
-        ) -> List[Transfer]:
+    ) -> List[Transfer]:
         if self.rebalancing_strategy == RebalancingStrategy.NONE:
             rebalancing_transfers = []
             return rebalancing_transfers
@@ -52,9 +58,9 @@ class Rebalancer:
             )
 
     def _update_rebalancing_uniform(
-        self, 
+        self,
         portfolio: Portfolio,
-        ) -> List[Transfer]:
+    ) -> List[Transfer]:
         rebalancing_transfers = []
         portfolio_balances = portfolio.get_all_balances()
         for rebalance_asset in self.rebalance_assets:
@@ -64,11 +70,10 @@ class Rebalancer:
             negative_deltas = {}
             for rebalance_exchange in self.rebalance_exchanges:
                 exchange_balance = portfolio.get_balance(
-                    asset=rebalance_asset,
-                    exchange=rebalance_exchange
-                    )
+                    asset=rebalance_asset, exchange=rebalance_exchange
+                )
                 delta = exchange_balance - target_balance
-                if delta > 0.:
+                if delta > 0.0:
                     positive_deltas[rebalance_exchange] = delta
                 else:
                     negative_deltas[rebalance_exchange] = delta
@@ -76,44 +81,47 @@ class Rebalancer:
             # Calculate the largest absolute delta across all exchanges
             largest_absolute_delta = max(
                 max(positive_deltas.values()),
-                max(abs(delta) for delta in negative_deltas.values())
+                max(abs(delta) for delta in negative_deltas.values()),
             )
-            
+
             while largest_absolute_delta >= self.rebalancing_strategy_margin:
                 # Find exchanges with largest positive and negative deltas
                 max_positive_exchange = None
                 max_negative_exchange = None
-                
-                max_positive_exchange = max(positive_deltas.keys(), key=lambda x: positive_deltas[x])
-                max_negative_exchange = max(negative_deltas.keys(), key=lambda x: abs(negative_deltas[x]))
-                
+
+                max_positive_exchange = max(
+                    positive_deltas.keys(), key=lambda x: positive_deltas[x]
+                )
+                max_negative_exchange = max(
+                    negative_deltas.keys(), key=lambda x: abs(negative_deltas[x])
+                )
+
                 # Calculate transfer amount (minimum of absolute deltas)
                 transfer_amount = min(
-                    positive_deltas[max_positive_exchange], 
-                    abs(negative_deltas[max_negative_exchange])
+                    positive_deltas[max_positive_exchange],
+                    abs(negative_deltas[max_negative_exchange]),
                 )
-                
+
                 # Create transfer
                 transfer = Transfer(
                     asset=rebalance_asset,
                     from_exchange=max_positive_exchange,
                     to_exchange=max_negative_exchange,
-                    qty=transfer_amount
+                    qty=transfer_amount,
                 )
                 rebalancing_transfers.append(transfer)
                 self.logger.debug(
-                    f"New rebalancing transfer : {transfer_amount} " /
-                    f"{rebalance_asset} from {max_positive_exchange} to {max_negative_exchange}."
+                    f"New rebalancing transfer : {transfer_amount} "
+                    / f"{rebalance_asset} from {max_positive_exchange} to {max_negative_exchange}."
                 )
-                
+
                 # Update deltas
                 positive_deltas[max_positive_exchange] -= transfer_amount
                 negative_deltas[max_negative_exchange] += transfer_amount
 
-                
                 # Recalculate the largest absolute delta
                 largest_absolute_delta = max(
                     max(positive_deltas.values()),
-                    max(abs(delta) for delta in negative_deltas.values())
+                    max(abs(delta) for delta in negative_deltas.values()),
                 )
         return rebalancing_transfers

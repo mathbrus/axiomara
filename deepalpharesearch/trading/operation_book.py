@@ -5,9 +5,7 @@ from deepalpharesearch.trading.trading_operation import TradingOperation
 
 
 class OperationBook:
-    """Maintains a collection of operations (orders, transfers) in the various states.
-
-    """
+    """Maintains a collection of operations (orders, transfers) in the various states."""
 
     def __init__(self) -> None:
         """Initialize an empty operations book."""

@@ -19,8 +19,7 @@ class CommandHandler:
     """
 
     def __init__(self):
-        """Initialize the command handler with an empty command dictionary.
-        """
+        """Initialize the command handler with an empty command dictionary."""
         self._commands: Dict[str, Callable] = {}
 
     def register(self, command_name: str) -> Callable:

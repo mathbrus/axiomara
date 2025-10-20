@@ -11,7 +11,7 @@ from deepalpharesearch.trading.trading_operation import TradingOperation
 
 class ConcreteTradingOperation(TradingOperation):
     """Concrete implementation of TradingOperation for testing."""
-    
+
     def __init__(self, qty: float, creation_ts: int = None):
         super().__init__(qty=qty, creation_ts=creation_ts)
 
@@ -44,7 +44,9 @@ class TestTradingOperation:
         current_time = int(datetime.now().timestamp())
 
         # Act
-        with patch('deepalpharesearch.trading.trading_operation.datetime') as mock_datetime:
+        with patch(
+            "deepalpharesearch.trading.trading_operation.datetime"
+        ) as mock_datetime:
             mock_datetime.now.return_value.timestamp.return_value = current_time
             operation = ConcreteTradingOperation(qty=qty)
 
@@ -101,11 +103,14 @@ class TestTradingOperation:
         # Act & Assert - Cannot cancel from FILLED
         operation._change_status(OperationStatus.SUBMITTED)
         operation._change_status(OperationStatus.FILLED)
-        
+
         with pytest.raises(TradingOperationError) as exc_info:
             operation._change_status(OperationStatus.CANCELED)
-        
-        assert "Cannot cancel an operation that is not in SUBMITTED or PENDING status" in str(exc_info.value)
+
+        assert (
+            "Cannot cancel an operation that is not in SUBMITTED or PENDING status"
+            in str(exc_info.value)
+        )
 
     def test_change_status_invalid_submit_transition(self):
         """Test that submitting from non-PENDING status raises error."""
@@ -116,8 +121,10 @@ class TestTradingOperation:
         # Act & Assert
         with pytest.raises(TradingOperationError) as exc_info:
             operation._change_status(OperationStatus.SUBMITTED)
-        
-        assert "Cannot submit an operation that is not in PENDING status" in str(exc_info.value)
+
+        assert "Cannot submit an operation that is not in PENDING status" in str(
+            exc_info.value
+        )
 
     def test_change_status_invalid_filled_transition(self):
         """Test that marking as filled from non-SUBMITTED status raises error."""
@@ -127,8 +134,11 @@ class TestTradingOperation:
         # Act & Assert
         with pytest.raises(TradingOperationError) as exc_info:
             operation._change_status(OperationStatus.FILLED)
-        
-        assert "Cannot mark an operation as filled that is not in SUBMITTED status" in str(exc_info.value)
+
+        assert (
+            "Cannot mark an operation as filled that is not in SUBMITTED status"
+            in str(exc_info.value)
+        )
 
     def test_submit_method(self):
         """Test the submit method."""
@@ -162,7 +172,9 @@ class TestTradingOperation:
         current_time = int(datetime.now().timestamp())
 
         # Act
-        with patch('deepalpharesearch.trading.trading_operation.datetime') as mock_datetime:
+        with patch(
+            "deepalpharesearch.trading.trading_operation.datetime"
+        ) as mock_datetime:
             mock_datetime.now.return_value.timestamp.return_value = current_time
             operation.cancel()
 
@@ -194,7 +206,9 @@ class TestTradingOperation:
         current_time = int(datetime.now().timestamp())
 
         # Act
-        with patch('deepalpharesearch.trading.trading_operation.datetime') as mock_datetime:
+        with patch(
+            "deepalpharesearch.trading.trading_operation.datetime"
+        ) as mock_datetime:
             mock_datetime.now.return_value.timestamp.return_value = current_time
             operation.mark_as_completed()
 
@@ -212,7 +226,9 @@ class TestTradingOperation:
         current_time = int(datetime.now().timestamp())
 
         # Act
-        with patch('deepalpharesearch.trading.trading_operation.datetime') as mock_datetime:
+        with patch(
+            "deepalpharesearch.trading.trading_operation.datetime"
+        ) as mock_datetime:
             mock_datetime.now.return_value.timestamp.return_value = current_time
             operation.mark_as_completed(fee=fee)
 
@@ -229,5 +245,8 @@ class TestTradingOperation:
         # Act & Assert
         with pytest.raises(TradingOperationError) as exc_info:
             operation.mark_as_completed()
-        
-        assert "Cannot mark an operation as filled that is not in SUBMITTED status" in str(exc_info.value)
+
+        assert (
+            "Cannot mark an operation as filled that is not in SUBMITTED status"
+            in str(exc_info.value)
+        )

@@ -176,7 +176,8 @@ class Experiment:
                 required_market_data_ids.append(rmdi)
 
             self.logger.log(
-                LogKey.EXPERIMENT_BENCHMARK_DATA_DOWNLOAD, experiment_id=self.experiment_id
+                LogKey.EXPERIMENT_BENCHMARK_DATA_DOWNLOAD,
+                experiment_id=self.experiment_id,
             )
 
             self.benchmark_exchange = self.experiment_config["benchmark_eac"][0]
@@ -296,17 +297,24 @@ class Experiment:
                     if self.test_mode
                     else generate_random_id()
                 )
-                self.logger.log(LogKey.EXPERIMENT_SPAWN_TRIAL, trial_id=trial_id, params=params)
+                self.logger.log(
+                    LogKey.EXPERIMENT_SPAWN_TRIAL, trial_id=trial_id, params=params
+                )
                 trial_status, traceback_message = self._run_trial(trial_id, params)
                 if trial_status == TrialStatus.FAILED:
                     self.status = ExperimentStatus.FAILED
                     traceback_messages.append(traceback_message)
 
             self._compute_performance_of_benchmark()
-            self.logger.log(LogKey.EXPERIMENT_COMPLETE, experiment_id=self.experiment_id)
+            self.logger.log(
+                LogKey.EXPERIMENT_COMPLETE, experiment_id=self.experiment_id
+            )
         except Exception as e:
             self.logger.log(
-                LogKey.EXPERIMENT_ERROR, experiment_id=self.experiment_id, error=e, exc=True
+                LogKey.EXPERIMENT_ERROR,
+                experiment_id=self.experiment_id,
+                error=e,
+                exc=True,
             )
             self.status = ExperimentStatus.FAILED
 
