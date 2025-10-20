@@ -40,7 +40,7 @@ class TestPortfolio:
             pair="BTC/USD", direction=OrderDirection.LONG, qty=1.0, exchange="binance"
         )
         order.submit()
-        order.mark_as_filled(filled_price=50000.0, fee=50.0)
+        order.mark_as_filled(filled_price=5000.0, fee=50.0)
 
         # Act
         portfolio.account_for_filled_operation(order)
@@ -50,11 +50,11 @@ class TestPortfolio:
         position = portfolio.open_positions[0]
         assert position.exchange == "binance"
         assert position.base_asset == "BTC"
-        assert position.qty == 0.95  # 1.0 - 0.05 (fee in base asset)
-        assert position.avg_price == 50000.0
+        assert position.qty == 1.0
+        assert position.avg_price == 5000.0
         assert (
-            portfolio.portfolio_currency_balances["binance"] == 5000.0
-        )  # 10000 - 50000
+            portfolio.portfolio_currency_balances["binance"] == 4950.0
+        )  # 10000 - 5000 - 50
 
     def test_account_for_filled_operation_short_order(self):
         """Test accounting for a filled SHORT order."""
@@ -64,14 +64,14 @@ class TestPortfolio:
         )
 
         # First create a position to short against
-        position = Position("binance", "BTC/USD", qty=2.0, price=50000.0)
+        position = Position("binance", "BTC/USD", qty=2.0, price=5000.0)
         portfolio._open_positions["binance"]["BTC"] = position
 
         order = Order(
             pair="BTC/USD", direction=OrderDirection.SHORT, qty=1.0, exchange="binance"
         )
         order.submit()
-        order.mark_as_filled(filled_price=45000.0, fee=25.0)
+        order.mark_as_filled(filled_price=4500.0, fee=25.0)
 
         # Act
         portfolio.account_for_filled_operation(order)
@@ -80,7 +80,7 @@ class TestPortfolio:
         assert portfolio.open_positions[0].qty == 1.0  # 2.0 - 1.0
         assert (
             portfolio.portfolio_currency_balances["binance"] == 14475.0
-        )  # 10000 + 45000 - 25
+        )  # 10000 + 4500 - 25
 
     def test_account_for_filled_operation_transfer(self):
         # Arrange

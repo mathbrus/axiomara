@@ -55,12 +55,12 @@ class LogKey(Enum):
         "TRADING_MANAGER_ORDER_NOT_IN_EXECUTION_TERRITORY"
     )
     TRADING_MANAGER_ORDER_FILLED = "TRADING_MANAGER_ORDER_FILLED"
-    TRADING_MANAGER_ORDER_CANCELED_INSUFFICIENT_FUNDS = (
-        "TRADING_MANAGER_ORDER_CANCELED_INSUFFICIENT_FUNDS"
+    TRADING_MANAGER_ORDER_INSUFFICIENT_FUNDS = (
+        "TRADING_MANAGER_ORDER_INSUFFICIENT_FUNDS"
     )
     TRADING_MANAGER_TRANSFER_COMPLETED = "TRADING_MANAGER_TRANSFER_COMPLETED"
-    TRADING_MANAGER_TRANSFER_CANCELED_INSUFFICIENT_FUNDS = (
-        "TRADING_MANAGER_TRANSFER_CANCELED_INSUFFICIENT_FUNDS"
+    TRADING_MANAGER_TRANSFER_INSUFFICIENT_FUNDS = (
+        "TRADING_MANAGER_TRANSFER_INSUFFICIENT_FUNDS"
     )
     RISK_MANAGER_PNL_GUARDRAIL_ORDER_GENERATED = (
         "RISK_MANAGER_PNL_GUARDRAIL_ORDER_GENERATED"
@@ -246,17 +246,21 @@ LOG_MESSAGES = {
         "level": logging.DEBUG,
         "message": "Order {id} filled.",
     },
-    LogKey.TRADING_MANAGER_ORDER_CANCELED_INSUFFICIENT_FUNDS: {
+    LogKey.TRADING_MANAGER_ORDER_INSUFFICIENT_FUNDS: {
         "level": logging.DEBUG,
-        "message": "Order {id} canceled due to insufficient funds.",
+        "message": "{order_direction} order failed : Available balance of "
+        "{available_balance} {asset} is smaller than required amount of "
+        "{required_amount}.",
     },
     LogKey.TRADING_MANAGER_TRANSFER_COMPLETED: {
         "level": logging.DEBUG,
         "message": "Transfer {id} completed.",
     },
-    LogKey.TRADING_MANAGER_TRANSFER_CANCELED_INSUFFICIENT_FUNDS: {
+    LogKey.TRADING_MANAGER_TRANSFER_INSUFFICIENT_FUNDS: {
         "level": logging.DEBUG,
-        "message": "Transfer {id} canceled due to insufficient funds.",
+        "message": "Transfer failed : Available balance of "
+        "{available_balance} {asset} from {from_exchange} is smaller "
+        "than required amount of {required_amount}.",
     },
     LogKey.RISK_MANAGER_PNL_GUARDRAIL_ORDER_GENERATED: {
         "level": logging.INFO,

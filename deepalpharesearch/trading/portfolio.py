@@ -72,8 +72,8 @@ class Portfolio:
             order = operation
             if order.direction == OrderDirection.LONG:
 
-                base_asset_qty_delta = order.qty - order.fee
-                quote_asset_qty_delta = -(order.qty * order.filled_price)
+                base_asset_qty_delta = order.qty
+                quote_asset_qty_delta = -(order.qty * order.filled_price + order.fee)
 
                 # Creating empty position if it doesn't exist
                 if not self._positions_exists(order.exchange, order.base_asset):
@@ -83,10 +83,15 @@ class Portfolio:
                         qty=0.0,
                         price=0.0,
                     )
+                    print(self.open_positions)
                 self._open_positions[order.exchange][order.base_asset].apply_delta(
                     delta=base_asset_qty_delta,
                     price=order.filled_price,
                 )
+                print(self.open_positions[0].qty)
+                print(self.open_positions[0].pair)
+                print(self.open_positions[0].base_asset)
+                print(self.open_positions[0].quote_asset)
 
                 # Todo implement case where quote asset is not the portfolio currency
                 self.portfolio_currency_balances[

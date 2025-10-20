@@ -192,10 +192,6 @@ class TradingManager:
             else:
                 order.cancel(timestamp=timestamp)
                 self.orderbook.update_operation(order)
-                self.logger.log(
-                    LogKey.TRADING_MANAGER_ORDER_CANCELED_INSUFFICIENT_FUNDS,
-                    id=order.id,
-                )
 
     def _simulate_transfers_execution(self, timestamp: int) -> None:
         """Simulates the execution of submitted transfers
@@ -225,10 +221,6 @@ class TradingManager:
             else:
                 transfer.cancel(timestamp=timestamp)
                 self.transferbook.update_operation(transfer)
-                self.logger.log(
-                    LogKey.TRADING_MANAGER_TRANSFER_CANCELED_INSUFFICIENT_FUNDS,
-                    id=transfer.id,
-                )
 
     def _has_sufficient_funding(
         self,
@@ -259,13 +251,14 @@ class TradingManager:
                 if available_balance >= order.qty * simulated_execution_price + fee:
                     return True
                 else:
-                    self.logger.debug(
-                        f"'{order.direction}' order failed : "
-                        f"Available balance of "
-                        f"{available_balance} "
-                        f"{order.quote_asset} is smaller than required amount of "
-                        f"{order.qty * simulated_execution_price + fee}."
+                    self.logger.log(
+                        LogKey.TRADING_MANAGER_ORDER_INSUFFICIENT_FUNDS,
+                        order_direction=order.direction,
+                        available_balance=available_balance,
+                        asset=order.quote_asset,
+                        required_amount=order.qty * simulated_execution_price + fee,
                     )
+                    return False
             elif order.direction == OrderDirection.SHORT:
                 available_balance = self.portfolio.get_balance(
                     asset=order.base_asset, exchange=order.exchange
@@ -273,6 +266,13 @@ class TradingManager:
                 if available_balance >= order.qty + fee:
                     return True
                 else:
+                    self.logger.log(
+                        LogKey.TRADING_MANAGER_ORDER_INSUFFICIENT_FUNDS,
+                        order_direction=order.direction,
+                        available_balance=available_balance,
+                        asset=order.base_asset,
+                        required_amount=order.qty + fee,
+                    )
                     return False
         elif operation.type == OperationType.Transfer:
             transfer = operation
@@ -282,6 +282,13 @@ class TradingManager:
             if available_balance >= transfer.qty + fee:
                 return True
             else:
+                self.logger.log(
+                    LogKey.TRADING_MANAGER_TRANSFER_INSUFFICIENT_FUNDS,
+                    available_balance=available_balance,
+                    asset=transfer.asset,
+                    from_exchange=transfer.from_exchange,
+                    required_amount=transfer.qty + fee,
+                )
                 return False
 
     def _simulate_execution_price(
