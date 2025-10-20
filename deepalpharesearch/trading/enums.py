@@ -1,6 +1,26 @@
 from enum import Enum
 
 
+class FeeType(Enum):
+    """Type of fee for a trading operation.
+
+    This enum represents the different types of fees
+    that can be applied to a trading operation.
+
+    Attributes
+    ----------
+        MAKER (str): Maker fee.
+        TAKER (str): Taker fee.
+
+    """
+
+    MAKER = "maker"
+    TAKER = "taker"
+
+    def __str__(self):
+        return f"{self.name.lower()}"
+
+
 class CandleFocus(Enum):
     """Elements of an OHLCV (Open, High, Low, Close, Volume) candle.
 

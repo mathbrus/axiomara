@@ -468,7 +468,8 @@ class TestTradingManager:
         # Assert
         assert len(trading_manager.orderbook.filled_operations) == 1
         assert trading_manager.orderbook.filled_operations[-1].filled_price == 50000.0
-        assert trading_manager.total_fees_paid == 0.0  # Fee was 0.0
+        # Fee calculation: 0.001 (binance maker fee) * 1.0 (qty) * 50000.0 (price) = 50.0
+        assert trading_manager.total_fees_paid == 50.0
 
     def test_simulate_orders_execution_insufficient_funds(self):
         """Test order execution simulation with insufficient funds."""

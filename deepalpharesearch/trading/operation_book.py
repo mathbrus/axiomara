@@ -1,6 +1,6 @@
 from typing import Dict
 
-from deepalpharesearch.trading.enums import OperationStatus
+from deepalpharesearch.trading.enums import FeeType, OperationStatus
 from deepalpharesearch.trading.trading_operation import TradingOperation
 
 
@@ -47,6 +47,23 @@ class OperationBook:
         """
         del self._MAPPING[operation.previous_status][operation.id]
         self._MAPPING[operation.status][operation.id] = operation
+
+    def change_fee_type(self, operation_id: str, fee_type: FeeType) -> None:
+        """Change the fee type of a submitted operation in the operations book.
+
+        Args:
+        ----
+            operation_id: The id of the operation to change the fee type of.
+            fee_type: The new fee type.
+
+        """
+        # Assert that the operation has a fee_type attribute
+        if not hasattr(self._submitted_operations[operation_id], "fee_type"):
+            raise ValueError("Operation has no fee_type attribute")
+        # Assert that the fee_type is valid
+        if fee_type not in [FeeType.MAKER, FeeType.TAKER]:
+            raise ValueError("Invalid fee type")
+        self._submitted_operations[operation_id].fee_type = fee_type
 
     @property
     def pending_operations(self) -> list[TradingOperation]:

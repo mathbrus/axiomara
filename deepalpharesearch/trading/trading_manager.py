@@ -5,11 +5,13 @@ from typing import List
 from deepalpharesearch.data.market_data import MultiLevelMarketData
 from deepalpharesearch.trading.enums import (
     CandleFocus,
+    FeeType,
     OperationType,
     OrderDirection,
     OrderType,
     RunningMode,
 )
+from deepalpharesearch.trading.fees import FEES
 from deepalpharesearch.trading.order import Order
 from deepalpharesearch.trading.operation_book import OperationBook
 from deepalpharesearch.trading.portfolio import Portfolio
@@ -169,14 +171,21 @@ class TradingManager:
             simulated_execution_price, timestamp = self._simulate_execution_price(
                 order, data
             )
-            fee = 0.0  # TODO
             if simulated_execution_price is None:
                 # Order is not in execution territory
                 self.logger.log(
                     LogKey.TRADING_MANAGER_ORDER_NOT_IN_EXECUTION_TERRITORY,
                     id=order.id,
                 )
+                self.orderbook.change_fee_type(order.id, FeeType.MAKER)
                 continue
+
+            fee = (
+                FEES[order.exchange][order.fee_type]
+                * order.qty
+                * simulated_execution_price
+            )
+
             if self._has_sufficient_funding(order, fee, simulated_execution_price):
                 order.mark_as_filled(
                     simulated_execution_price, fee=fee, timestamp=timestamp

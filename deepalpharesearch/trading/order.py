@@ -1,4 +1,5 @@
 from deepalpharesearch.trading.enums import (
+    FeeType,
     OperationType,
     OrderDirection,
     OrderTIF,
@@ -35,6 +36,7 @@ class Order(TradingOperation):
         status: Current status of the order.
         previous_status: Previous status of the order.
         fee: Trading fee for the order.
+        fee_type: Type of fee for the order (MAKER/TAKER).
         termination_ts: Timestamp when the order was terminated.
 
     Note:
@@ -60,6 +62,7 @@ class Order(TradingOperation):
         price: float = None,
         time_in_force: OrderTIF = OrderTIF.GTC,
         creation_ts: int = None,
+        fee_type: FeeType = FeeType.TAKER,
     ):
         """Initialize a new order.
 
@@ -73,6 +76,7 @@ class Order(TradingOperation):
             time_in_force: Time in force setting.
             exchange: Exchange name.
             creation_ts: Timestamp when the order was created.
+            fee_type: Type of fee for the order (MAKER/TAKER).
 
         """
         if price is None and order_type == OrderType.LIMIT:
@@ -90,6 +94,7 @@ class Order(TradingOperation):
         self.order_type = order_type
         self.time_in_force = time_in_force
         self.exchange = exchange
+        self.fee_type = fee_type
 
         # Price-related attributes
         self.order_price = price
