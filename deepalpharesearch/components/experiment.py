@@ -73,7 +73,7 @@ class Experiment:
             since: Start time in ISO8601 format.
             until: End time in ISO8601 format.
             candle_interval: Candle interval in milliseconds.
-            initial_investment: Initial investment per exchange in the portfolio currency.
+            initial_investment: Initial investment per exchange in portfolio currency.
             backtesting_cycle_window: Backtesting cycle window in milliseconds.
             max_backtesting_cycles: Maximum number of backtesting cycles.
             test_mode: Whether to run in test mode.

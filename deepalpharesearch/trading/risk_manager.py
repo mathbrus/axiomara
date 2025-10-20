@@ -5,6 +5,8 @@ from deepalpharesearch.trading.enums import OrderDirection, OrderType
 from deepalpharesearch.trading.order import Order
 from deepalpharesearch.trading.portfolio import Portfolio
 from deepalpharesearch.utils import NestedDict
+from shared.logging.event_logger import EventLogger
+from shared.logging.logs import LogKey
 
 
 class RiskManager:
@@ -14,10 +16,12 @@ class RiskManager:
     order validation, and automatic risk control orders such as take profit,
     stop loss, and rebalancing orders.
 
-    It follows a cycle-based logic, with updated data at the beginning of a trading cycle.
+    It follows a cycle-based logic, with updated data
+    at the beginning of a trading cycle.
 
     Attributes
     ----------
+        logger: The logger.
         portfolio_currency: The portfolio currency for risk calculations.
         max_single_exposure: The maximum exposure allowed to a single asset.
         max_open_orders: The maximum number of open orders allowed.
@@ -34,7 +38,8 @@ class RiskManager:
             portfolio_currency: The portfolio currency for risk calculations.
 
         """
-        self.logger = logging.getLogger(__name__)
+        logger = logging.getLogger(__name__)
+        self.logger = EventLogger(logger)
         self.portfolio_currency = portfolio_currency
         self.max_single_exposure = None
         self.max_open_orders = None
@@ -113,7 +118,8 @@ class RiskManager:
         self,
         portfolio: Portfolio,
     ) -> List[Order]:
-        """Update the pnl tracking for the portfolio and generate guardrail orders if needed.
+        """Update the pnl tracking for the portfolio,
+        and generate guardrail orders if needed.
 
         Args:
         ----
@@ -151,9 +157,10 @@ class RiskManager:
                     creation_ts=self._current_cycle_timestamp,
                 )
                 pnl_guardrails_orders.append(order)
-                self.logger.info(
-                    f"Generated pnl guardrail order for {position.pair} given "
-                    f"{unrealized_pnl_percentage} % of unrealized pnl."
+                self.logger.log(
+                    LogKey.RISK_MANAGER_PNL_GUARDRAIL_ORDER_GENERATED,
+                    pair=position.pair,
+                    unrealized_pnl_percentage=unrealized_pnl_percentage,
                 )
 
         return pnl_guardrails_orders
@@ -162,7 +169,8 @@ class RiskManager:
         self,
         portfolio: Portfolio,
     ) -> List[Order]:
-        """Update the exposures tracking for the portfolio and generate guardrail orders if needed.
+        """Update the exposures tracking for the portfolio,
+        and generate guardrail orders if needed.
 
         Args:
         ----
@@ -216,10 +224,11 @@ class RiskManager:
                     if balance_delta == 0:
                         break
 
-                self.logger.info(
-                    f"Generated {len(exposures_guardrails_orders)} exposure guardrail orders "
-                    f"to compensate for {asset} exposure of "
-                    f"{self._exposures[self._current_cycle_timestamp][asset]} %."
+                self.logger.log(
+                    LogKey.RISK_MANAGER_EXPOSURE_GUARDRAIL_ORDERS_GENERATED,
+                    number_exposure_guardrails_orders=len(exposures_guardrails_orders),
+                    asset=asset,
+                    exposure=self._exposures[self._current_cycle_timestamp][asset],
                 )
         return exposures_guardrails_orders
 

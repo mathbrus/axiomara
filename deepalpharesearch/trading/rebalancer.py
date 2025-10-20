@@ -16,11 +16,13 @@ class Rebalancer:
         rebalance_exchanges: The exchanges to rebalance on.
         rebalance_assets: The assets to rebalance.
         rebalancing_strategy: The strategy to use for rebalancing.
-        rebalancing_strategy_margin: The margin above which the rebalancing strategy starts acting.
+        rebalancing_strategy_margin: The margin above which the
+            rebalancing strategy starts acting.
 
     """
 
     def __init__(self) -> None:
+        """Initialize the rebalancer."""
         self.logger = logging.getLogger(__name__)
         self.rebalance_exchanges = []
         self.rebalance_assets = []
@@ -30,25 +32,43 @@ class Rebalancer:
         self._current_cycle_timestamp = None
 
     def set_rebalance_exchanges(self, rebalance_exchanges: List[str]) -> None:
+        """Setter method to set the rebalance exchanges."""
         self.rebalance_exchanges = rebalance_exchanges
 
     def set_rebalance_assets(self, rebalance_assets: List[str]) -> None:
+        """Setter method to set the rebalance assets."""
         self.rebalance_assets = rebalance_assets
 
     def set_rebalancing_strategy(
         self, rebalancing_strategy: RebalancingStrategy
     ) -> None:
+        """Setter method to set the rebalancing strategy."""
         self.rebalancing_strategy = rebalancing_strategy
 
     def set_rebalancing_strategy_margin(
         self, rebalancing_strategy_margin: float
     ) -> None:
+        """Setter method to set the rebalancing strategy margin."""
         self.rebalancing_strategy_margin = rebalancing_strategy_margin
 
     def update_rebalancing(
         self,
         portfolio: Portfolio,
     ) -> List[Transfer]:
+        """Main method of the rebalancer.
+
+        This method updates the rebalancing of the portfolio based on the
+        rebalancing strategy.
+
+        Args:
+        ----
+            portfolio: The portfolio to update the rebalancing of.
+
+        Returns:
+        -------
+            A list of transfers to rebalance the portfolio.
+
+        """
         if self.rebalancing_strategy == RebalancingStrategy.NONE:
             rebalancing_transfers = []
             return rebalancing_transfers
@@ -112,7 +132,8 @@ class Rebalancer:
                 rebalancing_transfers.append(transfer)
                 self.logger.debug(
                     f"New rebalancing transfer : {transfer_amount} "
-                    / f"{rebalance_asset} from {max_positive_exchange} to {max_negative_exchange}."
+                    f"{rebalance_asset} from {max_positive_exchange} "
+                    "to {max_negative_exchange}."
                 )
 
                 # Update deltas

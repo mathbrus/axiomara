@@ -29,9 +29,5 @@ class TradingOperationError(Exception):
             message: Error message describing the operation failure.
                 Should provide specific details about what went wrong.
 
-        Example:
-        -------
-            >>> raise TradingOperationError("Insufficient balance for operation execution")
-
         """
         super().__init__(message)

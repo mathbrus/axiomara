@@ -43,7 +43,8 @@ class Order(TradingOperation):
         If time_in_force is not provided, the order is a good till canceled order.
         If order_type is not provided, the order is a market order.
 
-        If both price is set and market order is specified, the order becomes a LIMIT order.
+        If both price is set and market order is specified,
+        the order becomes a LIMIT order.
 
     """
 

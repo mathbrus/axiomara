@@ -122,7 +122,8 @@ class TradingOperation(ABC):
 
         Raises:
         ------
-            TradingOperationError: If the operation is not in SUBMITTED or PENDING status.
+            TradingOperationError: If the operation is not in
+                SUBMITTED or PENDING status.
 
         """
         self._change_status(OperationStatus.CANCELED)

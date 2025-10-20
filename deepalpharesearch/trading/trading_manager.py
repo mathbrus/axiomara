@@ -61,17 +61,36 @@ class TradingManager:
         self.total_fees_paid = 0.0
 
     def add_orders(self, orders: List[Order]) -> None:
-        """Add orders to the orderbook."""
+        """Add orders to the orderbook.
+
+        Args:
+        ----
+            orders: The orders to add.
+
+        """
         for order in orders:
             self.orderbook.add_operation(order)
 
     def add_transfers(self, transfers: List[Transfer]) -> None:
-        """Add transfers to the transferbook."""
+        """Add transfers to the transferbook.
+
+        Args:
+        ----
+            transfers: The transfers to add.
+
+        """
         for transfer in transfers:
             self.transferbook.add_operation(transfer)
 
     def cancel_orders(self, orders: List[Order], timestamp: int) -> None:
-        """Cancel orders from the orderbook."""
+        """Cancel orders from the orderbook.
+
+        Args:
+        ----
+            orders: The orders to cancel.
+            timestamp: The timestamp to use to cancel the orders.
+
+        """
         for order in orders:
             order.cancel(timestamp=timestamp)
             self.orderbook.update_operation(order)
@@ -85,7 +104,14 @@ class TradingManager:
         self,
         data: MultiLevelMarketData = None,
     ) -> None:
-        """Submit all pending orders and simulate their execution if data is provided."""
+        """Submit all pending orders and simulate their execution
+        if data is provided.
+
+        Args:
+        ----
+            data: The data to use to simulate the orders execution.
+
+        """
         pending_orders = copy.deepcopy(self.orderbook.pending_operations)
         for order in pending_orders:
             order.submit()
@@ -216,7 +242,8 @@ class TradingManager:
         ----
             operation: The operation to check funding for.
             fee: The trading fee of the operation.
-            simulated_execution_price: The simulated execution price in case the operation is an order.
+            simulated_execution_price: The simulated execution price
+                in case the operation is an order.
 
         Returns:
         -------

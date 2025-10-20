@@ -156,7 +156,7 @@ class SimpleTrendStrategy(BaseStrategy):
                     )
                     continue
 
-                # Calculate position size (simplified: use a fixed percentage of portfolio)
+                # Calculate position size (simplified: use fixed % of portfolio)
                 market_prices = self.data.get_current_market_prices(
                     portfolio_currency=self.trading_manager.portfolio.portfolio_currency
                 )
@@ -180,7 +180,8 @@ class SimpleTrendStrategy(BaseStrategy):
                 self.signals.append(signal)
                 self.logger.log(
                     LogKey.STRATEGY_CUSTOM_INFO,
-                    message=f"Generated {direction.value} signal for {pair} on {exchange}: "
+                    message=f"Generated {direction.value} signal "
+                    f"for {pair} on {exchange}: "
                     f"price={current_price}, qty={qty:.6f}",
                 )
 
@@ -188,7 +189,8 @@ class SimpleTrendStrategy(BaseStrategy):
                 # Not enough data or pair not found
                 self.logger.log(
                     LogKey.STRATEGY_CUSTOM_WARNING,
-                    message=f"Insufficient data for trend analysis on {pair} ({exchange}): {e}",
+                    message=f"Insufficient data for trend analysis on {pair} "
+                    f"({exchange}): {e}",
                 )
                 continue
 

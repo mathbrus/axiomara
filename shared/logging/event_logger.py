@@ -4,7 +4,8 @@ from shared.logging.logs import LOG_MESSAGES, LogKey
 
 
 class EventLogger:
-    """Event logger class that logs messages using predefined templates and severity levels.
+    """Event logger class that logs messages using
+    predefined templates and severity levels.
 
     Attributes
     ----------
@@ -13,6 +14,7 @@ class EventLogger:
     """
 
     def __init__(self, logger: logging.Logger):
+        """Initialize the event logger."""
         self.logger = logger
 
     def log(self, log_key: LogKey, exc: bool = False, **kwargs):

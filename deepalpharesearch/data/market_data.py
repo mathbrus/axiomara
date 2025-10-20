@@ -155,7 +155,7 @@ class MultiLevelMarketData:
 
         Args:
         ----
-            portfolio_currency: The portfolio currency in which the prices are expressed.
+            portfolio_currency: The portfolio currency to express prices in.
             index: Index of the candle to retrieve prices from.
                 Defaults to -1 (latest candle).
 
@@ -166,8 +166,8 @@ class MultiLevelMarketData:
 
         Note:
         ----
-            Only pairs with the quote currency equal to the portfolio currency are included
-            in the returned dictionary.
+            Only pairs with the quote currency equal to the
+            portfolio currency are included in the returned dictionary.
 
         """
         # TODO : define behavior when pair is traded on multiple exchanges

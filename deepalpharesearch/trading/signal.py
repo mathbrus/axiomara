@@ -28,9 +28,12 @@ class Signal:
             price: The desired price. If not provided, the order must be a market order.
             qty: The desired quantity.
             exchange: The exchange of the signal.
-            order_creation_ts: The creation timestamp for the order. If not provided, the current time is used.
-            order_time_in_force: The time in force for the order. If not provided, GTC is used.
-            order_type: The type of the order. If not provided, the order is a MARKET order.
+            order_creation_ts: The creation timestamp for the order.
+                If not provided, the current time is used.
+            order_time_in_force: The time in force for the order.
+                If not provided, GTC is used.
+            order_type: The type of the order.
+                If not provided, the order is a MARKET order.
 
         """
         self.pair = pair

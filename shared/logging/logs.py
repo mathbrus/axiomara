@@ -3,6 +3,8 @@ import logging
 
 
 class LogKey(Enum):
+    """All the keys that can be used to retrieve persisted logs."""
+
     EXPERIMENT_DATA_DOWNLOAD = "EXPERIMENT_DATA_DOWNLOAD"
     EXPERIMENT_BENCHMARK_DATA_DOWNLOAD = "EXPERIMENT_BENCHMARK_DATA_DOWNLOAD"
     EXPERIMENT_START = "EXPERIMENT_START"
@@ -24,6 +26,12 @@ class LogKey(Enum):
     DATA_DOWNLOAD_BATCH_NO_DATA = "DATA_DOWNLOAD_BATCH_NO_DATA"
     DATA_DOWNLOAD_INCONSISTENCY_FIRST_TS = "DATA_DOWNLOAD_INCONSISTENCY_FIRST_TS"
     DATA_DOWNLOAD_INCONSISTENCY_LAST_TS = "DATA_DOWNLOAD_INCONSISTENCY_LAST_TS"
+    MARKET_DATA_MASK_TIMESTAMP_TO_BEYOND_LAST_TIMESTAMP = (
+        "MARKET_DATA_MASK_TIMESTAMP_TO_BEYOND_LAST_TIMESTAMP"
+    )
+    MARKET_DATA_HANDLER_LOAD_TABLE_NOT_FOUND = (
+        "MARKET_DATA_HANDLER_LOAD_TABLE_NOT_FOUND"
+    )
     STRATEGY_INSERTION_COMPLETE = "STRATEGY_INSERTION_COMPLETE"
     STRATEGY_INSERTION_LOADING_ERROR = "STRATEGY_INSERTION_LOADING_ERROR"
     STRATEGY_INSERTION_VALIDATION_ERROR = "STRATEGY_INSERTION_VALIDATION_ERROR"
@@ -35,12 +43,6 @@ class LogKey(Enum):
         "STRATEGY_INSERTION_METADATA_INSERTION_ERROR"
     )
     STRATEGY_INSERTION_UNKNOWN_ERROR = "STRATEGY_INSERTION_UNKNOWN_ERROR"
-    MARKET_DATA_MASK_TIMESTAMP_TO_BEYOND_LAST_TIMESTAMP = (
-        "MARKET_DATA_MASK_TIMESTAMP_TO_BEYOND_LAST_TIMESTAMP"
-    )
-    MARKET_DATA_HANDLER_LOAD_TABLE_NOT_FOUND = (
-        "MARKET_DATA_HANDLER_LOAD_TABLE_NOT_FOUND"
-    )
     STRATEGY_CYCLE_EXECUTION_TIME = "STRATEGY_CYCLE_EXECUTION_TIME"
     STRATEGY_CUSTOM_DEBUG = "STRATEGY_CUSTOM_DEBUG"
     STRATEGY_CUSTOM_INFO = "STRATEGY_CUSTOM_INFO"
@@ -60,6 +62,12 @@ class LogKey(Enum):
     TRADING_MANAGER_TRANSFER_CANCELED_INSUFFICIENT_FUNDS = (
         "TRADING_MANAGER_TRANSFER_CANCELED_INSUFFICIENT_FUNDS"
     )
+    RISK_MANAGER_PNL_GUARDRAIL_ORDER_GENERATED = (
+        "RISK_MANAGER_PNL_GUARDRAIL_ORDER_GENERATED"
+    )
+    RISK_MANAGER_EXPOSURE_GUARDRAIL_ORDERS_GENERATED = (
+        "RISK_MANAGER_EXPOSURE_GUARDRAIL_ORDERS_GENERATED"
+    )
 
 
 LOG_MESSAGES = {
@@ -69,7 +77,8 @@ LOG_MESSAGES = {
     },
     LogKey.EXPERIMENT_BENCHMARK_DATA_DOWNLOAD: {
         "level": logging.INFO,
-        "message": "Downloading benchmark data required for the experiment {experiment_id}.",
+        "message": "Downloading benchmark data required for "
+        "the experiment {experiment_id}.",
     },
     LogKey.EXPERIMENT_START: {
         "level": logging.INFO,
@@ -93,7 +102,8 @@ LOG_MESSAGES = {
     },
     LogKey.TRIAL_START_ITERATION: {
         "level": logging.DEBUG,
-        "message": "Starting backtesting iteration {iteration} with timestamp {current_timestamp}.",
+        "message": "Starting backtesting iteration {iteration} with "
+        "timestamp {current_timestamp}.",
     },
     LogKey.TRIAL_END_DATA_REACHED: {
         "level": logging.DEBUG,
@@ -109,7 +119,9 @@ LOG_MESSAGES = {
     },
     LogKey.DATA_DOWNLOAD_START: {
         "level": logging.INFO,
-        "message": "Downloading data for pair {pair} on exchange {exchange} since {since} until {until} with candle interval {candle_interval}.",
+        "message": "Downloading data for pair {pair} on exchange "
+        "{exchange} since {since} until {until} with "
+        "candle interval {candle_interval}.",
     },
     LogKey.DATA_DOWNLOAD_REUSE: {
         "level": logging.INFO,
@@ -129,7 +141,8 @@ LOG_MESSAGES = {
     },
     LogKey.DATA_DOWNLOAD_OVERVIEW: {
         "level": logging.DEBUG,
-        "message": "Downloading {total_rows_needed} rows in {num_batches} batches of max {batch_size} rows each.",
+        "message": "Downloading {total_rows_needed} rows in {num_batches} "
+        "batches of max {batch_size} rows each.",
     },
     LogKey.DATA_DOWNLOAD_BATCH: {
         "level": logging.DEBUG,
@@ -137,15 +150,27 @@ LOG_MESSAGES = {
     },
     LogKey.DATA_DOWNLOAD_BATCH_NO_DATA: {
         "level": logging.WARNING,
-        "message": "No data returned for batch {batch_num} of {num_batches}, stopping pagination.",
+        "message": "No data returned for batch {batch_num} of "
+        "{num_batches}, stopping pagination.",
     },
     LogKey.DATA_DOWNLOAD_INCONSISTENCY_FIRST_TS: {
         "level": logging.WARNING,
-        "message": "The first timestamp ({first_ts}) is not close enough to the start_ts ({start_ts}), considering the candle_interval.",
+        "message": "The first timestamp ({first_ts}) is not close enough "
+        "to the start_ts ({start_ts}), considering the candle_interval.",
     },
     LogKey.DATA_DOWNLOAD_INCONSISTENCY_LAST_TS: {
         "level": logging.WARNING,
-        "message": "The last timestamp ({last_ts}) is not close enough to the end_ts ({end_ts}), considering the candle_interval.",
+        "message": "The last timestamp ({last_ts}) is not close enough to "
+        "the end_ts ({end_ts}), considering the candle_interval.",
+    },
+    LogKey.MARKET_DATA_MASK_TIMESTAMP_TO_BEYOND_LAST_TIMESTAMP: {
+        "level": logging.WARNING,
+        "message": "The timestamp to mask ({timestamp_to}) is beyond the "
+        "latest timestamp ({latest_timestamp}), stopping masking.",
+    },
+    LogKey.MARKET_DATA_HANDLER_LOAD_TABLE_NOT_FOUND: {
+        "level": logging.WARNING,
+        "message": "Table {table_id} does not exist: {error}.",
     },
     LogKey.STRATEGY_INSERTION_COMPLETE: {
         "level": logging.INFO,
@@ -161,7 +186,8 @@ LOG_MESSAGES = {
     },
     LogKey.STRATEGY_INSERTION_METADATA_GENERATION_ERROR: {
         "level": logging.ERROR,
-        "message": "Error while generating metadata for strategy {strategy_name}: {error}.",
+        "message": "Error while generating metadata for strategy "
+        "{strategy_name}: {error}.",
     },
     LogKey.STRATEGY_INSERTION_UPLOADING_ERROR: {
         "level": logging.ERROR,
@@ -169,23 +195,33 @@ LOG_MESSAGES = {
     },
     LogKey.STRATEGY_INSERTION_METADATA_INSERTION_ERROR: {
         "level": logging.ERROR,
-        "message": "Error while inserting metadata for strategy {strategy_name}: {error}.",
+        "message": "Error while inserting metadata for strategy "
+        "{strategy_name}: {error}.",
     },
     LogKey.STRATEGY_INSERTION_UNKNOWN_ERROR: {
         "level": logging.ERROR,
-        "message": "Unknown error while inserting strategy {strategy_name}: {error}.",
-    },
-    LogKey.MARKET_DATA_MASK_TIMESTAMP_TO_BEYOND_LAST_TIMESTAMP: {
-        "level": logging.WARNING,
-        "message": "The timestamp to mask ({timestamp_to}) is beyond the latest timestamp ({latest_timestamp}), stopping masking.",
-    },
-    LogKey.MARKET_DATA_HANDLER_LOAD_TABLE_NOT_FOUND: {
-        "level": logging.WARNING,
-        "message": "Table {table_id} does not exist: {error}.",
+        "message": "Unknown error while inserting strategy "
+        "{strategy_name}: {error}.",
     },
     LogKey.STRATEGY_CYCLE_EXECUTION_TIME: {
         "level": logging.INFO,
         "message": "Cycle execution time: {execution_time} seconds.",
+    },
+    LogKey.STRATEGY_CUSTOM_DEBUG: {
+        "level": logging.DEBUG,
+        "message": "{message}",
+    },
+    LogKey.STRATEGY_CUSTOM_INFO: {
+        "level": logging.INFO,
+        "message": "{message}",
+    },
+    LogKey.STRATEGY_CUSTOM_WARNING: {
+        "level": logging.WARNING,
+        "message": "{message}",
+    },
+    LogKey.STRATEGY_CUSTOM_ERROR: {
+        "level": logging.ERROR,
+        "message": "{message}",
     },
     LogKey.TRADING_MANAGER_ORDER_CANCELED: {
         "level": logging.DEBUG,
@@ -193,15 +229,18 @@ LOG_MESSAGES = {
     },
     LogKey.TRADING_MANAGER_ORDER_SUBMITTED: {
         "level": logging.DEBUG,
-        "message": "{direction} order with qty of {qty} submitted for {pair} on {exchange}.",
+        "message": "{direction} order with qty of {qty} submitted for "
+        "{pair} on {exchange}.",
     },
     LogKey.TRADING_MANAGER_TRANSFER_SUBMITTED: {
         "level": logging.DEBUG,
-        "message": "Transfer of {qty} {asset} from {from_exchange} to {to_exchange} submitted.",
+        "message": "Transfer of {qty} {asset} from {from_exchange} to "
+        "{to_exchange} submitted.",
     },
     LogKey.TRADING_MANAGER_ORDER_NOT_IN_EXECUTION_TERRITORY: {
         "level": logging.DEBUG,
-        "message": "Order {id} is not in execution territory, keeping it in the orderbook.",
+        "message": "Order {id} is not in execution territory, keeping "
+        "it in the orderbook.",
     },
     LogKey.TRADING_MANAGER_ORDER_FILLED: {
         "level": logging.DEBUG,
@@ -219,20 +258,15 @@ LOG_MESSAGES = {
         "level": logging.DEBUG,
         "message": "Transfer {id} canceled due to insufficient funds.",
     },
-    LogKey.STRATEGY_CUSTOM_DEBUG: {
-        "level": logging.DEBUG,
-        "message": "{message}",
-    },
-    LogKey.STRATEGY_CUSTOM_INFO: {
+    LogKey.RISK_MANAGER_PNL_GUARDRAIL_ORDER_GENERATED: {
         "level": logging.INFO,
-        "message": "{message}",
+        "message": "Generated pnl guardrail order for {pair} "
+        "given {unrealized_pnl_percentage} % of unrealized pnl.",
     },
-    LogKey.STRATEGY_CUSTOM_WARNING: {
-        "level": logging.WARNING,
-        "message": "{message}",
-    },
-    LogKey.STRATEGY_CUSTOM_ERROR: {
-        "level": logging.ERROR,
-        "message": "{message}",
+    LogKey.RISK_MANAGER_EXPOSURE_GUARDRAIL_ORDERS_GENERATED: {
+        "level": logging.INFO,
+        "message": "Generated {number_exposure_guardrails_orders} "
+        "exposure guardrail orders "
+        "to compensate for {asset} exposure of {exposure} %.",
     },
 }

@@ -109,7 +109,8 @@ class Trial:
         for eac in self.strategy.required_eac:
             if eac not in self.experiment_config["trading_eac"]:
                 raise ValueError(
-                    f"EAC {eac} is required by strategy but is not available in the data."
+                    f"EAC {eac} is required by strategy ",
+                    "but is not available in the data.",
                 )
 
     def _setup_logging(self):

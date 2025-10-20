@@ -30,7 +30,8 @@ class BaseStrategyParameters(BaseModel):
         rebalance_exchanges: Exchanges to rebalance on
         rebalance_assets: Assets to rebalance
         rebalancing_strategy: Strategy to use for base currency rebalancing
-        rebalancing_strategy_margin: Margin above which the rebalancing strategy starts acting
+        rebalancing_strategy_margin: Margin above which the
+            rebalancing strategy starts acting
 
     """
 
@@ -90,6 +91,15 @@ class BaseStrategy(ABC):
     def __init__(
         self, portfolio: Portfolio, running_mode: RunningMode, **kwargs
     ) -> None:
+        """Initialize the strategy.
+
+        Args:
+        ----
+            portfolio: The portfolio to use for the strategy.
+            running_mode: The running mode for the strategy.
+            **kwargs: Additional keyword arguments for the strategy parameters.
+
+        """
         logger = logging.getLogger(__name__)
         self.logger = EventLogger(logger)
 
@@ -132,7 +142,15 @@ class BaseStrategy(ABC):
         self.required_eac = []
 
     def run_cycle(self, data: MultiLevelMarketData) -> None:
+        """Run a single cycle of the strategy.
 
+        This is the main method of the strategy framework.
+
+        Args:
+        ----
+            data: The data to use for the strategy.
+
+        """
         self._execution_start_timestamp = time.time()
 
         self.update_data(data)
@@ -250,22 +268,25 @@ class BaseStrategy(ABC):
         self.exposure_guardrails_orders = []
 
     def generate_orders(self) -> None:
+        """Generate orders from the signals."""
         for signal in self.signals:
             order = signal.to_order()
             self.candidates_orders.append(order)
 
     def validate_orders(self) -> None:
-        # Make sure that the orders are within the risk limits
+        """Validate the orders to make sure that they are within the risk limits."""
         self.validated_orders = self.risk_manager.validate_orders(
             self.candidates_orders
         )
 
     def submit_orders(self) -> None:
+        """Submit the validated orders to the trading manager."""
         self.trading_manager.add_orders(self.validated_orders)
         data = self.data if self.running_mode == RunningMode.BACKTESTING else None
         self.trading_manager.submit_all_pending_orders(data)
 
     def log_cycle(self) -> None:
+        """Log the cycle execution time."""
         execution_time = time.time() - self._execution_start_timestamp
         self.logger.log(
             LogKey.STRATEGY_CYCLE_EXECUTION_TIME,
@@ -273,7 +294,7 @@ class BaseStrategy(ABC):
         )
 
     def cleanup(self) -> None:
-        # Reset temporary state variables
+        """Cleanup the strategy after a cycle and reset temporary state variables."""
         self.signals = []
         self.candidates_orders = []
         self.validated_orders = []
@@ -282,36 +303,49 @@ class BaseStrategy(ABC):
     # -------- Mandatory child override --------
     @abstractmethod
     def generate_signals(self) -> None:
-        """User must implement strategy logic"""
+        """Main method to be implemented by child classes.
+
+        This represents the strategy logic.
+        """
         pass
 
     # -------- Optional hooks --------
     def on_preprocess_data(self) -> None:
+        """Hook to be implemented by child classes to preprocess the data."""
         pass
 
     def on_update_rebalancing(self) -> None:
+        """Hook to be implemented by child classes to update the rebalancing."""
         pass
 
     def on_update_open_orders(self) -> None:
+        """Hook to be implemented by child classes to update the open orders."""
         pass
 
     def on_update_pnl(self) -> None:
+        """Hook to be implemented by child classes to update the pnl."""
         pass
 
     def on_update_exposures(self) -> None:
+        """Hook to be implemented by child classes to update the exposures."""
         pass
 
     def on_generate_orders(self) -> None:
+        """Hook to be implemented by child classes to generate orders."""
         pass
 
     def on_validate_orders(self) -> None:
+        """Hook to be implemented by child classes to validate orders."""
         pass
 
     def on_submit_orders(self) -> None:
+        """Hook to be implemented by child classes to submit orders."""
         pass
 
     def on_log_cycle(self) -> None:
+        """Hook to be implemented by child classes to log the cycle."""
         pass
 
     def on_cleanup(self) -> None:
+        """Hook to be implemented by child classes to cleanup the strategy."""
         pass
