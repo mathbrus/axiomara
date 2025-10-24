@@ -22,19 +22,22 @@ logger = logging.getLogger(__name__)
 
 
 class Experiment:
-    """A class to manage and run experiments.
+    """Manages and executes trading strategy experiments with multiple trials.
 
-    Handles the execution of trading strategy experiments with multiple trials.
+    This class handles the execution of trading strategy experiments with multiple
+    trials, managing the experiment lifecycle from data preparation through
+    trial execution and results collection. It coordinates between different
+    data handlers and manages the overall experiment workflow.
 
     Attributes
     ----------
-        logger: Logger.
-        experiment_config : Dictionary containing the experiment config.
+        logger: The event logger for recording experiment operations.
+        experiment_config: Dictionary containing the experiment configuration.
         experiment_id: Unique identifier for the experiment.
         experiment_data_handler: Handler for experiment data storage.
         market_data_handler: Handler for market data storage.
-        data: Market data.
-        benchmark_data: Benchmark data.
+        data: Market data for the experiment.
+        benchmark_data: Benchmark data for performance comparison.
         benchmark_exchange: Exchange used for the benchmark.
         benchmark_asset: Asset used for the benchmark.
         status: Status of the experiment.

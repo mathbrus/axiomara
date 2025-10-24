@@ -2,7 +2,12 @@ from enum import Enum
 
 
 class State(Enum):
-    """Bot application states."""
+    """Application states for the trading bot.
+
+    This enum defines the possible states that the trading bot application
+    can be in during its lifecycle.
+
+    """
 
     RUNNING = 1
     STOPPED = 2

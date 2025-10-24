@@ -14,18 +14,18 @@ logger = logging.getLogger(__name__)
 
 
 class MultiLevelMarketData:
-    """A class for managing market data in memory.
+    """Manages market data in memory for multiple exchanges and trading pairs.
 
     This class provides methods for storing, retrieving, and manipulating
-    data for multiple exchanges
-    and trading pairs. It uses a nested dictionary structure for efficient
-    data access and organization.
+    market data for multiple exchanges and trading pairs. It uses a nested
+    dictionary structure for efficient data access and organization, enabling
+    fast lookups and data management operations.
 
     Attributes
     ----------
-        logger: Logger.
+        logger: The event logger for recording market data operations.
         data: Nested dictionary storing market data organized by exchange and pair.
-        shape: The shape of the data.
+        shape: The shape of the data structure.
         last_timestamp: The last timestamp of the data.
 
     """

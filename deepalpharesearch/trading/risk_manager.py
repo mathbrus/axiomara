@@ -14,14 +14,16 @@ class RiskManager:
 
     This class handles risk management operations including exposure limits,
     order validation, and automatic risk control orders such as take profit,
-    stop loss, and rebalancing orders.
+    stop loss, and rebalancing orders. It provides comprehensive risk controls
+    to protect the portfolio from excessive losses and maintain proper
+    position sizing.
 
     It follows a cycle-based logic, with updated data
     at the beginning of a trading cycle.
 
     Attributes
     ----------
-        logger: The logger.
+        logger: The event logger for recording risk management operations.
         portfolio_currency: The portfolio currency for risk calculations.
         max_single_exposure: The maximum exposure allowed to a single asset.
         max_open_orders: The maximum number of open orders allowed.

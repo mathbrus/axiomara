@@ -5,8 +5,12 @@ from deepalpharesearch.trading.trading_operation import TradingOperation
 
 
 class OperationBook:
-    """Maintains a collection of operations (orders, transfers)
-    in the various states.
+    """Maintains a collection of operations (orders, transfers) in various states.
+
+    This class manages trading operations throughout their lifecycle, organizing
+    them by status (pending, submitted, filled, canceled) and providing methods
+    for operation management and retrieval.
+
     """
 
     def __init__(self) -> None:

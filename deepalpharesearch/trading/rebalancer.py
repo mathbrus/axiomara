@@ -9,17 +9,20 @@ from shared.logging.logs import LogKey
 
 
 class Rebalancer:
-    """Rebalancer class.
+    """Manages portfolio rebalancing operations across exchanges and assets.
 
-    This class handles the rebalancing of the portfolio.
+    This class handles the rebalancing of the portfolio by managing transfers
+    between exchanges and assets according to the configured rebalancing strategy.
+    It ensures that the portfolio maintains the desired asset allocation and
+    exchange distribution.
 
     Attributes
     ----------
-        logger: The logger.
-        rebalance_exchanges: The exchanges to rebalance on.
-        rebalance_assets: The assets to rebalance.
-        rebalancing_strategy: The strategy to use for rebalancing.
-        rebalancing_strategy_margin: The margin in % of the target balance
+        logger: The event logger for recording rebalancing operations.
+        rebalance_exchanges: List of exchanges to rebalance on.
+        rebalance_assets: List of assets to rebalance.
+        rebalancing_strategy: The strategy to use for rebalancing operations.
+        rebalancing_strategy_margin: The margin in percentage of the target balance
             above which the rebalancing strategy starts acting.
 
     """
@@ -36,23 +39,48 @@ class Rebalancer:
         self._current_cycle_timestamp = None
 
     def set_rebalance_exchanges(self, rebalance_exchanges: List[str]) -> None:
-        """Setter method to set the rebalance exchanges."""
+        """Set the list of exchanges to rebalance on.
+
+        Args:
+        ----
+            rebalance_exchanges: List of exchange names to include in rebalancing.
+
+        """
         self.rebalance_exchanges = rebalance_exchanges
 
     def set_rebalance_assets(self, rebalance_assets: List[str]) -> None:
-        """Setter method to set the rebalance assets."""
+        """Set the list of assets to rebalance.
+
+        Args:
+        ----
+            rebalance_assets: List of asset symbols to include in rebalancing.
+
+        """
         self.rebalance_assets = rebalance_assets
 
     def set_rebalancing_strategy(
         self, rebalancing_strategy: RebalancingStrategy
     ) -> None:
-        """Setter method to set the rebalancing strategy."""
+        """Set the rebalancing strategy to use.
+
+        Args:
+        ----
+            rebalancing_strategy: The rebalancing strategy enum value to use.
+
+        """
         self.rebalancing_strategy = rebalancing_strategy
 
     def set_rebalancing_strategy_margin(
         self, rebalancing_strategy_margin: float
     ) -> None:
-        """Setter method to set the rebalancing strategy margin."""
+        """Set the margin threshold for rebalancing strategy activation.
+
+        Args:
+        ----
+            rebalancing_strategy_margin: The margin percentage above which
+                the rebalancing strategy starts acting.
+
+        """
         self.rebalancing_strategy_margin = rebalancing_strategy_margin
 
     def update_rebalancing(

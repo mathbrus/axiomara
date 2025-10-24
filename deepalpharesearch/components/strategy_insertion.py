@@ -17,15 +17,17 @@ logger = logging.getLogger(__name__)
 
 
 class StrategyInsertion:
-    """Strategy insertion.
+    """Handles the insertion and validation of new trading strategies.
 
-    Inserts a new strategy based on its raw code.
+    This class manages the process of inserting a new strategy based on its raw code.
+    It performs validation, metadata extraction, and stores the strategy in the
+    appropriate data stores for later use in experiments and trials.
 
     Attributes
     ----------
-        logger: Logger.
-        raw_code: The raw code of the strategy.
-        status: Status of the strategy insertion.
+        logger: The event logger for recording strategy insertion operations.
+        raw_code: The raw Python code of the strategy to be inserted.
+        status: The current status of the strategy insertion process.
 
     """
 

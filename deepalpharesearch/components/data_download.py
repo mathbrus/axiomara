@@ -21,11 +21,16 @@ logger = logging.getLogger(__name__)
 
 
 class DataDownload:
-    """A class to handle downloading and storing of market data.
+    """Handles downloading and storing of market data from exchanges.
+
+    This class manages the process of downloading market data from exchanges,
+    including OHLCV candle data, and storing it in the appropriate data stores.
+    It provides methods for data validation, download management, and storage
+    operations.
 
     Attributes
     ----------
-        logger: Logger.
+        logger: The event logger for recording data download operations.
         exchange: Exchange to download data from.
         pairs: Trading pair to download data for.
         since: Start time for data download in ISO 8601 format.

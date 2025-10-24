@@ -26,12 +26,12 @@ logger = logging.getLogger(__name__)
 
 
 class TrialDataHandler:
-    """Handler for managing interactions with trial data.
+    """Handles all interactions with trial data storage and retrieval.
 
     This class provides methods for storing and retrieving trial-related
-    data, including trial metadata and performance metrics.
-    It manages database interactions for trial tracking and
-    results storage.
+    data, including trial metadata and performance metrics. It manages
+    database interactions for trial tracking and results storage,
+    providing a unified interface for trial data operations.
 
     Attributes
     ----------
@@ -43,7 +43,14 @@ class TrialDataHandler:
     """
 
     def __init__(self, trial_id: str, experiment_id: str):
-        """Initializes the trial data handler."""
+        """Initialize the trial data handler.
+
+        Args:
+        ----
+            trial_id: Unique identifier for the trial.
+            experiment_id: Identifier of the parent experiment.
+
+        """
         self.engine = get_database_engine()
         self.metadata = get_database_metadata()
         self.trial_id = trial_id

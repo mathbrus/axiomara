@@ -2,7 +2,14 @@ class BacktestingCycleStopSignal(Exception):
     """Exception raised when the backtesting cycle should be stopped."""
 
     def __init__(self, message: str):
-        """Initialize the exception with an error message."""
+        """Initialize the exception with an error message.
+
+        Args:
+        ----
+            message: The error message describing why the
+                backtesting cycle should be stopped.
+
+        """
         self.message = message
         super().__init__(self.message)
 

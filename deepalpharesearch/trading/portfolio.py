@@ -11,19 +11,21 @@ from deepalpharesearch.utils import NestedDict
 
 
 class Portfolio:
-    """Assets portfolio.
+    """Manages the trading portfolio including positions and balances.
 
-    This class handles all the open and closed positions of the portfolio.
+    This class handles all the open and closed positions of the portfolio,
+    manages asset balances across exchanges, and provides methods for
+    portfolio operations such as position management and balance tracking.
 
     Attributes
     ----------
-        portfolio_currency: The portfolio currency.
+        portfolio_currency: The base currency used for the portfolio.
         portfolio_currency_balances: Dictionary mapping exchange names to
             their portfolio currency balances.
 
     Properties
     ----------
-        open_positions: The list of open positions in the portfolio.
+        open_positions: The list of currently open positions in the portfolio.
         closed_positions: The list of closed positions in the portfolio.
 
     """

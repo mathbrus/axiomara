@@ -5,19 +5,21 @@ from deepalpharesearch.utils import generate_random_id
 
 
 class Position:
-    """Represents a position in the portfolio.
+    """Represents a trading position in the portfolio.
 
-    Handles the P&L of a position.
+    This class handles the management of trading positions including tracking
+    P&L, position size, and position lifecycle. It provides methods for
+    calculating realized and unrealized P&L based on current market prices.
 
     Attributes
     ----------
-        id: The id of the position.
-        exchange: The exchange of the position.
-        pair: The pair of the position.
+        id: Unique identifier for the position.
+        exchange: The exchange where the position is held.
+        pair: The trading pair for the position.
         base_asset: The base asset symbol of the position.
         quote_asset: The quote asset symbol of the position.
         avg_price: The average price of the position expressed in the quote asset.
-        realised_pnl: The realised PNL of the position.
+        realised_pnl: The realized P&L of the position.
 
     Properties
     ----------

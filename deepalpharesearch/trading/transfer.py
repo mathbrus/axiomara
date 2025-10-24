@@ -3,25 +3,25 @@ from deepalpharesearch.trading.trading_operation import TradingOperation
 
 
 class Transfer(TradingOperation):
-    """Transfer class.
+    """Represents a transfer operation between exchanges.
 
     This class handles the transfer of funds between exchanges. It inherits
     common functionality from TradingOperation and adds transfer-specific
-    attributes and methods.
+    attributes and methods for managing inter-exchange fund movements.
 
     Attributes
     ----------
-        type: Which OperationType the class represents.
-        asset: The asset to transfer.
-        from_exchange: The exchange to transfer from.
-        to_exchange: The exchange to transfer to.
-        qty: The quantity to transfer.
-        id: Unique identifier for the transfer.
+        type: The operation type, always set to OperationType.TRANSFER.
+        asset: The asset to transfer between exchanges.
+        from_exchange: The source exchange for the transfer.
+        to_exchange: The destination exchange for the transfer.
+        qty: The quantity of the asset to transfer.
+        id: Unique identifier for the transfer operation.
         creation_ts: Timestamp when the transfer was created.
-        status: Current status of the transfer.
+        status: Current status of the transfer in its lifecycle.
         previous_status: Previous status of the transfer.
-        fee: The fee of the transfer.
-        termination_ts: Timestamp when the transfer was terminated.
+        fee: The fee associated with the transfer operation.
+        termination_ts: Timestamp when the transfer was completed or canceled.
 
     """
 

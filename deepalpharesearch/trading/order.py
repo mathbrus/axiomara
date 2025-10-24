@@ -15,11 +15,12 @@ class Order(TradingOperation):
 
     This class handles order creation, status management, and execution
     tracking for trading operations. It inherits common functionality from
-    TradingOperation and adds order-specific attributes and methods.
+    TradingOperation and adds order-specific attributes and methods for
+    managing buy and sell orders across different exchanges.
 
     Attributes:
     ----------
-        type: Which OperationType the class represents.
+        type: The operation type, always set to OperationType.ORDER.
         pair: Trading pair (e.g., 'BTC/USD').
         base_asset: The base asset of the trading pair.
         quote_asset: The quote asset of the trading pair.

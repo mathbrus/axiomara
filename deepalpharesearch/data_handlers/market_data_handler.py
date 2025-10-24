@@ -33,17 +33,18 @@ logger = logging.getLogger(__name__)
 
 
 class MarketDataHandler:
-    """Handler for managing interactions with market data.
+    """Handles all interactions with market data storage and retrieval.
 
     This class provides methods for loading, interacting with, and storing
     OHLCV (Open, High, Low, Close, Volume) market data. It handles
-    data completeness checks and database interactions.
+    data completeness checks and database interactions, providing a unified
+    interface for market data operations.
 
-    NOTE : this class is stateless besides the engine and metadata.
+    NOTE: This class is stateless besides the engine and metadata.
 
     Attributes
     ----------
-        logger: Logger.
+        logger: The event logger for recording market data operations.
         engine: Database engine for data persistence.
         metadata: Database metadata for data persistence.
 

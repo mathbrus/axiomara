@@ -27,15 +27,17 @@ class TradingManager:
     This class handles the operations books and interaction with exchanges.
     It ensures proper trading operations submission, as well as
     funding validation and trading operation simulation in backtesting mode.
+    It provides a unified interface for managing orders and transfers across
+    different exchanges and trading modes.
 
     Attributes
     ----------
-        logger: Logger.
+        logger: The event logger for recording trading operations.
         orderbook: The orderbook containing the managed orders.
-        transferbook : The transferbook containing the managed transfers.
+        transferbook: The transferbook containing the managed transfers.
         portfolio: The portfolio to manage funds for.
         total_fees_paid: The total fees paid for the operations.
-        running_mode: The running mode.
+        running_mode: The running mode (backtesting or live trading).
 
     """
 

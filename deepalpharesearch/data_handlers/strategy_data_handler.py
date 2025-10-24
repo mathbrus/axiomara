@@ -25,7 +25,24 @@ OBJECT_STORE_STRATEGIES_DIR = os.environ["OBJECT_STORE_STRATEGIES_DIR"]
 
 
 class StrategyDataHandler:
-    """Handler for managing interactions with strategy data."""
+    """Handles all interactions with strategy data storage and retrieval.
+
+    This class provides methods for loading, storing, and managing strategy data
+    including strategy classes, metadata, and code. It interfaces with both the
+    database and object storage systems to provide a unified interface for
+    strategy data operations.
+
+    Attributes
+    ----------
+        raw_code: The raw Python code of the strategy.
+        strategy_class: The loaded strategy class object.
+        name: The name of the strategy.
+        version: The version of the strategy.
+        strategy_metadata: The extracted metadata from the strategy.
+        engine: The database engine for data operations.
+        db_metadata: The database metadata for table operations.
+
+    """
 
     def __init__(
         self,

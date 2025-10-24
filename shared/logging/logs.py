@@ -3,7 +3,14 @@ import logging
 
 
 class LogKey(Enum):
-    """All the keys that can be used to retrieve persisted logs."""
+    """Enumeration of all log keys used for structured logging
+    throughout the application.
+
+    This enum defines all the standardized log keys that can be used to retrieve
+    and categorize persisted logs. Each key corresponds to a specific event or
+    operation in the system, enabling consistent logging and log retrieval.
+
+    """
 
     EXPERIMENT_DATA_DOWNLOAD = "EXPERIMENT_DATA_DOWNLOAD"
     EXPERIMENT_BENCHMARK_DATA_DOWNLOAD = "EXPERIMENT_BENCHMARK_DATA_DOWNLOAD"

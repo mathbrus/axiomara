@@ -20,11 +20,12 @@ logger = logging.getLogger(__name__)
 
 
 class ExperimentDataHandler:
-    """Handler for managing interactions with experiment data.
+    """Handles all interactions with experiment data storage and retrieval.
 
     This class provides methods for storing and retrieving experiment-level
     data. It manages database interactions for experiment tracking and
-    metadata storage.
+    metadata storage, providing a unified interface for experiment data
+    operations.
 
     Attributes
     ----------
