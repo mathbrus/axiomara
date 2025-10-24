@@ -161,6 +161,15 @@ def get_metrics_operations(trial_id: str):
                     i
                 ],
                 total_fees_paid=parsed_metrics["total_fees_paid"][i],
+                total_risk_management_pnl_guardrail_orders=parsed_metrics[
+                    "total_risk_management_pnl_guardrail_orders"
+                ][i],
+                total_risk_management_exposure_guardrail_orders=parsed_metrics[
+                    "total_risk_management_exposure_guardrail_orders"
+                ][i],
+                total_rebalancing_transfers=parsed_metrics[
+                    "total_rebalancing_transfers"
+                ][i],
             )
             metrics.append(metric)
 

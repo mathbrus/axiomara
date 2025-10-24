@@ -24,6 +24,9 @@ class TrialOperationsModel(BaseModel):
     total_filled_orders: int
     total_completed_transfers: int
     total_fees_paid: float
+    total_risk_management_pnl_guardrail_orders: int
+    total_risk_management_exposure_guardrail_orders: int
+    total_rebalancing_transfers: int
 
 
 class TrialLogsModel(BaseModel):
