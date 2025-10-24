@@ -76,6 +76,8 @@ class LogKey(Enum):
         "RISK_MANAGER_EXPOSURE_GUARDRAIL_ORDERS_GENERATED"
     )
     REBALANCER_NEW_TRANSFER = "REBALANCER_NEW_TRANSFER"
+    TRIAL_PERFORMANCE_METRICS = "TRIAL_PERFORMANCE_METRICS"
+    TRIAL_OPERATIONS_METRICS = "TRIAL_OPERATIONS_METRICS"
 
 
 LOG_MESSAGES = {
@@ -285,5 +287,15 @@ LOG_MESSAGES = {
         "level": logging.DEBUG,
         "message": "New rebalancing transfer : {qty} {asset} "
         "from {from_exchange} to {to_exchange}.",
+    },
+    LogKey.TRIAL_PERFORMANCE_METRICS: {
+        "level": logging.INFO,
+        "message": "{timestamp};{portfolio_value};{roi};{net_profit}",
+    },
+    LogKey.TRIAL_OPERATIONS_METRICS: {
+        "level": logging.INFO,
+        "message": "{timestamp};{total_filled_orders};"
+        "{total_completed_transfers};"
+        "{total_fees_paid}",
     },
 }

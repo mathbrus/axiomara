@@ -5,7 +5,7 @@ from deepalpharesearch.data_handlers.trial_data_handler import TrialDataHandler
 from deepalpharesearch.data.market_data import MultiLevelMarketData
 from deepalpharesearch.data_handlers.strategy_data_handler import StrategyDataHandler
 from deepalpharesearch.trading.enums import RunningMode
-from deepalpharesearch.trading.performance import Performance
+from deepalpharesearch.trading.performance import TrialPerformance
 from deepalpharesearch.trading.portfolio import Portfolio
 from shared.logging.event_logger import EventLogger
 from shared.logging.logs import LogKey
@@ -34,7 +34,7 @@ class Trial:
         trial_parameters: The strategy parameters values for the trial.
         trial_id: The ID of the trial.
         strategy: The trading strategy instance.
-        performance: The performance tracker.
+        performance: The trial performance util.
         trial_data_handler: The trial data handler.
         status: The status of the trial.
 
@@ -77,7 +77,7 @@ class Trial:
             experiment_id=experiment_id,
         )
 
-        self.performance = Performance(
+        self.performance = TrialPerformance(
             initial_investment=sum(
                 self.experiment_config["initial_investment"].values()
             )
@@ -173,17 +173,7 @@ class Trial:
 
                 self.strategy.run_cycle(data=masked_market_data)
 
-                self.performance.add_snapshot(
-                    portfolio_value=self.strategy.trading_manager.portfolio.get_total_value(
-                        market_prices=masked_market_data.get_current_market_prices(
-                            portfolio_currency=self.experiment_config[
-                                "portfolio_currency"
-                            ],
-                        )
-                    ),
-                    timestamp=current_timestamp,
-                    total_fees_paid=self.strategy.trading_manager.total_fees_paid,
-                )
+                self._write_metrics_logs(timestamp=current_timestamp)
 
                 if current_timestamp == self.complete_market_data.last_timestamp:
                     self.logger.log(
@@ -208,13 +198,38 @@ class Trial:
 
         return self.status, traceback_message
 
+    def _write_metrics_logs(self, timestamp: int):
+        """Write the metrics logs for the trial."""
+        portfolio_value = self.strategy.trading_manager.portfolio.get_total_value(
+            market_prices=self.complete_market_data.get_current_market_prices(
+                portfolio_currency=self.experiment_config["portfolio_currency"]
+            )
+        )
+        roi = self.performance.get_roi(portfolio_value=portfolio_value)
+        net_profit = self.performance.get_net_profit(portfolio_value=portfolio_value)
+        self.logger.log(
+            LogKey.TRIAL_PERFORMANCE_METRICS,
+            timestamp=timestamp,
+            portfolio_value=portfolio_value,
+            roi=roi,
+            net_profit=net_profit,
+        )
+        total_filled_orders = self.strategy.trading_manager.total_filled_orders
+        total_completed_transfers = (
+            self.strategy.trading_manager.total_completed_transfers
+        )
+        total_fees_paid = self.strategy.trading_manager.total_fees_paid
+        self.logger.log(
+            LogKey.TRIAL_OPERATIONS_METRICS,
+            timestamp=timestamp,
+            total_filled_orders=total_filled_orders,
+            total_completed_transfers=total_completed_transfers,
+            total_fees_paid=total_fees_paid,
+        )
+
     def _complete(self):
         """Complete the trial."""
-        if self.status == TrialStatus.SUCCESS:
-            self.trial_data_handler.persist_performance_data(
-                performance=self.performance,
-            )
-        elif self.status == TrialStatus.FAILED:
+        if self.status == TrialStatus.FAILED:
             self.trial_data_handler.persist_trial_traceback()
 
         self.trial_data_handler.complete_trial(status=self.status)

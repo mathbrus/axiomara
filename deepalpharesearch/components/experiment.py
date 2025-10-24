@@ -7,7 +7,7 @@ from deepalpharesearch.data_handlers.experiment_data_handler import (
     ExperimentDataHandler,
 )
 from deepalpharesearch.trading.enums import CandleFocus
-from deepalpharesearch.trading.performance import Performance
+from deepalpharesearch.trading.performance import BenchmarkPerformance
 from deepalpharesearch.trading.utils import create_pair
 from deepalpharesearch.utils import (
     generate_random_id,
@@ -212,7 +212,7 @@ class Experiment:
 
     def _compute_performance_of_benchmark(self):
         """Compute the performance of the benchmark."""
-        benchmark_performance = Performance(initial_investment=1.0)
+        benchmark_performance = BenchmarkPerformance(initial_investment=1.0)
 
         for i in range(self.benchmark_data.shape[0]):
 

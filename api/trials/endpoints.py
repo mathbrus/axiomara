@@ -12,9 +12,14 @@ from sqlalchemy.exc import OperationalError
 
 from api.trials.response_models import (
     TrialPerformanceModel,
+    TrialOperationsModel,
     TrialsModel,
     TrialTracebackModel,
     TrialLogsModel,
+)
+from api.parsing_utils.trials import (
+    parse_trial_performance_metrics,
+    parse_trial_operations_metrics,
 )
 from shared.minio.utils import (
     read_trial_logs_from_object_store,
@@ -75,9 +80,11 @@ def list_trials_for_experiment(experiment_id: str):
         raise HTTPException(status_code=500, detail="Database error occurred")
 
 
-@router.get("/trials/metrics/{trial_id}", response_model=List[TrialPerformanceModel])
-def get_metrics(trial_id: str):
-    """Get metrics for a given trial.
+@router.get(
+    "/trials/metrics/performance/{trial_id}", response_model=List[TrialPerformanceModel]
+)
+def get_metrics_performance(trial_id: str):
+    """Get performance metrics for a given trial.
 
     Args:
     ----
@@ -93,26 +100,81 @@ def get_metrics(trial_id: str):
 
     """
     try:
-        raw_rows = read_from_table(
-            table_type=TableType.TRIAL_PERFORMANCE,
-            engine=engine,
-            metadata=metadata,
-            **{"trial_id": trial_id},
-        )
+        raw_logs = read_trial_logs_from_object_store(trial_id)
+        parsed_metrics = parse_trial_performance_metrics(raw_logs)
 
-        if not raw_rows:
-            raise HTTPException(status_code=404, detail="Trial data not found")
-
+        # Create a list of TrialPerformanceModel instances from the parsed data
         metrics = []
-        for row in raw_rows:
-            row_dict = dict(row._mapping)
-            metrics.append(TrialPerformanceModel(**row_dict))
+        for i in range(len(parsed_metrics["timestamp"])):
+            metric = TrialPerformanceModel(
+                timestamp=parsed_metrics["timestamp"][i],
+                roi=parsed_metrics["roi"][i],
+                net_profit=parsed_metrics["net_profit"][i],
+                portfolio_value=parsed_metrics["portfolio_value"][i],
+            )
+            metrics.append(metric)
 
         return metrics
 
-    except OperationalError as e:
-        logger.error(f"Database error while querying trials table: {str(e)}")
-        raise HTTPException(status_code=500, detail="Database error occurred")
+    except S3Error as e:
+        if e.code == "NoSuchKey":
+            message = f"Trial logs not found: {trial_id}"
+            raise HTTPException(status_code=404, detail=message)
+        message = f"Failed to retrieve trial logs '{trial_id}'"
+        raise HTTPException(status_code=500, detail=message)
+    except Exception as e:
+        logger.error(f"Unexpected error retrieving trial logs '{trial_id}': {e}")
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+
+@router.get(
+    "/trials/metrics/operations/{trial_id}", response_model=List[TrialOperationsModel]
+)
+def get_metrics_operations(trial_id: str):
+    """Get operations (number of orders, transfers, fees, ...)
+    metrics for a given trial.
+
+    Args:
+    ----
+        trial_id: The unique identifier of the trial.
+
+    Returns:
+    -------
+        List[TrialPerformanceModel]: Metrics over time for the specified trial.
+
+    Raises:
+    ------
+        HTTPException: If the trial data is not found or a database error occurs.
+
+    """
+    try:
+        raw_logs = read_trial_logs_from_object_store(trial_id)
+        parsed_metrics = parse_trial_operations_metrics(raw_logs)
+
+        # Create a list of TrialOperationsModel instances from the parsed data
+        metrics = []
+        for i in range(len(parsed_metrics["timestamp"])):
+            metric = TrialOperationsModel(
+                timestamp=parsed_metrics["timestamp"][i],
+                total_filled_orders=parsed_metrics["total_filled_orders"][i],
+                total_completed_transfers=parsed_metrics["total_completed_transfers"][
+                    i
+                ],
+                total_fees_paid=parsed_metrics["total_fees_paid"][i],
+            )
+            metrics.append(metric)
+
+        return metrics
+
+    except S3Error as e:
+        if e.code == "NoSuchKey":
+            message = f"Trial logs not found: {trial_id}"
+            raise HTTPException(status_code=404, detail=message)
+        message = f"Failed to retrieve trial logs '{trial_id}'"
+        raise HTTPException(status_code=500, detail=message)
+    except Exception as e:
+        logger.error(f"Unexpected error retrieving trial logs '{trial_id}': {e}")
+        raise HTTPException(status_code=500, detail="Internal server error")
 
 
 @router.get("/trials/logs/{trial_id}", response_model=TrialLogsModel)

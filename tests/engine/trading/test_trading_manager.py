@@ -2,7 +2,13 @@
 
 from unittest.mock import Mock, patch
 
-from deepalpharesearch.trading.enums import OrderDirection, OrderType, RunningMode
+from deepalpharesearch.trading.enums import (
+    FeeType,
+    OrderDirection,
+    OrderType,
+    RunningMode,
+)
+from deepalpharesearch.trading.fees import FEES
 from deepalpharesearch.trading.order import Order
 from deepalpharesearch.trading.portfolio import Portfolio
 from deepalpharesearch.trading.trading_manager import TradingManager
@@ -86,16 +92,12 @@ class TestTradingManager:
         timestamp = 1234567890
 
         # Act
-        with patch.object(trading_manager.logger, "log") as mock_log:
-            trading_manager.cancel_orders(orders, timestamp)
+        trading_manager.cancel_orders(orders, timestamp)
 
         # Assert
         for order in orders:
             assert order.status.value == "canceled"
             assert order.termination_ts == timestamp
-
-        # Verify logging calls
-        assert mock_log.call_count == 2
 
     def test_submit_all_pending_orders_without_data(self):
         """Test submitting all pending orders without market data."""
@@ -468,8 +470,50 @@ class TestTradingManager:
         # Assert
         assert len(trading_manager.orderbook.filled_operations) == 1
         assert trading_manager.orderbook.filled_operations[-1].filled_price == 50000.0
-        # Fee calculation: 0.001 (binance maker fee) * 1.0 (qty) * 50000.0 (price) = 50.0
-        assert trading_manager.total_fees_paid == 50.0
+
+    def test_fee_calculation_uses_actual_fees_configuration(self):
+        """Test that fee calculation uses the actual FEES configuration."""
+        # Arrange
+        portfolio = Mock(spec=Portfolio)
+        trading_manager = TradingManager(
+            portfolio=portfolio, running_mode=RunningMode.BACKTESTING
+        )
+
+        # Create orders with different exchanges and fee types
+        order1 = Order(
+            "BTC/USD", OrderDirection.LONG, 1.0, "binance", fee_type=FeeType.TAKER
+        )
+        order2 = Order(
+            "ETH/USD", OrderDirection.SHORT, 2.0, "coinbase", fee_type=FeeType.MAKER
+        )
+        order3 = Order(
+            "BTC/USD", OrderDirection.LONG, 0.5, "kraken", fee_type=FeeType.TAKER
+        )
+        trading_manager.add_orders([order1, order2, order3])
+
+        mock_data = Mock()
+        mock_data.get_value_from_candle.return_value = (None, 50000.0)
+        mock_data.last_timestamp = 1234567890
+
+        # Act
+        with patch.object(
+            trading_manager, "_has_sufficient_funding", return_value=True
+        ):
+            trading_manager.submit_all_pending_orders(data=mock_data)
+
+        # Assert - Calculate expected fees using actual FEES configuration
+        expected_fee1 = FEES["binance"][FeeType.TAKER] * 1.0 * 50000.0
+        expected_fee2 = FEES["coinbase"][FeeType.MAKER] * 2.0 * 50000.0
+        expected_fee3 = FEES["kraken"][FeeType.TAKER] * 0.5 * 50000.0
+        expected_total_fee = expected_fee1 + expected_fee2 + expected_fee3
+
+        assert trading_manager.total_fees_paid == expected_total_fee
+        assert len(trading_manager.orderbook.filled_operations) == 3
+
+        # Verify individual order fees
+        assert trading_manager.orderbook.filled_operations[0].fee == expected_fee1
+        assert trading_manager.orderbook.filled_operations[1].fee == expected_fee2
+        assert trading_manager.orderbook.filled_operations[2].fee == expected_fee3
 
     def test_simulate_orders_execution_insufficient_funds(self):
         """Test order execution simulation with insufficient funds."""

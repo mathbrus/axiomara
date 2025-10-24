@@ -152,39 +152,6 @@ class MarketDataModel(DBModel):
         return f"{cls.__table_type__.value}.{id}"
 
 
-class TrialPerformanceModel(DBModel):
-    """Model for trial performance tables."""
-
-    __table_type__ = TableType.TRIAL_PERFORMANCE
-
-    timestamp: datetime = Field(..., sa=SQLAlchemyConfig(primary_key=True))
-    roi: float = Field(...)
-    net_profit: float = Field(...)
-    portfolio_value: float = Field(...)
-
-    @classmethod
-    def get_table_name(cls, trial_id: str) -> str:
-        """Generate Performance table name using trial_id.
-
-        Args:
-        ----
-            trial_id: The unique identifier for the trial.
-
-        Returns:
-        -------
-            The generated table name in the format 'trial_performance.{trial_id}'.
-
-        Raises:
-        ------
-            ValueError: If trial_id is empty or None.
-
-        """
-        if not trial_id:
-            raise ValueError("Trial ID is required for trial performance table names")
-
-        return f"{cls.__table_type__.value}.{trial_id}"
-
-
 class BenchmarkPerformanceModel(DBModel):
     """Model for benchmark performance tables."""
 

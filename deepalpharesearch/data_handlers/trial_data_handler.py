@@ -2,7 +2,6 @@ import logging
 import time
 import os
 
-from deepalpharesearch.trading.performance import Performance
 from deepalpharesearch.utils import int_timestamp_to_datetime
 from shared.logging.config import (
     LOCAL_TRIAL_LOGS_FILE_PATH,
@@ -101,27 +100,6 @@ class TrialDataHandler:
             },
             engine=self.engine,
             metadata=self.metadata,
-        )
-
-    def persist_performance_data(self, performance: Performance) -> None:
-        """Saves the trial performance data to the database.
-
-        Args:
-        ----
-            performance: Performance object containing the trial results.
-
-        Note:
-        ----
-            The performance data is converted to a DataFrame before being
-            stored in the database.
-
-        """
-        insert_into_table(
-            table_type=TableType.TRIAL_PERFORMANCE,
-            values=performance.to_dataframe(),
-            engine=self.engine,
-            metadata=self.metadata,
-            **{"trial_id": self.trial_id},
         )
 
     def persist_trial_logs(self) -> None:

@@ -17,3 +17,8 @@ Every test should follow the AAA pattern (arrange, act, assert) and should isola
 Focus on behavior, not internal logic. Tests must ensure that the result is correct.
 
 For repeated setup logic, use small setup helpers or fixtures.
+
+Ignore any testing of logging.
+
+Finally, after any changes, reflect on the value of the tests. Are they all useful ? Are
+there some useless tests ? If something needs to be changed, then change it.

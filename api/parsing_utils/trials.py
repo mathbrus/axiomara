@@ -1,0 +1,82 @@
+from shared.logging.logs import LogKey
+
+
+def parse_trial_performance_metrics(raw_logs: str) -> dict:
+    """Parse the trial performance metrics from the raw logs.
+
+    Args:
+    ----
+        raw_logs: The raw logs of the trial.
+
+    Returns:
+    -------
+        A dictionary containing the trial performance metrics.
+
+    """
+    performance_logkey = LogKey.TRIAL_PERFORMANCE_METRICS.value
+    performance_metrics = {
+        "timestamp": [],
+        "portfolio_value": [],
+        "roi": [],
+        "net_profit": [],
+    }
+    for line in raw_logs.split("\n"):
+        if performance_logkey in line:
+            # Extract the data part after the log key
+            data_start = (
+                line.find(f"[{performance_logkey}]")
+                + len(f"[{performance_logkey}]")
+                + 1
+            )
+            data_part = line[data_start:].strip()
+
+            # Split the semicolon-separated values
+            timestamp, portfolio_value, roi, net_profit = data_part.split(";")
+            performance_metrics["timestamp"].append(int(timestamp))
+            performance_metrics["portfolio_value"].append(float(portfolio_value))
+            performance_metrics["roi"].append(float(roi))
+            performance_metrics["net_profit"].append(float(net_profit))
+    return performance_metrics
+
+
+def parse_trial_operations_metrics(raw_logs: str) -> dict:
+    """Parse the trial operations metrics from the raw logs.
+
+    Args:
+    ----
+        raw_logs: The raw logs of the trial.
+
+    Returns:
+    -------
+        A dictionary containing the trial operations metrics.
+
+    """
+    operations_logkey = LogKey.TRIAL_OPERATIONS_METRICS.value
+    operations_metrics = {
+        "timestamp": [],
+        "total_filled_orders": [],
+        "total_completed_transfers": [],
+        "total_fees_paid": [],
+    }
+    for line in raw_logs.split("\n"):
+        if operations_logkey in line:
+            # Extract the data part after the log key
+            data_start = (
+                line.find(f"[{operations_logkey}]") + len(f"[{operations_logkey}]") + 1
+            )
+            data_part = line[data_start:].strip()
+
+            # Split the semicolon-separated values
+            (
+                timestamp,
+                total_filled_orders,
+                total_completed_transfers,
+                total_fees_paid,
+            ) = data_part.split(";")
+            operations_metrics["timestamp"].append(int(timestamp))
+            operations_metrics["total_filled_orders"].append(int(total_filled_orders))
+            operations_metrics["total_completed_transfers"].append(
+                int(total_completed_transfers)
+            )
+            operations_metrics["total_fees_paid"].append(float(total_fees_paid))
+    return operations_metrics

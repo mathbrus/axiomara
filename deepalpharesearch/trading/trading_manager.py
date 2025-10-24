@@ -151,6 +151,16 @@ class TradingManager:
         if running_mode == RunningMode.BACKTESTING:
             self._simulate_transfers_execution(timestamp)
 
+    @property
+    def total_filled_orders(self) -> int:
+        """Get the total number of filled orders."""
+        return len(self.orderbook.filled_operations)
+
+    @property
+    def total_completed_transfers(self) -> int:
+        """Get the total number of completed transfers."""
+        return len(self.transferbook.filled_operations)
+
     def _simulate_orders_execution(self, data: MultiLevelMarketData) -> None:
         """Simulates the execution of submitted orders
         found in the orderbook.
