@@ -503,7 +503,7 @@ class TestTradingManager:
 
         # Assert - Calculate expected fees using actual FEES configuration
         expected_fee1 = FEES["binance"][FeeType.TAKER] * 1.0 * 50000.0
-        expected_fee2 = FEES["coinbase"][FeeType.MAKER] * 2.0 * 50000.0
+        expected_fee2 = FEES["coinbase"][FeeType.MAKER] * 2.0 / 50000.0
         expected_fee3 = FEES["kraken"][FeeType.TAKER] * 0.5 * 50000.0
         expected_total_fee = expected_fee1 + expected_fee2 + expected_fee3
 

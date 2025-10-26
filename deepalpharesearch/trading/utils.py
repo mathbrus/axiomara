@@ -1,13 +1,13 @@
 from typing import Tuple
 
 
-def create_pair(quote_asset: str, base_asset: str) -> str:
+def create_pair(base_asset: str, quote_asset: str) -> str:
     """Create a trading pair from a quote and base asset.
 
     Args:
     ----
-        quote_asset: The quote asset.
         base_asset: The base asset.
+        quote_asset: The quote asset.
 
     Returns:
     -------

@@ -1,15 +1,20 @@
 import logging
 import time
 from abc import ABC, abstractmethod
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 from typing import Type, ClassVar
 
 from deepalpharesearch.data.market_data import MultiLevelMarketData
-from deepalpharesearch.trading.enums import RunningMode, RebalancingStrategy
+from deepalpharesearch.trading.enums import (
+    RunningMode,
+    RebalancingStrategy,
+)
+from deepalpharesearch.trading.order import Order, OrderType, OrderDirection
 from deepalpharesearch.trading.portfolio import Portfolio
 from deepalpharesearch.trading.rebalancer import Rebalancer
 from deepalpharesearch.trading.risk_manager import RiskManager
 from deepalpharesearch.trading.trading_manager import TradingManager
+from deepalpharesearch.trading.utils import create_pair
 from shared.logging.event_logger import EventLogger
 from shared.logging.logs import LogKey
 
@@ -23,12 +28,16 @@ class BaseStrategyParameters(BaseModel):
 
     Attributes
     ----------
-        individual_take_profit: Individual position take profit percentage
-        individual_stop_loss: Individual position stop loss percentage
-        max_single_exposure: Max exposure to single asset
-        max_open_orders: Max number of open orders
-        rebalance_exchanges: Exchanges to rebalance on
-        rebalance_assets: Assets to rebalance
+        individual_take_profit: Individual position take profit percentage.
+        individual_stop_loss: Individual position stop loss percentage.
+        max_single_exposure: Max exposure to single asset.
+        max_open_orders: Max number of open orders.
+        initial_allocation_assets: Non-portfolio-currency assets to buy
+            before first cycle execution.
+        initial_allocation_percentages: Percentage of initial investment to allocate
+            to each of the initial_allocation_assets.
+        rebalance_exchanges: Exchanges to rebalance on.
+        rebalance_assets: Assets to rebalance.
         rebalancing_strategy: Strategy to use for base currency rebalancing
         rebalancing_strategy_margin: Margin above which the
             rebalancing strategy starts acting
@@ -42,10 +51,20 @@ class BaseStrategyParameters(BaseModel):
         0.2, description="Individual position take profit percentage"
     )
     individual_stop_loss: float = Field(
-        0.2, description="Individual position stop loss percentage"
+        -0.2, description="Individual position stop loss percentage"
     )
     max_single_exposure: float = Field(0.2, description="Max exposure to single asset.")
     max_open_orders: int = Field(10, description="Max number of open orders.")
+    initial_allocation_assets: list = Field(
+        ["BTC"],
+        description="Non-portfolio-currency assets to buy "
+        "before first cycle execution.",
+    )
+    initial_allocation_percentages: list = Field(
+        [0.5],
+        description="Percentage of initial investment to allocate to each "
+        "of the initial_allocation_assets.",
+    )
     rebalance_exchanges: list = Field(
         ["binance"], description="Exchanges to rebalance on."
     )
@@ -57,6 +76,38 @@ class BaseStrategyParameters(BaseModel):
     rebalancing_strategy_margin: float = Field(
         0.01, description="Margin above which the rebalancing strategy starts acting."
     )
+
+    @field_validator("individual_stop_loss")
+    def check_individual_stop_loss(cls, v: float) -> float:
+        """Validate the individual_stop_loss parameter.
+
+        This validator ensures that the individual_stop_loss is between -1 and 0.
+        """
+        if v < -1 or v >= 0:
+            raise ValueError("individual_stop_loss must be between -1 and 0")
+        return v
+
+    @model_validator(mode="after")
+    def check_initial_allocation_percentages(self):
+        """Validate the initial_allocation_percentages parameter.
+
+        This validator ensures that all values are between 0 and 1 and that the
+        number of elements is equal to the number of initial_allocation_assets.
+        """
+        if len(self.initial_allocation_percentages) != len(
+            self.initial_allocation_assets
+        ):
+            raise ValueError(
+                "initial_allocation_percentages must have the "
+                "same number of elements as initial_allocation_assets."
+            )
+
+        for percentage in self.initial_allocation_percentages:
+            if percentage < 0 or percentage > 1:
+                raise ValueError(
+                    "initial_allocation_percentages must be between 0 and 1"
+                )
+        return self
 
 
 class BaseStrategy(ABC):
@@ -141,6 +192,8 @@ class BaseStrategy(ABC):
         # Child classes must fill self.required_eac
         self.required_eac = []
 
+        self._is_initialized = False
+
     def run_cycle(self, data: MultiLevelMarketData) -> None:
         """Run a single cycle of the strategy.
 
@@ -157,6 +210,10 @@ class BaseStrategy(ABC):
 
         self.preprocess_data()
         self.on_preprocess_data()
+
+        if not self._is_initialized:
+            self.apply_initial_assets_allocation()
+            self._is_initialized = True
 
         self.update_rebalancing()
         self.on_update_rebalancing()
@@ -207,6 +264,37 @@ class BaseStrategy(ABC):
     def preprocess_data(self) -> None:
         """Preprocesses the data to be used in the strategy."""
         pass
+
+    def apply_initial_assets_allocation(self) -> None:
+        """Apply the initial assets allocation to the portfolio."""
+        initial_assets_allocation_orders = []
+
+        # For each exchange where the portfolio has a balance,
+        # allocate the initial assets proportionally to the balance
+        portfolio_balances = self.trading_manager.portfolio.portfolio_currency_balances
+        for exchange in portfolio_balances.keys():
+            for i, asset in enumerate(self.parameters.initial_allocation_assets):
+                qty = (
+                    portfolio_balances[exchange]
+                    * self.parameters.initial_allocation_percentages[i]
+                    / self.risk_manager._current_market_prices[asset]
+                )
+                pair = create_pair(
+                    base_asset=asset,
+                    quote_asset=self.trading_manager.portfolio.portfolio_currency,
+                )
+                order = Order(
+                    pair=pair,
+                    exchange=exchange,
+                    qty=qty,
+                    order_type=OrderType.MARKET,
+                    direction=OrderDirection.LONG,
+                )
+                initial_assets_allocation_orders.append(order)
+
+        self.trading_manager.add_orders(initial_assets_allocation_orders)
+        data = self.data if self.running_mode == RunningMode.BACKTESTING else None
+        self.trading_manager.submit_all_pending_orders(data)
 
     def update_rebalancing(self) -> None:
         """Update the rebalancing for the portfolio by preparing transfers."""

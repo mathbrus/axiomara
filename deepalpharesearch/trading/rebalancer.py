@@ -35,7 +35,6 @@ class Rebalancer:
         self.rebalance_assets = []
         self.rebalancing_strategy = None
         self.rebalancing_strategy_margin = 0.0
-
         self._current_cycle_timestamp = None
 
     def set_rebalance_exchanges(self, rebalance_exchanges: List[str]) -> None:

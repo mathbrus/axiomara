@@ -40,25 +40,6 @@ class SimpleTrendStrategyParameters(BaseStrategyParameters):
         This validator ensures that the lookback period is at least 1,
         as looking back 0 or fewer periods would not make sense for
         trend analysis.
-
-        Args:
-        ----
-            v: The value to validate.
-
-        Returns:
-        -------
-            The validated value.
-
-        Raises:
-        ------
-            ValueError: If the value is less than 1.
-
-        Example:
-        -------
-            >>> params = SimpleTrendStrategyParameters(lookback_periods=5)
-            >>> # This will raise ValueError
-            >>> params = SimpleTrendStrategyParameters(lookback_periods=0)
-
         """
         if v < 1:
             raise ValueError("lookback_periods must be at least 1")

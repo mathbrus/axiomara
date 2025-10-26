@@ -192,11 +192,18 @@ class TradingManager:
                 self.orderbook.change_fee_type(order.id, FeeType.MAKER)
                 continue
 
-            fee = (
-                FEES[order.exchange][order.fee_type]
-                * order.qty
-                * simulated_execution_price
-            )
+            if order.direction == OrderDirection.LONG:
+                fee = (
+                    FEES[order.exchange][order.fee_type]
+                    * order.qty
+                    * simulated_execution_price
+                )
+            elif order.direction == OrderDirection.SHORT:
+                fee = (
+                    FEES[order.exchange][order.fee_type]
+                    * order.qty
+                    / simulated_execution_price
+                )
 
             if self._has_sufficient_funding(order, fee, simulated_execution_price):
                 order.mark_as_filled(
@@ -284,7 +291,7 @@ class TradingManager:
                 available_balance = self.portfolio.get_balance(
                     asset=order.base_asset, exchange=order.exchange
                 )
-                if available_balance >= order.qty + fee:
+                if available_balance >= order.qty:
                     return True
                 else:
                     self.logger.log(
@@ -292,7 +299,7 @@ class TradingManager:
                         order_direction=order.direction,
                         available_balance=available_balance,
                         asset=order.base_asset,
-                        required_amount=order.qty + fee,
+                        required_amount=order.qty,
                     )
                     return False
         elif operation.type == OperationType.TRANSFER:

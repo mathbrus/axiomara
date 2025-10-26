@@ -36,7 +36,7 @@ class ExperimentConfig(BaseModel):
     # Strategy configuration
     strategy_name: str = Field(..., description="Strategy class name")
     strategy_version: str = Field(..., description="Strategy version")
-    strategy_parameters: Dict[str, List[Union[str, int, float, bool]]] = Field(
+    strategy_parameters: Dict[str, List[Union[str, int, float, bool, list]]] = Field(
         ..., description="Strategy parameters"
     )
 
