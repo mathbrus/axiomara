@@ -1,27 +1,55 @@
-This is a prompt to explain how to generate the strategy framework overview documentation.
-The documentation is targeted at readers expecting high quality documentation, and is made by a professional documenter.
-The content must be easy to read an well formatted, so that it can be used on a documentation website.
-Organise the documentation around clear sections and subsections with numbers.
-Favor drawing over text or code. Ensure that the drawings are clear, and logically organised.
+This is a prompt to generate the strategy framework overview documentation.
+The documentation is targeted at experienced developers expecting high quality reference documentation, and is made by a professional documenter.
+The content must be easy to read and well formatted, so that it can be used on a documentation website.
+Organize the documentation around clear sections and subsections with numbers.
+Use proper markdown formatting including code blocks with language specification (```python), collapsible sections for optional/advanced topics, markdown tables for parameter specifications, and anchor links for cross-referencing between sections.
+Favor technical diagrams over text. Include class hierarchy diagrams using Mermaid syntax, sequence diagrams for signal processing, data flow diagrams, and component interaction diagrams. Ensure that the diagrams are clear, and logically organized.
 
 Save the documentation as markdown file in docs/strategy/overview.md.
-In case the markdown file alread exist, evaluate it and adapt what is not relevant anymore.
+In case the markdown file already exists, evaluate it and adapt what is not relevant anymore.
 
-Start by explaining the flow of a strategy:
+Start by documenting the strategy execution flow:
 - strategies are run in "cycles"
-- for each cycle, explain the steps
-- explain the concept of hooks (the "on_xxx" methods)
-- explain the risk management
-- explain the rebalancing
-When making a drawing of the flow, group the individual steps into categories (risk management, ...)
-that can be grouped in distincted colors.
+- for each cycle, document the steps
+- document hook execution order and contracts (the "on_xxx" methods)
+- document the risk management process
+- document the rebalancing process
+When making diagrams of the flow, group the individual steps into categories (risk management, ...)
+that can be grouped in distinct colors.
 
-Then, explain how to create a new strategy:
-- strategies implementations need to inherit from the base strategy class
-- explain that the main implementation part is to define how to generate signals
-- go over the list of the available hooks
-- explain how to add custom strategy logging events using LogKeys such as STRATEGY_CUSTOM_DEBUG
+Then, document the signal-based architecture:
+- strategies generate Signal objects instead of managing orders directly
+- document the Signal class structure (pair, direction, price, qty, exchange, etc.)
+- document how signals are automatically converted to orders by the framework
+- document position sizing within the generate_signals() method
 
-Finally, explain how strategies are added
-- either they are "baked in" under "strategy/example_implementations"
+Then, document the strategy creation process:
+- strategies implementations need to inherit from BaseStrategy class
+- document the BaseStrategyParameters class and how to define custom parameters
+- document parameter validation using Pydantic field_validator decorators
+- document that the main implementation part is to define the generate_signals() method
+- document data access patterns: self.data.get_exchange_pair_combinations() and self.data.get_value_from_candle()
+- document the CandleFocus enum for specifying candle elements (OPEN, HIGH, LOW, CLOSE, VOLUME)
+- document error handling patterns for insufficient data and other exceptions
+- document all available hooks with their execution order
+- document LogKey usage patterns (STRATEGY_CUSTOM_DEBUG, STRATEGY_CUSTOM_INFO, STRATEGY_CUSTOM_WARNING)
+
+Include minimal but complete code examples for each major concept:
+- show parameter validation patterns with actual Pydantic decorators
+- demonstrate error handling patterns with try-catch examples
+- include signal generation examples with proper position sizing
+
+Document performance considerations and best practices:
+- document performance considerations for signal generation
+- include best practices for data access patterns
+- specify memory usage patterns and optimization tips
+- document common anti-patterns to avoid
+
+Create a comprehensive API reference for BaseStrategy methods.
+
+Finally, document how strategies are added:
+- either they are "baked in" under "strategy/example_implementations" with proper directory structure
+- document the directory structure requirements (strategy_name/implementation.py)
+- document the startup process that discovers and loads strategies
 - either they are added through the corresponding backend endpoint
+- document the strategy loading and validation process
