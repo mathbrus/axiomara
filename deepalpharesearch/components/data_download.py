@@ -132,6 +132,7 @@ class DataDownload:
             market_data_type = MarketDataType.REUSED
             rows_count_theoretical = market_data_entry["rows_count_theoretical"]
             is_consistent = market_data_entry["is_consistent"]
+            self.status = MarketDataStatus.SUCCESS
 
         else:
             self.logger.log(
