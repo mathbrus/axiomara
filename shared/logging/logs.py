@@ -27,6 +27,7 @@ class LogKey(Enum):
     DATA_DOWNLOAD_REUSE = "DATA_DOWNLOAD_REUSE"
     DATA_DOWNLOAD_CREATE_NEW = "DATA_DOWNLOAD_CREATE_NEW"
     DATA_DOWNLOAD_COMPLETE = "DATA_DOWNLOAD_COMPLETE"
+    DATA_DOWNLOAD_FAILED_INCONSISTENT = "DATA_DOWNLOAD_FAILED_INCONSISTENT"
     DATA_DOWNLOAD_ERROR = "DATA_DOWNLOAD_ERROR"
     DATA_DOWNLOAD_OVERVIEW = "DATA_DOWNLOAD_OVERVIEW"
     DATA_DOWNLOAD_BATCH = "DATA_DOWNLOAD_BATCH"
@@ -144,6 +145,11 @@ LOG_MESSAGES = {
     LogKey.DATA_DOWNLOAD_COMPLETE: {
         "level": logging.INFO,
         "message": "Market data object {market_data_id} downloaded and persisted.",
+    },
+    LogKey.DATA_DOWNLOAD_FAILED_INCONSISTENT: {
+        "level": logging.WARNING,
+        "message": "Market data object {market_data_id} downloaded but "
+        "is inconsistent.",
     },
     LogKey.DATA_DOWNLOAD_ERROR: {
         "level": logging.ERROR,

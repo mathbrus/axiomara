@@ -40,6 +40,7 @@ class DataDownload:
         rows_count_theoretical: Theoretical number of rows that a
             market data object should have.
         market_data_handler: Handler for market data operations.
+        market_data_id: Unique identifier for the market data object.
         status: Status of the market data download.
 
     """
@@ -74,6 +75,7 @@ class DataDownload:
         self.rows_count_theoretical = self._get_theoretical_rows_count()
 
         self.market_data_handler = MarketDataHandler()
+        self.market_data_id = None
 
         self.config = Config().get_data_download_config()
 
@@ -118,7 +120,10 @@ class DataDownload:
         )
 
         # Verify if we download a new market data object or reuse an existing one
-        if market_data_entry:
+        if (
+            market_data_entry
+            and market_data_entry["status"] == MarketDataStatus.SUCCESS.value
+        ):
             self.logger.log(
                 LogKey.DATA_DOWNLOAD_REUSE,
             )
@@ -138,7 +143,7 @@ class DataDownload:
             rows_count_theoretical = self.rows_count_theoretical
             is_consistent = None
 
-        market_data_id = self.market_data_handler.create_master_table_entry(
+        self.market_data_id = self.market_data_handler.create_master_table_entry(
             exchange=self.exchange,
             pair=self.pair,
             since=self.since,
@@ -153,17 +158,25 @@ class DataDownload:
         if market_data_type == MarketDataType.NEW:
             try:
                 pdf = self._download_market_data()
-                self.market_data_handler.save_data(market_data_id, pdf)
+                self.market_data_handler.save_data(self.market_data_id, pdf)
 
                 metadata = self._get_market_data_metadata(pdf)
-                self.market_data_handler.update_master_table_metadata(
-                    market_data_id, metadata
-                )
 
-                self.status = MarketDataStatus.SUCCESS
-                self.logger.log(
-                    LogKey.DATA_DOWNLOAD_COMPLETE,
-                    market_data_id=market_data_id,
+                if metadata["is_consistent"]:
+                    self.status = MarketDataStatus.SUCCESS
+                    self.logger.log(
+                        LogKey.DATA_DOWNLOAD_COMPLETE,
+                        market_data_id=self.market_data_id,
+                    )
+                else:
+                    self.status = MarketDataStatus.FAILED
+                    self.logger.log(
+                        LogKey.DATA_DOWNLOAD_FAILED_INCONSISTENT,
+                        market_data_id=self.market_data_id,
+                    )
+
+                self.market_data_handler.update_master_table_metadata(
+                    self.market_data_id, metadata
                 )
 
             except Exception as e:
@@ -174,7 +187,7 @@ class DataDownload:
                     exc=True,
                 )
 
-        return market_data_id, self.status
+        return self.market_data_id, self.status
 
     def _download_market_data(self) -> pd.DataFrame:
         """Download OHLCV market data from an exchange.

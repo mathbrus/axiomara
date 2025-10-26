@@ -168,15 +168,15 @@ class Experiment:
                     base_asset=asset,
                     quote_asset=self.experiment_config["portfolio_currency"],
                 )
-                data_download = DataDownload(
+                with DataDownload(
                     exchange=exchange,
                     pair=pair,
                     since=self.experiment_config["since"],
                     until=self.experiment_config["until"],
                     candle_interval=self.experiment_config["candle_interval"],
-                )
-                rmdi, _ = data_download.run()
-                required_market_data_ids.append(rmdi)
+                ) as data_download:
+                    rmdi, _ = data_download.run()
+                    required_market_data_ids.append(rmdi)
 
             self.logger.log(
                 LogKey.EXPERIMENT_BENCHMARK_DATA_DOWNLOAD,
