@@ -168,11 +168,13 @@ class TradingManager:
         For each submitted order:
 
         1. Verifies if order is in execution territory and determines execution price
-        2. Checks if there is sufficient funding
-        3. Cancels order if there is insufficient funding
-        4. Fills order if there is sufficient funding
-        5. Updates the portfolio balances
-        6. Removes handled orders from the orderbook
+        2. Changes trading fee type to maker if order is not in execution territory and
+        continues to next order.
+        3. Checks if there is sufficient funding
+        4. Cancels order if there is insufficient funding
+        5. Fills order if there is sufficient funding
+        6. Updates the portfolio balances
+        7. Removes handled orders from the orderbook
 
         Args:
         ----
