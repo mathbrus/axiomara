@@ -3,7 +3,7 @@ import logging
 import time
 from typing import List
 
-from deepalpharesearch.trading.performance import Performance
+from deepalpharesearch.trading.performance import BenchmarkPerformance
 from deepalpharesearch.utils import int_timestamp_to_datetime
 from shared.postgres.operations import (
     insert_into_table,
@@ -20,11 +20,12 @@ logger = logging.getLogger(__name__)
 
 
 class ExperimentDataHandler:
-    """Handler for managing interactions with experiment data.
+    """Handles all interactions with experiment data storage and retrieval.
 
     This class provides methods for storing and retrieving experiment-level
     data. It manages database interactions for experiment tracking and
-    metadata storage.
+    metadata storage, providing a unified interface for experiment data
+    operations.
 
     Attributes
     ----------
@@ -95,7 +96,9 @@ class ExperimentDataHandler:
             metadata=self.metadata,
         )
 
-    def persist_benchmark_performance_data(self, performance: Performance) -> None:
+    def persist_benchmark_performance_data(
+        self, performance: BenchmarkPerformance
+    ) -> None:
         """Persist the benchmark performance data to the database."""
         insert_into_table(
             table_type=TableType.BENCHMARK_PERFORMANCE,

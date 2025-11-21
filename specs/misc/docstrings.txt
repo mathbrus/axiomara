@@ -1,0 +1,6 @@
+This is a prompt to generate and/or adapt docstrings for all public methods, functions and classes.
+Only consider Python files.
+Define the standards by looking at the current docstrings. Figure out which docstrings differ from the standard.
+Especially, verify that all docstrings have complete attributes, arguments and returns sections where needed.
+Make sure that only public attributes are documented.
+The goal is 100% compliant docstrings, so make sure that you analysed all Python files.

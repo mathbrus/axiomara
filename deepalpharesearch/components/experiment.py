@@ -1,39 +1,45 @@
 import logging
 
-from deepalpharesearch.components.backtester import Backtester
-from deepalpharesearch.components.datadownloader import DataDownloader
+from deepalpharesearch.components.data_download import DataDownload
+from deepalpharesearch.components.trial import Trial
 from deepalpharesearch.data_handlers.market_data_handler import MarketDataHandler
 from deepalpharesearch.data_handlers.experiment_data_handler import (
     ExperimentDataHandler,
 )
 from deepalpharesearch.trading.enums import CandleFocus
-from deepalpharesearch.trading.performance import Performance
-from deepalpharesearch.trading.utils import split_pair
+from deepalpharesearch.trading.performance import BenchmarkPerformance
+from deepalpharesearch.trading.utils import create_pair
 from deepalpharesearch.utils import (
     generate_random_id,
     iso8601_to_unix,
     candle_interval_to_unix,
 )
+from shared.logging.event_logger import EventLogger
+from shared.logging.logs import LogKey
 from shared.types.data import ExperimentStatus, TrialStatus
 
 logger = logging.getLogger(__name__)
 
 
-class Experimenter:
-    """A class to manage and run experiments.
+class Experiment:
+    """Manages and executes trading strategy experiments with multiple trials.
 
-    Handles the execution of trading strategy experiments with multiple trials.
+    This class handles the execution of trading strategy experiments with multiple
+    trials, managing the experiment lifecycle from data preparation through
+    trial execution and results collection. It coordinates between different
+    data handlers and manages the overall experiment workflow.
 
     Attributes
     ----------
-        experiment_config : Dictionary containing the experiment config.
+        logger: The event logger for recording experiment operations.
+        experiment_config: Dictionary containing the experiment configuration.
         experiment_id: Unique identifier for the experiment.
         experiment_data_handler: Handler for experiment data storage.
         market_data_handler: Handler for market data storage.
-        data: Market data.
-        benchmark_data: Benchmark data.
-        benchmark_exchange: Exchange of the benchmark.
-        benchmark_pair: Pair of the benchmark.
+        data: Market data for the experiment.
+        benchmark_data: Benchmark data for performance comparison.
+        benchmark_exchange: Exchange used for the benchmark.
+        benchmark_asset: Asset used for the benchmark.
         status: Status of the experiment.
         test_mode: Whether to run in test mode.
 
@@ -45,8 +51,9 @@ class Experimenter:
         strategy_name: str,
         strategy_version: str,
         strategy_parameters: dict,
-        exchange_pairs: dict,
-        benchmark: tuple[str, str],
+        trading_eac: list,
+        benchmark_eac: tuple,
+        portfolio_currency: str,
         since: str,
         until: str,
         candle_interval: str,
@@ -55,7 +62,7 @@ class Experimenter:
         max_backtesting_cycles: int,
         test_mode: bool = False,
     ):
-        """Initialize the experimenter.
+        """Initialize the experiment.
 
         Args:
         ----
@@ -63,12 +70,13 @@ class Experimenter:
             strategy_name: Name of the strategy to use.
             strategy_version: Version of the strategy to use.
             strategy_parameters: Parameters of the strategy.
-            exchange_pairs: Dictionary of exchange and pair names to trade.
-            benchmark: Tuple of exchange and pair names for the benchmark.
+            trading_eac: List of exchange and asset symbols tuples relevant for trading.
+            benchmark_eac: Tuple of exchange and asset symbol that is used as benchmark.
+            portfolio_currency: Portfolio currency.
             since: Start time in ISO8601 format.
             until: End time in ISO8601 format.
             candle_interval: Candle interval in milliseconds.
-            initial_investment: Initial investment dict.
+            initial_investment: Initial investment per exchange in portfolio currency.
             backtesting_cycle_window: Backtesting cycle window in milliseconds.
             max_backtesting_cycles: Maximum number of backtesting cycles.
             test_mode: Whether to run in test mode.
@@ -80,6 +88,7 @@ class Experimenter:
                 the backtesting cycle window is smaller than the candle interval.
 
         """
+        self.logger = EventLogger(logger)
         self.test_mode = test_mode
 
         self.experiment_config = {
@@ -87,8 +96,9 @@ class Experimenter:
             "strategy_name": strategy_name,
             "strategy_version": strategy_version,
             "strategy_parameters": strategy_parameters,
-            "exchange_pairs": exchange_pairs,
-            "benchmark": benchmark,
+            "trading_eac": trading_eac,
+            "benchmark_eac": benchmark_eac,
+            "portfolio_currency": portfolio_currency,
             "since": since,
             "until": until,
             "start_ts": iso8601_to_unix(since),
@@ -148,33 +158,46 @@ class Experimenter:
             required_market_data_ids = ["TEST_MARKET_DATA_OBJECT_ID"]
             benchmark_market_data_id = "TEST_BENCHMARK_MARKET_DATA_OBJECT_ID"
         else:
-            logger.info("Downloading market data required for the experiment ...")
+            self.logger.log(
+                LogKey.EXPERIMENT_DATA_DOWNLOAD, experiment_id=self.experiment_id
+            )
 
             required_market_data_ids = []
-            for exchange, pair in self.experiment_config["exchange_pairs"].items():
-                data_downloader = DataDownloader(
+            for exchange, asset in self.experiment_config["trading_eac"]:
+                pair = create_pair(
+                    base_asset=asset,
+                    quote_asset=self.experiment_config["portfolio_currency"],
+                )
+                with DataDownload(
                     exchange=exchange,
                     pair=pair,
                     since=self.experiment_config["since"],
                     until=self.experiment_config["until"],
                     candle_interval=self.experiment_config["candle_interval"],
-                )
-                rmdi, _ = data_downloader.run()
-                required_market_data_ids.append(rmdi)
+                ) as data_download:
+                    rmdi, _ = data_download.run()
+                    required_market_data_ids.append(rmdi)
 
-            logger.info("Downloading market data required for the benchmark ...")
+            self.logger.log(
+                LogKey.EXPERIMENT_BENCHMARK_DATA_DOWNLOAD,
+                experiment_id=self.experiment_id,
+            )
 
-            self.benchmark_exchange = self.experiment_config["benchmark"][0]
-            self.benchmark_pair = self.experiment_config["benchmark"][1]
+            self.benchmark_exchange = self.experiment_config["benchmark_eac"][0]
+            self.benchmark_asset = self.experiment_config["benchmark_eac"][1]
+            benchmark_pair = create_pair(
+                base_asset=self.benchmark_asset,
+                quote_asset=self.experiment_config["portfolio_currency"],
+            )
 
-            data_downloader = DataDownloader(
+            data_download = DataDownload(
                 exchange=self.benchmark_exchange,
-                pair=self.benchmark_pair,
+                pair=benchmark_pair,
                 since=self.experiment_config["since"],
                 until=self.experiment_config["until"],
                 candle_interval=self.experiment_config["candle_interval"],
             )
-            benchmark_market_data_id, _ = data_downloader.run()
+            benchmark_market_data_id, _ = data_download.run()
 
         # Load data (use the list for actual data loading)
         data = self.market_data_handler.load_data(
@@ -189,23 +212,26 @@ class Experimenter:
 
     def _compute_performance_of_benchmark(self):
         """Compute the performance of the benchmark."""
-        benchmark_performance = Performance(initial_investment=1.0)
+        benchmark_performance = BenchmarkPerformance(initial_investment=1.0)
 
         for i in range(self.benchmark_data.shape[0]):
 
+            benchmark_pair = create_pair(
+                base_asset=self.benchmark_asset,
+                quote_asset=self.experiment_config["portfolio_currency"],
+            )
             timestamp, _ = self.benchmark_data.get_value_from_candle(
                 exchange=self.benchmark_exchange,
-                pair=self.benchmark_pair,
+                pair=benchmark_pair,
                 candle_focus=CandleFocus.CLOSE.value,  # Irrelevant
                 index=i,
             )
 
-            benchmark_currency = split_pair(self.benchmark_pair)[0]
-
             benchmark_performance.add_snapshot(
-                self.benchmark_data.get_current_usdt_market_prices(i)[
-                    benchmark_currency
-                ],
+                self.benchmark_data.get_current_market_prices(
+                    portfolio_currency=self.experiment_config["portfolio_currency"],
+                    index=i,
+                )[self.benchmark_asset],
                 timestamp=timestamp,
             )
 
@@ -216,7 +242,7 @@ class Experimenter:
     def _run_trial(self, trial_id: str, params: dict) -> TrialStatus:
         """Run a single trial of the experiment.
 
-        Creates and runs a Backtester instance for a single trial with
+        Creates and runs a Trial instance for a single trial with
         specific strategy parameters.
 
         Args:
@@ -230,14 +256,14 @@ class Experimenter:
             A tuple of (status, traceback_message)
 
         """
-        with Backtester(
+        with Trial(
             experiment_config=self.experiment_config,
             experiment_id=self.experiment_id,
             trial_id=trial_id,
             trial_parameters=params,
             data=self.data,
-        ) as backtester:
-            trial_status, traceback_message = backtester.run()
+        ) as trial:
+            trial_status, traceback_message = trial.run()
 
         return trial_status, traceback_message
 
@@ -246,7 +272,7 @@ class Experimenter:
 
         This method executes the experiment by running multiple trials with
         different parameter combinations. Each trial is executed using a
-        Backtester instance with its own unique trial ID.
+        Trial instance with its own unique trial ID.
 
         Note:
         ----
@@ -254,7 +280,7 @@ class Experimenter:
             for each strategy parameter.
 
         """
-        logger.info(f"Starting experiment {self.experiment_id} ...")
+        self.logger.log(LogKey.EXPERIMENT_START, experiment_id=self.experiment_id)
 
         traceback_messages = []
 
@@ -274,20 +300,25 @@ class Experimenter:
                     if self.test_mode
                     else generate_random_id()
                 )
-                logger.info(
-                    f"Launching backtester for trial {trial_id} "
-                    f"with parameters {params}"
+                self.logger.log(
+                    LogKey.EXPERIMENT_SPAWN_TRIAL, trial_id=trial_id, params=params
                 )
                 trial_status, traceback_message = self._run_trial(trial_id, params)
                 if trial_status == TrialStatus.FAILED:
                     self.status = ExperimentStatus.FAILED
                     traceback_messages.append(traceback_message)
 
-            logger.debug("Computing performance of benchmark...")
             self._compute_performance_of_benchmark()
-            logger.info("Experiment completed.")
+            self.logger.log(
+                LogKey.EXPERIMENT_COMPLETE, experiment_id=self.experiment_id
+            )
         except Exception as e:
-            logger.exception(f"Error during experiment execution. {e}")
+            self.logger.log(
+                LogKey.EXPERIMENT_ERROR,
+                experiment_id=self.experiment_id,
+                error=e,
+                exc=True,
+            )
             self.status = ExperimentStatus.FAILED
 
         return self.status, traceback_messages

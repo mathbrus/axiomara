@@ -11,6 +11,8 @@ from deepalpharesearch.utils import (
     datetime_to_unix,
     iso8601_to_unix,
 )
+from shared.logging.event_logger import EventLogger
+from shared.logging.logs import LogKey
 from shared.postgres.table_types import TableType
 from shared.postgres.utils import MODEL_MAP
 from shared.types.data import MarketDataType, MarketDataStatus
@@ -18,13 +20,19 @@ from shared.types.data import MarketDataType, MarketDataStatus
 logger = logging.getLogger(__name__)
 
 
-class DataDownloader:
-    """A class to handle downloading and storing of market data.
+class DataDownload:
+    """Handles downloading and storing of market data from exchanges.
+
+    This class manages the process of downloading market data from exchanges,
+    including OHLCV candle data, and storing it in the appropriate data stores.
+    It provides methods for data validation, download management, and storage
+    operations.
 
     Attributes
     ----------
+        logger: The event logger for recording data download operations.
         exchange: Exchange to download data from.
-        pairs: Trading pair to download.
+        pairs: Trading pair to download data for.
         since: Start time for data download in ISO 8601 format.
         until: End time for data download in ISO 8601 format.
         candle_interval: Interval for OHLCV candles (e.g., '1m', '1h', '1d').
@@ -32,6 +40,7 @@ class DataDownloader:
         rows_count_theoretical: Theoretical number of rows that a
             market data object should have.
         market_data_handler: Handler for market data operations.
+        market_data_id: Unique identifier for the market data object.
         status: Status of the market data download.
 
     """
@@ -44,7 +53,7 @@ class DataDownloader:
         until: str,
         candle_interval: str,
     ) -> None:
-        """Initialize the data downloader.
+        """Initialize the data download.
 
         Args:
         ----
@@ -55,6 +64,8 @@ class DataDownloader:
             candle_interval: Interval for OHLCV candles (e.g., '1m', '1h', '1d').
 
         """
+        self.logger = EventLogger(logger)
+
         self.exchange = exchange
         self.pair = pair
         self.since = since
@@ -64,8 +75,9 @@ class DataDownloader:
         self.rows_count_theoretical = self._get_theoretical_rows_count()
 
         self.market_data_handler = MarketDataHandler()
+        self.market_data_id = None
 
-        self.config = Config().get_data_downloader_config()
+        self.config = Config().get_data_download_config()
 
         self.status = None
 
@@ -90,12 +102,13 @@ class DataDownloader:
             The market data object unique identifier.
 
         """
-        logger.info(
-            f"Creating market data object for pair: {self.pair}, "
-            f"on exchange {self.exchange}, "
-            f"since {self.since}, "
-            f"until {self.until}, "
-            f"with a candle_interval: '{self.candle_interval}'."
+        self.logger.log(
+            LogKey.DATA_DOWNLOAD_START,
+            pair=self.pair,
+            exchange=self.exchange,
+            since=self.since,
+            until=self.until,
+            candle_interval=self.candle_interval,
         )
 
         market_data_entry = self.market_data_handler.get_master_table_entry(
@@ -107,24 +120,31 @@ class DataDownloader:
         )
 
         # Verify if we download a new market data object or reuse an existing one
-        if market_data_entry:
-            logger.info("A compatible market data object already exists, reusing it.")
-            print(market_data_entry)
+        if (
+            market_data_entry
+            and market_data_entry["status"] == MarketDataStatus.SUCCESS.value
+        ):
+            self.logger.log(
+                LogKey.DATA_DOWNLOAD_REUSE,
+            )
 
             table_id = market_data_entry["table_id"]
             market_data_type = MarketDataType.REUSED
             rows_count_theoretical = market_data_entry["rows_count_theoretical"]
             is_consistent = market_data_entry["is_consistent"]
+            self.status = MarketDataStatus.SUCCESS
 
         else:
-            logger.info("No compatible market data object found, creating a new one.")
+            self.logger.log(
+                LogKey.DATA_DOWNLOAD_CREATE_NEW,
+            )
 
             table_id = None
             market_data_type = MarketDataType.NEW
             rows_count_theoretical = self.rows_count_theoretical
             is_consistent = None
 
-        market_data_id = self.market_data_handler.create_master_table_entry(
+        self.market_data_id = self.market_data_handler.create_master_table_entry(
             exchange=self.exchange,
             pair=self.pair,
             since=self.since,
@@ -139,21 +159,36 @@ class DataDownloader:
         if market_data_type == MarketDataType.NEW:
             try:
                 pdf = self._download_market_data()
-                self.market_data_handler.save_data(market_data_id, pdf)
+                self.market_data_handler.save_data(self.market_data_id, pdf)
 
                 metadata = self._get_market_data_metadata(pdf)
-                self.market_data_handler.update_master_table_metadata(
-                    market_data_id, metadata
-                )
 
-                self.status = MarketDataStatus.SUCCESS
-                logger.info("Data downloaded and persisted successfully.")
+                if metadata["is_consistent"]:
+                    self.status = MarketDataStatus.SUCCESS
+                    self.logger.log(
+                        LogKey.DATA_DOWNLOAD_COMPLETE,
+                        market_data_id=self.market_data_id,
+                    )
+                else:
+                    self.status = MarketDataStatus.FAILED
+                    self.logger.log(
+                        LogKey.DATA_DOWNLOAD_FAILED_INCONSISTENT,
+                        market_data_id=self.market_data_id,
+                    )
+
+                self.market_data_handler.update_master_table_metadata(
+                    self.market_data_id, metadata
+                )
 
             except Exception as e:
                 self.status = MarketDataStatus.FAILED
-                logger.exception(f"Error downloading and persisting data: {e}")
+                self.logger.log(
+                    LogKey.DATA_DOWNLOAD_ERROR,
+                    error=e,
+                    exc=True,
+                )
 
-        return market_data_id, self.status
+        return self.market_data_id, self.status
 
     def _download_market_data(self) -> pd.DataFrame:
         """Download OHLCV market data from an exchange.
@@ -184,16 +219,22 @@ class DataDownloader:
         total_rows_needed = self.rows_count_theoretical
         num_batches = (total_rows_needed) // batch_size + 1  # Floor division
 
-        logger.debug(
-            f"Downloading {total_rows_needed} rows in "
-            f"{num_batches} batches of max {batch_size} rows each"
+        self.logger.log(
+            LogKey.DATA_DOWNLOAD_OVERVIEW,
+            total_rows_needed=total_rows_needed,
+            num_batches=num_batches,
+            batch_size=batch_size,
         )
 
         all_data = []
         current_since = exchange.parse8601(self.since)
 
         for batch_num in range(num_batches):
-            logger.debug(f"Downloading batch {batch_num + 1}/{num_batches}")
+            self.logger.log(
+                LogKey.DATA_DOWNLOAD_BATCH,
+                batch_num=batch_num + 1,
+                num_batches=num_batches,
+            )
 
             data = exchange.fetch_ohlcv(
                 symbol=self.pair,
@@ -211,8 +252,10 @@ class DataDownloader:
                 current_since = last_timestamp + self.candle_interval_ts
 
             else:
-                logger.warning(
-                    f"No data returned for batch {batch_num + 1}, stopping pagination"
+                self.logger.log(
+                    LogKey.DATA_DOWNLOAD_BATCH_NO_DATA,
+                    batch_num=batch_num + 1,
+                    num_batches=num_batches,
                 )
                 break
 
@@ -225,8 +268,6 @@ class DataDownloader:
         columns = MODEL_MAP.get(TableType.MARKET_DATA).get_column_names()
         dataframe = pd.DataFrame(all_data, columns=columns)
         dataframe["timestamp"] = pd.to_datetime(dataframe["timestamp"], unit="ms")
-
-        logger.debug(f"Downloaded {len(dataframe)} rows of market data in total.")
 
         return dataframe
 
@@ -259,16 +300,20 @@ class DataDownloader:
         end_ts = iso8601_to_unix(self.until)
 
         if abs(first_ts - start_ts) > candle_interval_ts:
-            logger.debug(
-                f"The first timestamp ({first_ts}) is not close enough to the "
-                f"start_ts ({start_ts}), considering the candle_interval"
+            self.logger.log(
+                LogKey.DATA_DOWNLOAD_INCONSISTENCY_FIRST_TS,
+                first_ts=first_ts,
+                start_ts=start_ts,
+                candle_interval_ts=candle_interval_ts,
             )
             return False
 
         if abs(last_ts - end_ts) > candle_interval_ts:
-            logger.debug(
-                f"The last timestamp ({last_ts}) is not close enough to the "
-                f"end_ts ({end_ts}), considering the candle_interval"
+            self.logger.log(
+                LogKey.DATA_DOWNLOAD_INCONSISTENCY_LAST_TS,
+                last_ts=last_ts,
+                end_ts=end_ts,
+                candle_interval_ts=candle_interval_ts,
             )
             return False
 

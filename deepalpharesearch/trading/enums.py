@@ -1,6 +1,26 @@
 from enum import Enum
 
 
+class TradingFeeType(Enum):
+    """Type of trading fee for an order.
+
+    This enum represents the different types of trading fees
+    that can be applied to an order.
+
+    Attributes
+    ----------
+        MAKER (str): Maker fee.
+        TAKER (str): Taker fee.
+
+    """
+
+    MAKER = "maker"
+    TAKER = "taker"
+
+    def __str__(self):
+        return f"{self.name.lower()}"
+
+
 class CandleFocus(Enum):
     """Elements of an OHLCV (Open, High, Low, Close, Volume) candle.
 
@@ -28,18 +48,19 @@ class CandleFocus(Enum):
         return f"{self.name.lower()}"
 
 
-class OrderStatus(Enum):
-    """Status of a trading order in its lifecycle.
+class OperationStatus(Enum):
+    """Status of a trading operation in its lifecycle.
 
-    This enum represents the different states an order can be in,
-    from its creation to its final state (filled or canceled).
+    This enum represents the different states a trading operation can be in,
+    from its creation to its final state (filled or canceled). Used for
+    orders, transfers, and other trading operations.
 
     Attributes
     ----------
-        PENDING (str): Order has been created but not yet submitted.
-        SUBMITTED (str): Order has been submitted to the exchange.
-        FILLED (str): Order has been completely filled.
-        CANCELED (str): Order has been canceled before being filled.
+        PENDING (str): Operation has been created but not yet submitted.
+        SUBMITTED (str): Operation has been submitted to the exchange.
+        FILLED (str): Operation has been completely filled.
+        CANCELED (str): Operation has been canceled before being filled.
 
     """
 
@@ -52,21 +73,21 @@ class OrderStatus(Enum):
         return f"{self.name.lower()}"
 
 
-class OrderDirection(Enum):
-    """Direction of a trading order.
+class OrderSide(Enum):
+    """Side of a trading order.
 
-    This enum represents whether an order is to buy (long) or
-    sell (short) an asset.
+    This enum represents whether an order is to buy or
+    sell an asset.
 
     Attributes
     ----------
-        LONG (str): Buy order, expecting price to increase.
-        SHORT (str): Sell order, expecting price to decrease.
+        BUY (str): Buy order.
+        SELL (str): Sell order.
 
     """
 
-    LONG = "long"
-    SHORT = "short"
+    BUY = "buy"
+    SELL = "sell"
 
     def __str__(self):
         return f"{self.name.lower()}"
@@ -109,6 +130,45 @@ class OrderTIF(Enum):
 
     GTC = "gtc"
     day = "day"
+
+    def __str__(self):
+        return f"{self.name.lower()}"
+
+
+class RunningMode(Enum):
+    """Running mode of the strategy.
+
+    This enum represents the different modes in which the strategy can run.
+    """
+
+    BACKTESTING = "backtesting"
+    LIVE = "live"
+
+    def __str__(self):
+        return f"{self.name.lower()}"
+
+
+class RebalancingStrategy(Enum):
+    """Rebalancing strategy of the strategy.
+
+    This enum represents the different strategies to use for base currency rebalancing.
+    """
+
+    UNIFORM = "uniform"
+    NONE = "none"
+
+    def __str__(self):
+        return f"{self.name.lower()}"
+
+
+class OperationType(Enum):
+    """Operation type.
+
+    This enum represents the different possible operation types.
+    """
+
+    ORDER = "order"
+    TRANSFER = "transfer"
 
     def __str__(self):
         return f"{self.name.lower()}"

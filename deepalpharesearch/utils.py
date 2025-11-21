@@ -1,5 +1,14 @@
+from collections import defaultdict
 from datetime import datetime, timezone
 import secrets
+
+
+class NestedDict(defaultdict):
+    """A 2-level defaultdict implementation for 2-level data storage."""
+
+    def __init__(self):
+        """Initialize a 2-level defaultdict."""
+        super().__init__(dict)  # second level is just a plain dict
 
 
 def iso8601_to_unix(iso_string: str) -> int:
@@ -71,6 +80,12 @@ def candle_interval_to_unix(candle_interval: str) -> int:
         return time_value * 60 * 1000
     elif time_unit == "h":
         return time_value * 60 * 60 * 1000
+    elif time_unit == "d":
+        return time_value * 24 * 60 * 60 * 1000
+    elif time_unit == "w":
+        return time_value * 7 * 24 * 60 * 60 * 1000
+    elif time_unit == "M":
+        return time_value * 30 * 24 * 60 * 60 * 1000  # Approximate month
     raise ValueError(f"Invalid candle interval: {candle_interval}")
 
 

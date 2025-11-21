@@ -1,0 +1,24 @@
+This is a prompt to generate unit tests for the trading module of the trading engine.
+The module can be found under deepalpharesearch/trading. Aim for high test coverage.
+
+Save the test files under tests/engine/trading.
+
+There should be a test file for each python file in the module, minus the exceptions listed below.
+In case a certain test file already exists,
+then you must verify each test to see if it is still relevant, and adapt it if needed.
+
+Files to ignore:
+- enums
+- exceptions
+- fees
+- utils
+
+Every test should follow the AAA pattern (arrange, act, assert) and should isolate units of logic.
+Focus on behavior, not internal logic. Tests must ensure that the result is correct.
+
+For repeated setup logic, use small setup helpers or fixtures.
+
+Ignore any testing of logging.
+
+Finally, after any changes, reflect on the value of the tests. Are they all useful ? Are
+there some useless tests ? If something needs to be changed, then change it.

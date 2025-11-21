@@ -12,7 +12,7 @@ from deepalpharesearch.exceptions import (
     StrategyMetadataGenerationError,
     StrategyMetadataInsertionError,
 )
-from deepalpharesearch.strategy.strategy import Strategy, BaseStrategyParameters
+from deepalpharesearch.strategy.strategy import BaseStrategy, BaseStrategyParameters
 from deepalpharesearch.utils import generate_random_id
 from shared.minio.operations import upload_file
 from shared.minio.utils import read_strategy_from_object_store_as_text
@@ -25,7 +25,24 @@ OBJECT_STORE_STRATEGIES_DIR = os.environ["OBJECT_STORE_STRATEGIES_DIR"]
 
 
 class StrategyDataHandler:
-    """Handler for managing interactions with strategy data."""
+    """Handles all interactions with strategy data storage and retrieval.
+
+    This class provides methods for loading, storing, and managing strategy data
+    including strategy classes, metadata, and code. It interfaces with both the
+    database and object storage systems to provide a unified interface for
+    strategy data operations.
+
+    Attributes
+    ----------
+        raw_code: The raw Python code of the strategy.
+        strategy_class: The loaded strategy class object.
+        name: The name of the strategy.
+        version: The version of the strategy.
+        strategy_metadata: The extracted metadata from the strategy.
+        engine: The database engine for data operations.
+        db_metadata: The database metadata for table operations.
+
+    """
 
     def __init__(
         self,
@@ -57,7 +74,7 @@ class StrategyDataHandler:
         raw_code: str = None,
         name: str = None,
         version: str = None,
-    ) -> Strategy:
+    ) -> BaseStrategy:
         """Load the strategy class.
 
         Args:
@@ -96,8 +113,8 @@ class StrategyDataHandler:
             for obj in namespace.values():
                 if (
                     inspect.isclass(obj)
-                    and issubclass(obj, Strategy)
-                    and obj is not Strategy
+                    and issubclass(obj, BaseStrategy)
+                    and obj is not BaseStrategy
                 ):
                     self.strategy_class = obj
                 if (

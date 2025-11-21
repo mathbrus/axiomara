@@ -4,18 +4,19 @@ import traceback
 from deepalpharesearch.data_handlers.trial_data_handler import TrialDataHandler
 from deepalpharesearch.data.market_data import MultiLevelMarketData
 from deepalpharesearch.data_handlers.strategy_data_handler import StrategyDataHandler
-from deepalpharesearch.trading.engine import TradingEngine
-from deepalpharesearch.trading.order_book import Orderbook
-from deepalpharesearch.trading.performance import Performance
-from deepalpharesearch.trading.wallet import Wallet
+from deepalpharesearch.trading.enums import RunningMode
+from deepalpharesearch.trading.performance import TrialPerformance
+from deepalpharesearch.trading.portfolio import Portfolio
+from shared.logging.event_logger import EventLogger
+from shared.logging.logs import LogKey
 from shared.logging.utils import prepare_trial_logging
 from shared.types.data import TrialStatus
 
 logger = logging.getLogger(__name__)
 
 
-class Backtester:
-    """Backtester class that runs the backtest for a given trial.
+class Trial:
+    """Trial class that runs the backtest for a given trial.
 
     This class manages the backtesting process for trading strategies, including
     strategy execution, order management, and performance tracking.
@@ -24,15 +25,16 @@ class Backtester:
 
     Attributes
     ----------
+        logger: Logger.
+        logs_handler: Logs handler.
+        traceback_handler: Traceback handler.
+        traceback_logger: Traceback logger.
         experiment_config: The experiment configuration.
         complete_market_data: The complete market data.
         trial_parameters: The strategy parameters values for the trial.
         trial_id: The ID of the trial.
         strategy: The trading strategy instance.
-        wallet: The trading wallet.
-        orderbook: The order book.
-        trading_engine: The trading engine.
-        performance: The performance tracker.
+        performance: The trial performance util.
         trial_data_handler: The trial data handler.
         status: The status of the trial.
 
@@ -46,7 +48,7 @@ class Backtester:
         trial_parameters: dict,
         data: MultiLevelMarketData,
     ):
-        """Initialize the backtester with configuration and experiment details.
+        """Initialize the trial with configuration and experiment details.
 
         Args:
         ----
@@ -57,8 +59,9 @@ class Backtester:
             data: The market data.
 
         """
+        self.logger = EventLogger(logger)
         self.logs_handler, self.traceback_handler, self.traceback_logger = (
-            prepare_trial_logging(trial_id, logger)
+            prepare_trial_logging(trial_id, self.logger.logger)
         )
 
         self.experiment_config = experiment_config
@@ -74,22 +77,9 @@ class Backtester:
             experiment_id=experiment_id,
         )
 
-        # Initialize trading components
-        self.wallet = Wallet(
-            initial_balances=self.experiment_config["initial_investment"]
-        )
-
-        # Initialize trading engine
-        self.orderbook = Orderbook()
-        self.trading_engine = TradingEngine(
-            orderbook=self.orderbook, wallet=self.wallet
-        )
-
-        self.performance = Performance(
-            initial_investment=self.wallet.get_total_value(
-                market_prices=self.complete_market_data.get_current_usdt_market_prices(
-                    index=0
-                )
+        self.performance = TrialPerformance(
+            initial_investment=sum(
+                self.experiment_config["initial_investment"].values()
             )
         )
 
@@ -102,16 +92,34 @@ class Backtester:
             name=self.experiment_config["strategy_name"],
             version=self.experiment_config["strategy_version"],
         )
+
+        portfolio = Portfolio(
+            initial_balances=self.experiment_config["initial_investment"],
+            portfolio_currency=self.experiment_config["portfolio_currency"],
+        )
+
         self.strategy = strategy_class(
-            exchange_pairs=self.experiment_config["exchange_pairs"],
+            portfolio=portfolio,
+            running_mode=RunningMode.BACKTESTING,
             **self.trial_parameters,
         )
+
+    def _validate_data(self):
+        """Validate the EAC's."""
+        for eac in self.strategy.required_eac:
+            if eac not in self.experiment_config["trading_eac"]:
+                raise ValueError(
+                    f"EAC {eac} is required by strategy ",
+                    "but is not available in the data.",
+                )
 
     def _setup_logging(self):
         """Setup the logging for the backtesting process."""
         if self.logs_handler is not None:  # Not in test mode
-            self.strategy.logger.addHandler(self.logs_handler)
-            self.trading_engine.logger.addHandler(self.logs_handler)
+            self.strategy.logger.logger.addHandler(self.logs_handler)
+            self.strategy.trading_manager.logger.logger.addHandler(self.logs_handler)
+            self.strategy.risk_manager.logger.logger.addHandler(self.logs_handler)
+            self.strategy.rebalancer.logger.logger.addHandler(self.logs_handler)
 
     def run(self) -> tuple[TrialStatus, str]:
         """Run the backtesting simulation.
@@ -119,8 +127,7 @@ class Backtester:
         This method executes the backtesting process by:
         1. Iterating through the configured number of backtesting cycles
         2. Running the strategy at each cycle
-        3. Executing orders through the trading engine
-        4. Tracking performance metrics
+        3. Tracking performance metrics
 
         The backtesting process continues until either:
         - The maximum number of backtesting cycles is reached
@@ -131,13 +138,14 @@ class Backtester:
             A tuple of (status, traceback_message)
 
         """
-        logger.info("Starting backtesting...")
+        self.logger.log(LogKey.TRIAL_START, trial_id=self.trial_id)
 
         try:
 
             self.trial_data_handler.insert_trial()
             self._load_strategy()
             self._setup_logging()
+            self._validate_data()
 
             start_ts = self.experiment_config["start_ts"]
             backtesting_cycle_window = self.experiment_config[
@@ -147,9 +155,13 @@ class Backtester:
 
             for i in range(1, max_backtesting_cycles):
 
-                logger.debug(f"Backtesting iteration number : {i}")
-
                 current_timestamp = start_ts + i * backtesting_cycle_window
+
+                self.logger.log(
+                    LogKey.TRIAL_START_CYCLE,
+                    cycle=i,
+                    current_timestamp=current_timestamp,
+                )
 
                 current_timestamp = min(
                     current_timestamp, self.complete_market_data.last_timestamp
@@ -159,40 +171,25 @@ class Backtester:
                     timestamp_to=current_timestamp
                 )
 
-                new_orders = self.strategy.run(
-                    data=masked_market_data, timestamp=current_timestamp
-                )
+                self.strategy.run_cycle(data=masked_market_data)
 
-                logger.debug(f"New orders for cycle {i}: {new_orders}")
-
-                # TODO avoid this loop by adding a method to add multiple orders at once
-                for new_order in new_orders:
-                    self.orderbook.add_order(new_order)
-
-                self.trading_engine.execute_and_clear_orderbook(
-                    timestamp=current_timestamp
-                )
-
-                self.performance.add_snapshot(
-                    self.wallet.get_total_value(
-                        market_prices=masked_market_data.get_current_usdt_market_prices()
-                    ),
-                    current_timestamp,
-                )
+                self._write_metrics_logs(timestamp=current_timestamp)
 
                 if current_timestamp == self.complete_market_data.last_timestamp:
-                    logger.debug(
-                        "Reached the end of the market data, stopping backtesting."
+                    self.logger.log(
+                        LogKey.TRIAL_END_DATA_REACHED,
                     )
                     break
 
-            logger.info("Backtesting completed successfully.")
+            self.logger.log(LogKey.TRIAL_COMPLETE, trial_id=self.trial_id)
 
             self.status = TrialStatus.SUCCESS
             traceback_message = None
 
         except Exception as e:
-            logger.error(f"Trial {self.trial_id} failed. {e}")
+            self.logger.log(
+                LogKey.TRIAL_ERROR, trial_id=self.trial_id, error=e, exc=True
+            )
             if self.traceback_logger is not None:  # Not in test mode
                 self.traceback_logger.exception(f"Trial {self.trial_id} failed")
 
@@ -201,13 +198,38 @@ class Backtester:
 
         return self.status, traceback_message
 
+    def _write_metrics_logs(self, timestamp: int):
+        """Write the metrics logs for the trial."""
+        portfolio_value = self.strategy.trading_manager.portfolio.get_total_value(
+            market_prices=self.complete_market_data.get_current_market_prices(
+                portfolio_currency=self.experiment_config["portfolio_currency"]
+            )
+        )
+        roi = self.performance.get_roi(portfolio_value=portfolio_value)
+        net_profit = self.performance.get_net_profit(portfolio_value=portfolio_value)
+        self.logger.log(
+            LogKey.TRIAL_PERFORMANCE_METRICS,
+            timestamp=timestamp,
+            portfolio_value=portfolio_value,
+            roi=roi,
+            net_profit=net_profit,
+        )
+        total_filled_orders = self.strategy.trading_manager.total_filled_orders
+        total_completed_transfers = (
+            self.strategy.trading_manager.total_completed_transfers
+        )
+        total_fees_paid = self.strategy.trading_manager.total_fees_paid
+        self.logger.log(
+            LogKey.TRIAL_OPERATIONS_METRICS,
+            timestamp=timestamp,
+            total_filled_orders=total_filled_orders,
+            total_completed_transfers=total_completed_transfers,
+            total_fees_paid=total_fees_paid,
+        )
+
     def _complete(self):
         """Complete the trial."""
-        if self.status == TrialStatus.SUCCESS:
-            self.trial_data_handler.persist_performance_data(
-                performance=self.performance,
-            )
-        elif self.status == TrialStatus.FAILED:
+        if self.status == TrialStatus.FAILED:
             self.trial_data_handler.persist_trial_traceback()
 
         self.trial_data_handler.complete_trial(status=self.status)
@@ -219,8 +241,10 @@ class Backtester:
 
         if self.logs_handler:  # Not in test mode
             logger.removeHandler(self.logs_handler)
-            self.strategy.logger.removeHandler(self.logs_handler)
-            self.trading_engine.logger.removeHandler(self.logs_handler)
+            self.strategy.logger.logger.removeHandler(self.logs_handler)
+            self.strategy.trading_manager.logger.logger.removeHandler(self.logs_handler)
+            self.strategy.risk_manager.logger.logger.removeHandler(self.logs_handler)
+            self.strategy.rebalancer.logger.logger.removeHandler(self.logs_handler)
             self.logs_handler.close()
 
             self.traceback_logger.removeHandler(self.traceback_handler)

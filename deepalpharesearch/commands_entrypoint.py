@@ -12,7 +12,7 @@ def create_experiment(payload: dict) -> int:
     """Entry point for experiment creation.
 
     This function handles the creation of experiments based on the provided
-    configuration. It creates an Experimenter instance and runs the experiment.
+    configuration. It creates an Experiment instance and runs the experiment.
 
     Args:
     ----
@@ -33,24 +33,25 @@ def create_experiment(payload: dict) -> int:
     """
     logger.info("Launching experiment...")
     # Import here to avoid loading module when it's not used
-    from deepalpharesearch.components.experimenter import Experimenter
+    from deepalpharesearch.components.experiment import Experiment
     from shared.types.data import ExperimentStatus
 
-    with Experimenter(
+    with Experiment(
         number_of_trials=payload["number_of_trials"],
         strategy_name=payload["strategy_name"],
         strategy_version=payload["strategy_version"],
         strategy_parameters=payload["strategy_parameters"],
-        exchange_pairs=payload["exchange_pairs"],
-        benchmark=payload["benchmark"],
+        trading_eac=payload["trading_eac"],
+        benchmark_eac=payload["benchmark_eac"],
+        portfolio_currency=payload["portfolio_currency"],
         since=payload["since"],
         until=payload["until"],
         candle_interval=payload["candle_interval"],
         initial_investment=payload["initial_investment"],
         backtesting_cycle_window=payload["backtesting_cycle_window"],
         max_backtesting_cycles=payload["max_backtesting_cycles"],
-    ) as experimenter:
-        status, _ = experimenter.run()
+    ) as experiment:
+        status, _ = experiment.run()
 
     if status == ExperimentStatus.SUCCESS:
         return 0
@@ -63,22 +64,22 @@ def create_market_data_object(payload: dict) -> int:
     """Entry point for market data object creation.
 
     This function handles the creation of market data objects based on the provided
-    configuration. It creates a DataDownloader instance and runs the data download.
+    configuration. It creates a DataDownload instance and runs the data download.
 
     """
     logger.info("Creating market data object...")
     # Import here to avoid loading module when it's not used
-    from deepalpharesearch.components.datadownloader import DataDownloader
+    from deepalpharesearch.components.data_download import DataDownload
     from shared.types.data import MarketDataStatus
 
-    with DataDownloader(
+    with DataDownload(
         exchange=payload["exchange"],
         pair=payload["pair"],
         since=payload["since"],
         until=payload["until"],
         candle_interval=payload["candle_interval"],
-    ) as data_downloader:
-        _, status = data_downloader.run()
+    ) as data_download:
+        _, status = data_download.run()
     if status == MarketDataStatus.SUCCESS:
         return 0
     else:
@@ -93,11 +94,11 @@ def insert_strategy(payload: dict) -> int:
     """
     logger.info("Inserting strategy...")
     # Import here to avoid loading module when it's not used
-    from deepalpharesearch.components.strategy_inserter import StrategyInserter
+    from deepalpharesearch.components.strategy_insertion import StrategyInsertion
     from shared.types.data import StrategyInsertionStatus
 
-    with StrategyInserter(raw_code=payload["raw_code"]) as strategy_inserter:
-        status = strategy_inserter.run()
+    with StrategyInsertion(raw_code=payload["raw_code"]) as strategy_insertion:
+        status = strategy_insertion.run()
     if status == StrategyInsertionStatus.SUCCESS:
         return 0
     else:

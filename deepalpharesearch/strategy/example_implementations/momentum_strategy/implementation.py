@@ -1,13 +1,11 @@
 import numpy as np
-from typing import List, ClassVar, Type
-
+from typing import ClassVar, Type
 from pydantic import Field, field_validator
 
-from deepalpharesearch.data.market_data import MultiLevelMarketData
-from deepalpharesearch.trading.order import Order, OrderDirection
-from deepalpharesearch.trading.target import Target
-from deepalpharesearch.trading.enums import CandleFocus
-from deepalpharesearch.strategy.strategy import Strategy, BaseStrategyParameters
+from deepalpharesearch.strategy.strategy import BaseStrategy, BaseStrategyParameters
+from deepalpharesearch.trading.enums import OrderSide, CandleFocus
+from deepalpharesearch.trading.signal import Signal
+from shared.logging.logs import LogKey
 
 
 class MomentumStrategyParameters(BaseStrategyParameters):
@@ -24,6 +22,7 @@ class MomentumStrategyParameters(BaseStrategyParameters):
         volume_ma_period: Period for volume moving average calculation.
         volume_threshold: Minimum volume increase threshold for signal confirmation.
         momentum_threshold: Minimum momentum threshold for signal generation.
+        candle_focus: Which candle element to use for analysis.
 
     """
 
@@ -44,6 +43,10 @@ class MomentumStrategyParameters(BaseStrategyParameters):
     )
     momentum_threshold: float = Field(
         default=0.001, description="Minimum momentum threshold for signal generation"
+    )
+    candle_focus: CandleFocus = Field(
+        default=CandleFocus.CLOSE,
+        description="Which candle element to use for analysis",
     )
 
     # Add validators for parameters
@@ -90,12 +93,12 @@ class MomentumStrategyParameters(BaseStrategyParameters):
         return v
 
 
-class MomentumStrategy(Strategy):
+class MomentumStrategy(BaseStrategy):
     """Momentum trading strategy implementation.
 
     This strategy implements a momentum-based approach using MACD (Moving Average
-    Convergence Divergence) and volume analysis. It goes long when MACD line
-    crosses above the signal line with high volume, and short when MACD line
+    Convergence Divergence) and volume analysis. It buys when MACD line
+    crosses above the signal line with high volume, and sells when MACD line
     crosses below the signal line with high volume.
 
     The strategy aims to profit from strong directional price movements
@@ -114,26 +117,10 @@ class MomentumStrategy(Strategy):
     parameters_model: ClassVar[Type[MomentumStrategyParameters]] = (
         MomentumStrategyParameters
     )
-    version: str = "1.0.0"
-    description: str = "Momentum trading strategy."
+    version: str = "2.0.0"
+    description: str = "Momentum trading strategy using MACD and volume analysis."
 
-    def __init__(self, **kwargs):
-        """Initialize the momentum strategy.
-
-        Args:
-        ----
-            **kwargs: Keyword arguments passed to the parent Strategy class,
-                including exchanges, pairs, and strategy parameters.
-
-        Note:
-        ----
-            Parameter validation is handled by the parent Strategy class
-            using the MomentumStrategyParameters model.
-
-        """
-        super().__init__(**kwargs)
-
-    def _calculate_ema(self, prices: List[float], period: int) -> List[float]:
+    def _calculate_ema(self, prices: list[float], period: int) -> list[float]:
         """Calculate Exponential Moving Average."""
         if len(prices) < period:
             return []
@@ -152,14 +139,14 @@ class MomentumStrategy(Strategy):
 
         return ema_values
 
-    def _calculate_macd(self, prices: List[float]) -> tuple[List[float], List[float]]:
+    def _calculate_macd(self, prices: list[float]) -> tuple[list[float], list[float]]:
         """Calculate MACD line and signal line."""
-        if len(prices) < self.params.slow_period:
+        if len(prices) < self.parameters.slow_period:
             return [], []
 
         # Calculate EMAs
-        fast_ema = self._calculate_ema(prices, self.params.fast_period)
-        slow_ema = self._calculate_ema(prices, self.params.slow_period)
+        fast_ema = self._calculate_ema(prices, self.parameters.fast_period)
+        slow_ema = self._calculate_ema(prices, self.parameters.slow_period)
 
         if len(fast_ema) == 0 or len(slow_ema) == 0:
             return [], []
@@ -169,55 +156,51 @@ class MomentumStrategy(Strategy):
         macd_line = [fast_ema[i] - slow_ema[i] for i in range(min_length)]
 
         # Calculate signal line
-        signal_line = self._calculate_ema(macd_line, self.params.signal_period)
+        signal_line = self._calculate_ema(macd_line, self.parameters.signal_period)
 
         return macd_line, signal_line
 
-    def _update_context(self, data: MultiLevelMarketData) -> None:
-        """Update the strategy's internal context with new market data.
+    def generate_signals(self) -> None:
+        """Generate trading signals based on MACD and volume analysis.
 
-        Args:
-        ----
-            data: Current market data.
+        This method implements the core momentum logic:
+        - If MACD crosses above signal line with high volume: generate BUY signal
+        - If MACD crosses below signal line with high volume: generate SELL signal
+        - Otherwise: no signal
 
-        Note:
-        ----
-            This implementation simply stores the data and logs a debug
-            message. More complex strategies might perform additional
-            calculations or state updates.
+        The method iterates through all exchange-pair combinations and generates
+        appropriate signals based on the momentum analysis.
 
         """
-        self.data = data
-        self.logger.debug("Strategy data context updated.")
+        self.logger.log(
+            LogKey.STRATEGY_CUSTOM_DEBUG,
+            message="Generating signals for momentum strategy",
+        )
 
-    def _update_targets(self) -> None:
-        """Update entry and exit targets based on MACD and volume signals.
-
-        This implementation:
-        - Calculates MACD using fast and slow EMAs
-        - Analyzes volume for signal confirmation
-        - Sets entry targets based on momentum direction
-        - Sets exit targets at opposite momentum levels
-
-        The strategy creates targets for each exchange and pair
-        combination, using the configured candle focus value.
-
-        """
-        for exchange in self.exchanges:
-            for pair in self.pairs:
+        # Get all exchange-pair combinations from the market data
+        for exchange, pair in self.data.get_exchange_pair_combinations():
+            try:
                 # Get historical data
                 historical_prices = []
                 historical_volumes = []
 
-                max_period = max(self.params.slow_period, self.params.volume_ma_period)
+                # Calculate the maximum period needed for all indicators
+                # MACD needs: slow_period + signal_period + buffer for
+                # crossover detection
+                macd_required_periods = (
+                    self.parameters.slow_period + self.parameters.signal_period + 10
+                )
+                max_period = max(
+                    macd_required_periods, self.parameters.volume_ma_period
+                )
 
                 for i in range(-max_period - 1, 1):
                     try:
                         _, price = self.data.get_value_from_candle(
-                            exchange, pair, self.params.candle_focus, index=i
+                            exchange, pair, self.parameters.candle_focus.value, index=i
                         )
                         _, volume = self.data.get_value_from_candle(
-                            exchange, pair, CandleFocus.VOLUME, index=i
+                            exchange, pair, CandleFocus.VOLUME.value, index=i
                         )
                         historical_prices.append(price)
                         historical_volumes.append(volume)
@@ -225,19 +208,33 @@ class MomentumStrategy(Strategy):
                         continue
 
                 if len(historical_prices) < max_period:
+                    self.logger.log(
+                        LogKey.STRATEGY_CUSTOM_WARNING,
+                        message=f"Insufficient data for MACD calculation on {pair} "
+                        f"({exchange}): need {max_period} periods, "
+                        f"got {len(historical_prices)}",
+                    )
                     continue
 
                 # Calculate indicators
                 macd_line, signal_line = self._calculate_macd(historical_prices)
                 if len(macd_line) < 2 or len(signal_line) < 2:
+                    self.logger.log(
+                        LogKey.STRATEGY_CUSTOM_WARNING,
+                        message=f"Insufficient data for MACD signal "
+                        f"calculation on {pair} "
+                        f"({exchange}): need at least 2 MACD/signal values",
+                    )
                     continue
 
                 # Get current values
                 current_timestamp, current_price = self.data.get_value_from_candle(
-                    exchange, pair, self.params.candle_focus, index=-1
+                    exchange, pair, self.parameters.candle_focus.value, index=-1
                 )
                 current_volume = historical_volumes[-1]
-                volume_ma = np.mean(historical_volumes[-self.params.volume_ma_period :])
+                volume_ma = np.mean(
+                    historical_volumes[-self.parameters.volume_ma_period :]
+                )
 
                 # Check signals
                 macd_current, macd_previous = macd_line[-1], macd_line[-2]
@@ -253,84 +250,90 @@ class MomentumStrategy(Strategy):
 
                 # Volume confirmation
                 volume_confirmed = current_volume > (
-                    volume_ma * self.params.volume_threshold
+                    volume_ma * self.parameters.volume_threshold
                 )
 
                 # Momentum strength
                 momentum_strength = abs(macd_current - signal_current) / current_price
-                momentum_confirmed = momentum_strength > self.params.momentum_threshold
+                momentum_confirmed = (
+                    momentum_strength > self.parameters.momentum_threshold
+                )
 
-                # Set targets based on signals
+                # Generate signals based on conditions
                 if bullish_crossover and volume_confirmed and momentum_confirmed:
-                    # Long position
-                    self.entry_targets[pair] = Target(
-                        current_price * 1.02, 1, current_timestamp
-                    )
-                    self.exit_targets[pair] = Target(
-                        current_price * 0.98, 1, current_timestamp
+                    # Buy position - bullish momentum
+                    side = OrderSide.BUY
+                    self.logger.log(
+                        LogKey.STRATEGY_CUSTOM_INFO,
+                        message=f"Bullish momentum detected for {pair} on {exchange}: "
+                        f"MACD crossover (MACD={macd_current:.6f} > "
+                        f"Signal={signal_current:.6f}), "
+                        f"volume={current_volume:.2f} > "
+                        f"{volume_ma * self.parameters.volume_threshold:.2f}, "
+                        f"momentum_strength={momentum_strength:.6f}",
                     )
                 elif bearish_crossover and volume_confirmed and momentum_confirmed:
-                    # Short position
-                    self.entry_targets[pair] = Target(
-                        current_price * 0.98, 1, current_timestamp
-                    )
-                    self.exit_targets[pair] = Target(
-                        current_price * 1.02, 1, current_timestamp
+                    # Sell position - bearish momentum
+                    side = OrderSide.SELL
+                    self.logger.log(
+                        LogKey.STRATEGY_CUSTOM_INFO,
+                        message=f"Bearish momentum detected for {pair} on {exchange}: "
+                        f"MACD crossover (MACD={macd_current:.6f} < "
+                        f"Signal={signal_current:.6f}), "
+                        f"volume={current_volume:.2f} > "
+                        f"{volume_ma * self.parameters.volume_threshold:.2f}, "
+                        f"momentum_strength={momentum_strength:.6f}",
                     )
                 else:
-                    # Neutral
-                    self.entry_targets[pair] = Target(
-                        current_price, 1, current_timestamp
+                    # No clear signal
+                    self.logger.log(
+                        LogKey.STRATEGY_CUSTOM_DEBUG,
+                        message=f"No momentum signal for {pair} on {exchange}: "
+                        f"bullish_crossover={bullish_crossover}, "
+                        f"bearish_crossover={bearish_crossover}, "
+                        f"volume_confirmed={volume_confirmed}, "
+                        f"momentum_confirmed={momentum_confirmed}",
                     )
-                    self.exit_targets[pair] = Target(
-                        current_price, 1, current_timestamp
-                    )
+                    continue
 
-        self.logger.debug("Strategy targets updated.")
-
-    def _select_new_orders(self) -> List[Order]:
-        """Select which candidate orders to execute.
-
-        This implementation ensures only one order per pair is executed,
-        selecting the most profitable one based on the entry target price.
-
-        Returns:
-        -------
-            List of orders selected for execution.
-
-        Note:
-        ----
-            For each pair, if multiple candidate orders exist, the one
-            with the highest potential profit is selected. The profit
-            calculation differs for long and short positions.
-
-        """
-        self.logger.debug("Selecting new orders out of the list of candidates...")
-
-        new_orders = []
-
-        for pair in self.pairs:
-            candidate_orders = [
-                order for order in self.candidate_orders if order.pair == pair
-            ]
-
-            if len(candidate_orders) > 1:
-                # Keep most profitable order
-                order_to_keep = max(
-                    candidate_orders,
-                    key=lambda x: (
-                        self.entry_targets[pair].price - x.order_price
-                        if x.direction == OrderDirection.LONG
-                        else x.order_price - self.entry_targets[pair].price
-                    ),
+                # Calculate position size (simplified: use fixed % of portfolio)
+                market_prices = self.data.get_current_market_prices(
+                    portfolio_currency=self.trading_manager.portfolio.portfolio_currency
                 )
-            elif len(candidate_orders) == 1:
-                order_to_keep = candidate_orders[0]
-            else:
+                portfolio_value = self.trading_manager.portfolio.get_total_value(
+                    market_prices
+                )
+                position_size_percentage = 0.01  # 1% of portfolio per position
+                position_value = portfolio_value * position_size_percentage
+                qty = position_value / current_price
+
+                # Create and add signal
+                signal = Signal(
+                    pair=pair,
+                    side=side,
+                    price=current_price,
+                    qty=qty,
+                    exchange=exchange,
+                    order_creation_ts=current_timestamp,
+                )
+
+                self.signals.append(signal)
+                self.logger.log(
+                    LogKey.STRATEGY_CUSTOM_INFO,
+                    message=f"Generated {side.value} signal "
+                    f"for {pair} on {exchange}: "
+                    f"price={current_price}, qty={qty:.6f}",
+                )
+
+            except Exception as e:
+                # Handle any unexpected errors
+                self.logger.log(
+                    LogKey.STRATEGY_CUSTOM_WARNING,
+                    message=f"Error processing {pair} on {exchange}: {e}",
+                )
                 continue
 
-            new_orders.append(order_to_keep)
-
-        self.candidate_orders = []
-        self.logger.debug(f"Selected new orders: {new_orders}")
-        return new_orders
+        self.logger.log(
+            LogKey.STRATEGY_CUSTOM_INFO,
+            message=f"Generated {len(self.signals)} signals total",
+        )

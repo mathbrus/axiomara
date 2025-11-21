@@ -6,11 +6,12 @@ logger = logging.getLogger(__name__)
 
 
 class CommandHandler:
-    """A class to handle and register command handlers.
+    """Handles and registers command handlers using a decorator pattern.
 
     This class provides a mechanism to register and execute command handlers
     using a decorator pattern. It maintains a registry of command names to
-    their corresponding handler functions.
+    their corresponding handler functions, enabling dynamic command dispatch
+    and execution throughout the application.
 
     Attributes
     ----------
@@ -19,8 +20,7 @@ class CommandHandler:
     """
 
     def __init__(self):
-        """Initialize the command handler with an empty command dictionary.
-        """
+        """Initialize the command handler with an empty command dictionary."""
         self._commands: Dict[str, Callable] = {}
 
     def register(self, command_name: str) -> Callable:
