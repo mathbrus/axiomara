@@ -4,7 +4,7 @@ from unittest.mock import Mock, patch
 
 from deepalpharesearch.trading.enums import (
     FeeType,
-    OrderDirection,
+    OrderSide,
     OrderType,
     RunningMode,
 )
@@ -43,8 +43,8 @@ class TestTradingManager:
         )
 
         orders = [
-            Order("BTC/USD", OrderDirection.LONG, 1.0, "binance"),
-            Order("ETH/USD", OrderDirection.SHORT, 2.0, "coinbase"),
+            Order("BTC/USD", OrderSide.BUY, 1.0, "binance"),
+            Order("ETH/USD", OrderSide.SELL, 2.0, "coinbase"),
         ]
 
         # Act
@@ -85,8 +85,8 @@ class TestTradingManager:
         )
 
         orders = [
-            Order("BTC/USD", OrderDirection.LONG, 1.0, "binance"),
-            Order("ETH/USD", OrderDirection.SHORT, 2.0, "coinbase"),
+            Order("BTC/USD", OrderSide.BUY, 1.0, "binance"),
+            Order("ETH/USD", OrderSide.SELL, 2.0, "coinbase"),
         ]
         trading_manager.add_orders(orders)
         timestamp = 1234567890
@@ -108,8 +108,8 @@ class TestTradingManager:
         )
 
         orders = [
-            Order("BTC/USD", OrderDirection.LONG, 1.0, "binance"),
-            Order("ETH/USD", OrderDirection.SHORT, 2.0, "coinbase"),
+            Order("BTC/USD", OrderSide.BUY, 1.0, "binance"),
+            Order("ETH/USD", OrderSide.SELL, 2.0, "coinbase"),
         ]
         trading_manager.add_orders(orders)
 
@@ -129,7 +129,7 @@ class TestTradingManager:
             portfolio=portfolio, running_mode=RunningMode.BACKTESTING
         )
 
-        order = Order("BTC/USD", OrderDirection.LONG, 1.0, "binance")
+        order = Order("BTC/USD", OrderSide.BUY, 1.0, "binance")
         trading_manager.add_orders([order])
 
         # Mock market data
@@ -177,14 +177,14 @@ class TestTradingManager:
         mock_simulate.assert_called_once_with(timestamp)
 
     def test_has_sufficient_funding_long_order_sufficient(self):
-        """Test funding check for LONG order with sufficient funds."""
+        """Test funding check for BUY order with sufficient funds."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
         trading_manager = TradingManager(
             portfolio=portfolio, running_mode=RunningMode.BACKTESTING
         )
 
-        order = Order("BTC/USD", OrderDirection.LONG, 1.0, "binance")
+        order = Order("BTC/USD", OrderSide.BUY, 1.0, "binance")
         order.quote_asset = "USD"
         portfolio.get_balance.return_value = 60000.0  # Sufficient funds
         fee = 10.0
@@ -200,14 +200,14 @@ class TestTradingManager:
         portfolio.get_balance.assert_called_once_with(asset="USD", exchange="binance")
 
     def test_has_sufficient_funding_long_order_insufficient(self):
-        """Test funding check for LONG order with insufficient funds."""
+        """Test funding check for BUY order with insufficient funds."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
         trading_manager = TradingManager(
             portfolio=portfolio, running_mode=RunningMode.BACKTESTING
         )
 
-        order = Order("BTC/USD", OrderDirection.LONG, 1.0, "binance")
+        order = Order("BTC/USD", OrderSide.BUY, 1.0, "binance")
         order.quote_asset = "USD"
         portfolio.get_balance.return_value = 40000.0  # Insufficient funds
         fee = 10.0
@@ -222,14 +222,14 @@ class TestTradingManager:
         assert has_funding is False
 
     def test_has_sufficient_funding_short_order_sufficient(self):
-        """Test funding check for SHORT order with sufficient funds."""
+        """Test funding check for SELL order with sufficient funds."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
         trading_manager = TradingManager(
             portfolio=portfolio, running_mode=RunningMode.BACKTESTING
         )
 
-        order = Order("BTC/USD", OrderDirection.SHORT, 1.0, "binance")
+        order = Order("BTC/USD", OrderSide.SELL, 1.0, "binance")
         order.base_asset = "BTC"
         portfolio.get_balance.return_value = 2.0  # Sufficient BTC
         fee = 0.01
@@ -242,14 +242,14 @@ class TestTradingManager:
         portfolio.get_balance.assert_called_once_with(asset="BTC", exchange="binance")
 
     def test_has_sufficient_funding_short_order_insufficient(self):
-        """Test funding check for SHORT order with insufficient funds."""
+        """Test funding check for SELL order with insufficient funds."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
         trading_manager = TradingManager(
             portfolio=portfolio, running_mode=RunningMode.BACKTESTING
         )
 
-        order = Order("BTC/USD", OrderDirection.SHORT, 1.0, "binance")
+        order = Order("BTC/USD", OrderSide.SELL, 1.0, "binance")
         order.base_asset = "BTC"
         portfolio.get_balance.return_value = 0.5  # Insufficient BTC
         fee = 0.01
@@ -305,7 +305,7 @@ class TestTradingManager:
         )
 
         order = Order(
-            "BTC/USD", OrderDirection.LONG, 1.0, "binance", order_type=OrderType.MARKET
+            "BTC/USD", OrderSide.BUY, 1.0, "binance", order_type=OrderType.MARKET
         )
 
         mock_data = Mock()
@@ -323,7 +323,7 @@ class TestTradingManager:
         )
 
     def test_simulate_execution_price_limit_order_long_executable(self):
-        """Test execution price simulation for executable LONG limit order."""
+        """Test execution price simulation for executable BUY limit order."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
         trading_manager = TradingManager(
@@ -332,7 +332,7 @@ class TestTradingManager:
 
         order = Order(
             "BTC/USD",
-            OrderDirection.LONG,
+            OrderSide.BUY,
             1.0,
             "binance",
             price=50000.0,
@@ -354,7 +354,7 @@ class TestTradingManager:
         assert timestamp == 1234567890
 
     def test_simulate_execution_price_limit_order_long_not_executable(self):
-        """Test execution price simulation for non-executable LONG limit order."""
+        """Test execution price simulation for non-executable BUY limit order."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
         trading_manager = TradingManager(
@@ -363,7 +363,7 @@ class TestTradingManager:
 
         order = Order(
             "BTC/USD",
-            OrderDirection.LONG,
+            OrderSide.BUY,
             1.0,
             "binance",
             price=50000.0,
@@ -385,7 +385,7 @@ class TestTradingManager:
         assert timestamp is None
 
     def test_simulate_execution_price_limit_order_short_executable(self):
-        """Test execution price simulation for executable SHORT limit order."""
+        """Test execution price simulation for executable SELL limit order."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
         trading_manager = TradingManager(
@@ -394,7 +394,7 @@ class TestTradingManager:
 
         order = Order(
             "BTC/USD",
-            OrderDirection.SHORT,
+            OrderSide.SELL,
             1.0,
             "binance",
             price=50000.0,
@@ -416,7 +416,7 @@ class TestTradingManager:
         assert timestamp == 1234567890
 
     def test_simulate_execution_price_limit_order_short_not_executable(self):
-        """Test execution price simulation for non-executable SHORT limit order."""
+        """Test execution price simulation for non-executable SELL limit order."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
         trading_manager = TradingManager(
@@ -425,7 +425,7 @@ class TestTradingManager:
 
         order = Order(
             "BTC/USD",
-            OrderDirection.SHORT,
+            OrderSide.SELL,
             1.0,
             "binance",
             price=50000.0,
@@ -454,7 +454,7 @@ class TestTradingManager:
             portfolio=portfolio, running_mode=RunningMode.BACKTESTING
         )
 
-        order = Order("BTC/USD", OrderDirection.LONG, 1.0, "binance")
+        order = Order("BTC/USD", OrderSide.BUY, 1.0, "binance")
         trading_manager.add_orders([order])
 
         mock_data = Mock()
@@ -480,15 +480,11 @@ class TestTradingManager:
         )
 
         # Create orders with different exchanges and fee types
-        order1 = Order(
-            "BTC/USD", OrderDirection.LONG, 1.0, "binance", fee_type=FeeType.TAKER
-        )
+        order1 = Order("BTC/USD", OrderSide.BUY, 1.0, "binance", fee_type=FeeType.TAKER)
         order2 = Order(
-            "ETH/USD", OrderDirection.SHORT, 2.0, "coinbase", fee_type=FeeType.MAKER
+            "ETH/USD", OrderSide.SELL, 2.0, "coinbase", fee_type=FeeType.MAKER
         )
-        order3 = Order(
-            "BTC/USD", OrderDirection.LONG, 0.5, "kraken", fee_type=FeeType.TAKER
-        )
+        order3 = Order("BTC/USD", OrderSide.BUY, 0.5, "kraken", fee_type=FeeType.TAKER)
         trading_manager.add_orders([order1, order2, order3])
 
         mock_data = Mock()
@@ -523,7 +519,7 @@ class TestTradingManager:
             portfolio=portfolio, running_mode=RunningMode.BACKTESTING
         )
 
-        order = Order("BTC/USD", OrderDirection.LONG, 1.0, "binance")
+        order = Order("BTC/USD", OrderSide.BUY, 1.0, "binance")
         trading_manager.add_orders([order])
 
         mock_data = Mock()
@@ -557,7 +553,7 @@ class TestTradingManager:
 
         order = Order(
             "BTC/USD",
-            OrderDirection.LONG,
+            OrderSide.BUY,
             1.0,
             "binance",
             price=50000.0,

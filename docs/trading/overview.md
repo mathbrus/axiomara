@@ -14,7 +14,7 @@ The audience is technical: strategy researchers, engineers, and system operators
 
 ### 2.2 Signal
 - **Purpose**: A structured recommendation emitted by a strategy.
-- **Examples**: Target weights per asset, long/short entry/exit, confidence scores, sizing hints.
+- **Examples**: Target weights per asset, buy/sell entry/exit, confidence scores, sizing hints.
 - **Downstream**: Consumed by the Trading Manager and Risk Manager to derive executable operations.
 
 ### 2.3 Trial

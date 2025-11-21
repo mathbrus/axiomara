@@ -3,7 +3,7 @@ from typing import Dict, List
 from deepalpharesearch.trading.enums import (
     OperationStatus,
     OperationType,
-    OrderDirection,
+    OrderSide,
 )
 from deepalpharesearch.trading.trading_operation import TradingOperation
 from deepalpharesearch.trading.position import Position
@@ -72,7 +72,7 @@ class Portfolio:
             )
         elif operation.type == OperationType.ORDER:
             order = operation
-            if order.direction == OrderDirection.LONG:
+            if order.side == OrderSide.BUY:
 
                 base_asset_qty_delta = order.qty
                 quote_asset_qty_delta = -(order.qty * order.filled_price + order.fee)
@@ -98,7 +98,7 @@ class Portfolio:
                 if self._open_positions[order.exchange][order.base_asset].is_closed:
                     self._close_position(order.exchange, order.base_asset)
 
-            elif order.direction == OrderDirection.SHORT:
+            elif order.side == OrderSide.SELL:
 
                 base_asset_qty_delta = -order.qty
                 quote_asset_qty_delta = order.qty * order.filled_price - order.fee

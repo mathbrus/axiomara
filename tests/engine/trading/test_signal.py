@@ -1,6 +1,6 @@
 """Unit tests for the signal module."""
 
-from deepalpharesearch.trading.enums import OrderDirection, OrderTIF, OrderType
+from deepalpharesearch.trading.enums import OrderSide, OrderTIF, OrderType
 from deepalpharesearch.trading.order import Order
 from deepalpharesearch.trading.signal import Signal
 
@@ -12,7 +12,7 @@ class TestSignal:
         """Test that Signal initializes correctly."""
         # Arrange
         pair = "BTC/USD"
-        direction = OrderDirection.LONG
+        side = OrderSide.BUY
         qty = 1.0
         exchange = "binance"
         price = 50000.0
@@ -23,7 +23,7 @@ class TestSignal:
         # Act
         signal = Signal(
             pair=pair,
-            direction=direction,
+            side=side,
             qty=qty,
             exchange=exchange,
             price=price,
@@ -34,7 +34,7 @@ class TestSignal:
 
         # Assert
         assert signal.pair == pair
-        assert signal.direction == direction
+        assert signal.side == side
         assert signal.price == price
         assert signal.qty == qty
         assert signal.exchange == exchange
@@ -46,16 +46,16 @@ class TestSignal:
         """Test that Signal initializes with default values."""
         # Arrange
         pair = "ETH/USD"
-        direction = OrderDirection.SHORT
+        side = OrderSide.SELL
         qty = 2.0
         exchange = "coinbase"
 
         # Act
-        signal = Signal(pair=pair, direction=direction, qty=qty, exchange=exchange)
+        signal = Signal(pair=pair, side=side, qty=qty, exchange=exchange)
 
         # Assert
         assert signal.pair == pair
-        assert signal.direction == direction
+        assert signal.side == side
         assert signal.qty == qty
         assert signal.exchange == exchange
         assert signal.price is None
@@ -68,7 +68,7 @@ class TestSignal:
         # Arrange
         signal = Signal(
             pair="BTC/USD",
-            direction=OrderDirection.LONG,
+            side=OrderSide.BUY,
             qty=1.0,
             exchange="binance",
             order_type=OrderType.MARKET,
@@ -80,7 +80,7 @@ class TestSignal:
         # Assert
         assert isinstance(order, Order)
         assert order.pair == signal.pair
-        assert order.direction == signal.direction
+        assert order.side == signal.side
         assert order.qty == signal.qty
         assert order.exchange == signal.exchange
         assert order.order_type == signal.order_type
@@ -92,7 +92,7 @@ class TestSignal:
         # Arrange
         signal = Signal(
             pair="ETH/USD",
-            direction=OrderDirection.SHORT,
+            side=OrderSide.SELL,
             qty=2.0,
             exchange="coinbase",
             price=3000.0,
@@ -106,7 +106,7 @@ class TestSignal:
         # Assert
         assert isinstance(order, Order)
         assert order.pair == signal.pair
-        assert order.direction == signal.direction
+        assert order.side == signal.side
         assert order.qty == signal.qty
         assert order.exchange == signal.exchange
         assert order.order_type == signal.order_type
@@ -119,7 +119,7 @@ class TestSignal:
         creation_ts = 1234567890
         signal = Signal(
             pair="ADA/USDT",
-            direction=OrderDirection.LONG,
+            side=OrderSide.BUY,
             qty=1000.0,
             exchange="kraken",
             order_creation_ts=creation_ts,
@@ -134,9 +134,7 @@ class TestSignal:
     def test_signal_to_order_without_creation_timestamp(self):
         """Test converting signal to order without creation timestamp."""
         # Arrange
-        signal = Signal(
-            pair="BTC/USD", direction=OrderDirection.LONG, qty=1.0, exchange="binance"
-        )
+        signal = Signal(pair="BTC/USD", side=OrderSide.BUY, qty=1.0, exchange="binance")
 
         # Act
         order = signal.to_order()
@@ -147,22 +145,22 @@ class TestSignal:
     def test_signal_with_different_directions(self):
         """Test signal creation with different order directions."""
         # Arrange & Act
-        long_signal = Signal("BTC/USD", OrderDirection.LONG, 1.0, "binance")
-        short_signal = Signal("BTC/USD", OrderDirection.SHORT, 1.0, "binance")
+        long_signal = Signal("BTC/USD", OrderSide.BUY, 1.0, "binance")
+        short_signal = Signal("BTC/USD", OrderSide.SELL, 1.0, "binance")
 
         # Assert
-        assert long_signal.direction == OrderDirection.LONG
-        assert short_signal.direction == OrderDirection.SHORT
+        assert long_signal.side == OrderSide.BUY
+        assert short_signal.side == OrderSide.SELL
 
     def test_signal_with_different_order_types(self):
         """Test signal creation with different order types."""
         # Arrange & Act
         market_signal = Signal(
-            "BTC/USD", OrderDirection.LONG, 1.0, "binance", order_type=OrderType.MARKET
+            "BTC/USD", OrderSide.BUY, 1.0, "binance", order_type=OrderType.MARKET
         )
         limit_signal = Signal(
             "BTC/USD",
-            OrderDirection.LONG,
+            OrderSide.BUY,
             1.0,
             "binance",
             price=50000.0,
@@ -178,14 +176,14 @@ class TestSignal:
         # Arrange & Act
         gtc_signal = Signal(
             "BTC/USD",
-            OrderDirection.LONG,
+            OrderSide.BUY,
             1.0,
             "binance",
             order_time_in_force=OrderTIF.GTC,
         )
         day_signal = Signal(
             "BTC/USD",
-            OrderDirection.LONG,
+            OrderSide.BUY,
             1.0,
             "binance",
             order_time_in_force=OrderTIF.day,
@@ -198,9 +196,9 @@ class TestSignal:
     def test_signal_with_different_pairs(self):
         """Test signal creation with different trading pairs."""
         # Arrange & Act
-        btc_signal = Signal("BTC/USD", OrderDirection.LONG, 1.0, "binance")
-        eth_signal = Signal("ETH/BTC", OrderDirection.SHORT, 10.0, "coinbase")
-        ada_signal = Signal("ADA/USDT", OrderDirection.LONG, 1000.0, "kraken")
+        btc_signal = Signal("BTC/USD", OrderSide.BUY, 1.0, "binance")
+        eth_signal = Signal("ETH/BTC", OrderSide.SELL, 10.0, "coinbase")
+        ada_signal = Signal("ADA/USDT", OrderSide.BUY, 1000.0, "kraken")
 
         # Assert
         assert btc_signal.pair == "BTC/USD"
@@ -210,9 +208,9 @@ class TestSignal:
     def test_signal_with_different_exchanges(self):
         """Test signal creation with different exchanges."""
         # Arrange & Act
-        binance_signal = Signal("BTC/USD", OrderDirection.LONG, 1.0, "binance")
-        coinbase_signal = Signal("BTC/USD", OrderDirection.LONG, 1.0, "coinbase")
-        kraken_signal = Signal("BTC/USD", OrderDirection.LONG, 1.0, "kraken")
+        binance_signal = Signal("BTC/USD", OrderSide.BUY, 1.0, "binance")
+        coinbase_signal = Signal("BTC/USD", OrderSide.BUY, 1.0, "coinbase")
+        kraken_signal = Signal("BTC/USD", OrderSide.BUY, 1.0, "kraken")
 
         # Assert
         assert binance_signal.exchange == "binance"
@@ -222,11 +220,9 @@ class TestSignal:
     def test_signal_with_different_quantities(self):
         """Test signal creation with different quantities."""
         # Arrange & Act
-        small_signal = Signal("BTC/USD", OrderDirection.LONG, 0.001, "binance")
-        large_signal = Signal("BTC/USD", OrderDirection.LONG, 100.0, "binance")
-        fractional_signal = Signal(
-            "BTC/USD", OrderDirection.LONG, 0.00000001, "binance"
-        )
+        small_signal = Signal("BTC/USD", OrderSide.BUY, 0.001, "binance")
+        large_signal = Signal("BTC/USD", OrderSide.BUY, 100.0, "binance")
+        fractional_signal = Signal("BTC/USD", OrderSide.BUY, 0.00000001, "binance")
 
         # Assert
         assert small_signal.qty == 0.001
@@ -238,7 +234,7 @@ class TestSignal:
         # Arrange
         signal = Signal(
             pair="BTC/USD",
-            direction=OrderDirection.LONG,
+            side=OrderSide.BUY,
             qty=1.5,
             exchange="binance",
             price=50000.0,
@@ -252,7 +248,7 @@ class TestSignal:
 
         # Assert
         assert order.pair == signal.pair
-        assert order.direction == signal.direction
+        assert order.side == signal.side
         assert order.qty == signal.qty
         assert order.exchange == signal.exchange
         assert order.order_price == signal.price
@@ -265,7 +261,7 @@ class TestSignal:
         # Arrange
         signal = Signal(
             pair="BTC/USD",
-            direction=OrderDirection.LONG,
+            side=OrderSide.BUY,
             qty=1.0,
             exchange="binance",
             price=50000.0,

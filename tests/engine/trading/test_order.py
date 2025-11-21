@@ -6,7 +6,7 @@ from unittest.mock import patch
 from deepalpharesearch.trading.enums import (
     OperationStatus,
     OperationType,
-    OrderDirection,
+    OrderSide,
     OrderTIF,
     OrderType,
 )
@@ -21,19 +21,19 @@ class TestOrder:
         """Test order initialization with market order."""
         # Arrange
         pair = "BTC/USD"
-        direction = OrderDirection.LONG
+        side = OrderSide.BUY
         qty = 1.5
         exchange = "binance"
 
         # Act
-        order = Order(pair=pair, direction=direction, qty=qty, exchange=exchange)
+        order = Order(pair=pair, side=side, qty=qty, exchange=exchange)
 
         # Assert
         assert order.type == OperationType.ORDER
         assert order.pair == pair
         assert order.base_asset == "BTC"
         assert order.quote_asset == "USD"
-        assert order.direction == direction
+        assert order.side == side
         assert order.qty == qty
         assert order.order_type == OrderType.MARKET
         assert order.time_in_force == OrderTIF.GTC
@@ -47,7 +47,7 @@ class TestOrder:
         """Test order initialization with limit order."""
         # Arrange
         pair = "ETH/USD"
-        direction = OrderDirection.SHORT
+        side = OrderSide.SELL
         qty = 2.0
         price = 2000.0
         exchange = "coinbase"
@@ -56,7 +56,7 @@ class TestOrder:
         # Act
         order = Order(
             pair=pair,
-            direction=direction,
+            side=side,
             qty=qty,
             price=price,
             exchange=exchange,
@@ -72,7 +72,7 @@ class TestOrder:
         """Test order initialization with custom time_in_force and creation_ts."""
         # Arrange
         pair = "ADA/USD"
-        direction = OrderDirection.LONG
+        side = OrderSide.BUY
         qty = 100.0
         price = 0.5
         exchange = "kraken"
@@ -82,7 +82,7 @@ class TestOrder:
         # Act
         order = Order(
             pair=pair,
-            direction=direction,
+            side=side,
             qty=qty,
             price=price,
             exchange=exchange,
@@ -99,7 +99,7 @@ class TestOrder:
         """Test that providing price with market order converts it to limit order."""
         # Arrange
         pair = "BTC/USD"
-        direction = OrderDirection.LONG
+        side = OrderSide.BUY
         qty = 1.0
         price = 50000.0
         exchange = "binance"
@@ -107,7 +107,7 @@ class TestOrder:
         # Act
         order = Order(
             pair=pair,
-            direction=direction,
+            side=side,
             qty=qty,
             price=price,
             exchange=exchange,
@@ -122,7 +122,7 @@ class TestOrder:
         """Test that limit order without price raises TradingOperationError."""
         # Arrange
         pair = "BTC/USD"
-        direction = OrderDirection.LONG
+        side = OrderSide.BUY
         qty = 1.0
         exchange = "binance"
 
@@ -130,7 +130,7 @@ class TestOrder:
         with pytest.raises(TradingOperationError) as exc_info:
             Order(
                 pair=pair,
-                direction=direction,
+                side=side,
                 qty=qty,
                 exchange=exchange,
                 order_type=OrderType.LIMIT,
@@ -141,9 +141,7 @@ class TestOrder:
     def test_mark_as_filled_market_order(self):
         """Test marking a market order as filled."""
         # Arrange
-        order = Order(
-            pair="BTC/USD", direction=OrderDirection.LONG, qty=1.0, exchange="binance"
-        )
+        order = Order(pair="BTC/USD", side=OrderSide.BUY, qty=1.0, exchange="binance")
         order.submit()
         filled_price = 50000.0
         fee = 10.0
@@ -164,7 +162,7 @@ class TestOrder:
         # Arrange
         order = Order(
             pair="ETH/USD",
-            direction=OrderDirection.SHORT,
+            side=OrderSide.SELL,
             qty=2.0,
             price=2000.0,
             exchange="coinbase",
@@ -190,7 +188,7 @@ class TestOrder:
         # Arrange
         order = Order(
             pair="BTC/USD",
-            direction=OrderDirection.LONG,
+            side=OrderSide.BUY,
             qty=1.0,
             price=50000.0,
             exchange="binance",
@@ -209,9 +207,7 @@ class TestOrder:
     def test_mark_as_filled_without_timestamp(self):
         """Test marking as filled without timestamp (uses current time)."""
         # Arrange
-        order = Order(
-            pair="BTC/USD", direction=OrderDirection.LONG, qty=1.0, exchange="binance"
-        )
+        order = Order(pair="BTC/USD", side=OrderSide.BUY, qty=1.0, exchange="binance")
         order.submit()
         filled_price = 50000.0
         fee = 10.0
@@ -230,9 +226,7 @@ class TestOrder:
     def test_mark_as_filled_invalid_status_raises_error(self):
         """Test that marking as filled from non-SUBMITTED status raises error."""
         # Arrange
-        order = Order(
-            pair="BTC/USD", direction=OrderDirection.LONG, qty=1.0, exchange="binance"
-        )
+        order = Order(pair="BTC/USD", side=OrderSide.BUY, qty=1.0, exchange="binance")
         # Order is in PENDING status, not SUBMITTED
 
         # Act & Assert
@@ -247,9 +241,7 @@ class TestOrder:
     def test_order_inheritance_from_trading_operation(self):
         """Test that Order properly inherits from TradingOperation."""
         # Arrange
-        order = Order(
-            pair="BTC/USD", direction=OrderDirection.LONG, qty=1.0, exchange="binance"
-        )
+        order = Order(pair="BTC/USD", side=OrderSide.BUY, qty=1.0, exchange="binance")
 
         # Act
         order.submit()

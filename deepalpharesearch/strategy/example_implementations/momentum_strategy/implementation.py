@@ -3,7 +3,7 @@ from typing import ClassVar, Type
 from pydantic import Field, field_validator
 
 from deepalpharesearch.strategy.strategy import BaseStrategy, BaseStrategyParameters
-from deepalpharesearch.trading.enums import OrderDirection, CandleFocus
+from deepalpharesearch.trading.enums import OrderSide, CandleFocus
 from deepalpharesearch.trading.signal import Signal
 from shared.logging.logs import LogKey
 
@@ -97,8 +97,8 @@ class MomentumStrategy(BaseStrategy):
     """Momentum trading strategy implementation.
 
     This strategy implements a momentum-based approach using MACD (Moving Average
-    Convergence Divergence) and volume analysis. It goes long when MACD line
-    crosses above the signal line with high volume, and short when MACD line
+    Convergence Divergence) and volume analysis. It buys when MACD line
+    crosses above the signal line with high volume, and sells when MACD line
     crosses below the signal line with high volume.
 
     The strategy aims to profit from strong directional price movements
@@ -164,8 +164,8 @@ class MomentumStrategy(BaseStrategy):
         """Generate trading signals based on MACD and volume analysis.
 
         This method implements the core momentum logic:
-        - If MACD crosses above signal line with high volume: generate LONG signal
-        - If MACD crosses below signal line with high volume: generate SHORT signal
+        - If MACD crosses above signal line with high volume: generate BUY signal
+        - If MACD crosses below signal line with high volume: generate SELL signal
         - Otherwise: no signal
 
         The method iterates through all exchange-pair combinations and generates
@@ -261,8 +261,8 @@ class MomentumStrategy(BaseStrategy):
 
                 # Generate signals based on conditions
                 if bullish_crossover and volume_confirmed and momentum_confirmed:
-                    # Long position - bullish momentum
-                    direction = OrderDirection.LONG
+                    # Buy position - bullish momentum
+                    side = OrderSide.BUY
                     self.logger.log(
                         LogKey.STRATEGY_CUSTOM_INFO,
                         message=f"Bullish momentum detected for {pair} on {exchange}: "
@@ -273,8 +273,8 @@ class MomentumStrategy(BaseStrategy):
                         f"momentum_strength={momentum_strength:.6f}",
                     )
                 elif bearish_crossover and volume_confirmed and momentum_confirmed:
-                    # Short position - bearish momentum
-                    direction = OrderDirection.SHORT
+                    # Sell position - bearish momentum
+                    side = OrderSide.SELL
                     self.logger.log(
                         LogKey.STRATEGY_CUSTOM_INFO,
                         message=f"Bearish momentum detected for {pair} on {exchange}: "
@@ -310,7 +310,7 @@ class MomentumStrategy(BaseStrategy):
                 # Create and add signal
                 signal = Signal(
                     pair=pair,
-                    direction=direction,
+                    side=side,
                     price=current_price,
                     qty=qty,
                     exchange=exchange,
@@ -320,7 +320,7 @@ class MomentumStrategy(BaseStrategy):
                 self.signals.append(signal)
                 self.logger.log(
                     LogKey.STRATEGY_CUSTOM_INFO,
-                    message=f"Generated {direction.value} signal "
+                    message=f"Generated {side.value} signal "
                     f"for {pair} on {exchange}: "
                     f"price={current_price}, qty={qty:.6f}",
                 )

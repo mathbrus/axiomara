@@ -158,8 +158,8 @@ class Trial:
                 current_timestamp = start_ts + i * backtesting_cycle_window
 
                 self.logger.log(
-                    LogKey.TRIAL_START_ITERATION,
-                    iteration=i,
+                    LogKey.TRIAL_START_CYCLE,
+                    cycle=i,
                     current_timestamp=current_timestamp,
                 )
 

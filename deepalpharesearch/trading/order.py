@@ -1,7 +1,7 @@
 from deepalpharesearch.trading.enums import (
     FeeType,
     OperationType,
-    OrderDirection,
+    OrderSide,
     OrderTIF,
     OrderType,
 )
@@ -24,7 +24,7 @@ class Order(TradingOperation):
         pair: Trading pair (e.g., 'BTC/USD').
         base_asset: The base asset of the trading pair.
         quote_asset: The quote asset of the trading pair.
-        direction: Order direction (LONG/SHORT).
+        side: Order side (BUY/SELL).
         qty: Quantity of the base asset to trade.
         order_type: Order type (LIMIT/MARKET).
         time_in_force: Time in force setting.
@@ -56,7 +56,7 @@ class Order(TradingOperation):
     def __init__(
         self,
         pair: str,
-        direction: OrderDirection,
+        side: OrderSide,
         qty: float,
         exchange: str,
         order_type: OrderType = OrderType.MARKET,
@@ -70,7 +70,7 @@ class Order(TradingOperation):
         Args:
         ----
             pair: Trading pair (e.g., 'BTC/USD').
-            direction: Order direction (LONG/SHORT).
+            side: Order side (BUY/SELL).
             price: Order price in terms of the quote asset.
             qty: Order quantity of the base asset.
             order_type: Order type (LIMIT/MARKET).
@@ -91,7 +91,7 @@ class Order(TradingOperation):
         # Order-specific attributes
         self.pair = pair
         self.base_asset, self.quote_asset = split_pair(self.pair)
-        self.direction = direction
+        self.side = side
         self.order_type = order_type
         self.time_in_force = time_in_force
         self.exchange = exchange

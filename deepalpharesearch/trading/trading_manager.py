@@ -7,7 +7,7 @@ from deepalpharesearch.trading.enums import (
     CandleFocus,
     FeeType,
     OperationType,
-    OrderDirection,
+    OrderSide,
     OrderType,
     RunningMode,
 )
@@ -122,7 +122,7 @@ class TradingManager:
             self.orderbook.update_operation(order)
             self.logger.log(
                 LogKey.TRADING_MANAGER_ORDER_SUBMITTED,
-                direction=order.direction.value,
+                side=order.side.value,
                 qty=order.qty,
                 pair=order.pair,
                 exchange=order.exchange,
@@ -192,13 +192,13 @@ class TradingManager:
                 self.orderbook.change_fee_type(order.id, FeeType.MAKER)
                 continue
 
-            if order.direction == OrderDirection.LONG:
+            if order.side == OrderSide.BUY:
                 fee = (
                     FEES[order.exchange][order.fee_type]
                     * order.qty
                     * simulated_execution_price
                 )
-            elif order.direction == OrderDirection.SHORT:
+            elif order.side == OrderSide.SELL:
                 fee = (
                     FEES[order.exchange][order.fee_type]
                     * order.qty
@@ -272,7 +272,7 @@ class TradingManager:
         """
         if operation.type == OperationType.ORDER:
             order = operation
-            if order.direction == OrderDirection.LONG:
+            if order.side == OrderSide.BUY:
                 available_balance = self.portfolio.get_balance(
                     asset=order.quote_asset, exchange=order.exchange
                 )
@@ -281,13 +281,13 @@ class TradingManager:
                 else:
                     self.logger.log(
                         LogKey.TRADING_MANAGER_ORDER_INSUFFICIENT_FUNDS,
-                        order_direction=order.direction,
+                        order_side=order.side,
                         available_balance=available_balance,
                         asset=order.quote_asset,
                         required_amount=order.qty * simulated_execution_price + fee,
                     )
                     return False
-            elif order.direction == OrderDirection.SHORT:
+            elif order.side == OrderSide.SELL:
                 available_balance = self.portfolio.get_balance(
                     asset=order.base_asset, exchange=order.exchange
                 )
@@ -296,7 +296,7 @@ class TradingManager:
                 else:
                     self.logger.log(
                         LogKey.TRADING_MANAGER_ORDER_INSUFFICIENT_FUNDS,
-                        order_direction=order.direction,
+                        order_side=order.side,
                         available_balance=available_balance,
                         asset=order.base_asset,
                         required_amount=order.qty,
@@ -330,10 +330,10 @@ class TradingManager:
         if order.order_type == OrderType.MARKET:
             return last_price, data.last_timestamp
         elif order.order_type == OrderType.LIMIT:
-            if order.direction == OrderDirection.LONG:
+            if order.side == OrderSide.BUY:
                 if last_price <= order.order_price:
                     return last_price, data.last_timestamp
-            elif order.direction == OrderDirection.SHORT:
+            elif order.side == OrderSide.SELL:
                 if last_price >= order.order_price:
                     return last_price, data.last_timestamp
             return None, None

@@ -3,7 +3,7 @@ from typing import ClassVar, Type
 from pydantic import Field, field_validator
 
 from deepalpharesearch.strategy.strategy import BaseStrategy, BaseStrategyParameters
-from deepalpharesearch.trading.enums import OrderDirection, CandleFocus
+from deepalpharesearch.trading.enums import OrderSide, CandleFocus
 from deepalpharesearch.trading.signal import Signal
 from shared.logging.logs import LogKey
 
@@ -85,8 +85,8 @@ class MeanReversionStrategy(BaseStrategy):
     """Mean reversion trading strategy implementation.
 
     This strategy implements a mean reversion approach using Bollinger Bands
-    and RSI indicators. It goes long when price touches the lower Bollinger Band
-    and RSI indicates oversold conditions, and short when price touches the upper
+    and RSI indicators. It buys when price touches the lower Bollinger Band
+    and RSI indicates oversold conditions, and sells when price touches the upper
     Bollinger Band and RSI indicates overbought conditions.
 
     The strategy aims to profit from price movements back to the mean when
@@ -146,9 +146,9 @@ class MeanReversionStrategy(BaseStrategy):
 
         This method implements the core mean reversion logic:
         - If price touches lower Bollinger Band and RSI is oversold:
-            generate LONG signal
+            generate BUY signal
         - If price touches upper Bollinger Band and RSI is overbought:
-            generate SHORT signal
+            generate SELL signal
         - Otherwise: no signal
 
         The method iterates through all exchange-pair combinations and generates
@@ -210,8 +210,8 @@ class MeanReversionStrategy(BaseStrategy):
 
                 # Generate signals based on conditions
                 if oversold:
-                    # Long position - mean reversion opportunity
-                    direction = OrderDirection.LONG
+                    # Buy position - mean reversion opportunity
+                    side = OrderSide.BUY
                     self.logger.log(
                         LogKey.STRATEGY_CUSTOM_INFO,
                         message=f"Oversold condition detected for "
@@ -220,8 +220,8 @@ class MeanReversionStrategy(BaseStrategy):
                         f"RSI={rsi:.2f} <= {self.parameters.rsi_oversold}",
                     )
                 elif overbought:
-                    # Short position - mean reversion opportunity
-                    direction = OrderDirection.SHORT
+                    # Sell position - mean reversion opportunity
+                    side = OrderSide.SELL
                     self.logger.log(
                         LogKey.STRATEGY_CUSTOM_INFO,
                         message=f"Overbought condition detected for "
@@ -253,7 +253,7 @@ class MeanReversionStrategy(BaseStrategy):
                 # Create and add signal
                 signal = Signal(
                     pair=pair,
-                    direction=direction,
+                    side=side,
                     price=current_price,
                     qty=qty,
                     exchange=exchange,
@@ -263,7 +263,7 @@ class MeanReversionStrategy(BaseStrategy):
                 self.signals.append(signal)
                 self.logger.log(
                     LogKey.STRATEGY_CUSTOM_INFO,
-                    message=f"Generated {direction.value} signal "
+                    message=f"Generated {side.value} signal "
                     f"for {pair} on {exchange}: "
                     f"price={current_price}, qty={qty:.6f}",
                 )

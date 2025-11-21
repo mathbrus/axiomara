@@ -146,7 +146,7 @@ class Signal:
     def __init__(
         self,
         pair: str,                    # Trading pair (e.g., 'BTC/USD')
-        direction: OrderDirection,    # LONG or SHORT
+        side: OrderSide,    # BUY or SELL
         qty: float,                  # Quantity to trade
         exchange: str,               # Exchange name
         price: float = None,         # Optional price for limit orders
@@ -165,7 +165,7 @@ def to_order(self) -> Order:
     """Convert the signal to an order."""
     return Order(
         pair=self.pair,
-        direction=self.direction,
+        side=self.side,
         price=self.price,
         qty=self.qty,
         exchange=self.exchange,
@@ -193,7 +193,7 @@ def generate_signals(self) -> None:
     # Create signal
     signal = Signal(
         pair=pair,
-        direction=direction,
+        side=side,
         price=current_price,
         qty=qty,
         exchange=exchange,
@@ -373,7 +373,7 @@ self.logger.log(
 # Informational messages
 self.logger.log(
     LogKey.STRATEGY_CUSTOM_INFO,
-    message=f"Generated {direction.value} signal for {pair}"
+    message=f"Generated {side.value} signal for {pair}"
 )
 
 # Warning messages

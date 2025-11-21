@@ -1,7 +1,7 @@
 import logging
 from typing import Dict, List
 
-from deepalpharesearch.trading.enums import OrderDirection, OrderType
+from deepalpharesearch.trading.enums import OrderSide, OrderType
 from deepalpharesearch.trading.order import Order
 from deepalpharesearch.trading.portfolio import Portfolio
 from deepalpharesearch.utils import NestedDict
@@ -152,7 +152,7 @@ class RiskManager:
             ):
                 order = Order(
                     pair=position.pair,
-                    direction=OrderDirection.SHORT,
+                    side=OrderSide.SELL,
                     qty=position.qty,
                     order_type=OrderType.MARKET,
                     exchange=position.exchange,
@@ -214,7 +214,7 @@ class RiskManager:
                     exposures_guardrails_orders.append(
                         Order(
                             pair=position.pair,
-                            direction=OrderDirection.SHORT,
+                            side=OrderSide.SELL,
                             qty=qty_to_sell,
                             order_type=OrderType.MARKET,
                             exchange=position.exchange,

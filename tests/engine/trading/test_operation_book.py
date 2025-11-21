@@ -2,7 +2,7 @@
 
 import pytest
 
-from deepalpharesearch.trading.enums import FeeType, OrderDirection
+from deepalpharesearch.trading.enums import FeeType, OrderSide
 from deepalpharesearch.trading.operation_book import OperationBook
 from deepalpharesearch.trading.order import Order
 from deepalpharesearch.trading.trading_operation import TradingOperation
@@ -275,7 +275,7 @@ class TestOperationBook:
         book = OperationBook()
         order = Order(
             pair="BTC/USD",
-            direction=OrderDirection.LONG,
+            side=OrderSide.BUY,
             qty=1.0,
             exchange="binance",
             fee_type=FeeType.TAKER,
@@ -295,9 +295,7 @@ class TestOperationBook:
         """Test error handling for invalid fee type."""
         # Arrange
         book = OperationBook()
-        order = Order(
-            pair="BTC/USD", direction=OrderDirection.LONG, qty=1.0, exchange="binance"
-        )
+        order = Order(pair="BTC/USD", side=OrderSide.BUY, qty=1.0, exchange="binance")
         book.add_operation(order)
         order.submit()
         book.update_operation(order)
@@ -323,9 +321,7 @@ class TestOperationBook:
         """Test that change_fee_type only works on submitted operations."""
         # Arrange
         book = OperationBook()
-        order = Order(
-            pair="BTC/USD", direction=OrderDirection.LONG, qty=1.0, exchange="binance"
-        )
+        order = Order(pair="BTC/USD", side=OrderSide.BUY, qty=1.0, exchange="binance")
         book.add_operation(order)  # Order is still pending
 
         # Act & Assert
@@ -339,14 +335,14 @@ class TestOperationBook:
 
         order1 = Order(
             pair="BTC/USD",
-            direction=OrderDirection.LONG,
+            side=OrderSide.BUY,
             qty=1.0,
             exchange="binance",
             fee_type=FeeType.TAKER,
         )
         order2 = Order(
             pair="ETH/USD",
-            direction=OrderDirection.SHORT,
+            side=OrderSide.SELL,
             qty=2.0,
             exchange="coinbase",
             fee_type=FeeType.MAKER,

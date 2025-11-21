@@ -2,7 +2,7 @@
 
 from unittest.mock import Mock, patch
 
-from deepalpharesearch.trading.enums import OrderDirection, OrderType
+from deepalpharesearch.trading.enums import OrderSide, OrderType
 from deepalpharesearch.trading.order import Order
 from deepalpharesearch.trading.portfolio import Portfolio
 from deepalpharesearch.trading.position import Position
@@ -161,7 +161,7 @@ class TestRiskManager:
         order = orders[0]
         assert isinstance(order, Order)
         assert order.pair == "BTC/USD"
-        assert order.direction == OrderDirection.SHORT
+        assert order.side == OrderSide.SELL
         assert order.qty == 0.2
         assert order.order_type == OrderType.MARKET
         assert order.exchange == "binance"
@@ -193,7 +193,7 @@ class TestRiskManager:
         # Assert
         assert len(orders) == 1
         order = orders[0]
-        assert order.direction == OrderDirection.SHORT
+        assert order.side == OrderSide.SELL
         assert order.qty == 0.2
 
     def test_update_pnl_multiple_positions(self):
@@ -289,7 +289,7 @@ class TestRiskManager:
         order = orders[0]
         assert isinstance(order, Order)
         assert order.pair == "BTC/USD"
-        assert order.direction == OrderDirection.SHORT
+        assert order.side == OrderSide.SELL
         assert order.order_type == OrderType.MARKET
         assert order.exchange == "binance"
 
@@ -337,9 +337,7 @@ class TestRiskManager:
         risk_manager = RiskManager("USD")
         risk_manager.set_max_open_orders(10)
 
-        orders = [
-            Order("BTC/USD", OrderDirection.LONG, 1.0, "binance") for _ in range(5)
-        ]
+        orders = [Order("BTC/USD", OrderSide.BUY, 1.0, "binance") for _ in range(5)]
 
         # Act
         validated_orders = risk_manager.validate_orders(orders)
@@ -354,9 +352,7 @@ class TestRiskManager:
         risk_manager = RiskManager("USD")
         risk_manager.set_max_open_orders(3)
 
-        orders = [
-            Order("BTC/USD", OrderDirection.LONG, 1.0, "binance") for _ in range(5)
-        ]
+        orders = [Order("BTC/USD", OrderSide.BUY, 1.0, "binance") for _ in range(5)]
         # Set different creation timestamps
         for i, order in enumerate(orders):
             order.creation_ts = 1000 + i
@@ -377,9 +373,7 @@ class TestRiskManager:
         risk_manager = RiskManager("USD")
         # max_open_orders is None
 
-        orders = [
-            Order("BTC/USD", OrderDirection.LONG, 1.0, "binance") for _ in range(10)
-        ]
+        orders = [Order("BTC/USD", OrderSide.BUY, 1.0, "binance") for _ in range(10)]
 
         # Act
         validated_orders = risk_manager.validate_orders(orders)

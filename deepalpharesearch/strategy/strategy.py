@@ -9,7 +9,7 @@ from deepalpharesearch.trading.enums import (
     RunningMode,
     RebalancingStrategy,
 )
-from deepalpharesearch.trading.order import Order, OrderType, OrderDirection
+from deepalpharesearch.trading.order import Order, OrderType, OrderSide
 from deepalpharesearch.trading.portfolio import Portfolio
 from deepalpharesearch.trading.rebalancer import Rebalancer
 from deepalpharesearch.trading.risk_manager import RiskManager
@@ -288,7 +288,7 @@ class BaseStrategy(ABC):
                     exchange=exchange,
                     qty=qty,
                     order_type=OrderType.MARKET,
-                    direction=OrderDirection.LONG,
+                    side=OrderSide.BUY,
                 )
                 initial_assets_allocation_orders.append(order)
 

@@ -2,7 +2,7 @@
 
 import pytest
 
-from deepalpharesearch.trading.enums import OrderDirection
+from deepalpharesearch.trading.enums import OrderSide
 from deepalpharesearch.trading.order import Order
 from deepalpharesearch.trading.portfolio import Portfolio
 from deepalpharesearch.trading.position import Position
@@ -30,15 +30,13 @@ class TestPortfolio:
         assert len(portfolio.closed_positions) == 0
 
     def test_account_for_filled_operation_long_order(self):
-        """Test accounting for a filled LONG order."""
+        """Test accounting for a filled BUY order."""
         # Arrange
         portfolio = Portfolio(
             initial_balances={"binance": 10000.0}, portfolio_currency="USD"
         )
 
-        order = Order(
-            pair="BTC/USD", direction=OrderDirection.LONG, qty=1.0, exchange="binance"
-        )
+        order = Order(pair="BTC/USD", side=OrderSide.BUY, qty=1.0, exchange="binance")
         order.submit()
         order.mark_as_filled(filled_price=5000.0, fee=50.0)
 
@@ -57,19 +55,17 @@ class TestPortfolio:
         )  # 10000 - 5000 - 50
 
     def test_account_for_filled_operation_short_order(self):
-        """Test accounting for a filled SHORT order."""
+        """Test accounting for a filled SELL order."""
         # Arrange
         portfolio = Portfolio(
             initial_balances={"binance": 10000.0}, portfolio_currency="USD"
         )
 
-        # First create a position to short against
+        # First create a position to sell against
         position = Position("binance", "BTC/USD", qty=2.0, price=5000.0)
         portfolio._open_positions["binance"]["BTC"] = position
 
-        order = Order(
-            pair="BTC/USD", direction=OrderDirection.SHORT, qty=1.0, exchange="binance"
-        )
+        order = Order(pair="BTC/USD", side=OrderSide.SELL, qty=1.0, exchange="binance")
         order.submit()
         order.mark_as_filled(filled_price=4500.0, fee=25.0)
 
@@ -113,9 +109,7 @@ class TestPortfolio:
             initial_balances={"binance": 10000.0}, portfolio_currency="USD"
         )
 
-        order = Order(
-            pair="BTC/USD", direction=OrderDirection.LONG, qty=1.0, exchange="binance"
-        )
+        order = Order(pair="BTC/USD", side=OrderSide.BUY, qty=1.0, exchange="binance")
         # Order is in PENDING status, not FILLED
 
         # Act & Assert
@@ -394,15 +388,13 @@ class TestPortfolio:
         assert portfolio._positions_exists("coinbase", "BTC") is False
 
     def test_account_for_filled_operation_long_order_creates_position(self):
-        """Test that LONG order creates position if it doesn't exist."""
+        """Test that BUY order creates position if it doesn't exist."""
         # Arrange
         portfolio = Portfolio(
             initial_balances={"binance": 10000.0}, portfolio_currency="USD"
         )
 
-        order = Order(
-            pair="BTC/USD", direction=OrderDirection.LONG, qty=1.0, exchange="binance"
-        )
+        order = Order(pair="BTC/USD", side=OrderSide.BUY, qty=1.0, exchange="binance")
         order.submit()
         order.mark_as_filled(filled_price=50000.0, fee=50.0)
 
@@ -429,7 +421,7 @@ class TestPortfolio:
 
         order = Order(
             pair="BTC/USD",
-            direction=OrderDirection.SHORT,
+            side=OrderSide.SELL,
             qty=0.0000001,
             exchange="binance",
         )

@@ -19,7 +19,7 @@ class LogKey(Enum):
     EXPERIMENT_COMPLETE = "EXPERIMENT_COMPLETE"
     EXPERIMENT_ERROR = "EXPERIMENT_ERROR"
     TRIAL_START = "TRIAL_START"
-    TRIAL_START_ITERATION = "TRIAL_START_ITERATION"
+    TRIAL_START_CYCLE = "TRIAL_START_CYCLE"
     TRIAL_END_DATA_REACHED = "TRIAL_END_DATA_REACHED"
     TRIAL_COMPLETE = "TRIAL_COMPLETE"
     TRIAL_ERROR = "TRIAL_ERROR"
@@ -111,9 +111,9 @@ LOG_MESSAGES = {
         "level": logging.INFO,
         "message": "Starting trial {trial_id}.",
     },
-    LogKey.TRIAL_START_ITERATION: {
+    LogKey.TRIAL_START_CYCLE: {
         "level": logging.DEBUG,
-        "message": "Starting backtesting iteration {iteration} with "
+        "message": "Starting backtesting cycle {cycle} with "
         "timestamp {current_timestamp}.",
     },
     LogKey.TRIAL_END_DATA_REACHED: {
@@ -245,7 +245,7 @@ LOG_MESSAGES = {
     },
     LogKey.TRADING_MANAGER_ORDER_SUBMITTED: {
         "level": logging.DEBUG,
-        "message": "{direction} order with qty of {qty} submitted for "
+        "message": "{side} order with qty of {qty} submitted for "
         "{pair} on {exchange}.",
     },
     LogKey.TRADING_MANAGER_TRANSFER_SUBMITTED: {
@@ -264,7 +264,7 @@ LOG_MESSAGES = {
     },
     LogKey.TRADING_MANAGER_ORDER_INSUFFICIENT_FUNDS: {
         "level": logging.DEBUG,
-        "message": "{order_direction} order failed : Available balance of "
+        "message": "{order_side} order failed : Available balance of "
         "{available_balance} {asset} is smaller than required amount of "
         "{required_amount}.",
     },

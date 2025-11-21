@@ -73,21 +73,21 @@ class OperationStatus(Enum):
         return f"{self.name.lower()}"
 
 
-class OrderDirection(Enum):
-    """Direction of a trading order.
+class OrderSide(Enum):
+    """Side of a trading order.
 
-    This enum represents whether an order is to buy (long) or
-    sell (short) an asset.
+    This enum represents whether an order is to buy or
+    sell an asset.
 
     Attributes
     ----------
-        LONG (str): Buy order, expecting price to increase.
-        SHORT (str): Sell order, expecting price to decrease.
+        BUY (str): Buy order.
+        SELL (str): Sell order.
 
     """
 
-    LONG = "long"
-    SHORT = "short"
+    BUY = "buy"
+    SELL = "sell"
 
     def __str__(self):
         return f"{self.name.lower()}"
