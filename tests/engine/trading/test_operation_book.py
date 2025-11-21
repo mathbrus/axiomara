@@ -2,7 +2,7 @@
 
 import pytest
 
-from deepalpharesearch.trading.enums import FeeType, OrderSide
+from deepalpharesearch.trading.enums import OrderSide, TradingFeeType
 from deepalpharesearch.trading.operation_book import OperationBook
 from deepalpharesearch.trading.order import Order
 from deepalpharesearch.trading.trading_operation import TradingOperation
@@ -270,7 +270,7 @@ class TestOperationBook:
         assert operation.id in book._submitted_operations
 
     def test_change_fee_type_successful(self):
-        """Test successfully changing fee type."""
+        """Test successfully changing trading fee type."""
         # Arrange
         book = OperationBook()
         order = Order(
@@ -278,21 +278,24 @@ class TestOperationBook:
             side=OrderSide.BUY,
             qty=1.0,
             exchange="binance",
-            fee_type=FeeType.TAKER,
+            trading_fee_type=TradingFeeType.TAKER,
         )
         book.add_operation(order)
         order.submit()
         book.update_operation(order)
 
         # Act
-        book.change_fee_type(order.id, FeeType.MAKER)
+        book.change_trading_fee_type(order.id, TradingFeeType.MAKER)
 
         # Assert
-        assert order.fee_type == FeeType.MAKER
-        assert book._submitted_operations[order.id].fee_type == FeeType.MAKER
+        assert order.trading_fee_type == TradingFeeType.MAKER
+        assert (
+            book._submitted_operations[order.id].trading_fee_type
+            == TradingFeeType.MAKER
+        )
 
     def test_change_fee_type_invalid_fee_type(self):
-        """Test error handling for invalid fee type."""
+        """Test error handling for invalid trading fee type."""
         # Arrange
         book = OperationBook()
         order = Order(pair="BTC/USD", side=OrderSide.BUY, qty=1.0, exchange="binance")
@@ -301,11 +304,11 @@ class TestOperationBook:
         book.update_operation(order)
 
         # Act & Assert
-        with pytest.raises(ValueError, match="Invalid fee type"):
-            book.change_fee_type(order.id, "invalid_fee_type")
+        with pytest.raises(ValueError, match="Invalid trading fee type"):
+            book.change_trading_fee_type(order.id, "invalid_fee_type")
 
     def test_change_fee_type_operation_without_fee_type_attribute(self):
-        """Test error handling for operation without fee_type attribute."""
+        """Test error handling for operation without trading_fee_type attribute."""
         # Arrange
         book = OperationBook()
         operation = ConcreteTradingOperation(qty=100.0)
@@ -314,11 +317,13 @@ class TestOperationBook:
         book.update_operation(operation)
 
         # Act & Assert
-        with pytest.raises(ValueError, match="Operation has no fee_type attribute"):
-            book.change_fee_type(operation.id, FeeType.MAKER)
+        with pytest.raises(
+            ValueError, match="Operation has no trading_fee_type attribute"
+        ):
+            book.change_trading_fee_type(operation.id, TradingFeeType.MAKER)
 
     def test_change_fee_type_only_works_on_submitted_operations(self):
-        """Test that change_fee_type only works on submitted operations."""
+        """Test that change_trading_fee_type only works on submitted operations."""
         # Arrange
         book = OperationBook()
         order = Order(pair="BTC/USD", side=OrderSide.BUY, qty=1.0, exchange="binance")
@@ -326,10 +331,10 @@ class TestOperationBook:
 
         # Act & Assert
         with pytest.raises(KeyError):
-            book.change_fee_type(order.id, FeeType.MAKER)
+            book.change_trading_fee_type(order.id, TradingFeeType.MAKER)
 
     def test_change_fee_type_multiple_operations(self):
-        """Test changing fee type for multiple operations."""
+        """Test changing trading fee type for multiple operations."""
         # Arrange
         book = OperationBook()
 
@@ -338,14 +343,14 @@ class TestOperationBook:
             side=OrderSide.BUY,
             qty=1.0,
             exchange="binance",
-            fee_type=FeeType.TAKER,
+            trading_fee_type=TradingFeeType.TAKER,
         )
         order2 = Order(
             pair="ETH/USD",
             side=OrderSide.SELL,
             qty=2.0,
             exchange="coinbase",
-            fee_type=FeeType.MAKER,
+            trading_fee_type=TradingFeeType.MAKER,
         )
 
         book.add_operation(order1)
@@ -356,11 +361,17 @@ class TestOperationBook:
         book.update_operation(order2)
 
         # Act
-        book.change_fee_type(order1.id, FeeType.MAKER)
-        book.change_fee_type(order2.id, FeeType.TAKER)
+        book.change_trading_fee_type(order1.id, TradingFeeType.MAKER)
+        book.change_trading_fee_type(order2.id, TradingFeeType.TAKER)
 
         # Assert
-        assert order1.fee_type == FeeType.MAKER
-        assert order2.fee_type == FeeType.TAKER
-        assert book._submitted_operations[order1.id].fee_type == FeeType.MAKER
-        assert book._submitted_operations[order2.id].fee_type == FeeType.TAKER
+        assert order1.trading_fee_type == TradingFeeType.MAKER
+        assert order2.trading_fee_type == TradingFeeType.TAKER
+        assert (
+            book._submitted_operations[order1.id].trading_fee_type
+            == TradingFeeType.MAKER
+        )
+        assert (
+            book._submitted_operations[order2.id].trading_fee_type
+            == TradingFeeType.TAKER
+        )

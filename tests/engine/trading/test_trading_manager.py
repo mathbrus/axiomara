@@ -3,12 +3,12 @@
 from unittest.mock import Mock, patch
 
 from deepalpharesearch.trading.enums import (
-    FeeType,
     OrderSide,
     OrderType,
     RunningMode,
+    TradingFeeType,
 )
-from deepalpharesearch.trading.fees import FEES
+from deepalpharesearch.trading.fees import NETWORK_FEES, TRADING_FEES, WITHDRAWAL_FEES
 from deepalpharesearch.trading.order import Order
 from deepalpharesearch.trading.portfolio import Portfolio
 from deepalpharesearch.trading.trading_manager import TradingManager
@@ -472,19 +472,35 @@ class TestTradingManager:
         assert trading_manager.orderbook.filled_operations[-1].filled_price == 50000.0
 
     def test_fee_calculation_uses_actual_fees_configuration(self):
-        """Test that fee calculation uses the actual FEES configuration."""
+        """Test that trading fee calculation uses the actual TRADING_FEES configuration."""
         # Arrange
         portfolio = Mock(spec=Portfolio)
         trading_manager = TradingManager(
             portfolio=portfolio, running_mode=RunningMode.BACKTESTING
         )
 
-        # Create orders with different exchanges and fee types
-        order1 = Order("BTC/USD", OrderSide.BUY, 1.0, "binance", fee_type=FeeType.TAKER)
-        order2 = Order(
-            "ETH/USD", OrderSide.SELL, 2.0, "coinbase", fee_type=FeeType.MAKER
+        # Create orders with different exchanges and trading fee types
+        order1 = Order(
+            "BTC/USD",
+            OrderSide.BUY,
+            1.0,
+            "binance",
+            trading_fee_type=TradingFeeType.TAKER,
         )
-        order3 = Order("BTC/USD", OrderSide.BUY, 0.5, "kraken", fee_type=FeeType.TAKER)
+        order2 = Order(
+            "ETH/USD",
+            OrderSide.SELL,
+            2.0,
+            "coinbase",
+            trading_fee_type=TradingFeeType.MAKER,
+        )
+        order3 = Order(
+            "BTC/USD",
+            OrderSide.BUY,
+            0.5,
+            "kraken",
+            trading_fee_type=TradingFeeType.TAKER,
+        )
         trading_manager.add_orders([order1, order2, order3])
 
         mock_data = Mock()
@@ -497,10 +513,10 @@ class TestTradingManager:
         ):
             trading_manager.submit_all_pending_orders(data=mock_data)
 
-        # Assert - Calculate expected fees using actual FEES configuration
-        expected_fee1 = FEES["binance"][FeeType.TAKER] * 1.0 * 50000.0
-        expected_fee2 = FEES["coinbase"][FeeType.MAKER] * 2.0 / 50000.0
-        expected_fee3 = FEES["kraken"][FeeType.TAKER] * 0.5 * 50000.0
+        # Assert - Calculate expected trading fees using actual TRADING_FEES configuration
+        expected_fee1 = TRADING_FEES["binance"][TradingFeeType.TAKER] * 1.0 * 50000.0
+        expected_fee2 = TRADING_FEES["coinbase"][TradingFeeType.MAKER] * 2.0 / 50000.0
+        expected_fee3 = TRADING_FEES["kraken"][TradingFeeType.TAKER] * 0.5 * 50000.0
         expected_total_fee = expected_fee1 + expected_fee2 + expected_fee3
 
         assert trading_manager.total_fees_paid == expected_total_fee
@@ -583,9 +599,15 @@ class TestTradingManager:
             portfolio=portfolio, running_mode=RunningMode.BACKTESTING
         )
 
-        transfer = Transfer("USD", "binance", "coinbase", 1000.0)
+        transfer = Transfer("USDT", "binance", "coinbase", 1000.0)
         trading_manager.add_transfers([transfer])
         timestamp = 1234567890
+
+        # Calculate expected fee
+        expected_fee = (
+            WITHDRAWAL_FEES[transfer.from_exchange][transfer.asset]
+            + NETWORK_FEES[transfer.asset]
+        )
 
         # Act
         with patch.object(
@@ -604,7 +626,8 @@ class TestTradingManager:
             trading_manager.transferbook.filled_operations[-1].termination_ts
             == timestamp
         )
-        assert trading_manager.total_fees_paid == 0.0  # Fee was 0.0
+        assert trading_manager.total_fees_paid == expected_fee
+        assert trading_manager.transferbook.filled_operations[-1].fee == expected_fee
 
     def test_simulate_transfers_execution_insufficient_funds(self):
         """Test transfer execution simulation with insufficient funds."""
@@ -614,7 +637,7 @@ class TestTradingManager:
             portfolio=portfolio, running_mode=RunningMode.BACKTESTING
         )
 
-        transfer = Transfer("USD", "binance", "coinbase", 1000.0)
+        transfer = Transfer("USDT", "binance", "coinbase", 1000.0)
         trading_manager.add_transfers([transfer])
         timestamp = 1234567890
 
@@ -636,4 +659,6 @@ class TestTradingManager:
             trading_manager.transferbook.canceled_operations[-1].termination_ts
             == timestamp
         )
+        # Fee should not be added to total_fees_paid when transfer is canceled
+        assert trading_manager.total_fees_paid == 0.0
         portfolio.account_for_filled_operation.assert_not_called()

@@ -5,13 +5,13 @@ from typing import List
 from deepalpharesearch.data.market_data import MultiLevelMarketData
 from deepalpharesearch.trading.enums import (
     CandleFocus,
-    FeeType,
     OperationType,
     OrderSide,
     OrderType,
     RunningMode,
+    TradingFeeType,
 )
-from deepalpharesearch.trading.fees import FEES
+from deepalpharesearch.trading.fees import NETWORK_FEES, TRADING_FEES, WITHDRAWAL_FEES
 from deepalpharesearch.trading.order import Order
 from deepalpharesearch.trading.operation_book import OperationBook
 from deepalpharesearch.trading.portfolio import Portfolio
@@ -189,18 +189,18 @@ class TradingManager:
                     LogKey.TRADING_MANAGER_ORDER_NOT_IN_EXECUTION_TERRITORY,
                     id=order.id,
                 )
-                self.orderbook.change_fee_type(order.id, FeeType.MAKER)
+                self.orderbook.change_trading_fee_type(order.id, TradingFeeType.MAKER)
                 continue
 
             if order.side == OrderSide.BUY:
                 fee = (
-                    FEES[order.exchange][order.fee_type]
+                    TRADING_FEES[order.exchange][order.trading_fee_type]
                     * order.qty
                     * simulated_execution_price
                 )
             elif order.side == OrderSide.SELL:
                 fee = (
-                    FEES[order.exchange][order.fee_type]
+                    TRADING_FEES[order.exchange][order.trading_fee_type]
                     * order.qty
                     / simulated_execution_price
                 )
@@ -235,7 +235,10 @@ class TradingManager:
 
         """
         for transfer in self.transferbook.submitted_operations:
-            fee = 0.0  # TODO
+            fee = (
+                WITHDRAWAL_FEES[transfer.from_exchange][transfer.asset]
+                + NETWORK_FEES[transfer.asset]
+            )
             if self._has_sufficient_funding(transfer, fee):
                 transfer.mark_as_completed(fee=fee, timestamp=timestamp)
                 self.transferbook.update_operation(transfer)
@@ -261,7 +264,7 @@ class TradingManager:
         Args:
         ----
             operation: The operation to check funding for.
-            fee: The trading fee of the operation.
+            fee: The fee of the operation.
             simulated_execution_price: The simulated execution price
                 in case the operation is an order.
 

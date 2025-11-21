@@ -1,11 +1,11 @@
 from enum import Enum
 
 
-class FeeType(Enum):
-    """Type of fee for a trading operation.
+class TradingFeeType(Enum):
+    """Type of trading fee for an order.
 
-    This enum represents the different types of fees
-    that can be applied to a trading operation.
+    This enum represents the different types of trading fees
+    that can be applied to an order.
 
     Attributes
     ----------
