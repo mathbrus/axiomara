@@ -183,6 +183,8 @@ export const MarketDataChart: React.FC<MarketDataChartProps> = ({ selectedMarket
 
   // Throttle tooltip updates for performance with large datasets
   const tooltipTimeoutRef = useRef<number | null>(null);
+  // Store inner chart position (relative to chart area, not container)
+  const tooltipInnerLeftRef = useRef<number | undefined>(undefined);
 
   // Handle tooltip on mouse move with throttling
   const handleMouseMove = useCallback((event: React.MouseEvent<HTMLDivElement>) => {
@@ -200,8 +202,25 @@ export const MarketDataChart: React.FC<MarketDataChartProps> = ({ selectedMarket
     const coords = localPoint(event);
     if (!coords) return;
 
+    // Margins (fixed)
+    const margin = {
+      top: 20,
+      right: 20,
+      bottom: 60,
+      left: 80,
+    };
+
+    // Adjust mouse x coordinate to account for left margin
+    // coords.x is relative to the container, but xScale expects coordinates relative to inner chart area
+    const innerX = coords.x - margin.left;
+
+    // Clamp to valid range to avoid issues at edges
+    const scaleRange = xScale.range();
+    const maxRange = scaleRange && scaleRange.length > 1 ? scaleRange[1] : 0;
+    const clampedX = Math.max(0, Math.min(innerX, maxRange));
+
     // Find the closest data point across all datasets
-    const x0Date = xScale.invert(coords.x);
+    const x0Date = xScale.invert(clampedX);
     const x0 = x0Date instanceof Date ? x0Date.getTime() : Number(x0Date);
 
     // Handle edge case: invalid timestamp
@@ -241,14 +260,16 @@ export const MarketDataChart: React.FC<MarketDataChartProps> = ({ selectedMarket
     }
 
     if (closestData && xScale && yScale) {
-      // Use default margins (will be adjusted in renderChart for responsive)
-      const margin = { top: 20, right: 20, bottom: 60, left: 80 };
       const xPos = xScale(getTimestamp(closestData.data));
       const yPos = yScale(closestData.data.close);
 
       // Handle edge case: invalid scale values
       if (xPos == null || yPos == null || !isFinite(xPos) || !isFinite(yPos)) return;
 
+      // Store inner chart position (for the line which is in a translated group)
+      tooltipInnerLeftRef.current = xPos;
+
+      // Calculate container-relative position (for the tooltip popup)
       showTooltip({
         tooltipData: {
           timestamp: closestData.data.timestamp,
@@ -274,13 +295,12 @@ export const MarketDataChart: React.FC<MarketDataChartProps> = ({ selectedMarket
   const renderChart = useCallback((width: number, height: number) => {
     if (!xScale || !yScale) return null;
 
-    // Responsive margins: smaller on mobile
-    const isMobile = width < 640;
+    // Desktop margins (fixed)
     const margin = {
       top: 20,
-      right: isMobile ? 10 : 20,
-      bottom: isMobile ? 50 : 60,
-      left: isMobile ? 50 : 80,
+      right: 20,
+      bottom: 60,
+      left: 80,
     };
     const innerWidth = Math.max(0, width - margin.left - margin.right);
     const innerHeight = Math.max(0, height - margin.top - margin.bottom);
@@ -339,10 +359,11 @@ export const MarketDataChart: React.FC<MarketDataChartProps> = ({ selectedMarket
           })}
 
           {/* Tooltip line with smooth appearance */}
-          {tooltipOpen && tooltipLeft !== undefined && (
+          {/* Use inner chart position directly since this line is inside a group translated by margin.left */}
+          {tooltipOpen && tooltipInnerLeftRef.current !== undefined && (
             <line
-              x1={tooltipLeft}
-              x2={tooltipLeft}
+              x1={tooltipInnerLeftRef.current}
+              x2={tooltipInnerLeftRef.current}
               y1={0}
               y2={innerHeight}
               stroke="#6b7280"
@@ -360,33 +381,33 @@ export const MarketDataChart: React.FC<MarketDataChartProps> = ({ selectedMarket
           <AxisBottom
             top={innerHeight}
             scale={xScale}
-            numTicks={isMobile ? 4 : width > 600 ? 6 : 5}
+            numTicks={width > 600 ? 6 : 5}
             stroke="#6b7280"
             tickStroke="#6b7280"
             tickLabelProps={() => ({
               fill: '#6b7280',
-              fontSize: isMobile ? 10 : 12,
+              fontSize: 12,
               textAnchor: 'middle',
             })}
             tickFormat={(value) => formatDate(value as number)}
           />
           <AxisLeft
             scale={yScale}
-            numTicks={isMobile ? 4 : 5}
+            numTicks={5}
             stroke="#6b7280"
             tickStroke="#6b7280"
             tickLabelProps={() => ({
               fill: '#6b7280',
-              fontSize: isMobile ? 10 : 12,
+              fontSize: 12,
               textAnchor: 'end',
-              dx: isMobile ? -4 : -8,
+              dx: -8,
             })}
             tickFormat={(value) => formatPrice(value as number)}
           />
         </g>
       </svg>
     );
-  }, [xScale, yScale, dataWithMetadata, tooltipOpen, tooltipLeft]);
+  }, [xScale, yScale, dataWithMetadata, tooltipOpen]);
 
   // Legend data - include all items with their status
   const legendItems = useMemo(() => {
@@ -470,9 +491,9 @@ export const MarketDataChart: React.FC<MarketDataChartProps> = ({ selectedMarket
         <div className="px-6 py-4 border-b border-gray-200">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-semibold text-gray-900">Market Data Comparison</h2>
+            <h2 className="text-lg font-semibold text-gray-900">Market Data Analysis</h2>
             <p className="text-sm text-gray-600 mt-1">
-              Comparing {selectedMarketData.length} dataset{selectedMarketData.length !== 1 ? 's' : ''}
+              Analysing {selectedMarketData.length} dataset{selectedMarketData.length !== 1 ? 's' : ''}
             </p>
           </div>
           {onClearAll && (
@@ -518,7 +539,10 @@ export const MarketDataChart: React.FC<MarketDataChartProps> = ({ selectedMarket
               className="w-full"
               style={{ height: '400px', minHeight: '400px' }}
               onMouseMove={handleMouseMove}
-              onMouseLeave={hideTooltip}
+              onMouseLeave={() => {
+                tooltipInnerLeftRef.current = undefined;
+                hideTooltip();
+              }}
             >
               <ParentSize debounceTime={10}>
                 {({ width, height }) => {
