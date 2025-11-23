@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation';
 const navigation = [
   { name: 'Dashboard', href: '/dashboard', icon: '📊' },
   { name: 'Strategy', href: '/strategy', icon: '📈' },
-  { name: 'Explore', href: '/explore', icon: '🔍' },
+  { name: 'Market Data', href: '/market_data', icon: '📊' },
 ];
 
 export const Sidebar: React.FC = () => {
@@ -21,7 +21,8 @@ export const Sidebar: React.FC = () => {
 
       <nav className="space-y-2">
         {navigation.map((item) => {
-          const isActive = pathname === item.href;
+          // Check if pathname matches exactly or starts with the href (for subpages)
+          const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
           return (
             <Link
               key={item.name}

@@ -2,24 +2,20 @@
 // REQUEST TYPES - Used for API requests and form submissions
 // =============================================================================
 
-export interface OHLCVRequest {
-  exchange: string;
-  pair: string;
-  start: number;
-  end: number;
-}
-
-export interface OHLCVTimeRangeRequest {
-  exchange: string;
-  pair: string;
-}
-
 export interface PerformanceRequest {
   trial_id: string;
 }
 
 export interface TrialsRequest {
   experiment_id: string;
+}
+
+export interface CreateMarketDataObjectRequest {
+  exchange: string;
+  pair: string;
+  since: string;
+  until: string;
+  candle_interval: string;
 }
 
 // =============================================================================
@@ -69,15 +65,6 @@ export interface ExperimentConfig {
 // RESPONSE TYPES - Used for API responses and data display
 // =============================================================================
 
-export interface OHLCVModel {
-  timestamp: string;
-  open: number;
-  high: number;
-  low: number;
-  close: number;
-  volume: number;
-}
-
 export interface PerformanceModel {
   timestamp: string;
   roi: number;
@@ -100,14 +87,28 @@ export interface TrialsModel {
   completed_at: string | null;
 }
 
-export interface OHLCVAvailability {
-  exchanges: string[];
-  pairs_by_exchange: Record<string, string[]>;
+export interface MasterMarketDataModel {
+  id: string;
+  table_id: string;
+  exchange: string;
+  pair: string;
+  candle_interval: string;
+  since: string;
+  until: string;
+  market_data_type: string;
+  status: string;
+  created_at: string;
+  rows_count_theoretical: number | null;
+  is_consistent: boolean | null;
 }
 
-export interface OHLCVTimeRange {
-  min_timestamp: number;
-  max_timestamp: number;
+export interface MarketDataObjectModel {
+  timestamp: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
 }
 
 // =============================================================================
