@@ -1,12 +1,18 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getMarketData } from '@/services/market-data';
 import { MasterMarketDataModel } from '@/types/api-types';
 import { Loading } from '@/components/ui/Loading';
 
-export const MarketDataList: React.FC = () => {
+interface MarketDataListProps {
+  selectedIds: string[];
+  onToggleSelection: (id: string) => void;
+  onSelectionChange?: (selected: MasterMarketDataModel[]) => void;
+}
+
+export const MarketDataList: React.FC<MarketDataListProps> = ({ selectedIds, onToggleSelection, onSelectionChange }) => {
   const {
     data: marketData,
     isLoading: loading,
@@ -69,12 +75,38 @@ export const MarketDataList: React.FC = () => {
     return value ? 'Yes' : 'No';
   };
 
+  const toggleSelection = (id: string) => {
+    onToggleSelection(id);
+  };
+
+  // Compute selected objects and notify parent
+  const selectedObjects = useMemo(() => {
+    if (!marketData) return [];
+    return marketData.filter((item) => selectedIds.includes(item.id));
+  }, [marketData, selectedIds]);
+
+  // Notify parent when selection changes
+  React.useEffect(() => {
+    if (onSelectionChange) {
+      onSelectionChange(selectedObjects);
+    }
+  }, [selectedObjects, onSelectionChange]);
+
+  const isSelected = (id: string) => selectedIds.includes(id);
+
   return (
     <div className="space-y-6">
       <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
         {/* Header with refresh button - always visible */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
-          <h2 className="text-lg font-medium text-gray-900">Market Data Objects</h2>
+          <div className="flex items-center gap-3">
+            <h2 className="text-lg font-medium text-gray-900">Market Data Objects</h2>
+            {selectedIds.length > 0 && (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                {selectedIds.length} selected
+              </span>
+            )}
+          </div>
           <button
             onClick={() => refetch()}
             disabled={isFetching}
@@ -118,6 +150,9 @@ export const MarketDataList: React.FC = () => {
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-12">
+                    {/* Selection indicator column */}
+                  </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     ID
                   </th>
@@ -157,11 +192,39 @@ export const MarketDataList: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {marketData.map((item: MasterMarketDataModel) => (
-                  <tr key={item.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {item.id}
-                    </td>
+                {marketData.map((item: MasterMarketDataModel) => {
+                  const selected = isSelected(item.id);
+                  return (
+                    <tr
+                      key={item.id}
+                      onClick={() => toggleSelection(item.id)}
+                      className={`
+                        cursor-pointer transition-colors duration-150
+                        ${selected
+                          ? 'bg-blue-50 hover:bg-blue-100'
+                          : 'hover:bg-gray-50'
+                        }
+                      `}
+                    >
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        {selected && (
+                          <svg
+                            className="w-5 h-5 text-blue-600"
+                            fill="currentColor"
+                            viewBox="0 0 20 20"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              fillRule="evenodd"
+                              d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                              clipRule="evenodd"
+                            />
+                          </svg>
+                        )}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        {item.id}
+                      </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {item.table_id}
                     </td>
@@ -202,7 +265,8 @@ export const MarketDataList: React.FC = () => {
                       </span>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

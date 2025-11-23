@@ -102,6 +102,15 @@ export interface MasterMarketDataModel {
   is_consistent: boolean | null;
 }
 
+export interface MarketDataObjectModel {
+  timestamp: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+}
+
 // =============================================================================
 // STRATEGY TYPES - Used for strategy discovery and metadata
 // =============================================================================
