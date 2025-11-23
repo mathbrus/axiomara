@@ -7,7 +7,7 @@ import logging
 from typing import List
 
 from fastapi import APIRouter, HTTPException
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import OperationalError, ProgrammingError
 
 from api.market_data.requests_models import (
     CreateMarketDataObjectRequest,
@@ -103,6 +103,13 @@ def get_market_data_object(market_data_object_id: str):
 
         return market_data_objects
 
+    except ProgrammingError:
+        # ProgrammingError is raised when the table doesn't exist
+        logger.warning(
+            "Market data object not found (table does not exist): "
+            "{market_data_object_id}. "
+        )
+        raise HTTPException(status_code=404, detail="Market data object not found")
     except OperationalError as e:
         logger.error(f"Database error while querying market data table: {str(e)}")
         raise HTTPException(status_code=500, detail="Database error occurred")
