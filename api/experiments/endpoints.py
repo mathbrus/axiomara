@@ -7,7 +7,7 @@ import logging
 from typing import List
 
 from fastapi import APIRouter, HTTPException
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import OperationalError, ProgrammingError
 
 from api.experiments.requests_models import ExperimentConfig
 from api.experiments.response_models import ExperimentsModel, BenchmarkPerformanceModel
@@ -81,10 +81,15 @@ def get_benchmark_metrics(experiment_id: str):
 
         return metrics
 
-    except OperationalError as e:
-        logger.error(
-            f"Database error while querying benchmark performance table: {str(e)}"
+    except ProgrammingError:
+        # ProgrammingError is raised when the table doesn't exist
+        logger.warning(
+            "Benchmark metrics table not found (table does not exist): "
+            "{experiment_id}. "
         )
+        raise HTTPException(status_code=404, detail="Benchmark metrics not found")
+    except OperationalError as e:
+        logger.error(f"Database error while querying benchmark metrics table: {str(e)}")
         raise HTTPException(status_code=500, detail="Database error occurred")
 
 
