@@ -212,26 +212,33 @@ class Experiment:
 
     def _compute_performance_of_benchmark(self):
         """Compute the performance of the benchmark."""
-        benchmark_performance = BenchmarkPerformance(initial_investment=1.0)
+        benchmark_pair = create_pair(
+            base_asset=self.benchmark_asset,
+            quote_asset=self.experiment_config["portfolio_currency"],
+        )
 
-        for i in range(self.benchmark_data.shape[0]):
+        first_timestamp, first_value = self.benchmark_data.get_value_from_candle(
+            exchange=self.benchmark_exchange,
+            pair=benchmark_pair,
+            candle_focus=CandleFocus.CLOSE.value,
+            index=0,
+        )
 
-            benchmark_pair = create_pair(
-                base_asset=self.benchmark_asset,
-                quote_asset=self.experiment_config["portfolio_currency"],
-            )
-            timestamp, _ = self.benchmark_data.get_value_from_candle(
+        benchmark_performance = BenchmarkPerformance(
+            initial_investment=first_value,
+            initial_timestamp=first_timestamp,
+        )
+
+        for i in range(1, self.benchmark_data.shape[0]):
+            timestamp, value = self.benchmark_data.get_value_from_candle(
                 exchange=self.benchmark_exchange,
                 pair=benchmark_pair,
-                candle_focus=CandleFocus.CLOSE.value,  # Irrelevant
+                candle_focus=CandleFocus.CLOSE.value,
                 index=i,
             )
 
             benchmark_performance.add_snapshot(
-                self.benchmark_data.get_current_market_prices(
-                    portfolio_currency=self.experiment_config["portfolio_currency"],
-                    index=i,
-                )[self.benchmark_asset],
+                portfolio_value=value,
                 timestamp=timestamp,
             )
 

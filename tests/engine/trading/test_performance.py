@@ -13,7 +13,10 @@ class TestBenchmarkPerformance:
     def test_add_snapshot_positive_roi(self):
         """Test adding a snapshot with positive ROI."""
         # Arrange
-        performance = BenchmarkPerformance(initial_investment=10000.0)
+        initial_timestamp = 1234567880
+        performance = BenchmarkPerformance(
+            initial_investment=10000.0, initial_timestamp=initial_timestamp
+        )
         portfolio_value = 12000.0
         timestamp = 1234567890
 
@@ -30,7 +33,10 @@ class TestBenchmarkPerformance:
     def test_add_snapshot_negative_roi(self):
         """Test adding a snapshot with negative ROI."""
         # Arrange
-        performance = BenchmarkPerformance(initial_investment=10000.0)
+        initial_timestamp = 1234567880
+        performance = BenchmarkPerformance(
+            initial_investment=10000.0, initial_timestamp=initial_timestamp
+        )
         portfolio_value = 8000.0
         timestamp = 1234567890
 
@@ -45,7 +51,9 @@ class TestBenchmarkPerformance:
     def test_add_multiple_snapshots(self):
         """Test adding multiple snapshots."""
         # Arrange
-        performance = BenchmarkPerformance(initial_investment=10000.0)
+        performance = BenchmarkPerformance(
+            initial_investment=10000.0, initial_timestamp=0
+        )
 
         # Act
         performance.add_snapshot(portfolio_value=11000.0, timestamp=1000)
@@ -72,7 +80,9 @@ class TestBenchmarkPerformance:
             pd.Timestamp("2023-01-02"),
         ]
 
-        performance = BenchmarkPerformance(initial_investment=10000.0)
+        performance = BenchmarkPerformance(
+            initial_investment=10000.0, initial_timestamp=0
+        )
         performance.add_snapshot(portfolio_value=12345.67, timestamp=1000)
 
         # Act
@@ -102,7 +112,9 @@ class TestBenchmarkPerformance:
     def test_to_dataframe_empty_performance(self):
         """Test to_dataframe with only initial values."""
         # Arrange
-        performance = BenchmarkPerformance(initial_investment=10000.0)
+        performance = BenchmarkPerformance(
+            initial_investment=10000.0, initial_timestamp=0
+        )
 
         # Act
         df = performance.to_dataframe()
@@ -116,7 +128,9 @@ class TestBenchmarkPerformance:
     def test_add_snapshot_with_large_numbers(self):
         """Test adding snapshot with large numbers."""
         # Arrange
-        performance = BenchmarkPerformance(initial_investment=1000000.0)
+        performance = BenchmarkPerformance(
+            initial_investment=1000000.0, initial_timestamp=0
+        )
         portfolio_value = 1500000.0
 
         # Act

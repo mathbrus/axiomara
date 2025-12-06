@@ -158,7 +158,9 @@ class BenchmarkPerformanceModel(DBModel):
     __table_type__ = TableType.BENCHMARK_PERFORMANCE
 
     timestamp: datetime = Field(..., sa=SQLAlchemyConfig(primary_key=True))
+    portfolio_value: float = Field(...)
     roi: float = Field(...)
+    net_profit: float = Field(...)
 
     @classmethod
     def get_table_name(cls, experiment_id: str) -> str:

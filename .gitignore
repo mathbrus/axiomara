@@ -60,3 +60,6 @@ persisted_data/
 # Dependencies Lock Files (recommended to keep)
 # package-lock.json
 # yarn.lock
+
+# Prompts specifications
+prompts/

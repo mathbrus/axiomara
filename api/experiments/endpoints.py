@@ -7,10 +7,13 @@ import logging
 from typing import List
 
 from fastapi import APIRouter, HTTPException
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import OperationalError, ProgrammingError
 
 from api.experiments.requests_models import ExperimentConfig
-from api.experiments.response_models import ExperimentsModel, BenchmarkPerformanceModel
+from api.experiments.response_models import (
+    ExperimentsModel,
+    BenchmarkPerformanceResponseModel,
+)
 from shared.postgres.operations import read_from_table
 from shared.postgres.table_types import TableType
 from shared.postgres.utils import get_database_engine, get_database_metadata
@@ -45,7 +48,7 @@ def create_experiment(request: ExperimentConfig):
 
 @router.get(
     "/experiments/metrics/benchmark/{experiment_id}",
-    response_model=List[BenchmarkPerformanceModel],
+    response_model=List[BenchmarkPerformanceResponseModel],
 )
 def get_benchmark_metrics(experiment_id: str):
     """Get benchmark metrics for a given experiment.
@@ -56,7 +59,8 @@ def get_benchmark_metrics(experiment_id: str):
 
     Returns:
     -------
-        List[BenchmarkPerformanceModel]: Metrics over time for the benchmark.
+        List[BenchmarkPerformanceResponseModel]:
+            Metrics over time for the benchmark.
 
     Raises:
     ------
@@ -77,14 +81,27 @@ def get_benchmark_metrics(experiment_id: str):
         metrics = []
         for row in rows:
             row_dict = dict(row._mapping)
-            metrics.append(BenchmarkPerformanceModel(**row_dict))
+            timestamp_ms = int(row_dict["timestamp"].timestamp() * 1000)
+            metrics.append(
+                BenchmarkPerformanceResponseModel(
+                    timestamp=timestamp_ms,
+                    portfolio_value=row_dict["portfolio_value"],
+                    roi=row_dict["roi"],
+                    net_profit=row_dict["net_profit"],
+                )
+            )
 
         return metrics
 
-    except OperationalError as e:
-        logger.error(
-            f"Database error while querying benchmark performance table: {str(e)}"
+    except ProgrammingError:
+        # ProgrammingError is raised when the table doesn't exist
+        logger.warning(
+            "Benchmark metrics table not found (table does not exist): "
+            "{experiment_id}. "
         )
+        raise HTTPException(status_code=404, detail="Benchmark metrics not found")
+    except OperationalError as e:
+        logger.error(f"Database error while querying benchmark metrics table: {str(e)}")
         raise HTTPException(status_code=500, detail="Database error occurred")
 
 

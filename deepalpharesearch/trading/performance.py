@@ -24,7 +24,7 @@ class BenchmarkPerformance:
     def __init__(
         self,
         initial_investment: float,
-        initial_timestamp: int = 0,
+        initial_timestamp: int,
     ):
         """Initialize the performance tracker.
 
@@ -32,7 +32,6 @@ class BenchmarkPerformance:
         ----
             initial_investment: The initial investment amount.
             initial_timestamp: The initial timestamp in milliseconds.
-                Defaults to 0.
 
         Note:
         ----
