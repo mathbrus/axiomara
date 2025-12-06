@@ -8,8 +8,3 @@ export interface LoadingDisplayProps {
   size?: 'small' | 'medium' | 'large';
   text?: string;
 }
-
-export interface ExpandableProps {
-  isExpanded: boolean;
-  onToggleExpansion: () => void;
-}
