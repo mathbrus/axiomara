@@ -18,6 +18,15 @@ class LogKey(Enum):
     EXPERIMENT_SPAWN_TRIAL = "EXPERIMENT_SPAWN_TRIAL"
     EXPERIMENT_COMPLETE = "EXPERIMENT_COMPLETE"
     EXPERIMENT_ERROR = "EXPERIMENT_ERROR"
+    EXPERIMENT_CONFIG_VALIDATION_ERROR_NUMBER_OF_TRIALS = (
+        "EXPERIMENT_CONFIG_VALIDATION_ERROR_NUMBER_OF_TRIALS"
+    )
+    EXPERIMENT_CONFIG_VALIDATION_ERROR_BACKTESTING_CYCLE_WINDOW = (
+        "EXPERIMENT_CONFIG_VALIDATION_ERROR_BACKTESTING_CYCLE_WINDOW"
+    )
+    EXPERIMENT_CONFIG_VALIDATION_ERROR_INITIAL_INVESTMENT_EXCHANGE = (
+        "EXPERIMENT_CONFIG_VALIDATION_ERROR_INITIAL_INVESTMENT_EXCHANGE"
+    )
     TRIAL_START = "TRIAL_START"
     TRIAL_START_CYCLE = "TRIAL_START_CYCLE"
     TRIAL_END_DATA_REACHED = "TRIAL_END_DATA_REACHED"
@@ -106,6 +115,22 @@ LOG_MESSAGES = {
     LogKey.EXPERIMENT_ERROR: {
         "level": logging.ERROR,
         "message": "Experiment {experiment_id} failed with error {error}.",
+    },
+    LogKey.EXPERIMENT_CONFIG_VALIDATION_ERROR_NUMBER_OF_TRIALS: {
+        "level": logging.ERROR,
+        "message": "Number of trials ({number_of_trials}) not equal to "
+        "the number of parameter values ({number_of_parameter_values}) "
+        "of parameter {parameter_name}.",
+    },
+    LogKey.EXPERIMENT_CONFIG_VALIDATION_ERROR_BACKTESTING_CYCLE_WINDOW: {
+        "level": logging.ERROR,
+        "message": "Backtesting cycle window ({backtesting_cycle_window}) "
+        "is smaller than the candle interval ({candle_interval}).",
+    },
+    LogKey.EXPERIMENT_CONFIG_VALIDATION_ERROR_INITIAL_INVESTMENT_EXCHANGE: {
+        "level": logging.ERROR,
+        "message": "Exchange {exchange} used for the initial investment "
+        "is not part of the trading_eac.",
     },
     LogKey.TRIAL_START: {
         "level": logging.INFO,

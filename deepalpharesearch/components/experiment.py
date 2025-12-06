@@ -112,25 +112,8 @@ class Experiment:
             "TEST_EXPERIMENT_ID" if self.test_mode else generate_random_id()
         )
 
-        # Check that the number of trials is equal to the number of parameter values
-        for p_name, p_values in self.experiment_config["strategy_parameters"].items():
-            if self.experiment_config["number_of_trials"] > len(p_values):
-                raise ValueError(
-                    f"Number of trials ({self.experiment_config['number_of_trials']}) "
-                    f"not equal to the number of parameter values "
-                    f"({len(p_values)}) of parameter {p_name}"
-                )
-
-        # Check that the backtesting cycle window is larger than the candle interval
-        if self.experiment_config["backtesting_cycle_window"] < candle_interval_to_unix(
-            self.experiment_config["candle_interval"]
-        ):
-            raise ValueError(
-                f"Backtesting cycle window "
-                f"({self.experiment_config['backtesting_cycle_window']}) "
-                f"is smaller than the candle interval "
-                f"({self.experiment_config['candle_interval']})"
-            )
+        # Verify that the experiment config is valid
+        self._validate_experiment_config()
 
         self.market_data_handler = MarketDataHandler()
 
@@ -151,6 +134,42 @@ class Experiment:
 
         # The experiment is successful until a trial fails
         self.status = ExperimentStatus.SUCCESS
+
+    def _validate_experiment_config(self):
+        """Validate the experiment config."""
+        # Check that the number of trials is equal to the number of parameter values
+        for p_name, p_values in self.experiment_config["strategy_parameters"].items():
+            if self.experiment_config["number_of_trials"] > len(p_values):
+                self.logger.log(
+                    LogKey.EXPERIMENT_CONFIG_VALIDATION_ERROR_NUMBER_OF_TRIALS,
+                    number_of_trials=self.experiment_config["number_of_trials"],
+                    number_of_parameter_values=len(p_values),
+                    parameter_name=p_name,
+                )
+                raise ValueError("Experiment config validation error.")
+
+        # Check that the backtesting cycle window is larger than the candle interval
+        if self.experiment_config["backtesting_cycle_window"] < candle_interval_to_unix(
+            self.experiment_config["candle_interval"]
+        ):
+            self.logger.log(
+                LogKey.EXPERIMENT_CONFIG_VALIDATION_ERROR_BACKTESTING_CYCLE_WINDOW,
+                backtesting_cycle_window=self.experiment_config[
+                    "backtesting_cycle_window"
+                ],
+                candle_interval=self.experiment_config["candle_interval"],
+            )
+            raise ValueError("Experiment config validation error.")
+
+        # Check that the exchanges used for the initial investment
+        # are part of the trading_eac
+        for exchange in self.experiment_config["initial_investment"].keys():
+            if exchange not in [e[0] for e in self.experiment_config["trading_eac"]]:
+                self.logger.log(
+                    LogKey.EXPERIMENT_CONFIG_VALIDATION_ERROR_INITIAL_INVESTMENT_EXCHANGE,
+                    exchange=exchange,
+                )
+                raise ValueError("Experiment config validation error.")
 
     def _load_data(self):
         """Load the data for the experiment."""
