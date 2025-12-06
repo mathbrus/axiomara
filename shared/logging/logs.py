@@ -24,9 +24,10 @@ class LogKey(Enum):
     EXPERIMENT_CONFIG_VALIDATION_ERROR_BACKTESTING_CYCLE_WINDOW = (
         "EXPERIMENT_CONFIG_VALIDATION_ERROR_BACKTESTING_CYCLE_WINDOW"
     )
-    EXPERIMENT_CONFIG_VALIDATION_ERROR_INITIAL_INVESTMENT_EXCHANGE = (
-        "EXPERIMENT_CONFIG_VALIDATION_ERROR_INITIAL_INVESTMENT_EXCHANGE"
+    EXPERIMENT_CONFIG_VALIDATION_ERROR_TRADING_EAC = (
+        "EXPERIMENT_CONFIG_VALIDATION_ERROR_TRADING_EAC"
     )
+    EXPERIMENT_DATA_MISSING = "EXPERIMENT_DATA_MISSING"
     TRIAL_START = "TRIAL_START"
     TRIAL_START_CYCLE = "TRIAL_START_CYCLE"
     TRIAL_END_DATA_REACHED = "TRIAL_END_DATA_REACHED"
@@ -127,10 +128,16 @@ LOG_MESSAGES = {
         "message": "Backtesting cycle window ({backtesting_cycle_window}) "
         "is smaller than the candle interval ({candle_interval}).",
     },
-    LogKey.EXPERIMENT_CONFIG_VALIDATION_ERROR_INITIAL_INVESTMENT_EXCHANGE: {
+    LogKey.EXPERIMENT_CONFIG_VALIDATION_ERROR_TRADING_EAC: {
         "level": logging.ERROR,
-        "message": "Exchange {exchange} used for the initial investment "
-        "is not part of the trading_eac.",
+        "message": "Exchange {exchange} and asset {asset} used for the "
+        "initial allocation assets are not part "
+        "of the trading_eac.",
+    },
+    LogKey.EXPERIMENT_DATA_MISSING: {
+        "level": logging.ERROR,
+        "message": "Required market data objects {rmdis} are either "
+        "missing or failed.",
     },
     LogKey.TRIAL_START: {
         "level": logging.INFO,
