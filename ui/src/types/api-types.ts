@@ -65,18 +65,14 @@ export interface ExperimentConfig {
 // RESPONSE TYPES - Used for API responses and data display
 // =============================================================================
 
-export interface PerformanceModel {
-  timestamp: string;
-  roi: number;
-  net_profit: number;
-  portfolio_value: number;
-}
 
 export interface ExperimentsModel {
   id: string;
   strategy_name: string;
   num_trials: number;
   created_at: string;
+  completed_at: string | null;
+  status: string;
 }
 
 export interface TrialsModel {
@@ -85,6 +81,32 @@ export interface TrialsModel {
   status: string;
   created_at: string;
   completed_at: string | null;
+  num_iterations?: number; // Optional, future implementation from API
+}
+
+export interface TrialPerformanceModel {
+  timestamp: number; // milliseconds since epoch
+  roi: number;
+  net_profit: number;
+  portfolio_value: number;
+}
+
+export interface TrialOperationsModel {
+  timestamp: number; // milliseconds since epoch
+  total_filled_orders: number;
+  total_completed_transfers: number;
+  total_fees_paid: number;
+  total_risk_management_pnl_guardrail_orders: number;
+  total_risk_management_exposure_guardrail_orders: number;
+  total_rebalancing_transfers: number;
+}
+
+export interface TrialLogsModel {
+  logs: string;
+}
+
+export interface TrialTracebackModel {
+  traceback: string;
 }
 
 export interface MasterMarketDataModel {

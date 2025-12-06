@@ -8,12 +8,12 @@ import {
 
 // Experiments
 export const getExperiments = async (): Promise<ExperimentsModel[]> => {
-  const response = await apiClient.get('/api/available/experiments/');
+  const response = await apiClient.get('/api/experiments/');
   return response.data;
 };
 
 export const getTrials = async (request: TrialsRequest): Promise<TrialsModel[]> => {
-  const response = await apiClient.get('/api/available/trials/', { params: request });
+  const response = await apiClient.get(`/api/trials/${request.experiment_id}`);
   return response.data;
 };
 
