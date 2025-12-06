@@ -14,7 +14,7 @@ from api.market_data.requests_models import (
 )
 from api.market_data.response_models import (
     MasterMarketDataModel,
-    MarketDataModel,
+    MarketDataResponseModel,
 )
 from shared.postgres.operations import read_from_table
 from shared.postgres.table_types import TableType
@@ -65,7 +65,7 @@ def list_market_data_objects():
 
 
 @router.get(
-    "/market_data/{market_data_object_id}", response_model=List[MarketDataModel]
+    "/market_data/{market_data_object_id}", response_model=List[MarketDataResponseModel]
 )
 def get_market_data_object(market_data_object_id: str):
     """Get a market data object.
@@ -76,7 +76,7 @@ def get_market_data_object(market_data_object_id: str):
 
     Returns:
     -------
-        List[MarketDataModel]: The market data object.
+        List[MarketDataResponseModel]: The market data object.
 
     Raises:
     ------
@@ -84,11 +84,31 @@ def get_market_data_object(market_data_object_id: str):
 
     """
     try:
+        # First, query the master_market_data table to get the table_id
+        # For "reused" market data objects,
+        # the table_id differs from the market_data_object_id
+        master_rows = read_from_table(
+            table_type=TableType.MASTER_MARKET_DATA,
+            engine=engine,
+            metadata=metadata,
+            filters={"id": market_data_object_id},
+        )
+
+        if not master_rows:
+            raise HTTPException(
+                status_code=404, detail="Market data object not found in master table"
+            )
+
+        # Extract the table_id from the master entry
+        master_row = dict(master_rows[0]._mapping)
+        table_id = master_row["table_id"]
+
+        # Now query the actual market data table using the table_id
         raw_rows = read_from_table(
             table_type=TableType.MARKET_DATA,
             engine=engine,
             metadata=metadata,
-            **{"id": market_data_object_id},
+            **{"id": table_id},
         )
 
         if not raw_rows:
@@ -99,7 +119,17 @@ def get_market_data_object(market_data_object_id: str):
         for row in raw_rows:
             # Convert SQLAlchemy Row to dict and create Pydantic model
             row_dict = dict(row._mapping)
-            market_data_objects.append(MarketDataModel(**row_dict))
+            timestamp_ms = int(row_dict["timestamp"].timestamp() * 1000)
+            market_data_objects.append(
+                MarketDataResponseModel(
+                    timestamp=timestamp_ms,
+                    open=row_dict["open"],
+                    high=row_dict["high"],
+                    low=row_dict["low"],
+                    close=row_dict["close"],
+                    volume=row_dict["volume"],
+                )
+            )
 
         return market_data_objects
 
@@ -107,7 +137,7 @@ def get_market_data_object(market_data_object_id: str):
         # ProgrammingError is raised when the table doesn't exist
         logger.warning(
             "Market data object not found (table does not exist): "
-            "{market_data_object_id}. "
+            f"{market_data_object_id}. "
         )
         raise HTTPException(status_code=404, detail="Market data object not found")
     except OperationalError as e:

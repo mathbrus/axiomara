@@ -46,7 +46,7 @@ interface MarketDataChartProps {
 }
 
 interface TooltipData {
-  timestamp: string;
+  timestamp: number; // milliseconds since epoch
   close: number;
   label: string;
 }
@@ -63,7 +63,7 @@ const COLORS = [
 ];
 
 // Accessor functions
-const getTimestamp = (d: MarketDataObjectModel) => new Date(d.timestamp).getTime();
+const getTimestamp = (d: MarketDataObjectModel) => d.timestamp;
 const getClose = (d: MarketDataObjectModel) => d.close;
 const bisectDate = bisector<MarketDataObjectModel, number>((d) => getTimestamp(d)).left;
 
@@ -659,7 +659,7 @@ export const MarketDataChart: React.FC<MarketDataChartProps> = ({ selectedMarket
                     {tooltipData.label}
                   </div>
                   <div className="text-gray-600 text-xs">
-                    {formatDate(new Date(tooltipData.timestamp).getTime())}
+                    {formatDate(tooltipData.timestamp)}
                   </div>
                   <div className="text-gray-900 text-base font-semibold">
                     ${formatPrice(tooltipData.close)}

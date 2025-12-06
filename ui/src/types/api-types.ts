@@ -103,7 +103,7 @@ export interface MasterMarketDataModel {
 }
 
 export interface MarketDataObjectModel {
-  timestamp: string;
+  timestamp: number; // milliseconds since epoch
   open: number;
   high: number;
   low: number;
