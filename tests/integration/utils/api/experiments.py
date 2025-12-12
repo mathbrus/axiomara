@@ -86,7 +86,7 @@ def get_experiment_status(experiment_id: str, api_base_url: str) -> str:
 
 
 def get_latest_experiment_id(
-    api_base_url: str, max_retries: int = 5, retry_delay: float = 1.0
+    api_base_url: str, max_retries: int = 5, retry_delay: float = 3.0
 ) -> str:
     """Get the ID of the most recently created experiment.
 
@@ -97,7 +97,7 @@ def get_latest_experiment_id(
     Args:
         api_base_url: Base URL for the API (e.g., 'http://localhost:8000').
         max_retries: Maximum number of retry attempts (default: 5).
-        retry_delay: Delay in seconds between retries (default: 1.0).
+        retry_delay: Delay in seconds between retries (default: 3.0).
 
     Returns:
         The experiment ID string.
@@ -107,6 +107,9 @@ def get_latest_experiment_id(
         ValueError: If no experiments are found after retries.
 
     """
+    logger.debug(
+        f"get_latest_experiment_id called with retry_delay={retry_delay} seconds"
+    )
     for attempt in range(max_retries):
         try:
             experiments = get_experiments_list(api_base_url)

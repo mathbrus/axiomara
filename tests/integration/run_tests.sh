@@ -30,6 +30,8 @@ done
 echo -e "${YELLOW}Building docker compose services...${NC}"
 cd "$PROJECT_ROOT"
 docker compose build $BUILD_FLAGS
+echo -e "${YELLOW}Building test_integration service...${NC}"
+docker compose --profile test_integration build $BUILD_FLAGS test_integration
 
 echo -e "${YELLOW}Starting docker compose services and waiting for health checks...${NC}"
 cd "$PROJECT_ROOT"
@@ -55,7 +57,7 @@ echo -e "${GREEN}Services are ready!${NC}"
 
 echo -e "${YELLOW}Running integration tests in container...${NC}"
 cd "$PROJECT_ROOT"
-docker compose --profile test_integration run --rm test_integration pytest tests/integration/ -v --log-level=INFO "${PYTEST_ARGS[@]}"
+docker compose --profile test_integration run --rm test_integration pytest tests/integration/ -v "${PYTEST_ARGS[@]}"
 TEST_EXIT_CODE=$?
 
 if [ $TEST_EXIT_CODE -eq 0 ]; then
