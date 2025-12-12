@@ -27,12 +27,12 @@ def get_expected_results(scenario: TestScenario) -> dict:
     """
     scenario_results = {
         TestScenario.UPTREND: {
-            "final_portfolio_value": None,  # PLACEHOLDER
-            "final_roi": None,  # PLACEHOLDER
-            "final_net_profit": None,  # PLACEHOLDER
-            "total_filled_orders": None,  # PLACEHOLDER
-            "total_completed_transfers": None,  # PLACEHOLDER
-            "total_fees_paid": None,  # PLACEHOLDER
+            "final_portfolio_value": 101025.33,
+            "final_roi": 0.010253,
+            "final_net_profit": 1025.33,
+            "total_filled_orders": 10,
+            "total_completed_transfers": 0,
+            "total_fees_paid": 59.05,
         },
         TestScenario.DOWNTREND: {
             "final_portfolio_value": None,  # PLACEHOLDER

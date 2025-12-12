@@ -21,7 +21,7 @@ def test_experiment_config() -> dict:
         "strategy_name": "SimpleTrendStrategy",
         "strategy_version": "2.0.0",
         "strategy_parameters": {
-            "lookback_periods": [5],
+            "lookback_periods": [2],
             "candle_focus": ["close"],
             "individual_take_profit": [0.15],
             "individual_stop_loss": [-0.10],
