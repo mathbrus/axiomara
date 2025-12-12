@@ -87,14 +87,15 @@ If you prefer to run tests manually:
 # Start infrastructure
 docker compose up -d postgres redis minio api trading_engine
 
-# Run all integration tests (all scenarios)
-pytest tests/integration/ -v
+
+# Run all integration tests (all scenarios) in the test container
+docker compose --profile test_integration run --rm test_integration pytest tests/integration/ -v
 
 # Run specific test (all scenarios)
-pytest tests/integration/test_experiment.py::test_simple_trend_strategy_experiment_e2e -v
+docker compose --profile test_integration run --rm test_integration pytest tests/integration/test_experiment.py::test_simple_trend_strategy_experiment_e2e -v
 
 # Run specific scenario only
-pytest tests/integration/test_experiment.py::test_simple_trend_strategy_experiment_e2e[uptrend] -v
+docker compose --profile test_integration run --rm test_integration pytest tests/integration/test_experiment.py::test_simple_trend_strategy_experiment_e2e[uptrend] -v
 
 # Clean up (removes volumes for clean state)
 docker compose down -v
