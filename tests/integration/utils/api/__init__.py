@@ -14,6 +14,7 @@ from tests.integration.utils.api.experiments import (
 )
 from tests.integration.utils.api.trials import (
     get_trial_ids,
+    get_trial_logs,
 )
 from tests.integration.utils.api.metrics import (
     get_benchmark_metrics,
@@ -29,6 +30,7 @@ __all__ = [
     "wait_for_experiment_completion",
     # Trials
     "get_trial_ids",
+    "get_trial_logs",
     # Metrics
     "get_benchmark_metrics",
     "get_trial_performance_metrics",

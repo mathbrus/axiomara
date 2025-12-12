@@ -67,6 +67,24 @@ This script will:
 ./tests/integration/run_tests.sh --no-cache
 ```
 
+### Printing Experiment Logs
+
+You can print experiment logs after completion (before running test validations) using the `--print-logs` flag:
+
+```bash
+# Print experiment logs after completion
+./tests/integration/run_tests.sh --print-logs
+```
+
+This is useful for debugging experiment execution issues. The logs will be printed to the logger output after the experiment finishes and before any test validations run.
+
+You can combine flags:
+
+```bash
+# Rebuild without cache and print logs
+./tests/integration/run_tests.sh --no-cache --print-logs
+```
+
 ### Running Specific Scenarios
 
 You can run tests for specific scenarios using pytest's `-k` option:
@@ -157,7 +175,7 @@ The `utils/` directory provides helper functions for tests:
 
 - **API Utilities** (`utils/api/`): Functions to interact with the FastAPI backend
   - `experiments.py`: Create experiments, check status, wait for completion
-  - `trials.py`: Get trial IDs and information
+  - `trials.py`: Get trial IDs, information, and logs
   - `metrics.py`: Retrieve benchmark, performance, and operations metrics
 
 - **Database Utilities** (`utils/database/`): Functions to set up test data

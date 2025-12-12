@@ -6,6 +6,8 @@ experiment execution to result validation, involving all system components
 """
 
 import logging
+import os
+
 import pytest
 
 from tests.integration.data.scenarios import TestScenario, get_all_scenarios
@@ -15,6 +17,7 @@ from tests.integration.utils.api import (
     get_experiment_status,
     get_benchmark_metrics,
     get_trial_ids,
+    get_trial_logs,
     get_trial_performance_metrics,
     get_trial_operations_metrics,
     get_latest_experiment_id,
@@ -70,6 +73,23 @@ def test_simple_trend_strategy_experiment_e2e(
     completed = wait_for_experiment_completion(experiment_id, api_base_url)
     assert completed, f"Experiment did not complete for scenario {scenario.value}"
     logger.info(f"Experiment {experiment_id} completed for scenario {scenario.value}")
+
+    # 3.5. Print experiment logs if requested (before running tests)
+    if os.getenv("PRINT_EXPERIMENT_LOGS", "").lower() == "true":
+        logger.info("=" * 80)
+        logger.info("EXPERIMENT LOGS (requested via --print-logs flag)")
+        logger.info("=" * 80)
+        trial_ids_for_logs = get_trial_ids(experiment_id, api_base_url)
+        for trial_id in trial_ids_for_logs:
+            logger.info(f"\n--- Trial {trial_id} Logs ---")
+            try:
+                trial_logs = get_trial_logs(trial_id, api_base_url)
+                logger.info(trial_logs)
+            except Exception as e:
+                logger.warning(f"Failed to retrieve logs for trial {trial_id}: {e}")
+        logger.info("=" * 80)
+        logger.info("END OF EXPERIMENT LOGS")
+        logger.info("=" * 80)
 
     # 4. Verify experiment status
     status = get_experiment_status(experiment_id, api_base_url)

@@ -25,7 +25,7 @@ def test_experiment_config() -> dict:
             "candle_focus": ["close"],
             "individual_take_profit": [0.15],
             "individual_stop_loss": [-0.10],
-            "max_single_exposure": [0.30],
+            "max_single_exposure": [0.70],
             "max_open_orders": [5],
             "initial_allocation_assets": [["BTC"]],
             "initial_allocation_percentages": [[0.5]],

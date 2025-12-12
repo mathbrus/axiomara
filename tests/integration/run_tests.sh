@@ -14,12 +14,17 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 # Parse script arguments (separate from pytest arguments)
 BUILD_FLAGS=""
 PYTEST_ARGS=()
+PRINT_LOGS=false
 
 for arg in "$@"; do
     case $arg in
         --no-cache)
             BUILD_FLAGS="--no-cache"
             echo -e "${YELLOW}Building without cache (--no-cache flag detected)...${NC}"
+            ;;
+        --print-logs)
+            PRINT_LOGS=true
+            echo -e "${YELLOW}Print logs flag enabled - experiment logs will be printed after completion${NC}"
             ;;
         *)
             PYTEST_ARGS+=("$arg")
@@ -57,7 +62,11 @@ echo -e "${GREEN}Services are ready!${NC}"
 
 echo -e "${YELLOW}Running integration tests in container...${NC}"
 cd "$PROJECT_ROOT"
-docker compose --profile test_integration run --rm test_integration pytest tests/integration/ -v "${PYTEST_ARGS[@]}"
+if [ "$PRINT_LOGS" = true ]; then
+    docker compose --profile test_integration run --rm -e PRINT_EXPERIMENT_LOGS=true test_integration pytest tests/integration/ -v "${PYTEST_ARGS[@]}"
+else
+    docker compose --profile test_integration run --rm test_integration pytest tests/integration/ -v "${PYTEST_ARGS[@]}"
+fi
 TEST_EXIT_CODE=$?
 
 if [ $TEST_EXIT_CODE -eq 0 ]; then
