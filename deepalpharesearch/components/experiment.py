@@ -16,7 +16,7 @@ from deepalpharesearch.utils import (
 )
 from shared.logging.event_logger import EventLogger
 from shared.logging.logs import LogKey
-from shared.types.data import ExperimentStatus, TrialStatus
+from shared.types.data import ExperimentStatus, MarketDataStatus, TrialStatus
 
 logger = logging.getLogger(__name__)
 
@@ -41,6 +41,7 @@ class Experiment:
         benchmark_exchange: Exchange used for the benchmark.
         benchmark_asset: Asset used for the benchmark.
         status: Status of the experiment.
+        ready_to_run: Whether the experiment is ready to run.
         test_mode: Whether to run in test mode.
 
     """
@@ -89,6 +90,9 @@ class Experiment:
 
         """
         self.logger = EventLogger(logger)
+        self.ready_to_run = True  # By default true, unless explicitly set to False
+        # The experiment is successful until a trial fails
+        self.status = ExperimentStatus.SUCCESS
         self.test_mode = test_mode
 
         self.experiment_config = {
@@ -112,31 +116,30 @@ class Experiment:
             "TEST_EXPERIMENT_ID" if self.test_mode else generate_random_id()
         )
 
-        # Check that the number of trials is equal to the number of parameter values
-        for p_name, p_values in self.experiment_config["strategy_parameters"].items():
-            if self.experiment_config["number_of_trials"] > len(p_values):
-                raise ValueError(
-                    f"Number of trials ({self.experiment_config['number_of_trials']}) "
-                    f"not equal to the number of parameter values "
-                    f"({len(p_values)}) of parameter {p_name}"
-                )
-
-        # Check that the backtesting cycle window is larger than the candle interval
-        if self.experiment_config["backtesting_cycle_window"] < candle_interval_to_unix(
-            self.experiment_config["candle_interval"]
-        ):
-            raise ValueError(
-                f"Backtesting cycle window "
-                f"({self.experiment_config['backtesting_cycle_window']}) "
-                f"is smaller than the candle interval "
-                f"({self.experiment_config['candle_interval']})"
-            )
+        # Verify that the experiment config is valid
+        config_ok = self._validate_experiment_config()
+        if not config_ok:
+            self.ready_to_run = False
 
         self.market_data_handler = MarketDataHandler()
 
-        (required_market_data_ids, benchmark_market_data_id, data, benchmark_data) = (
-            self._load_data()
-        )
+        if self.ready_to_run:
+            data_tuple, data_ok = self._load_data()
+            if data_ok:
+                (
+                    required_market_data_ids,
+                    benchmark_market_data_id,
+                    data,
+                    benchmark_data,
+                ) = data_tuple
+            else:
+                self.ready_to_run = False
+
+        # We recheck because the data loading can change the ready_to_run status
+        if not self.ready_to_run:
+            required_market_data_ids, benchmark_market_data_id = [], ""
+            data, benchmark_data = None, None
+            self.status = ExperimentStatus.FAILED
 
         self.data = data
         self.benchmark_data = benchmark_data
@@ -149,11 +152,65 @@ class Experiment:
             required_market_data_ids=required_market_data_ids,
         )
 
-        # The experiment is successful until a trial fails
-        self.status = ExperimentStatus.SUCCESS
+        # Create experiments table entry
+        self.experiment_data_handler.insert_experiment()
+
+    def _validate_experiment_config(self):
+        """Validate the experiment config."""
+        # Check that the number of trials is equal to the number of parameter values
+        for p_name, p_values in self.experiment_config["strategy_parameters"].items():
+            if self.experiment_config["number_of_trials"] > len(p_values):
+                self.logger.log(
+                    LogKey.EXPERIMENT_CONFIG_VALIDATION_ERROR_NUMBER_OF_TRIALS,
+                    number_of_trials=self.experiment_config["number_of_trials"],
+                    number_of_parameter_values=len(p_values),
+                    parameter_name=p_name,
+                )
+                return False
+
+        # Check that the backtesting cycle window is larger than the candle interval
+        if self.experiment_config["backtesting_cycle_window"] < candle_interval_to_unix(
+            self.experiment_config["candle_interval"]
+        ):
+            self.logger.log(
+                LogKey.EXPERIMENT_CONFIG_VALIDATION_ERROR_BACKTESTING_CYCLE_WINDOW,
+                backtesting_cycle_window=self.experiment_config[
+                    "backtesting_cycle_window"
+                ],
+                candle_interval=self.experiment_config["candle_interval"],
+            )
+            return False
+
+        # Check that for each trial, the comb. of exchange (from initial_investment)
+        # and asset (from initial_allocation_assets) exists in trading_eac
+        number_of_trials = self.experiment_config["number_of_trials"]
+        initial_allocation_assets = self.experiment_config["strategy_parameters"][
+            "initial_allocation_assets"
+        ]
+
+        for trial_index in range(number_of_trials):
+            trial_iaa = initial_allocation_assets[trial_index]
+            for exchange in self.experiment_config["initial_investment"].keys():
+                for asset in trial_iaa:
+                    if [exchange, asset] not in self.experiment_config["trading_eac"]:
+                        self.logger.log(
+                            LogKey.EXPERIMENT_CONFIG_VALIDATION_ERROR_TRADING_EAC,
+                            exchange=exchange,
+                            asset=asset,
+                        )
+                        return False
+
+        return True
 
     def _load_data(self):
-        """Load the data for the experiment."""
+        """Load the data for the experiment.
+
+        Returns
+        -------
+            A tuple of (required_market_data_ids, benchmark_market_data_id,
+            data, benchmark_data) and a boolean indicating if the data is ok.
+
+        """
         if self.test_mode:
             required_market_data_ids = ["TEST_MARKET_DATA_OBJECT_ID"]
             benchmark_market_data_id = "TEST_BENCHMARK_MARKET_DATA_OBJECT_ID"
@@ -163,6 +220,7 @@ class Experiment:
             )
 
             required_market_data_ids = []
+            required_market_data_statuses = []
             for exchange, asset in self.experiment_config["trading_eac"]:
                 pair = create_pair(
                     base_asset=asset,
@@ -175,8 +233,9 @@ class Experiment:
                     until=self.experiment_config["until"],
                     candle_interval=self.experiment_config["candle_interval"],
                 ) as data_download:
-                    rmdi, _ = data_download.run()
+                    rmdi, rmds = data_download.run()
                     required_market_data_ids.append(rmdi)
+                    required_market_data_statuses.append(rmds)
 
             self.logger.log(
                 LogKey.EXPERIMENT_BENCHMARK_DATA_DOWNLOAD,
@@ -197,7 +256,16 @@ class Experiment:
                 until=self.experiment_config["until"],
                 candle_interval=self.experiment_config["candle_interval"],
             )
-            benchmark_market_data_id, _ = data_download.run()
+            benchmark_market_data_id, benchmark_data_status = data_download.run()
+
+        # Verfify that all the required market data objects are successful
+        for status in required_market_data_statuses + [benchmark_data_status]:
+            if status != MarketDataStatus.SUCCESS:
+                self.logger.log(
+                    LogKey.EXPERIMENT_DATA_MISSING,
+                    rmdis=required_market_data_ids + [benchmark_market_data_id],
+                )
+                return None, False
 
         # Load data (use the list for actual data loading)
         data = self.market_data_handler.load_data(
@@ -208,7 +276,12 @@ class Experiment:
             market_data_ids=[benchmark_market_data_id]
         )
 
-        return required_market_data_ids, benchmark_market_data_id, data, benchmark_data
+        return (
+            required_market_data_ids,
+            benchmark_market_data_id,
+            data,
+            benchmark_data,
+        ), True
 
     def _compute_performance_of_benchmark(self):
         """Compute the performance of the benchmark."""
@@ -292,8 +365,6 @@ class Experiment:
         traceback_messages = []
 
         try:
-            # Create experiments table entry
-            self.experiment_data_handler.insert_experiment()
 
             for trial_number in range(
                 1, self.experiment_config["number_of_trials"] + 1
