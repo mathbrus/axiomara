@@ -11,7 +11,7 @@ class MasterMarketDataModel(DBModel):
 
     __table_type__ = TableType.MASTER_MARKET_DATA
 
-    id: str = Field(..., sa=SQLAlchemyConfig(primary_key=True))
+    id: str = Field(..., json_schema_extra={"sa": SQLAlchemyConfig(primary_key=True)})
     table_id: str = Field(...)
     exchange: str = Field(...)
     pair: str = Field(...)
@@ -22,9 +22,11 @@ class MasterMarketDataModel(DBModel):
     status: str = Field(...)
     created_at: datetime = Field(...)
     rows_count_theoretical: Union[int, None] = Field(
-        None, sa=SQLAlchemyConfig(nullable=True)
+        None, json_schema_extra={"sa": SQLAlchemyConfig(nullable=True)}
     )
-    is_consistent: Union[bool, None] = Field(None, sa=SQLAlchemyConfig(nullable=True))
+    is_consistent: Union[bool, None] = Field(
+        None, json_schema_extra={"sa": SQLAlchemyConfig(nullable=True)}
+    )
 
     @classmethod
     def get_table_name(cls) -> str:
@@ -43,12 +45,12 @@ class ExperimentsModel(DBModel):
 
     __table_type__ = TableType.EXPERIMENTS
 
-    id: str = Field(..., sa=SQLAlchemyConfig(primary_key=True))
+    id: str = Field(..., json_schema_extra={"sa": SQLAlchemyConfig(primary_key=True)})
     strategy_name: str = Field(...)
     num_trials: int = Field(...)
     created_at: datetime = Field(...)
     completed_at: Union[datetime, None] = Field(
-        None, sa=SQLAlchemyConfig(nullable=True)
+        None, json_schema_extra={"sa": SQLAlchemyConfig(nullable=True)}
     )
     status: str = Field(...)
     benchmark_market_data_id: str = Field(...)
@@ -73,12 +75,14 @@ class TrialsModel(DBModel):
 
     __table_type__ = TableType.TRIALS
 
-    id: str = Field(..., sa=SQLAlchemyConfig(primary_key=True))
-    experiment_id: str = Field(..., sa=SQLAlchemyConfig(index=True))
+    id: str = Field(..., json_schema_extra={"sa": SQLAlchemyConfig(primary_key=True)})
+    experiment_id: str = Field(
+        ..., json_schema_extra={"sa": SQLAlchemyConfig(index=True)}
+    )
     status: str = Field(...)
     created_at: datetime = Field(...)
     completed_at: Union[datetime, None] = Field(
-        None, sa=SQLAlchemyConfig(nullable=True)
+        None, json_schema_extra={"sa": SQLAlchemyConfig(nullable=True)}
     )
 
     @classmethod
@@ -98,10 +102,12 @@ class StrategiesModel(DBModel):
 
     __table_type__ = TableType.STRATEGIES
 
-    id: str = Field(..., sa=SQLAlchemyConfig(primary_key=True))
+    id: str = Field(..., json_schema_extra={"sa": SQLAlchemyConfig(primary_key=True)})
     name: str = Field(...)
     version: str = Field(...)
-    description: str = Field(..., sa=SQLAlchemyConfig(nullable=True))
+    description: str = Field(
+        ..., json_schema_extra={"sa": SQLAlchemyConfig(nullable=True)}
+    )
     created_at: datetime = Field(...)
     parameters: str = Field(...)
 
@@ -122,7 +128,9 @@ class MarketDataModel(DBModel):
 
     __table_type__ = TableType.MARKET_DATA
 
-    timestamp: datetime = Field(..., sa=SQLAlchemyConfig(primary_key=True))
+    timestamp: datetime = Field(
+        ..., json_schema_extra={"sa": SQLAlchemyConfig(primary_key=True)}
+    )
     open: float = Field(...)
     high: float = Field(...)
     low: float = Field(...)
@@ -157,7 +165,9 @@ class BenchmarkPerformanceModel(DBModel):
 
     __table_type__ = TableType.BENCHMARK_PERFORMANCE
 
-    timestamp: datetime = Field(..., sa=SQLAlchemyConfig(primary_key=True))
+    timestamp: datetime = Field(
+        ..., json_schema_extra={"sa": SQLAlchemyConfig(primary_key=True)}
+    )
     portfolio_value: float = Field(...)
     roi: float = Field(...)
     net_profit: float = Field(...)

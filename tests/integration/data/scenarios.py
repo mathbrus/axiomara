@@ -6,6 +6,8 @@ from enum import Enum
 class TestScenario(str, Enum):
     """Test scenarios for integration tests."""
 
+    __test__ = False  # Tell pytest this is not a test class
+
     UPTREND = "uptrend"  # Steady upward price movement
     DOWNTREND = "downtrend"  # Steady downward price movement
     FLAT_TREND = "flat_trend"  # No significant price movement

@@ -44,6 +44,19 @@ def create_experiment(config: dict, api_base_url: str) -> dict:
     """
     url = f"{api_base_url}/api/experiments/"
     response = requests.post(url, json=config)
+    if not response.ok:
+        # Log detailed error information for debugging
+        try:
+            error_detail = response.json()
+            error_msg = (
+                f"API request failed with status {response.status_code}: {error_detail}"
+            )
+            logger.error(error_msg)
+            print(f"\n{'='*80}\nERROR: {error_msg}\n{'='*80}\n")
+        except Exception:
+            error_msg = f"API request failed with status {response.status_code}: {response.text}"
+            logger.error(error_msg)
+            print(f"\n{'='*80}\nERROR: {error_msg}\n{'='*80}\n")
     response.raise_for_status()
     return response.json()
 

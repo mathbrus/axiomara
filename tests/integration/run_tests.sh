@@ -11,23 +11,39 @@ NC='\033[0m' # No Color
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
-echo -e "${YELLOW}Building docker-compose services...${NC}"
-cd "$PROJECT_ROOT"
-docker-compose build
+# Parse script arguments (separate from pytest arguments)
+BUILD_FLAGS=""
+PYTEST_ARGS=()
 
-echo -e "${YELLOW}Starting docker-compose services...${NC}"
+for arg in "$@"; do
+    case $arg in
+        --no-cache)
+            BUILD_FLAGS="--no-cache"
+            echo -e "${YELLOW}Building without cache (--no-cache flag detected)...${NC}"
+            ;;
+        *)
+            PYTEST_ARGS+=("$arg")
+            ;;
+    esac
+done
+
+echo -e "${YELLOW}Building docker compose services...${NC}"
 cd "$PROJECT_ROOT"
-docker-compose up -d postgres redis minio api trading_engine
+docker compose build $BUILD_FLAGS
+
+echo -e "${YELLOW}Starting docker compose services...${NC}"
+cd "$PROJECT_ROOT"
+docker compose up -d postgres redis minio api trading_engine
 
 echo -e "${YELLOW}Waiting for services to be ready...${NC}"
 # Wait for postgres
-until docker-compose exec -T postgres pg_isready -U postgres > /dev/null 2>&1; do
+until docker compose exec -T postgres pg_isready -U postgres > /dev/null 2>&1; do
     echo "Waiting for postgres..."
     sleep 2
 done
 
 # Wait for redis
-until docker-compose exec -T redis redis-cli ping > /dev/null 2>&1; do
+until docker compose exec -T redis redis-cli ping > /dev/null 2>&1; do
     echo "Waiting for redis..."
     sleep 2
 done
@@ -47,9 +63,9 @@ done
 
 echo -e "${GREEN}Services are ready!${NC}"
 
-echo -e "${YELLOW}Running integration tests...${NC}"
+echo -e "${YELLOW}Running integration tests in container...${NC}"
 cd "$PROJECT_ROOT"
-pytest tests/integration/ -v "$@"
+docker compose --profile test_integration run --rm test_integration pytest tests/integration/ -v "${PYTEST_ARGS[@]}"
 TEST_EXIT_CODE=$?
 
 if [ $TEST_EXIT_CODE -eq 0 ]; then
@@ -58,9 +74,9 @@ else
     echo -e "${RED}Tests failed with exit code: $TEST_EXIT_CODE${NC}"
 fi
 
-echo -e "${YELLOW}Stopping docker-compose services and removing volumes...${NC}"
+echo -e "${YELLOW}Stopping docker compose services and removing volumes...${NC}"
 cd "$PROJECT_ROOT"
-docker-compose down -v
+docker compose down -v
 
 if [ $TEST_EXIT_CODE -eq 0 ]; then
     echo -e "${GREEN}All done!${NC}"

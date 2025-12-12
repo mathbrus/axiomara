@@ -1,5 +1,7 @@
 """Pytest fixtures for integration test setup."""
 
+import os
+
 import pytest
 
 from tests.integration.data.mock_market_data import get_mock_market_data
@@ -32,7 +34,7 @@ def test_experiment_config() -> dict:
             "rebalancing_strategy": ["uniform"],
             "rebalancing_strategy_margin": [0.01],
         },
-        "trading_eac": ["binance", "BTC"],
+        "trading_eac": [["binance", "BTC"]],
         "benchmark_eac": ["binance", "BTC"],
         "since": "2024-01-01T00:00:00Z",
         "until": "2024-01-01T00:20:00Z",
@@ -74,8 +76,9 @@ def mock_market_data_setup(
     benchmark_market_data_id = f"TEST_MARKET_DATA_{scenario.value}_BENCHMARK"
 
     # Extract metadata from config
-    trading_exchange = test_experiment_config["trading_eac"][0]
-    trading_pair = test_experiment_config["trading_eac"][1]
+    # trading_eac is a list of [exchange, asset] tuples, get the first one
+    trading_exchange = test_experiment_config["trading_eac"][0][0]
+    trading_pair = test_experiment_config["trading_eac"][0][1]
     benchmark_exchange = test_experiment_config["benchmark_eac"][0]
     benchmark_pair = test_experiment_config["benchmark_eac"][1]
     since = test_experiment_config["since"]
@@ -115,6 +118,6 @@ def api_base_url() -> str:
     """Return the API base URL.
 
     Returns:
-        API base URL string (default: 'http://localhost:8000').
+        API base URL string (default: 'http://api:8000').
     """
-    return "http://localhost:8000"
+    return os.getenv("API_BASE_URL", "http://api:8000")

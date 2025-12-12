@@ -54,11 +54,18 @@ chmod +x tests/integration/run_tests.sh
 ```
 
 This script will:
-1. Build docker-compose services
+1. Build docker compose services
 2. Start all required services (postgres, redis, minio, api, trading_engine)
 3. Wait for services to be ready
 4. Run the integration tests
 5. Stop services and clean up volumes
+
+### Rebuilding Docker Containers
+
+```bash
+# Force rebuild without cache
+./tests/integration/run_tests.sh --no-cache
+```
 
 ### Running Specific Scenarios
 
@@ -78,7 +85,7 @@ If you prefer to run tests manually:
 
 ```bash
 # Start infrastructure
-docker-compose up -d postgres redis minio api trading_engine
+docker compose up -d postgres redis minio api trading_engine
 
 # Run all integration tests (all scenarios)
 pytest tests/integration/ -v
@@ -90,7 +97,7 @@ pytest tests/integration/test_experiment.py::test_simple_trend_strategy_experime
 pytest tests/integration/test_experiment.py::test_simple_trend_strategy_experiment_e2e[uptrend] -v
 
 # Clean up (removes volumes for clean state)
-docker-compose down -v
+docker compose down -v
 ```
 
 ## Test Scenarios
