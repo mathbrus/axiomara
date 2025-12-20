@@ -28,7 +28,7 @@ logger = logging.getLogger(__name__)
 
 
 @pytest.mark.parametrize("scenario", get_all_scenarios())
-def test_simple_trend_strategy_experiment_e2e(
+def test_experiment(
     scenario: TestScenario,
     test_experiment_config: dict,
     mock_market_data_setup: dict[str, str],
@@ -36,7 +36,7 @@ def test_simple_trend_strategy_experiment_e2e(
 ) -> None:
     """Test complete experiment flow from API submission to result validation.
 
-    This test is parametrized to run for each scenario (uptrend, downtrend, etc.).
+    This test is parametrized to run for various scenarios.
 
     The test validates:
     1. Experiment creation and submission
@@ -54,8 +54,16 @@ def test_simple_trend_strategy_experiment_e2e(
 
     # 1. Setup: Ensure mock data is in database (scenario-specific)
     market_data_ids = mock_market_data_setup
+
     logger.info(f"Starting test for scenario: {scenario.value}")
     logger.info(f"Market data IDs: {market_data_ids}")
+
+    test_experiment_config["test_market_data_objects_ids"] = [
+        market_data_ids["trading"]
+    ]
+    test_experiment_config["test_benchmark_market_data_id"] = market_data_ids[
+        "benchmark"
+    ]
 
     # 2. Submit experiment via API
     response = create_experiment(test_experiment_config, api_base_url)

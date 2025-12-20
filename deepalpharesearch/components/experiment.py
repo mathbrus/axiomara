@@ -60,6 +60,8 @@ class Experiment:
         initial_investment: dict,
         backtesting_cycle_window: int,
         max_backtesting_cycles: int,
+        test_market_data_objects_ids: list = None,
+        test_benchmark_market_data_id: str = None,
     ):
         """Initialize the experiment.
 
@@ -78,12 +80,10 @@ class Experiment:
             initial_investment: Initial investment per exchange in portfolio currency.
             backtesting_cycle_window: Backtesting cycle window in milliseconds.
             max_backtesting_cycles: Maximum number of backtesting cycles.
-
-        Raises:
-        ------
-            ValueError: If the number of trials is greater than the number of
-                parameter values for any strategy parameter or if
-                the backtesting cycle window is smaller than the candle interval.
+            test_market_data_objects_ids: [Test Mode] List of market data objects ids
+                to use for testing. Optional.
+            test_benchmark_market_data_id: [Test Mode] Market data object id
+                to use for testing. Optional.
 
         """
         self.logger = EventLogger(logger)
@@ -118,7 +118,10 @@ class Experiment:
         self.market_data_handler = MarketDataHandler()
 
         if self.ready_to_run:
-            data_tuple, data_ok = self._load_data()
+            data_tuple, data_ok = self._load_data(
+                test_market_data_objects_ids=test_market_data_objects_ids,
+                test_benchmark_market_data_id=test_benchmark_market_data_id,
+            )
             if data_ok:
                 (
                     required_market_data_ids,
@@ -196,57 +199,45 @@ class Experiment:
 
         return True
 
-    def _load_data(self):
-        """Load the data for the experiment.
+    def _load_data(
+        self,
+        test_market_data_objects_ids: list = None,
+        test_benchmark_market_data_id: str = None,
+    ):
+        """Load the data for the experiment. If test mode is enabled,
+        loads the test data, otherwise downloads the data.
 
-        Returns
+        Args:
+        ----
+            test_market_data_objects_ids:
+                List of market data objects ids to use for testing. Optional.
+            test_benchmark_market_data_id:
+                Market data object id to use for testing. Optional.
+
+        Returns:
         -------
             A tuple of (required_market_data_ids, benchmark_market_data_id,
             data, benchmark_data) and a boolean indicating if the data is ok.
 
         """
-        self.logger.log(
-            LogKey.EXPERIMENT_DATA_DOWNLOAD, experiment_id=self.experiment_id
-        )
-
-        required_market_data_ids = []
-        required_market_data_statuses = []
-        for exchange, asset in self.experiment_config["trading_eac"]:
-            pair = create_pair(
-                base_asset=asset,
-                quote_asset=self.experiment_config["portfolio_currency"],
-            )
-            with DataDownload(
-                exchange=exchange,
-                pair=pair,
-                since=self.experiment_config["since"],
-                until=self.experiment_config["until"],
-                candle_interval=self.experiment_config["candle_interval"],
-            ) as data_download:
-                rmdi, rmds = data_download.run()
-                required_market_data_ids.append(rmdi)
-                required_market_data_statuses.append(rmds)
-
-        self.logger.log(
-            LogKey.EXPERIMENT_BENCHMARK_DATA_DOWNLOAD,
-            experiment_id=self.experiment_id,
-        )
-
         self.benchmark_exchange = self.experiment_config["benchmark_eac"][0]
         self.benchmark_asset = self.experiment_config["benchmark_eac"][1]
-        benchmark_pair = create_pair(
-            base_asset=self.benchmark_asset,
-            quote_asset=self.experiment_config["portfolio_currency"],
-        )
 
-        data_download = DataDownload(
-            exchange=self.benchmark_exchange,
-            pair=benchmark_pair,
-            since=self.experiment_config["since"],
-            until=self.experiment_config["until"],
-            candle_interval=self.experiment_config["candle_interval"],
-        )
-        benchmark_market_data_id, benchmark_data_status = data_download.run()
+        # We separate the logic for test mode and regular mode
+        if test_market_data_objects_ids and test_benchmark_market_data_id:
+            required_market_data_ids = test_market_data_objects_ids
+            benchmark_market_data_id = test_benchmark_market_data_id
+            required_market_data_statuses = [MarketDataStatus.SUCCESS] * len(
+                test_market_data_objects_ids
+            )
+            benchmark_data_status = MarketDataStatus.SUCCESS
+        else:
+            (
+                required_market_data_ids,
+                benchmark_market_data_id,
+                required_market_data_statuses,
+                benchmark_data_status,
+            ) = self._download_data()
 
         # Verfify that all the required market data objects are successful
         for status in required_market_data_statuses + [benchmark_data_status]:
@@ -272,6 +263,63 @@ class Experiment:
             data,
             benchmark_data,
         ), True
+
+    def _download_data(self):
+        """Download data required for the experiment.
+
+        Returns
+        -------
+            A tuple of (required_market_data_ids, benchmark_market_data_id,
+            required_market_data_statuses, benchmark_data_status).
+
+        """
+        self.logger.log(
+            LogKey.EXPERIMENT_DATA_DOWNLOAD, experiment_id=self.experiment_id
+        )
+
+        required_market_data_ids = []
+        required_market_data_statuses = []
+        for exchange, asset in self.experiment_config["trading_eac"]:
+            pair = create_pair(
+                base_asset=asset,
+                quote_asset=self.experiment_config["portfolio_currency"],
+            )
+            with DataDownload(
+                exchange=exchange,
+                pair=pair,
+                since=self.experiment_config["since"],
+                until=self.experiment_config["until"],
+                candle_interval=self.experiment_config["candle_interval"],
+            ) as data_download:
+                rmdi, rmds = data_download.run()
+                required_market_data_ids.append(rmdi)
+                required_market_data_statuses.append(rmds)
+
+                self.logger.log(
+                    LogKey.EXPERIMENT_BENCHMARK_DATA_DOWNLOAD,
+                    experiment_id=self.experiment_id,
+                )
+
+        benchmark_pair = create_pair(
+            base_asset=self.benchmark_asset,
+            quote_asset=self.experiment_config["portfolio_currency"],
+        )
+
+        with DataDownload(
+            exchange=self.benchmark_exchange,
+            pair=benchmark_pair,
+            since=self.experiment_config["since"],
+            until=self.experiment_config["until"],
+            candle_interval=self.experiment_config["candle_interval"],
+        ) as data_download:
+            benchmark_market_data_id, benchmark_data_status = data_download.run()
+
+        return (
+            required_market_data_ids,
+            benchmark_market_data_id,
+            required_market_data_statuses,
+            benchmark_data_status,
+        )
 
     def _compute_performance_of_benchmark(self):
         """Compute the performance of the benchmark."""

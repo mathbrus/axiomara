@@ -16,7 +16,7 @@ from shared.types.data import MarketDataType, MarketDataStatus
 logger = logging.getLogger(__name__)
 
 
-def setup_mock_market_data(
+def insert_mock_market_data_in_db(
     market_data_ids: List[str],
     market_data: Dict[str, pd.DataFrame],
     exchange: str,
@@ -25,7 +25,7 @@ def setup_mock_market_data(
     until: str,
     candle_interval: str,
 ) -> None:
-    """Set up mock market data in PostgreSQL.
+    """Insert mock market data into the database.
 
     Creates master table entries and saves the actual market data for each
     market data ID provided.

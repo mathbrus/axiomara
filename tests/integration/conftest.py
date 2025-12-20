@@ -1,12 +1,12 @@
 """Pytest fixtures for integration test setup."""
 
 import os
-
 import pytest
 
+from deepalpharesearch.trading.utils import create_pair
 from tests.integration.data.mock_market_data import get_mock_market_data
 from tests.integration.data.scenarios import TestScenario
-from tests.integration.utils.database import setup_mock_market_data
+from tests.integration.utils.database import insert_mock_market_data_in_db
 
 
 @pytest.fixture
@@ -78,15 +78,23 @@ def mock_market_data_setup(
     # Extract metadata from config
     # trading_eac is a list of [exchange, asset] tuples, get the first one
     trading_exchange = test_experiment_config["trading_eac"][0][0]
-    trading_pair = test_experiment_config["trading_eac"][0][1]
+    trading_asset = test_experiment_config["trading_eac"][0][1]
+    trading_pair = create_pair(
+        base_asset=trading_asset,
+        quote_asset=test_experiment_config["portfolio_currency"],
+    )
     benchmark_exchange = test_experiment_config["benchmark_eac"][0]
-    benchmark_pair = test_experiment_config["benchmark_eac"][1]
+    benchmark_asset = test_experiment_config["benchmark_eac"][1]
+    benchmark_pair = create_pair(
+        base_asset=benchmark_asset,
+        quote_asset=test_experiment_config["portfolio_currency"],
+    )
     since = test_experiment_config["since"]
     until = test_experiment_config["until"]
     candle_interval = test_experiment_config["candle_interval"]
 
     # Set up trading market data in database
-    setup_mock_market_data(
+    insert_mock_market_data_in_db(
         market_data_ids=[trading_market_data_id],
         market_data={trading_market_data_id: trading_data},
         exchange=trading_exchange,
@@ -97,7 +105,7 @@ def mock_market_data_setup(
     )
 
     # Set up benchmark market data in database
-    setup_mock_market_data(
+    insert_mock_market_data_in_db(
         market_data_ids=[benchmark_market_data_id],
         market_data={benchmark_market_data_id: benchmark_data},
         exchange=benchmark_exchange,

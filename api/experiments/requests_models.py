@@ -26,6 +26,10 @@ class ExperimentConfig(BaseModel):
         candle_interval: Candle interval for OHLCV data
         backtesting_cycle_window: Backtesting cycle window in milliseconds
         max_backtesting_cycles: Maximum number of backtesting cycles to run
+        test_market_data_objects_ids: [Test Mode] List of market data objects ids
+            to use for testing. Optional.
+        test_benchmark_market_data_id: [Test Mode] Market data object id
+            to use for testing. Optional.
 
 
     """
@@ -63,4 +67,12 @@ class ExperimentConfig(BaseModel):
     )
     max_backtesting_cycles: int = Field(
         ..., description="Maximum number of backtesting cycles"
+    )
+
+    # Test mode configuration
+    test_market_data_objects_ids: Union[List[str], None] = Field(
+        None, description="List of market data objects ids to use for testing."
+    )
+    test_benchmark_market_data_id: Union[str, None] = Field(
+        None, description="Market data object id to use for testing."
     )
