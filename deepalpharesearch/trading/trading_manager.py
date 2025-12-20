@@ -122,10 +122,13 @@ class TradingManager:
             self.orderbook.update_operation(order)
             self.logger.log(
                 LogKey.TRADING_MANAGER_ORDER_SUBMITTED,
+                type=order.order_type.value,
+                price=order.order_price,
                 side=order.side.value,
                 qty=order.qty,
                 pair=order.pair,
                 exchange=order.exchange,
+                id=order.id,
             )
 
         if data is not None:
@@ -218,6 +221,9 @@ class TradingManager:
                 self.logger.log(
                     LogKey.TRADING_MANAGER_ORDER_FILLED,
                     id=order.id,
+                    filled_price=order.filled_price,
+                    slippage=order.slippage,
+                    fee=order.fee,
                 )
             else:
                 order.cancel(timestamp=timestamp)

@@ -277,8 +277,8 @@ LOG_MESSAGES = {
     },
     LogKey.TRADING_MANAGER_ORDER_SUBMITTED: {
         "level": logging.DEBUG,
-        "message": "{side} order with qty of {qty} submitted for "
-        "{pair} on {exchange}.",
+        "message": "{type} {side} order with qty of {qty} and price of {price} "
+        "submitted for {pair} on {exchange}. ID : {id}",
     },
     LogKey.TRADING_MANAGER_TRANSFER_SUBMITTED: {
         "level": logging.DEBUG,
@@ -292,7 +292,8 @@ LOG_MESSAGES = {
     },
     LogKey.TRADING_MANAGER_ORDER_FILLED: {
         "level": logging.DEBUG,
-        "message": "Order {id} filled.",
+        "message": "Order {id} filled at price {filled_price} "
+        "with slippage {slippage} and fee {fee}.",
     },
     LogKey.TRADING_MANAGER_ORDER_INSUFFICIENT_FUNDS: {
         "level": logging.DEBUG,
