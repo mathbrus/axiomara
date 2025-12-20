@@ -43,20 +43,20 @@ def get_expected_results(scenario: TestScenario) -> dict:
             "total_fees_paid": 59.9534945778,
         },
         TestScenario.FLAT_TREND: {
-            "final_portfolio_value": None,  # PLACEHOLDER
-            "final_roi": None,  # PLACEHOLDER
-            "final_net_profit": None,  # PLACEHOLDER
-            "total_filled_orders": None,  # PLACEHOLDER
-            "total_completed_transfers": None,  # PLACEHOLDER
-            "total_fees_paid": None,  # PLACEHOLDER
+            "final_portfolio_value": 99924.7108193363,
+            "final_roi": -0.000752891807,
+            "final_net_profit": -75.2891806637,
+            "total_filled_orders": 11,
+            "total_completed_transfers": 0,
+            "total_fees_paid": 59.9940714098,
         },
         TestScenario.NOISY_TREND: {
-            "final_portfolio_value": None,  # PLACEHOLDER
-            "final_roi": None,  # PLACEHOLDER
-            "final_net_profit": None,  # PLACEHOLDER
-            "total_filled_orders": None,  # PLACEHOLDER
-            "total_completed_transfers": None,  # PLACEHOLDER
-            "total_fees_paid": None,  # PLACEHOLDER
+            "final_portfolio_value": 92899.7189313290,
+            "final_roi": -0.071002810687,
+            "final_net_profit": -7100.2810686710,
+            "total_filled_orders": 11,
+            "total_completed_transfers": 0,
+            "total_fees_paid": 60.1674410225,
         },
     }
 

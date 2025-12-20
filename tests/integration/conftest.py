@@ -23,8 +23,8 @@ def test_experiment_config() -> dict:
         "strategy_parameters": {
             "lookback_periods": [2],
             "candle_focus": ["close"],
-            "individual_take_profit": [0.15],
-            "individual_stop_loss": [-0.10],
+            "individual_take_profit": [0.20],
+            "individual_stop_loss": [-0.20],
             "max_single_exposure": [0.70],
             "max_open_orders": [5],
             "initial_allocation_assets": [["BTC"]],
