@@ -35,12 +35,12 @@ def get_expected_results(scenario: TestScenario) -> dict:
             "total_fees_paid": 60.0422956573,
         },
         TestScenario.DOWNTREND: {
-            "final_portfolio_value": 99141.1690758194,
-            "final_roi": -0.8588309242,
-            "final_net_profit": -858.8309241806,
+            "final_portfolio_value": 99177.1891025920,
+            "final_roi": -0.008228108974,
+            "final_net_profit": -822.8108974080,
             "total_filled_orders": 11,
             "total_completed_transfers": 0,
-            "total_fees_paid": 54.7393550829,
+            "total_fees_paid": 59.9534945778,
         },
         TestScenario.FLAT_TREND: {
             "final_portfolio_value": None,  # PLACEHOLDER

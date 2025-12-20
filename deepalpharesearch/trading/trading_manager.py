@@ -210,7 +210,7 @@ class TradingManager:
                 fee = (
                     TRADING_FEES[order.exchange][order.trading_fee_type]
                     * order.qty
-                    / simulated_execution_price
+                    * simulated_execution_price
                 )
 
             if self._has_sufficient_funding(order, fee, simulated_execution_price):

@@ -2,7 +2,7 @@
 
 This script simulates:
 - Initial $50k BTC purchase at the third price point
-- Then selling 1% of BTC portfolio every 2 time units (starting at index 2)
+- Then selling 1% of total portfolio value every 2 time units (starting at index 2)
 - All trades incur 0.1% fees
 """
 
@@ -78,8 +78,12 @@ def calculate_downtrend_trades():
 
     for i, price_idx in enumerate(sell_indices, start=2):
         price = prices[price_idx]
-        # Sell 1% of BTC portfolio
-        btc_to_sell = btc_quantity * 0.01
+        # Calculate current portfolio value before selling
+        portfolio_value_before = usd_balance + btc_quantity * price
+        # Sell 1% of total portfolio value
+        target_usd_value = portfolio_value_before * 0.01
+        # Convert USD value to BTC amount to sell
+        btc_to_sell = target_usd_value / price
         gross_usd_received = btc_to_sell * price
         fee = gross_usd_received * 0.001  # Fee deducted from received amount
         net_usd_received = gross_usd_received - fee
@@ -90,10 +94,12 @@ def calculate_downtrend_trades():
         portfolio_value = usd_balance + btc_quantity * price
         roi = (portfolio_value - initial_capital) / initial_capital * 100
 
-        print(f"TRADE {i} (Sell 1% of BTC portfolio):")
+        print(f"TRADE {i} (Sell 1% of total portfolio):")
         print(f"  Price Index: {price_idx}")
         print(f"  BTC Price: {price:.10f} USD/BTC")
-        print(f"  BTC to Sell (1% of portfolio): {btc_to_sell:.10f} BTC")
+        print(f"  Portfolio Value Before: {portfolio_value_before:.10f} USD")
+        print(f"  Target USD Value (1% of portfolio): {target_usd_value:.10f} USD")
+        print(f"  BTC to Sell: {btc_to_sell:.10f} BTC")
         print(f"  Gross USD Received: {gross_usd_received:.10f} USD")
         print(f"  Fee (0.1%): {fee:.10f} USD")
         print(f"  Net USD Received: {net_usd_received:.10f} USD")
