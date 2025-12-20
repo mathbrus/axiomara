@@ -7,8 +7,8 @@ experiment execution to result validation, involving all system components
 
 import logging
 import os
-
 import pytest
+import time
 
 from tests.integration.data.scenarios import TestScenario, get_all_scenarios
 from tests.integration.data.expected_results import get_expected_results
@@ -73,10 +73,13 @@ def test_experiment(
     logger.info(f"Experiment submitted for scenario {scenario.value}")
 
     # 3. Wait for experiment to complete
+    time.sleep(3.0)  # Give the trading engine time to process and insert the experiment
     experiment_id = get_latest_experiment_id(
         api_base_url
     )  # Poll to get the newly created experiment ID
-    logger.info(f"Retrieved experiment ID: {experiment_id}")
+    logger.info(
+        f"Retrieved experiment ID: {experiment_id} for scenario {scenario.value}"
+    )
 
     completed = wait_for_experiment_completion(experiment_id, api_base_url)
     assert completed, f"Experiment did not complete for scenario {scenario.value}"
