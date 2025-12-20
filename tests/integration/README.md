@@ -24,6 +24,8 @@ tests/integration/
 ├── README.md                # This file
 ├── data/
 │   ├── __init__.py
+│   ├── scripts              # Scripts to simulate experiments for various strategies
+        ├── simple_trend_strategy.py
 │   ├── scenarios.py         # Test scenario definitions
 │   ├── mock_market_data.py  # Hardcoded market data per scenario
 │   └── expected_results.py  # Expected results per scenario
@@ -121,7 +123,7 @@ docker compose down -v
 
 ## Test Scenarios
 
-The integration tests are parametrized to run for multiple scenarios:
+The integration tests are parametrized to run for multiple scenarios, for instance:
 
 - **UPTREND**: Steady upward price movement (0.1% increase per candle)
 - **DOWNTREND**: Steady downward price movement (0.1% decrease per candle)
@@ -129,6 +131,8 @@ The integration tests are parametrized to run for multiple scenarios:
 - **NOISY_TREND**: Volatile price with significant fluctuations
 
 Each scenario uses explicitly defined mock market data and expected results.
+
+Further scenarios can be added when needed.
 
 ## Interpreting Results
 
@@ -143,7 +147,7 @@ A successful test run will show:
 
 ### Test Output
 
-The tests provide detailed logging at each step:
+The tests provide detailed logging at each step if it fails:
 - Experiment submission
 - Experiment ID retrieval
 - Experiment completion status
@@ -152,20 +156,16 @@ The tests provide detailed logging at each step:
 ## Test Configuration
 
 The test configuration is defined in `conftest.py`:
-- Uses SimpleTrendStrategy (version 2.0.0)
-- 1 trial per experiment
-- 20-minute time range (20 candles at 1-minute intervals)
-- Initial investment: 100,000 USDT
-- Test timeout: 600 seconds (10 minutes) per test, configured in `pytest.ini`
+- Uses only SimpleTrendStrategy (version 2.0.0) for now.
 
 ## Expected Results
 
-Expected results are defined in `data/expected_results.py`. Initially, these are placeholders (`None`) and will be updated with actual values once determined through test runs.
+Expected results are defined in `data/expected_results.py`.
 
 ## Mock Market Data
 
 Mock market data is hardcoded in `data/mock_market_data.py`:
-- All 20 candles explicitly defined for each scenario
+- All candles explicitly defined for each scenario
 - Timestamps in milliseconds
 - OHLCV format with consistent relationships
 
@@ -181,7 +181,7 @@ The `utils/` directory provides helper functions for tests:
 - **Database Utilities** (`utils/database/`): Functions to set up test data
   - `market_data.py`: Set up mock market data in PostgreSQL
 
-## Contributing
+## Adding new scenarios
 
 When adding new test scenarios:
 1. Add scenario to `data/scenarios.py`
