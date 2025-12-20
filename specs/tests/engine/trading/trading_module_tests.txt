@@ -1,7 +1,7 @@
 This is a prompt to generate unit tests for the trading module of the trading engine.
 The module can be found under deepalpharesearch/trading. Aim for high test coverage.
 
-Save the test files under tests/engine/trading.
+Save the test files under tests/unit/engine/trading.
 
 There should be a test file for each python file in the module, minus the exceptions listed below.
 In case a certain test file already exists,

@@ -2,6 +2,10 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
+# Prevent Python from creating bytecode cache files
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
 COPY deepalpharesearch/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 RUN pip install --no-cache-dir pytest
@@ -13,7 +17,7 @@ COPY deepalpharesearch ./deepalpharesearch
 COPY shared ./shared
 
 # Copy test files
-COPY tests/engine ./tests
+COPY tests/unit/engine ./tests
 
 # Set Python path to include the root directory
 ENV PYTHONPATH=/app

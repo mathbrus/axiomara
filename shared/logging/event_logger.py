@@ -42,3 +42,7 @@ class EventLogger:
             return
 
         self.logger.log(level, f"[{log_key.value}] {message}", exc_info=exc)
+
+    def test_log(self, level: int, message: str):
+        """Method that can be used to log messages for testing purposes."""
+        self.logger.log(level, message)

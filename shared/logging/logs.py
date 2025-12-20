@@ -277,22 +277,24 @@ LOG_MESSAGES = {
     },
     LogKey.TRADING_MANAGER_ORDER_SUBMITTED: {
         "level": logging.DEBUG,
-        "message": "{side} order with qty of {qty} submitted for "
-        "{pair} on {exchange}.",
+        "message": "{type} {side} order with qty of {qty} and price of {price} "
+        "submitted for {pair} on {exchange} at timestamp {timestamp}. ID : {id}",
     },
     LogKey.TRADING_MANAGER_TRANSFER_SUBMITTED: {
         "level": logging.DEBUG,
         "message": "Transfer of {qty} {asset} from {from_exchange} to "
-        "{to_exchange} submitted.",
+        "{to_exchange} submitted at timestamp {timestamp}.",
     },
     LogKey.TRADING_MANAGER_ORDER_NOT_IN_EXECUTION_TERRITORY: {
         "level": logging.DEBUG,
-        "message": "Order {id} is not in execution territory, keeping "
+        "message": "Order {id} is not in execution territory at "
+        "timestamp {timestamp}, keeping "
         "it in the orderbook.",
     },
     LogKey.TRADING_MANAGER_ORDER_FILLED: {
         "level": logging.DEBUG,
-        "message": "Order {id} filled.",
+        "message": "Order {id} filled at price {filled_price} "
+        "with slippage {slippage} and fee {fee} at timestamp {timestamp}.",
     },
     LogKey.TRADING_MANAGER_ORDER_INSUFFICIENT_FUNDS: {
         "level": logging.DEBUG,

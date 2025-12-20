@@ -73,7 +73,7 @@ services:
   test_trading_engine:
     build:
       context: .
-      dockerfile: tests/engine/Dockerfile.test
+      dockerfile: tests/unit/engine/Dockerfile.test
     environment:
       - PYTHONPATH=/app
       - PYTHONUNBUFFERED=1
@@ -89,6 +89,31 @@ services:
       - postgres
     profiles:
       - test_trading_engine
+
+  test_integration:
+    build:
+      context: .
+      dockerfile: tests/integration/Dockerfile.test
+    environment:
+      - PYTHONPATH=/app
+      - PYTHONUNBUFFERED=1
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=deepalpharesearch
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - API_BASE_URL=http://api:8000
+    depends_on:
+      api:
+        condition: service_started
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    profiles:
+      - test_integration
 
   redis:
     image: redis:8.0.1

@@ -50,6 +50,8 @@ def create_experiment(payload: dict) -> int:
         initial_investment=payload["initial_investment"],
         backtesting_cycle_window=payload["backtesting_cycle_window"],
         max_backtesting_cycles=payload["max_backtesting_cycles"],
+        test_market_data_objects_ids=payload["test_market_data_objects_ids"],
+        test_benchmark_market_data_id=payload["test_benchmark_market_data_id"],
     ) as experiment:
         if experiment.ready_to_run:
             status, _ = experiment.run()

@@ -122,10 +122,14 @@ class TradingManager:
             self.orderbook.update_operation(order)
             self.logger.log(
                 LogKey.TRADING_MANAGER_ORDER_SUBMITTED,
+                timestamp=data.last_timestamp if data is not None else None,
+                type=order.order_type.value,
+                price=order.order_price,
                 side=order.side.value,
                 qty=order.qty,
                 pair=order.pair,
                 exchange=order.exchange,
+                id=order.id,
             )
 
         if data is not None:
@@ -143,6 +147,7 @@ class TradingManager:
             self.transferbook.update_operation(transfer)
             self.logger.log(
                 LogKey.TRADING_MANAGER_TRANSFER_SUBMITTED,
+                timestamp=timestamp,
                 qty=transfer.qty,
                 asset=transfer.asset,
                 from_exchange=transfer.from_exchange,
@@ -190,6 +195,7 @@ class TradingManager:
                 self.logger.log(
                     LogKey.TRADING_MANAGER_ORDER_NOT_IN_EXECUTION_TERRITORY,
                     id=order.id,
+                    timestamp=timestamp,
                 )
                 self.orderbook.change_trading_fee_type(order.id, TradingFeeType.MAKER)
                 continue
@@ -204,7 +210,7 @@ class TradingManager:
                 fee = (
                     TRADING_FEES[order.exchange][order.trading_fee_type]
                     * order.qty
-                    / simulated_execution_price
+                    * simulated_execution_price
                 )
 
             if self._has_sufficient_funding(order, fee, simulated_execution_price):
@@ -218,6 +224,10 @@ class TradingManager:
                 self.logger.log(
                     LogKey.TRADING_MANAGER_ORDER_FILLED,
                     id=order.id,
+                    filled_price=order.filled_price,
+                    slippage=order.slippage,
+                    fee=order.fee,
+                    timestamp=timestamp,
                 )
             else:
                 order.cancel(timestamp=timestamp)
