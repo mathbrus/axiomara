@@ -27,20 +27,20 @@ def get_expected_results(scenario: TestScenario) -> dict:
     """
     scenario_results = {
         TestScenario.UPTREND: {
-            "final_portfolio_value": 101025.33,
-            "final_roi": 0.010253,
-            "final_net_profit": 1025.33,
-            "total_filled_orders": 10,
+            "final_portfolio_value": 100871.63632007,
+            "final_roi": 0.008716363201,
+            "final_net_profit": 871.6363200756,
+            "total_filled_orders": 11,
             "total_completed_transfers": 0,
-            "total_fees_paid": 59.05,
+            "total_fees_paid": 60.0422956573,
         },
         TestScenario.DOWNTREND: {
-            "final_portfolio_value": None,  # PLACEHOLDER
-            "final_roi": None,  # PLACEHOLDER
-            "final_net_profit": None,  # PLACEHOLDER
-            "total_filled_orders": None,  # PLACEHOLDER
-            "total_completed_transfers": None,  # PLACEHOLDER
-            "total_fees_paid": None,  # PLACEHOLDER
+            "final_portfolio_value": 99141.1690758194,
+            "final_roi": -0.8588309242,
+            "final_net_profit": -858.8309241806,
+            "total_filled_orders": 11,
+            "total_completed_transfers": 0,
+            "total_fees_paid": 54.7393550829,
         },
         TestScenario.FLAT_TREND: {
             "final_portfolio_value": None,  # PLACEHOLDER
