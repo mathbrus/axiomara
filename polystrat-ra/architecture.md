@@ -1,0 +1,1531 @@
+# Reasoning Agent Architecture
+
+## Table of Contents
+
+1. [Overview](#overview)
+2. [System Architecture](#system-architecture)
+3. [Agent Execution Model](#agent-execution-model)
+4. [Usage Scenarios](#usage-scenarios)
+5. [Context Types and Combinations](#context-types-and-combinations)
+6. [Investment Committee](#investment-committee)
+7. [Implementation with LangGraph](#implementation-with-langgraph)
+8. [API Design](#api-design)
+9. [Code Examples](#code-examples)
+
+---
+
+## Overview
+
+The Reasoning Agent is an AI-powered service that generates and adapts trading strategies on demand. It operates as a discrete microservice within the DeepAlphaResearch.ai architecture, using LangGraph and LangChain for orchestration.
+
+### Key Capabilities
+
+- **Generate new strategies** from scratch or from investment committee guidance
+- **Adapt existing strategies** based on trial results (errors or metrics)
+- **Iterative refinement** through multiple runs until user acceptance
+- **Formal validation** ensuring all generated strategies are syntactically and structurally valid
+- **Version management** with automatic versioning upon acceptance
+
+### Core Requirements
+
+All generated strategies must:
+- Be **formally valid** (valid Python syntax, proper class structure)
+- Be **versioned** (automatically assigned version numbers)
+- Be **insertable** via the existing `POST /api/strategies/` endpoint
+
+---
+
+## System Architecture
+
+### High-Level Architecture
+
+```
+┌─────────────────┐
+│   Backend API   │
+│   (FastAPI)     │
+└────────┬────────┘
+         │
+         │ HTTP/REST
+         │
+┌────────▼─────────────────────────────┐
+│      Reasoning Agent Service         │
+│  ┌─────────────────────────────────┐ │
+│  │   FastAPI Server (Agent API)    │ │
+│  │  - POST /api/agent/run          │ │
+│  │  - POST /api/agent/accept       │ │
+│  └──────────┬──────────────────────┘ │
+│             │                         │
+│  ┌──────────▼──────────────────────┐ │
+│  │   LangGraph Orchestration       │ │
+│  │   - State Management            │ │
+│  │   - Node Execution              │ │
+│  │   - Conditional Routing         │ │
+│  └──────────┬──────────────────────┘ │
+│             │                         │
+│  ┌──────────▼──────────────────────┐ │
+│  │   LangChain Components          │ │
+│  │   - LLM Integration             │ │
+│  │   - Prompt Templates            │ │
+│  │   - Code Generation             │ │
+│  │   - Validation Tools            │ │
+│  └─────────────────────────────────┘ │
+└──────────────────────────────────────┘
+         │
+         │ HTTP/REST
+         │
+┌────────▼────────┐
+│  Backend API    │
+│  (Strategy      │
+│   Insertion)    │
+└─────────────────┘
+```
+
+### Service Design Principles
+
+- **Stateless Agent**: The agent processes input and returns code. Session state is managed by the backend.
+- **State Separation**:
+  - **Backend** manages persistent session state (single source of truth)
+  - **LangGraph** manages ephemeral processing state (exists only during a single run)
+- **Synchronous Request/Response**: Each run is a synchronous HTTP call for debuggability and simplicity.
+- **Flexible Payload**: JSON easily carries code, instructions, metrics, stacktraces, and other context.
+
+---
+
+## Agent Execution Model
+
+### Runs
+
+The agent operates in discrete **runs**:
+
+- There is always **at least one run**
+- Each run produces an **output strategy (code)**
+- Runs can be repeated indefinitely until the user accepts the output
+- Runs themselves can be a loop of LLM calls until acceptance criteria are met
+
+### Run Flow
+
+```
+User Request
+    │
+    ▼
+┌─────────────────┐
+│  Agent Run      │
+│  (LangGraph)    │
+└────────┬────────┘
+         │
+         ├──► Context Assembly
+         │
+         ├──► Code Generation/Modification
+         │
+         ├──► Validation Loop
+         │    ├──► Python Syntax Check
+         │    ├──► Strategy Structure Check
+         │    └──► If Invalid → Retry (max N times)
+         │
+         └──► Return Code
+              │
+              ▼
+         User Decision
+              │
+              ├──► Accept → Save Strategy
+              │
+              └──► Request Another Run → New Instructions → Next Run
+```
+
+### State Management Architecture
+
+The system uses a **two-tier state management** approach:
+
+#### Persistent Session State (Backend - Single Source of Truth)
+
+The backend maintains persistent session state that survives across runs:
+
+```python
+class AgentSession:
+    session_id: str
+    run_number: int
+    current_code: Optional[str]
+    previous_codes: List[str]
+    current_user_instructions: Optional[str]
+    previous_user_instructions: List[str]
+    investment_committee_instructions: Optional[str]
+    stack_trace: Optional[str]
+    metrics: Optional[Dict[str, Any]]
+    status: Literal["pending", "completed", "failed"]
+    trial_id: Optional[str]  # For existing strategy scenario
+    strategy_name: Optional[str]  # For existing strategy scenario
+```
+
+**Characteristics:**
+- Stored in backend (database or in-memory store)
+- Persists across multiple agent runs
+- Single source of truth for session data
+- Can be queried independently of agent service
+
+#### Ephemeral Processing State (LangGraph - Per-Run Only)
+
+LangGraph manages temporary state that exists only during a single run execution:
+
+```python
+class AgentState(TypedDict):
+    """Ephemeral state for processing a single agent run."""
+    # ... (defined in Implementation section)
+```
+
+**Characteristics:**
+- Created from backend session at run start
+- Used only during LangGraph execution
+- Discarded after run completes
+- Contains processing-specific fields (validation attempts, intermediate results)
+
+#### State Flow
+
+```
+1. Backend receives request
+   ↓
+2. Backend loads/creates persistent AgentSession
+   ↓
+3. Backend creates ephemeral AgentState from session
+   ↓
+4. LangGraph processes AgentState (ephemeral)
+   ↓
+5. LangGraph returns updated AgentState
+   ↓
+6. Backend extracts results → updates persistent AgentSession
+   ↓
+7. Ephemeral AgentState is discarded
+```
+
+---
+
+## Usage Scenarios
+
+The agent supports two distinct scenarios, which are **explicitly declared** in the API request via the `scenario` field. This explicit declaration ensures:
+
+- **Clear intent**: The client explicitly states what they want to do
+- **Better validation**: Context combinations are validated per scenario
+- **Scenario-specific behavior**: Different prompts and logic can be applied
+- **Type safety**: Prevents mixing incompatible fields
+
+### 1. New Strategy Scenario
+
+The agent generates a strategy from scratch or incrementally refines one it previously generated.
+
+**Characteristics:**
+- Scenario: `"new_strategy"`
+- No existing strategy or trial required initially
+- Can start from investment committee guidance or user instructions
+- Subsequent runs refine previous agent-generated code
+- Cannot include stacktrace or metrics (those belong to existing_strategy)
+
+### 2. Existing Strategy Scenario
+
+The agent modifies an already-existing strategy.
+
+**Characteristics:**
+- Scenario: `"existing_strategy"`
+- **Must be linked to a trial** (trial_id and strategy_name required)
+- Trial results (errors or metrics) guide strategy changes
+- Code comes from an existing strategy version
+- User can provide additional instructions
+- Cannot include investment committee instructions
+
+---
+
+## Context Types and Combinations
+
+### Available Context Types
+
+1. **Investment Committee Guidance** (`investment_committee_instructions`)
+   - Free-text guidance containing results from an investment committee round
+   - Natural language investment strategy description
+
+2. **Instructions** (`user_instructions`)
+   - Free-text guidance provided by the user
+   - Can include specific requirements, constraints, or modifications
+
+3. **Code** (`code`)
+   - Strategy implementation (Python code)
+   - Can be from a previous agent run or an existing strategy
+
+4. **Stacktrace** (`stack_trace`)
+   - Python stacktrace resulting from a trial execution
+   - Used for error fixing scenarios
+
+5. **Metrics** (`metrics`)
+   - Execution metrics produced by a trial
+   - Includes performance metrics (ROI, net profit, portfolio value)
+   - Includes operations metrics (orders, transfers, fees)
+
+### Valid Context Combinations
+
+**Note**: All combinations are validated based on the explicit `scenario` field in the request. The validation logic ensures that only compatible context combinations are allowed for each scenario.
+
+#### New Strategy Scenario (`scenario: "new_strategy"`)
+
+**Combination 1: Investment Committee Only**
+- Run number: 1
+- Required: `scenario: "new_strategy"`, `investment_committee_instructions`
+- Optional: `user_instructions`
+- Forbidden: `code`, `stack_trace`, `metrics`, `trial_id`, `strategy_name`
+
+**Combination 2: Instructions Only**
+- Run number: 1
+- Required: `scenario: "new_strategy"`, `user_instructions`
+- Optional: `investment_committee_instructions`
+- Forbidden: `code`, `stack_trace`, `metrics`, `trial_id`, `strategy_name`
+
+**Combination 3: Code + Instructions** (Refinement)
+- Run number: 2 to n
+- Required: `scenario: "new_strategy"`, `code` (from previous agent run), `session_id`
+- Optional: `user_instructions`, `investment_committee_instructions`
+- Forbidden: `stack_trace`, `metrics`, `trial_id`, `strategy_name`
+
+**Combination 4: Code + Instructions + Investment Committee** (Refinement)
+- Run number: 2 to n
+- Required: `scenario: "new_strategy"`, `code` (from previous agent run), `session_id`
+- Optional: `user_instructions`, `investment_committee_instructions`
+- Forbidden: `stack_trace`, `metrics`, `trial_id`, `strategy_name`
+
+#### Existing Strategy Scenario (`scenario: "existing_strategy"`)
+
+**Combination 5: Code + Stacktrace**
+- Run number: 1
+- Required: `scenario: "existing_strategy"`, `code`, `stack_trace`, `trial_id`, `strategy_name`
+- Optional: `user_instructions`
+- Forbidden: `investment_committee_instructions`
+
+**Combination 6: Code + Stacktrace + Instructions**
+- Run number: 1 to n
+- Required: `scenario: "existing_strategy"`, `code`, `stack_trace`, `trial_id`, `strategy_name`
+- Optional: `user_instructions`
+- **Important**: From run 2 onward, the stacktrace corresponds to a failure from *before* the agent modified the code. The agent must understand this temporal mismatch.
+- Forbidden: `investment_committee_instructions`
+
+**Combination 7: Code + Metrics**
+- Run number: 1
+- Required: `scenario: "existing_strategy"`, `code`, `metrics`, `trial_id`, `strategy_name`
+- Optional: `user_instructions`
+- Forbidden: `investment_committee_instructions`, `stack_trace`
+
+**Combination 8: Code + Metrics + Instructions**
+- Run number: 1 to n
+- Required: `scenario: "existing_strategy"`, `code`, `metrics`, `trial_id`, `strategy_name`
+- Optional: `user_instructions`
+- Forbidden: `investment_committee_instructions`, `stack_trace`
+
+---
+
+## Investment Committee
+
+### Overview
+
+The Investment Committee is a multi-agent system that emulates a human investment committee by having several LLMs take on various roles and converge to an investment strategy in natural language.
+
+### Architecture
+
+```
+┌─────────────────────────────────────┐
+│   Investment Committee Agent        │
+│                                     │
+│  ┌─────────┐  ┌─────────┐         │
+│  │ Analyst │  │  Risk   │         │
+│  │   LLM   │  │ Manager │         │
+│  └────┬────┘  │   LLM   │         │
+│       │       └────┬────┘         │
+│       │            │               │
+│       └──────┬─────┘               │
+│              │                     │
+│       ┌──────▼──────┐             │
+│       │  Chairperson │             │
+│       │     LLM      │             │
+│       └──────┬───────┘             │
+│              │                     │
+│       ┌──────▼───────┐            │
+│       │  Consensus   │            │
+│       │   Generator   │            │
+│       └──────────────┘            │
+└─────────────────────────────────────┘
+              │
+              ▼
+    Investment Strategy (Natural Language)
+```
+
+### Roles
+
+1. **Analyst LLM**: Analyzes market conditions and generates investment ideas
+2. **Risk Manager LLM**: Evaluates risk and provides risk assessment
+3. **Chairperson LLM**: Synthesizes inputs and guides discussion
+4. **Consensus Generator**: Produces final investment strategy description
+
+### Future Enhancement
+
+At a later stage, the Investment Committee can be given additional knowledge through an up-to-date source of information (tool to call an external API for market data, news, etc.).
+
+### Integration with Reasoning Agent
+
+The Investment Committee runs **before** the first agent run in the "New Strategy Scenario" when the user requests investment committee guidance. The output becomes `investment_committee_instructions` in the agent context.
+
+---
+
+## Implementation with LangGraph
+
+### Ephemeral State Definition
+
+**Important**: The `AgentState` below is **ephemeral** - it exists only during a single run execution. The backend maintains the persistent `AgentSession` (see State Management Architecture section).
+
+```python
+from typing import TypedDict, List, Optional, Dict, Any, Literal
+from langgraph.graph import StateGraph, END
+from langchain_core.messages import HumanMessage, AIMessage
+
+class AgentState(TypedDict):
+    """Ephemeral processing state for a single agent run.
+
+    This state is created from the backend's persistent AgentSession at the start
+    of each run and discarded after the run completes. It contains:
+    - Input context from the persistent session
+    - Processing-specific fields (validation attempts, intermediate results)
+    - Output results that will be persisted back to the session
+    """
+
+    # Scenario (explicit - determines processing behavior)
+    scenario: Literal["new_strategy", "existing_strategy"]
+
+    # Session information (copied from persistent session)
+    session_id: str
+    run_number: int
+
+    # Context inputs (from persistent session or request)
+    investment_committee_instructions: Optional[str]
+    user_instructions: Optional[str]
+    code: Optional[str]
+    stack_trace: Optional[str]
+    metrics: Optional[Dict[str, Any]]
+    previous_codes: List[str]  # For context in refinement scenarios
+    previous_user_instructions: List[str]  # For context in refinement scenarios
+
+    # Processing state (ephemeral - only exists during this run)
+    assembled_context: Optional[str]
+    generated_code: Optional[str]
+    validation_errors: List[str]
+    validation_attempts: int
+
+    # Output (will be persisted back to AgentSession)
+    final_code: Optional[str]
+    status: Literal["pending", "completed", "failed"]
+    error_message: Optional[str]
+```
+
+### Graph Structure
+
+```python
+from langgraph.graph import StateGraph, END
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_openai import ChatOpenAI
+
+def create_agent_graph():
+    """Create the LangGraph workflow for the reasoning agent."""
+
+    workflow = StateGraph(AgentState)
+
+    # Add nodes
+    workflow.add_node("validate_context", validate_context_node)
+    workflow.add_node("assemble_context", assemble_context_node)
+    workflow.add_node("generate_code", generate_code_node)
+    workflow.add_node("validate_code", validate_code_node)
+    workflow.add_node("handle_validation_failure", handle_validation_failure_node)
+
+    # Define edges
+    workflow.set_entry_point("validate_context")
+
+    workflow.add_edge("validate_context", "assemble_context")
+    workflow.add_edge("assemble_context", "generate_code")
+    workflow.add_edge("generate_code", "validate_code")
+
+    # Conditional edge from validation
+    workflow.add_conditional_edges(
+        "validate_code",
+        should_retry_validation,
+        {
+            "retry": "handle_validation_failure",
+            "success": END,
+            "max_attempts": END
+        }
+    )
+
+    workflow.add_edge("handle_validation_failure", "generate_code")
+
+    return workflow.compile()
+```
+
+### Node Implementations
+
+#### Context Validation Node
+
+```python
+def validate_context_node(state: AgentState) -> AgentState:
+    """Validate that the context combination is valid for the explicit scenario."""
+
+    scenario = state.get("scenario")
+    has_code = state.get("code") is not None
+    has_instructions = state.get("user_instructions") is not None
+    has_investment_committee = state.get("investment_committee_instructions") is not None
+    has_stacktrace = state.get("stack_trace") is not None
+    has_metrics = state.get("metrics") is not None
+    run_number = state.get("run_number", 1)
+
+    errors = []
+
+    if scenario == "new_strategy":
+        # New Strategy Scenario validations
+        if run_number == 1:
+            # First run must have instructions or investment committee guidance
+            if not (has_investment_committee or has_instructions):
+                errors.append(
+                    "New strategy scenario requires either investment_committee_instructions "
+                    "or user_instructions on first run"
+                )
+
+        # New strategy cannot have code, stacktrace, or metrics (unless from previous agent run)
+        if run_number == 1 and (has_code or has_stacktrace or has_metrics):
+            errors.append(
+                "New strategy scenario cannot include code, stacktrace, or metrics on first run"
+            )
+
+        # From run 2+, code can come from previous agent runs (refinement)
+        if run_number > 1 and has_code and (has_stacktrace or has_metrics):
+            errors.append(
+                "New strategy refinement cannot include stacktrace or metrics. "
+                "Use existing_strategy scenario for that."
+            )
+
+    elif scenario == "existing_strategy":
+        # Existing Strategy Scenario validations
+        if not has_code:
+            errors.append("Existing strategy scenario requires code")
+
+        if run_number == 1:
+            # First run must have either stacktrace or metrics
+            if not (has_stacktrace or has_metrics):
+                errors.append(
+                    "Existing strategy scenario requires either stack_trace or metrics on first run"
+                )
+
+        # Existing strategy cannot have investment committee instructions
+        if has_investment_committee:
+            errors.append(
+                "Existing strategy scenario cannot include investment_committee_instructions"
+            )
+
+    if errors:
+        state["status"] = "failed"
+        state["error_message"] = "; ".join(errors)
+        return state
+
+    return state
+```
+
+#### Context Assembly Node
+
+```python
+def assemble_context_node(state: AgentState) -> AgentState:
+    """Assemble all context into a formatted prompt."""
+
+    context_parts = []
+
+    # Investment Committee guidance
+    if state.get("investment_committee_instructions"):
+        context_parts.append(
+            f"## Investment Committee Guidance\n{state['investment_committee_instructions']}"
+        )
+
+    # User instructions
+    if state.get("user_instructions"):
+        context_parts.append(
+            f"## User Instructions\n{state['user_instructions']}"
+        )
+
+    # Previous instructions (for context) - from persistent session
+    if state.get("previous_user_instructions"):
+        context_parts.append(
+            f"## Previous User Instructions\n" +
+            "\n".join(f"- {inst}" for inst in state["previous_user_instructions"])
+        )
+
+    # Existing code
+    if state.get("code"):
+        context_parts.append(
+            f"## Current Strategy Code\n```python\n{state['code']}\n```"
+        )
+
+    # Stacktrace
+    if state.get("stack_trace"):
+        context_parts.append(
+            f"## Error Stacktrace\n```\n{state['stack_trace']}\n```"
+        )
+        if state.get("run_number", 1) > 1:
+            context_parts.append(
+                "**Note**: This stacktrace is from a previous version of the code, "
+                "before the agent's modifications. Use it as reference for what to avoid."
+            )
+
+    # Metrics
+    if state.get("metrics"):
+        metrics_str = format_metrics(state["metrics"])
+        context_parts.append(f"## Trial Metrics\n{metrics_str}")
+
+    state["assembled_context"] = "\n\n".join(context_parts)
+    return state
+```
+
+#### Code Generation Node
+
+```python
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_openai import ChatOpenAI
+
+# Strategy generation prompt template
+STRATEGY_GENERATION_PROMPT = ChatPromptTemplate.from_messages([
+    ("system", """You are an expert Python developer specializing in algorithmic trading strategies.
+
+{scenario_instruction}
+
+Your task is to generate or modify trading strategies that inherit from BaseStrategy.
+
+Key requirements:
+1. The strategy must inherit from BaseStrategy
+2. The strategy must define a parameters_model class that inherits from BaseStrategyParameters
+3. The strategy must implement the generate_signals() method
+4. The strategy must have a version string (e.g., "1.0.0")
+5. The strategy must have a description string
+6. All code must be valid Python syntax
+7. The strategy must use the provided market data API correctly
+
+Available imports and classes:
+- from deepalpharesearch.strategy.strategy import BaseStrategy, BaseStrategyParameters
+- from deepalpharesearch.data.market_data import MultiLevelMarketData
+- from deepalpharesearch.trading.order import Order, OrderType, OrderSide
+- from deepalpharesearch.trading.enums import CandleFocus
+- from shared.logging.logs import LogKey
+
+Market Data API:
+- self.data.get_exchange_pair_combinations() -> List[Tuple[str, str]]
+- self.data.get_value_from_candle(exchange, pair, CandleFocus.CLOSE, index=-1) -> Tuple[int, float]
+- self.data.get_current_market_prices(portfolio_currency, index=-1) -> Dict[str, float]
+
+Order Creation:
+- Order(exchange=exchange, pair=pair, side=OrderSide.BUY, type=OrderType.MARKET, quantity=quantity)
+- self.candidates_orders.append(order)
+
+Generate complete, runnable Python code. Do not include markdown code blocks, just the raw Python code."""),
+    ("human", "{context}"),
+])
+
+def generate_code_node(state: AgentState) -> AgentState:
+    """Generate or modify strategy code using LLM."""
+
+    llm = ChatOpenAI(model="gpt-4", temperature=0.1)
+
+    # Use explicit scenario from state
+    scenario = state.get("scenario", "new_strategy")
+    scenario_type = "new" if scenario == "new_strategy" else "existing"
+
+    # Build prompt with scenario-specific instructions
+    if scenario == "new_strategy":
+        scenario_instruction = (
+            "You are generating a NEW trading strategy from scratch. "
+            "Create a complete, fully functional strategy class."
+        )
+    else:
+        scenario_instruction = (
+            "You are MODIFYING an EXISTING trading strategy. "
+            "Analyze the provided code, error/metrics, and make targeted improvements."
+        )
+
+    # Build prompt
+    prompt = STRATEGY_GENERATION_PROMPT.format(
+        context=state["assembled_context"],
+        scenario_instruction=scenario_instruction,
+        scenario=scenario_type,
+        run_number=state.get("run_number", 1)
+    )
+
+    # Generate code
+    response = llm.invoke(prompt)
+    generated_code = response.content.strip()
+
+    # Remove markdown code blocks if present
+    if generated_code.startswith("```python"):
+        generated_code = generated_code[9:]
+    if generated_code.startswith("```"):
+        generated_code = generated_code[3:]
+    if generated_code.endswith("```"):
+        generated_code = generated_code[:-3]
+    generated_code = generated_code.strip()
+
+    state["generated_code"] = generated_code
+    state["validation_attempts"] = 0
+    state["validation_errors"] = []
+
+    return state
+```
+
+#### Code Validation Node
+
+```python
+import ast
+import importlib.util
+import sys
+from io import StringIO
+
+def validate_code_node(state: AgentState) -> AgentState:
+    """Validate the generated code."""
+
+    code = state["generated_code"]
+    errors = []
+
+    # 1. Python syntax validation
+    try:
+        ast.parse(code)
+    except SyntaxError as e:
+        errors.append(f"Syntax error: {str(e)}")
+        state["validation_errors"] = errors
+        state["validation_attempts"] = state.get("validation_attempts", 0) + 1
+        return state
+
+    # 2. Strategy structure validation
+    try:
+        # Check for required class
+        tree = ast.parse(code)
+        has_base_strategy = False
+        has_generate_signals = False
+        has_parameters_model = False
+        has_version = False
+        has_description = False
+
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ClassDef):
+                # Check inheritance
+                for base in node.bases:
+                    if isinstance(base, ast.Name) and base.id == "BaseStrategy":
+                        has_base_strategy = True
+
+                        # Check for required methods and attributes
+                        for item in node.body:
+                            if isinstance(item, ast.FunctionDef) and item.name == "generate_signals":
+                                has_generate_signals = True
+                            if isinstance(item, ast.Assign):
+                                for target in item.targets:
+                                    if isinstance(target, ast.Name):
+                                        if target.id == "version":
+                                            has_version = True
+                                        if target.id == "description":
+                                            has_description = True
+                            if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name):
+                                if item.target.id == "parameters_model":
+                                    has_parameters_model = True
+
+        if not has_base_strategy:
+            errors.append("Code must define a class that inherits from BaseStrategy")
+        if not has_generate_signals:
+            errors.append("Strategy class must implement generate_signals() method")
+        if not has_parameters_model:
+            errors.append("Strategy class must define parameters_model class variable")
+        if not has_version:
+            errors.append("Strategy class must define version attribute")
+        if not has_description:
+            errors.append("Strategy class must define description attribute")
+
+    except Exception as e:
+        errors.append(f"Structure validation error: {str(e)}")
+
+    state["validation_errors"] = errors
+    state["validation_attempts"] = state.get("validation_attempts", 0) + 1
+
+    if errors:
+        return state
+
+    # Validation passed
+    state["final_code"] = code
+    state["status"] = "completed"
+    return state
+
+def should_retry_validation(state: AgentState) -> str:
+    """Determine if validation should be retried."""
+
+    max_attempts = 3
+
+    if state["validation_errors"]:
+        if state["validation_attempts"] < max_attempts:
+            return "retry"
+        else:
+            return "max_attempts"
+    else:
+        return "success"
+```
+
+#### Validation Failure Handler Node
+
+```python
+def handle_validation_failure_node(state: AgentState) -> AgentState:
+    """Handle validation failures by updating context with errors."""
+
+    errors = state["validation_errors"]
+    attempts = state["validation_attempts"]
+
+    # Add validation errors to context for next generation attempt
+    error_context = f"""
+## Validation Errors (Attempt {attempts})
+
+The previous code generation failed validation with the following errors:
+{chr(10).join(f"- {error}" for error in errors)}
+
+Please fix these issues in the next code generation.
+"""
+
+    # Append to assembled context
+    if state.get("assembled_context"):
+        state["assembled_context"] += "\n\n" + error_context
+    else:
+        state["assembled_context"] = error_context
+
+    return state
+```
+
+---
+
+## API Design
+
+### FastAPI Server Structure
+
+```python
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field, model_validator
+from typing import Optional, Dict, Any, List, Literal
+from agent.graph import create_agent_graph
+from agent.session_manager import SessionManager
+
+app = FastAPI(title="Reasoning Agent API")
+
+# Initialize components
+agent_graph = create_agent_graph()
+session_manager = SessionManager()
+
+# Request/Response models
+class AgentRunRequest(BaseModel):
+    """Request model for agent run with explicit scenario validation."""
+
+    # Explicit scenario declaration (required)
+    scenario: Literal["new_strategy", "existing_strategy"] = Field(
+        ...,
+        description="The scenario type: 'new_strategy' for generating new strategies, "
+                   "'existing_strategy' for modifying existing strategies"
+    )
+
+    # Session management
+    session_id: Optional[str] = Field(
+        None,
+        description="Session ID for continuing an existing session. If not provided, a new session is created."
+    )
+
+    # New strategy scenario fields
+    investment_committee_instructions: Optional[str] = Field(
+        None,
+        description="Investment committee guidance (new strategy scenario only)"
+    )
+    user_instructions: Optional[str] = Field(
+        None,
+        description="User instructions for strategy generation or modification"
+    )
+
+    # Existing strategy scenario fields
+    code: Optional[str] = Field(
+        None,
+        description="Strategy code (required for existing_strategy, optional for new_strategy refinement)"
+    )
+    stack_trace: Optional[str] = Field(
+        None,
+        description="Python stacktrace from trial failure (existing_strategy scenario)"
+    )
+    metrics: Optional[Dict[str, Any]] = Field(
+        None,
+        description="Trial execution metrics (existing_strategy scenario)"
+    )
+    trial_id: Optional[str] = Field(
+        None,
+        description="Trial ID (required for existing_strategy scenario)"
+    )
+    strategy_name: Optional[str] = Field(
+        None,
+        description="Strategy name (required for existing_strategy scenario)"
+    )
+
+    @model_validator(mode='after')
+    def validate_scenario_fields(self):
+        """Validate that required fields are present based on scenario."""
+        errors = []
+
+        if self.scenario == "new_strategy":
+            # New strategy: cannot have existing strategy fields
+            if self.code and self.session_id is None:
+                # Code is only allowed if continuing a session (refinement)
+                errors.append("Code in new_strategy scenario requires session_id (for refinement)")
+
+            if self.stack_trace or self.metrics:
+                errors.append(
+                    "new_strategy scenario cannot include stack_trace or metrics. "
+                    "Use existing_strategy scenario for that."
+                )
+
+            if self.trial_id or self.strategy_name:
+                errors.append(
+                    "new_strategy scenario cannot include trial_id or strategy_name. "
+                    "Use existing_strategy scenario for that."
+                )
+
+        elif self.scenario == "existing_strategy":
+            # Existing strategy: must have code and either stacktrace or metrics
+            if not self.code:
+                errors.append("existing_strategy scenario requires code")
+
+            if not (self.stack_trace or self.metrics):
+                errors.append(
+                    "existing_strategy scenario requires either stack_trace or metrics"
+                )
+
+            if not self.trial_id:
+                errors.append("existing_strategy scenario requires trial_id")
+
+            if not self.strategy_name:
+                errors.append("existing_strategy scenario requires strategy_name")
+
+            # Cannot have investment committee instructions
+            if self.investment_committee_instructions:
+                errors.append(
+                    "existing_strategy scenario cannot include investment_committee_instructions"
+                )
+
+        if errors:
+            raise ValueError("; ".join(errors))
+
+        return self
+
+class AgentRunResponse(BaseModel):
+    session_id: str
+    run_number: int
+    code: str
+    status: str
+    error_message: Optional[str] = None
+
+class AgentAcceptRequest(BaseModel):
+    session_id: str
+
+class AgentAcceptResponse(BaseModel):
+    status: str
+    strategy_name: str
+    strategy_version: str
+```
+
+### Endpoint: POST /api/agent/run
+
+This endpoint demonstrates the state separation: backend loads persistent session, creates ephemeral state for LangGraph, processes it, then persists results back.
+
+```python
+@app.post("/api/agent/run", response_model=AgentRunResponse)
+async def run_agent(request: AgentRunRequest):
+    """Run a single iteration of the agent.
+
+    State Flow:
+    1. Load/create persistent AgentSession from backend
+    2. Create ephemeral AgentState from session + request
+    3. Process ephemeral state through LangGraph
+    4. Extract results and update persistent session
+    5. Discard ephemeral state
+    """
+
+    # Step 1: Load or create persistent session (backend is source of truth)
+    if request.session_id:
+        session = session_manager.get_session(request.session_id)
+        if not session:
+            raise HTTPException(status_code=404, detail="Session not found")
+    else:
+        session = session_manager.create_session()
+
+    # Step 2: Create ephemeral AgentState from persistent session + request
+    # This state will be discarded after the run
+    ephemeral_state: AgentState = {
+        # Explicit scenario from request
+        "scenario": request.scenario,
+        "session_id": session.session_id,
+        "run_number": session.run_number,
+        # Merge request inputs with session data (request takes precedence)
+        "investment_committee_instructions": (
+            request.investment_committee_instructions
+            or session.investment_committee_instructions
+        ),
+        "user_instructions": request.user_instructions or session.current_user_instructions,
+        "code": request.code or session.current_code,
+        "stack_trace": request.stack_trace or session.stack_trace,
+        "metrics": request.metrics or session.metrics,
+        # Historical context from persistent session
+        "previous_codes": session.previous_codes,
+        "previous_user_instructions": session.previous_user_instructions,
+        # Initialize ephemeral processing fields
+        "assembled_context": None,
+        "generated_code": None,
+        "validation_errors": [],
+        "validation_attempts": 0,
+        "final_code": None,
+        "status": "pending",
+        "error_message": None,
+    }
+
+    # Step 3: Process ephemeral state through LangGraph
+    try:
+        final_ephemeral_state = agent_graph.invoke(ephemeral_state)
+
+        # Step 4: Extract results and update persistent session
+        # The ephemeral state is now discarded, but results are persisted
+        session_manager.update_session(
+            session.session_id,
+            run_number=session.run_number + 1,  # Increment for next run
+            current_code=final_ephemeral_state["final_code"],
+            previous_codes=(
+                session.previous_codes + [session.current_code]
+                if session.current_code else []
+            ),
+            current_user_instructions=request.user_instructions or session.current_user_instructions,
+            previous_user_instructions=(
+                session.previous_user_instructions + [request.user_instructions]
+                if request.user_instructions else session.previous_user_instructions
+            ),
+            status=final_ephemeral_state["status"],
+        )
+
+        if final_ephemeral_state["status"] == "failed":
+            raise HTTPException(
+                status_code=400,
+                detail=final_ephemeral_state.get("error_message", "Agent run failed")
+            )
+
+        # Step 5: Return response (ephemeral state is now out of scope and discarded)
+        return AgentRunResponse(
+            session_id=final_ephemeral_state["session_id"],
+            run_number=session.run_number,  # Current run number (before increment)
+            code=final_ephemeral_state["final_code"],
+            status=final_ephemeral_state["status"],
+            error_message=final_ephemeral_state.get("error_message"),
+        )
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+```
+
+### Endpoint: POST /api/agent/accept
+
+```python
+import httpx
+
+@app.post("/api/agent/accept", response_model=AgentAcceptResponse)
+async def accept_agent_result(request: AgentAcceptRequest):
+    """Accept the agent's result and save it as a strategy."""
+
+    session = session_manager.get_session(request.session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    if not session.current_code:
+        raise HTTPException(status_code=400, detail="No code to accept")
+
+    # Call existing strategy insertion endpoint
+    backend_url = os.getenv("BACKEND_API_URL", "http://backend:8000")
+
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.post(
+                f"{backend_url}/api/strategies/",
+                json={"raw_code": session.current_code},
+                timeout=30.0
+            )
+            response.raise_for_status()
+
+            # The backend will handle versioning and storage
+            # We can extract strategy info from response if available
+            result = response.json()
+
+            return AgentAcceptResponse(
+                status="accepted",
+                strategy_name=result.get("strategy_name", "unknown"),
+                strategy_version=result.get("strategy_version", "unknown"),
+            )
+
+    except httpx.HTTPError as e:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Failed to insert strategy: {str(e)}"
+        )
+```
+
+### Session Manager (Persistent State Store)
+
+The `SessionManager` is the **single source of truth** for persistent session state. It manages `AgentSession` objects that survive across multiple agent runs.
+
+```python
+from typing import Dict, Optional
+from dataclasses import dataclass, field
+from datetime import datetime
+import uuid
+
+@dataclass
+class AgentSession:
+    """Persistent session state - single source of truth.
+
+    This is stored in the backend and persists across multiple agent runs.
+    Ephemeral AgentState is created from this at the start of each run.
+    """
+    session_id: str
+    run_number: int = 1
+    current_code: Optional[str] = None
+    previous_codes: List[str] = field(default_factory=list)
+    current_user_instructions: Optional[str] = None
+    previous_user_instructions: List[str] = field(default_factory=list)
+    investment_committee_instructions: Optional[str] = None
+    stack_trace: Optional[str] = None
+    metrics: Optional[Dict] = None
+    status: str = "pending"
+    trial_id: Optional[str] = None
+    strategy_name: Optional[str] = None
+    created_at: datetime = field(default_factory=datetime.utcnow)
+    updated_at: datetime = field(default_factory=datetime.utcnow)
+
+class SessionManager:
+    """Manages persistent agent sessions.
+
+    This is the single source of truth for session state. In production,
+    this would typically use a database (PostgreSQL, Redis, etc.) instead
+    of in-memory storage.
+    """
+
+    def __init__(self):
+        # In production: use database connection instead
+        self._sessions: Dict[str, AgentSession] = {}
+
+    def create_session(self) -> AgentSession:
+        """Create a new persistent agent session."""
+        session = AgentSession(session_id=str(uuid.uuid4()))
+        self._sessions[session.session_id] = session
+        # In production: persist to database
+        return session
+
+    def get_session(self, session_id: str) -> Optional[AgentSession]:
+        """Get an existing persistent session."""
+        # In production: load from database
+        return self._sessions.get(session_id)
+
+    def update_session(self, session_id: str, **kwargs):
+        """Update persistent session fields."""
+        session = self._sessions.get(session_id)
+        if not session:
+            raise ValueError(f"Session {session_id} not found")
+
+        for key, value in kwargs.items():
+            if hasattr(session, key):
+                setattr(session, key, value)
+
+        session.updated_at = datetime.utcnow()
+        # In production: persist changes to database
+```
+
+**Note**: The in-memory implementation above is for illustration. In production, the `SessionManager` should persist sessions to a database (PostgreSQL, Redis, etc.) to ensure durability and enable querying from other services.
+
+---
+
+## Code Examples
+
+### Example 1: New Strategy from Investment Committee
+
+```python
+# Client request with explicit scenario
+request = {
+    "scenario": "new_strategy",
+    "investment_committee_instructions": """
+    The investment committee recommends a momentum-based strategy:
+    - Focus on assets showing strong upward price trends
+    - Use a 20-period moving average crossover
+    - Target assets with high trading volume
+    - Implement risk management with 5% stop loss
+    """
+}
+
+# Agent processes and generates code
+response = await client.post("/api/agent/run", json=request)
+# Returns: { "code": "...", "session_id": "...", "run_number": 1 }
+
+# User accepts
+accept_response = await client.post("/api/agent/accept", json={
+    "session_id": response["session_id"]
+})
+```
+
+### Example 2: Fix Strategy with Stacktrace
+
+```python
+# Client request with explicit existing_strategy scenario
+request = {
+    "scenario": "existing_strategy",
+    "code": existing_strategy_code,
+    "stack_trace": """
+    Traceback (most recent call last):
+      File "strategy.py", line 45, in generate_signals
+        price = self.data.get_value_from_candle(exchange, pair, "CLOSE", -1)
+    AttributeError: 'NoneType' object has no attribute 'get_value_from_candle'
+    """,
+    "trial_id": "trial_123",
+    "strategy_name": "momentum_strategy"
+}
+
+response = await client.post("/api/agent/run", json=request)
+```
+
+### Example 3: Improve Strategy with Metrics
+
+```python
+# Client request with explicit existing_strategy scenario
+request = {
+    "scenario": "existing_strategy",
+    "code": existing_strategy_code,
+    "metrics": {
+        "performance": [
+            {"timestamp": 1234567890, "roi": -0.05, "net_profit": -500, "portfolio_value": 9500}
+        ],
+        "operations": [
+            {"timestamp": 1234567890, "total_filled_orders": 10, "total_fees_paid": 50}
+        ]
+    },
+    "user_instructions": "The strategy is losing money. Improve risk management and reduce trading frequency.",
+    "trial_id": "trial_456",
+    "strategy_name": "momentum_strategy"
+}
+
+response = await client.post("/api/agent/run", json=request)
+```
+
+### Example 4: Iterative Refinement (New Strategy)
+
+```python
+# Run 1: Initial generation
+response1 = await client.post("/api/agent/run", json={
+    "scenario": "new_strategy",
+    "user_instructions": "Create a mean reversion strategy"
+})
+
+# Run 2: Refinement (still new_strategy scenario, but with code from previous run)
+response2 = await client.post("/api/agent/run", json={
+    "scenario": "new_strategy",
+    "session_id": response1["session_id"],
+    "code": response1["code"],  # Code from previous agent run
+    "user_instructions": "Add volume filter to reduce false signals"
+})
+
+# Run 3: Further refinement
+response3 = await client.post("/api/agent/run", json={
+    "scenario": "new_strategy",
+    "session_id": response2["session_id"],
+    "code": response2["code"],  # Code from previous agent run
+    "user_instructions": "Increase the lookback period to 30"
+})
+
+# Accept final result
+await client.post("/api/agent/accept", json={
+    "session_id": response3["session_id"]
+})
+```
+
+---
+
+## Investment Committee Implementation
+
+### Investment Committee Graph
+
+```python
+from langgraph.graph import StateGraph
+from typing import TypedDict, List
+
+class InvestmentCommitteeState(TypedDict):
+    market_context: str
+    analyst_ideas: List[str]
+    risk_assessments: List[str]
+    chairperson_synthesis: str
+    final_strategy: str
+
+def create_investment_committee_graph():
+    """Create LangGraph for investment committee."""
+
+    workflow = StateGraph(InvestmentCommitteeState)
+
+    workflow.add_node("analyst", analyst_node)
+    workflow.add_node("risk_manager", risk_manager_node)
+    workflow.add_node("chairperson", chairperson_node)
+    workflow.add_node("consensus", consensus_node)
+
+    workflow.set_entry_point("analyst")
+    workflow.add_edge("analyst", "risk_manager")
+    workflow.add_edge("risk_manager", "chairperson")
+    workflow.add_edge("chairperson", "consensus")
+    workflow.add_edge("consensus", END)
+
+    return workflow.compile()
+
+def analyst_node(state: InvestmentCommitteeState) -> InvestmentCommitteeState:
+    """Analyst generates investment ideas."""
+
+    prompt = f"""
+    As a senior market analyst, analyze the following market context and generate
+    investment strategy ideas:
+
+    {state.get('market_context', 'General market conditions')}
+
+    Provide 3-5 concrete investment strategy ideas with rationale.
+    """
+
+    llm = ChatOpenAI(model="gpt-4", temperature=0.7)
+    response = llm.invoke(prompt)
+
+    state["analyst_ideas"] = [response.content]
+    return state
+
+def risk_manager_node(state: InvestmentCommitteeState) -> InvestmentCommitteeState:
+    """Risk manager evaluates ideas."""
+
+    ideas = state.get("analyst_ideas", [])
+
+    prompt = f"""
+    As a risk management expert, evaluate the following investment ideas for risk:
+
+    {chr(10).join(ideas)}
+
+    Provide risk assessments for each idea, highlighting potential pitfalls and
+    recommended risk management measures.
+    """
+
+    llm = ChatOpenAI(model="gpt-4", temperature=0.5)
+    response = llm.invoke(prompt)
+
+    state["risk_assessments"] = [response.content]
+    return state
+
+def chairperson_node(state: InvestmentCommitteeState) -> InvestmentCommitteeState:
+    """Chairperson synthesizes inputs."""
+
+    ideas = state.get("analyst_ideas", [])
+    risks = state.get("risk_assessments", [])
+
+    prompt = f"""
+    As the investment committee chairperson, synthesize the following:
+
+    Analyst Ideas:
+    {chr(10).join(ideas)}
+
+    Risk Assessments:
+    {chr(10).join(risks)}
+
+    Provide a balanced synthesis that incorporates both opportunities and risks.
+    """
+
+    llm = ChatOpenAI(model="gpt-4", temperature=0.6)
+    response = llm.invoke(prompt)
+
+    state["chairperson_synthesis"] = response.content
+    return state
+
+def consensus_node(state: InvestmentCommitteeState) -> InvestmentCommitteeState:
+    """Generate final consensus strategy."""
+
+    synthesis = state.get("chairperson_synthesis", "")
+
+    prompt = f"""
+    Based on the committee discussion:
+
+    {synthesis}
+
+    Generate a final, actionable investment strategy description in natural language.
+    This will be used to generate Python trading strategy code.
+    Be specific about:
+    - Entry conditions
+    - Exit conditions
+    - Risk management rules
+    - Asset selection criteria
+    """
+
+    llm = ChatOpenAI(model="gpt-4", temperature=0.3)
+    response = llm.invoke(prompt)
+
+    state["final_strategy"] = response.content
+    return state
+```
+
+### Integration with Agent
+
+```python
+async def run_investment_committee(market_context: Optional[str] = None) -> str:
+    """Run investment committee and return strategy description."""
+
+    committee_graph = create_investment_committee_graph()
+
+    initial_state: InvestmentCommitteeState = {
+        "market_context": market_context or "Current market conditions",
+        "analyst_ideas": [],
+        "risk_assessments": [],
+        "chairperson_synthesis": "",
+        "final_strategy": "",
+    }
+
+    final_state = committee_graph.invoke(initial_state)
+    return final_state["final_strategy"]
+```
+
+---
+
+## Error Handling and Edge Cases
+
+### Temporal Mismatch in Stacktraces
+
+When handling stacktraces from run 2+ in the "Code + Stacktrace + Instructions" scenario, the agent must understand that the error occurred in a previous version of the code. This is handled in the context assembly:
+
+```python
+if state.get("stack_trace") and state.get("run_number", 1) > 1:
+    context_parts.append(
+        "**Important Temporal Context**: The stacktrace provided is from a trial "
+        "executed on a PREVIOUS version of this code (before your modifications). "
+        "Use it to understand what errors to avoid, but note that the current code "
+        "may have already addressed some of these issues."
+    )
+```
+
+### Validation Retry Limits
+
+The agent has a maximum number of validation retry attempts (default: 3). If validation fails after all retries, the run is marked as failed and the user must provide new instructions.
+
+### Code Formatting
+
+The agent must handle various code formats from the LLM:
+- Markdown code blocks (```python ... ```)
+- Plain code
+- Code with extra whitespace
+
+The code generation node strips these appropriately.
+
+---
+
+## Testing Strategy
+
+### Unit Tests
+
+- Test each node independently
+- Test state transitions
+- Test validation logic
+- Test context assembly for all valid combinations
+
+### Integration Tests
+
+- Test full agent runs for each scenario
+- Test session management
+- Test API endpoints
+- Test integration with backend strategy insertion
+
+### Validation Tests
+
+- Test with invalid Python code
+- Test with missing strategy components
+- Test with malformed context combinations
+
+---
+
+## Future Enhancements
+
+1. **External Knowledge Integration**: Add tools for the Investment Committee to fetch real-time market data, news, and analysis
+2. **Code Quality Metrics**: Beyond syntax validation, add code quality checks (complexity, best practices)
+3. **Strategy Testing**: Automatically run generated strategies through a validation trial before returning
+4. **Multi-LLM Support**: Allow configuration of different LLMs for different roles
+5. **Streaming Responses**: Support streaming code generation for better UX
+6. **Version Comparison**: Show diffs between strategy versions
+7. **Rollback Capability**: Allow reverting to previous strategy versions
+
+---
+
+## Deployment Considerations
+
+### Environment Variables
+
+```bash
+# LLM Configuration
+OPENAI_API_KEY=...
+LLM_MODEL=gpt-4
+LLM_TEMPERATURE=0.1
+
+# Backend Integration
+BACKEND_API_URL=http://backend:8000
+
+# Agent Configuration
+MAX_VALIDATION_ATTEMPTS=3
+INVESTMENT_COMMITTEE_ENABLED=true
+```
+
+### Docker Configuration
+
+```dockerfile
+FROM python:3.11-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+CMD ["uvicorn", "agent.main:app", "--host", "0.0.0.0", "--port", "8001"]
+```
+
+### Requirements
+
+```txt
+fastapi>=0.104.0
+langchain>=0.1.0
+langchain-openai>=0.0.5
+langgraph>=0.0.20
+pydantic>=2.0.0
+httpx>=0.25.0
+```
+
+---
+
+## Conclusion
+
+## State Management Summary
+
+This architecture uses a **clean separation of concerns** for state management:
+
+1. **Backend (Persistent State)**:
+   - Manages `AgentSession` - the single source of truth
+   - Persists across multiple runs
+   - Can be queried independently
+   - Survives service restarts (if using database)
+
+2. **LangGraph (Ephemeral State)**:
+   - Manages `AgentState` - temporary processing state
+   - Created from persistent session at run start
+   - Used only during execution
+   - Discarded after run completes
+
+This design ensures:
+- **No state duplication**: Backend is the only persistent store
+- **Stateless agent service**: Agent can scale horizontally
+- **Clear separation**: Processing logic separate from persistence
+- **Easy debugging**: Can inspect persistent sessions independently
+
+---
+
+## Conclusion
+
+This architecture provides a robust, extensible foundation for the reasoning agent. The use of LangGraph enables clear workflow orchestration, while LangChain provides the LLM integration layer. The **clean state separation** (backend for persistence, LangGraph for ephemeral processing) ensures the agent service remains stateless and scalable, while the backend maintains the single source of truth for session data.
