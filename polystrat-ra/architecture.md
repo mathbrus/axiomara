@@ -445,6 +445,126 @@ This code is included directly in the LLM prompt, ensuring the model has access 
 
 ---
 
+## Prompts Configuration
+
+### Overview
+
+All prompts are centralized in Python files under the `agent/prompts/` directory. This separation ensures prompts can be modified without touching the logic code.
+
+### File Structure
+
+```
+agent/
+├── prompts/
+│   ├── strategy_generation.py  # Strategy generation prompts
+│   └── investment_committee.py  # Investment committee prompts
+└── ...
+```
+
+### Strategy Generation Prompts (`agent/prompts/strategy_generation.py`)
+
+```python
+"""Prompts for strategy code generation."""
+
+# System message template for strategy generation
+STRATEGY_GENERATION_SYSTEM = """You are an expert Python developer specializing in algorithmic trading strategies.
+
+{scenario_instruction}
+
+Your task is to generate or modify trading strategies that inherit from BaseStrategy.
+
+Key requirements:
+1. The strategy must inherit from BaseStrategy
+2. The strategy must define a parameters_model class that inherits from BaseStrategyParameters
+3. The strategy must implement the generate_signals() method
+4. The strategy must have a version string (e.g., "1.0.0")
+5. The strategy must have a description string
+6. All code must be valid Python syntax
+7. The strategy must use the provided market data API correctly
+
+Study the codebase context provided below to understand:
+- Exact class structures and method signatures
+- Type hints and parameter requirements
+- Usage patterns from example strategies
+- Available methods and their return types
+
+Generate complete, runnable Python code. Do not include markdown code blocks, just the raw Python code."""
+
+# Human message template for strategy generation
+STRATEGY_GENERATION_HUMAN = """{codebase_context}
+
+---
+
+## Task Context
+
+{context}"""
+
+# Scenario-specific instructions
+SCENARIO_INSTRUCTION_NEW_STRATEGY = (
+    "You are generating a NEW trading strategy from scratch. "
+    "Create a complete, fully functional strategy class. "
+    "Use the example strategies in the codebase context as reference for structure and patterns."
+)
+
+SCENARIO_INSTRUCTION_EXISTING_STRATEGY = (
+    "You are MODIFYING an EXISTING trading strategy. "
+    "Analyze the provided code, error/metrics, and make targeted improvements. "
+    "Refer to the codebase context to ensure your changes match the expected interfaces."
+)
+
+# Validation error context template
+VALIDATION_ERROR_CONTEXT = """## Validation Errors (Attempt {attempts})
+
+The previous code generation failed validation with the following errors:
+{errors_list}
+
+Please fix these issues in the next code generation."""
+```
+
+### Investment Committee Prompts (`agent/prompts/investment_committee.py`)
+
+```python
+"""Prompts for investment committee roles."""
+
+ANALYST_PROMPT = """As a senior market analyst, analyze the following market context and generate
+investment strategy ideas:
+
+{market_context}
+
+Provide 3-5 concrete investment strategy ideas with rationale."""
+
+RISK_MANAGER_PROMPT = """As a risk management expert, evaluate the following investment ideas for risk:
+
+{analyst_ideas}
+
+Provide risk assessments for each idea, highlighting potential pitfalls and
+recommended risk management measures."""
+
+CHAIRPERSON_PROMPT = """As the investment committee chairperson, synthesize the following:
+
+Analyst Ideas:
+{analyst_ideas}
+
+Risk Assessments:
+{risk_assessments}
+
+Provide a balanced synthesis that incorporates both opportunities and risks."""
+
+CONSENSUS_PROMPT = """Based on the committee discussion:
+
+{chairperson_synthesis}
+
+Generate a final, actionable investment strategy description in natural language.
+This will be used to generate Python trading strategy code.
+Be specific about:
+- Entry conditions
+- Exit conditions
+- Risk management rules
+- Asset selection criteria"""
+```
+
+---
+
 ## Implementation with LangGraph
 
 ### Ephemeral State Definition
@@ -687,43 +807,17 @@ def load_codebase_context() -> str:
 
     return "\n\n".join(context_parts)
 
-# Strategy generation prompt template
-STRATEGY_GENERATION_PROMPT = ChatPromptTemplate.from_messages([
-    ("system", """You are an expert Python developer specializing in algorithmic trading strategies.
-
-{scenario_instruction}
-
-Your task is to generate or modify trading strategies that inherit from BaseStrategy.
-
-Key requirements:
-1. The strategy must inherit from BaseStrategy
-2. The strategy must define a parameters_model class that inherits from BaseStrategyParameters
-3. The strategy must implement the generate_signals() method
-4. The strategy must have a version string (e.g., "1.0.0")
-5. The strategy must have a description string
-6. All code must be valid Python syntax
-7. The strategy must use the provided market data API correctly
-
-Study the codebase context provided below to understand:
-- Exact class structures and method signatures
-- Type hints and parameter requirements
-- Usage patterns from example strategies
-- Available methods and their return types
-
-Generate complete, runnable Python code. Do not include markdown code blocks, just the raw Python code."""),
-    ("human", """{codebase_context}
-
----
-
-## Task Context
-
-{context}"""),
-])
-
 def generate_code_node(state: AgentState) -> AgentState:
     """Generate or modify strategy code using LLM."""
 
     from agent.config import get_config
+    from agent.prompts.strategy_generation import (
+        STRATEGY_GENERATION_SYSTEM,
+        STRATEGY_GENERATION_HUMAN,
+        SCENARIO_INSTRUCTION_NEW_STRATEGY,
+        SCENARIO_INSTRUCTION_EXISTING_STRATEGY,
+    )
+
     config = get_config()
     llm = ChatOpenAI(model=config.llm_model, temperature=config.llm_temperature)
 
@@ -732,30 +826,26 @@ def generate_code_node(state: AgentState) -> AgentState:
 
     # Use explicit scenario from state
     scenario = state.get("scenario", "new_strategy")
-    scenario_type = "new" if scenario == "new_strategy" else "existing"
 
-    # Build prompt with scenario-specific instructions
+    # Get scenario-specific instruction from prompts
     if scenario == "new_strategy":
-        scenario_instruction = (
-            "You are generating a NEW trading strategy from scratch. "
-            "Create a complete, fully functional strategy class. "
-            "Use the example strategies in the codebase context as reference for structure and patterns."
-        )
+        scenario_instruction = SCENARIO_INSTRUCTION_NEW_STRATEGY
     else:
-        scenario_instruction = (
-            "You are MODIFYING an EXISTING trading strategy. "
-            "Analyze the provided code, error/metrics, and make targeted improvements. "
-            "Refer to the codebase context to ensure your changes match the expected interfaces."
-        )
+        scenario_instruction = SCENARIO_INSTRUCTION_EXISTING_STRATEGY
 
-    # Build prompt
-    prompt = STRATEGY_GENERATION_PROMPT.format(
-        codebase_context=codebase_context,
-        context=state["assembled_context"],
-        scenario_instruction=scenario_instruction,
-        scenario=scenario_type,
-        run_number=state.get("run_number", 1)
+    # Build prompt from centralized prompts
+    system_message = STRATEGY_GENERATION_SYSTEM.format(
+        scenario_instruction=scenario_instruction
     )
+    human_message = STRATEGY_GENERATION_HUMAN.format(
+        codebase_context=codebase_context,
+        context=state["assembled_context"]
+    )
+
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", system_message),
+        ("human", human_message),
+    ])
 
     # Generate code
     response = llm.invoke(prompt)
@@ -907,18 +997,17 @@ def should_retry_validation(state: AgentState) -> str:
 def handle_validation_failure_node(state: AgentState) -> AgentState:
     """Handle validation failures by updating context with errors."""
 
+    from agent.prompts.strategy_generation import VALIDATION_ERROR_CONTEXT
+
     errors = state["validation_errors"]
     attempts = state["validation_attempts"]
 
-    # Add validation errors to context for next generation attempt
-    error_context = f"""
-## Validation Errors (Attempt {attempts})
-
-The previous code generation failed validation with the following errors:
-{chr(10).join(f"- {error}" for error in errors)}
-
-Please fix these issues in the next code generation.
-"""
+    # Format validation errors using centralized prompt
+    errors_list = "\n".join(f"- {error}" for error in errors)
+    error_context = VALIDATION_ERROR_CONTEXT.format(
+        attempts=attempts,
+        errors_list=errors_list
+    )
 
     # Append to assembled context
     if state.get("assembled_context"):
@@ -1788,14 +1877,11 @@ def create_investment_committee_graph():
 def analyst_node(state: InvestmentCommitteeState) -> InvestmentCommitteeState:
     """Analyst generates investment ideas."""
 
-    prompt = f"""
-    As a senior market analyst, analyze the following market context and generate
-    investment strategy ideas:
+    from agent.prompts.investment_committee import ANALYST_PROMPT
 
-    {state.get('market_context', 'General market conditions')}
-
-    Provide 3-5 concrete investment strategy ideas with rationale.
-    """
+    prompt = ANALYST_PROMPT.format(
+        market_context=state.get('market_context', 'General market conditions')
+    )
 
     llm = ChatOpenAI(model="gpt-4", temperature=0.7)
     response = llm.invoke(prompt)
@@ -1806,16 +1892,13 @@ def analyst_node(state: InvestmentCommitteeState) -> InvestmentCommitteeState:
 def risk_manager_node(state: InvestmentCommitteeState) -> InvestmentCommitteeState:
     """Risk manager evaluates ideas."""
 
+    from agent.prompts.investment_committee import RISK_MANAGER_PROMPT
+
     ideas = state.get("analyst_ideas", [])
 
-    prompt = f"""
-    As a risk management expert, evaluate the following investment ideas for risk:
-
-    {chr(10).join(ideas)}
-
-    Provide risk assessments for each idea, highlighting potential pitfalls and
-    recommended risk management measures.
-    """
+    prompt = RISK_MANAGER_PROMPT.format(
+        analyst_ideas="\n".join(ideas)
+    )
 
     llm = ChatOpenAI(model="gpt-4", temperature=0.5)
     response = llm.invoke(prompt)
@@ -1826,20 +1909,15 @@ def risk_manager_node(state: InvestmentCommitteeState) -> InvestmentCommitteeSta
 def chairperson_node(state: InvestmentCommitteeState) -> InvestmentCommitteeState:
     """Chairperson synthesizes inputs."""
 
+    from agent.prompts.investment_committee import CHAIRPERSON_PROMPT
+
     ideas = state.get("analyst_ideas", [])
     risks = state.get("risk_assessments", [])
 
-    prompt = f"""
-    As the investment committee chairperson, synthesize the following:
-
-    Analyst Ideas:
-    {chr(10).join(ideas)}
-
-    Risk Assessments:
-    {chr(10).join(risks)}
-
-    Provide a balanced synthesis that incorporates both opportunities and risks.
-    """
+    prompt = CHAIRPERSON_PROMPT.format(
+        analyst_ideas="\n".join(ideas),
+        risk_assessments="\n".join(risks)
+    )
 
     llm = ChatOpenAI(model="gpt-4", temperature=0.6)
     response = llm.invoke(prompt)
@@ -1850,21 +1928,13 @@ def chairperson_node(state: InvestmentCommitteeState) -> InvestmentCommitteeStat
 def consensus_node(state: InvestmentCommitteeState) -> InvestmentCommitteeState:
     """Generate final consensus strategy."""
 
+    from agent.prompts.investment_committee import CONSENSUS_PROMPT
+
     synthesis = state.get("chairperson_synthesis", "")
 
-    prompt = f"""
-    Based on the committee discussion:
-
-    {synthesis}
-
-    Generate a final, actionable investment strategy description in natural language.
-    This will be used to generate Python trading strategy code.
-    Be specific about:
-    - Entry conditions
-    - Exit conditions
-    - Risk management rules
-    - Asset selection criteria
-    """
+    prompt = CONSENSUS_PROMPT.format(
+        chairperson_synthesis=synthesis
+    )
 
     llm = ChatOpenAI(model="gpt-4", temperature=0.3)
     response = llm.invoke(prompt)
@@ -1962,8 +2032,6 @@ AGENT_SERVICE_URL = os.getenv("AGENT_SERVICE_URL")
 # LLM Configuration
 OPENAI_API_KEY=...
 
-# Feature Flags
-INVESTMENT_COMMITTEE_ENABLED=true
 ```
 
 **Note**: The `AGENT_SERVICE_URL` environment variable is mounted in the `api` service's `environment:` section in `docker-compose.yml`, following the same pattern as other service URLs (e.g., `REDIS_HOST`, `POSTGRES_HOST`).
@@ -1982,7 +2050,7 @@ WORKDIR /app
 COPY agent/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy agent service code
+# Copy agent service code (including prompts)
 COPY agent/ .
 
 # Copy comprehensive codebase from trading engine
