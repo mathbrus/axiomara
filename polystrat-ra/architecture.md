@@ -40,55 +40,57 @@ All generated strategies must:
 ### High-Level Architecture
 
 ```
-┌─────────────────┐
-│   Backend API   │
-│   (FastAPI)     │
-│  Session state  │
-└────────┬────────┘
-         │
-         │ HTTP/REST
-         │
-┌────────▼─────────────────────────────┐
-│      Reasoning Agent Service         │
-│  ┌─────────────────────────────────┐ │
-│  │   FastAPI Server (Agent API)    │ │
-│  │  - POST /api/agent/run          │ │
-│  │  - POST /api/agent/accept       │ │
-│  └──────────┬──────────────────────┘ │
-│             │                         │
-│  ┌──────────▼──────────────────────┐ │
-│  │   LangGraph Orchestration       │ │
-│  │   - State Management            │ │
-│  │   - Node Execution              │ │
-│  │   - Conditional Routing         │ │
-│  └──────────┬──────────────────────┘ │
-│             │                         │
-│  ┌──────────▼──────────────────────┐ │
-│  │   LangChain Components          │ │
-│  │   - LLM Integration             │ │
-│  │   - Prompt Templates            │ │
-│  │   - Code Generation             │ │
-│  │   - Validation Tools            │ │
-│  └─────────────────────────────────┘ │
-└──────────────────────────────────────┘
-         │
-         │ HTTP/REST
-         │
-┌────────▼────────┐
-│  Backend API    │
-│  (Strategy      │
-│   Insertion)    │
-└─────────────────┘
+┌─────────────────────────────────────────────┐
+│         Client (UI/API Consumer)            │
+└──────────────┬──────────────────────────────┘
+               │
+               │ HTTP/REST
+               │
+┌──────────────▼──────────────────────────────┐
+│         Backend API (Main FastAPI)          │
+│  ┌──────────────────────────────────────┐  │
+│  │  - POST /api/agent/run               │  │
+│  │  - POST /api/agent/accept            │  │
+│  │  - Session Management                │  │
+│  │  - Strategy Insertion                │  │
+│  └──────────┬───────────────────────────┘  │
+│             │                                │
+│             │ Internal HTTP/REST              │
+│             │                                 │
+┌─────────────▼─────────────────────────────────┐
+│      Reasoning Agent Service                 │
+│  ┌─────────────────────────────────────────┐ │
+│  │   FastAPI Server (Internal API)        │ │
+│  │  - POST /internal/process              │ │
+│  └──────────┬──────────────────────────────┘ │
+│             │                                 │
+│  ┌──────────▼──────────────────────────────┐ │
+│  │   LangGraph Orchestration              │ │
+│  │   - State Management                   │ │
+│  │   - Node Execution                     │ │
+│  │   - Conditional Routing                │ │
+│  └──────────┬──────────────────────────────┘ │
+│             │                                 │
+│  ┌──────────▼──────────────────────────────┐ │
+│  │   LangChain Components                 │ │
+│  │   - LLM Integration                    │ │
+│  │   - Prompt Templates                   │ │
+│  │   - Code Generation                    │ │
+│  │   - Validation Tools                   │ │
+│  └────────────────────────────────────────┘ │
+└──────────────────────────────────────────────┘
 ```
 
 ### Service Design Principles
 
-- **Stateless Agent**: The agent processes input and returns code. Session state is managed by the backend.
+- **Thin Agent Service**: The agent service is a thin processing layer that exposes only an internal API. It processes input and returns code, with no session management or client-facing endpoints.
+- **Backend as API Gateway**: The backend API (main FastAPI) handles all client requests, session management, and orchestrates calls to the agent service.
 - **State Separation**:
   - **Backend** manages persistent session state (single source of truth)
   - **LangGraph** manages ephemeral processing state (exists only during a single run)
 - **Synchronous Request/Response**: Each run is a synchronous HTTP call for debuggability and simplicity.
 - **Flexible Payload**: JSON easily carries code, instructions, metrics, stacktraces, and other context.
+- **Internal Communication**: The backend communicates with the agent service via internal HTTP/REST calls (not pubsub, as it requires 2-way communication).
 
 ---
 
@@ -182,19 +184,23 @@ class AgentState(TypedDict):
 #### State Flow
 
 ```
-1. Backend receives request
+1. Client sends request to Backend API
    ↓
 2. Backend loads/creates persistent AgentSession
    ↓
 3. Backend creates ephemeral AgentState from session
    ↓
-4. LangGraph processes AgentState (ephemeral)
+4. Backend calls Agent Service internal API (/internal/process)
    ↓
-5. LangGraph returns updated AgentState
+5. Agent Service processes AgentState through LangGraph
    ↓
-6. Backend extracts results → updates persistent AgentSession
+6. Agent Service returns results to Backend
    ↓
-7. Ephemeral AgentState is discarded
+7. Backend extracts results → updates persistent AgentSession
+   ↓
+8. Backend returns response to Client
+   ↓
+9. Ephemeral AgentState is discarded (in agent service)
 ```
 
 ---
@@ -769,65 +775,99 @@ Please fix these issues in the next code generation.
 
 ## API Design
 
-### FastAPI Server Structure
+The API is split into two parts:
+1. **Backend API (Main FastAPI)**: Client-facing endpoints for agent operations
+2. **Agent Service (Internal API)**: Thin processing layer for code generation
+
+### Backend API (Main FastAPI)
+
+The backend API handles all client requests and session management. It exposes the public endpoints and internally calls the agent service for processing.
+
+Following the existing API structure pattern, the agent endpoints are organized in separate modules:
+
+#### File Structure
+
+```
+api/
+├── agent/
+│   ├── endpoints.py          # Router and endpoint functions
+│   ├── requests_models.py   # Request Pydantic models
+│   └── response_models.py    # Response Pydantic models
+└── main.py                  # Includes agent router
+```
+
+#### Request Models (`api/agent/requests_models.py`)
 
 ```python
-from fastapi import FastAPI, HTTPException
+"""Request models for the agent API endpoints.
+
+This module defines Pydantic models for validating and structuring incoming API
+requests related to agent operations.
+"""
+
 from pydantic import BaseModel, Field, model_validator
-from typing import Optional, Dict, Any, List, Literal
-from agent.graph import create_agent_graph
-from agent.session_manager import SessionManager
+from typing import Optional, Dict, Any, Literal
 
-app = FastAPI(title="Reasoning Agent API")
 
-# Initialize components
-agent_graph = create_agent_graph()
-session_manager = SessionManager()
-
-# Request/Response models
 class AgentRunRequest(BaseModel):
-    """Request model for agent run with explicit scenario validation."""
+    """Request model for agent run with explicit scenario validation.
 
-    # Explicit scenario declaration (required)
+    Attributes
+    ----------
+        scenario: The scenario type: 'new_strategy' for generating new strategies,
+                  'existing_strategy' for modifying existing strategies
+        session_id: Session ID for continuing an existing session. If not provided,
+                    a new session is created.
+        investment_committee_instructions: Investment committee guidance (new strategy scenario only)
+        user_instructions: User instructions for strategy generation or modification
+        code: Strategy code (required for existing_strategy, optional for new_strategy refinement)
+        stack_trace: Python stacktrace from trial failure (existing_strategy scenario)
+        metrics: Trial execution metrics (existing_strategy scenario)
+        trial_id: Trial ID (required for existing_strategy scenario)
+        strategy_name: Strategy name (required for existing_strategy scenario)
+    """
+
     scenario: Literal["new_strategy", "existing_strategy"] = Field(
         ...,
         description="The scenario type: 'new_strategy' for generating new strategies, "
                    "'existing_strategy' for modifying existing strategies"
     )
 
-    # Session management
     session_id: Optional[str] = Field(
         None,
         description="Session ID for continuing an existing session. If not provided, a new session is created."
     )
 
-    # New strategy scenario fields
     investment_committee_instructions: Optional[str] = Field(
         None,
         description="Investment committee guidance (new strategy scenario only)"
     )
+
     user_instructions: Optional[str] = Field(
         None,
         description="User instructions for strategy generation or modification"
     )
 
-    # Existing strategy scenario fields
     code: Optional[str] = Field(
         None,
         description="Strategy code (required for existing_strategy, optional for new_strategy refinement)"
     )
+
     stack_trace: Optional[str] = Field(
         None,
         description="Python stacktrace from trial failure (existing_strategy scenario)"
     )
+
     metrics: Optional[Dict[str, Any]] = Field(
         None,
         description="Trial execution metrics (existing_strategy scenario)"
     )
+
     trial_id: Optional[str] = Field(
         None,
         description="Trial ID (required for existing_strategy scenario)"
     )
+
     strategy_name: Optional[str] = Field(
         None,
         description="Strategy name (required for existing_strategy scenario)"
@@ -839,9 +879,7 @@ class AgentRunRequest(BaseModel):
         errors = []
 
         if self.scenario == "new_strategy":
-            # New strategy: cannot have existing strategy fields
             if self.code and self.session_id is None:
-                # Code is only allowed if continuing a session (refinement)
                 errors.append("Code in new_strategy scenario requires session_id (for refinement)")
 
             if self.stack_trace or self.metrics:
@@ -857,7 +895,6 @@ class AgentRunRequest(BaseModel):
                 )
 
         elif self.scenario == "existing_strategy":
-            # Existing strategy: must have code and either stacktrace or metrics
             if not self.code:
                 errors.append("existing_strategy scenario requires code")
 
@@ -877,7 +914,6 @@ class AgentRunRequest(BaseModel):
             if not self.strategy_name:
                 errors.append("existing_strategy scenario requires strategy_name")
 
-            # Cannot have investment committee instructions
             if self.investment_committee_instructions:
                 errors.append(
                     "existing_strategy scenario cannot include investment_committee_instructions"
@@ -888,39 +924,117 @@ class AgentRunRequest(BaseModel):
 
         return self
 
+
+class AgentAcceptRequest(BaseModel):
+    """Request model for accepting agent result.
+
+    Attributes
+    ----------
+        session_id: Session ID of the agent run to accept
+    """
+
+    session_id: str = Field(..., description="Session ID of the agent run to accept")
+```
+
+#### Response Models (`api/agent/response_models.py`)
+
+```python
+"""Response models for the agent API endpoints.
+
+This module defines Pydantic models for structuring API responses related to
+agent operations.
+"""
+
+from pydantic import BaseModel
+from typing import Optional
+
+
 class AgentRunResponse(BaseModel):
+    """Response model for agent run.
+
+    Attributes
+    ----------
+        session_id: Session ID for the agent run
+        run_number: Run number for this session
+        code: Generated strategy code
+        status: Status of the run (pending, completed, failed)
+        error_message: Error message if the run failed
+    """
+
     session_id: str
     run_number: int
     code: str
     status: str
     error_message: Optional[str] = None
 
-class AgentAcceptRequest(BaseModel):
-    session_id: str
 
 class AgentAcceptResponse(BaseModel):
+    """Response model for accepting agent result.
+
+    Attributes
+    ----------
+        status: Status of the acceptance
+        strategy_name: Name of the inserted strategy
+        strategy_version: Version of the inserted strategy
+    """
+
     status: str
     strategy_name: str
     strategy_version: str
 ```
 
-### Endpoint: POST /api/agent/run
-
-This endpoint demonstrates the state separation: backend loads persistent session, creates ephemeral state for LangGraph, processes it, then persists results back.
+#### Endpoints (`api/agent/endpoints.py`)
 
 ```python
-@app.post("/api/agent/run", response_model=AgentRunResponse)
-async def run_agent(request: AgentRunRequest):
+"""Agent API endpoints.
+
+This module contains all endpoints related to agent operations.
+"""
+
+import logging
+import os
+from typing import Dict, Any
+
+import requests
+from fastapi import APIRouter, HTTPException
+
+from api.agent.requests_models import AgentRunRequest, AgentAcceptRequest
+from api.agent.response_models import AgentRunResponse, AgentAcceptResponse
+from api.agent.session_manager import SessionManager
+
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/api", tags=["agent"])
+
+# Initialize components
+session_manager = SessionManager()
+AGENT_SERVICE_URL = os.getenv("AGENT_SERVICE_URL", "http://agent-service:8001")
+
+
+@router.post("/agent/run", response_model=AgentRunResponse)
+def run_agent(request: AgentRunRequest):
     """Run a single iteration of the agent.
 
     State Flow:
-    1. Load/create persistent AgentSession from backend
+    1. Load/create persistent AgentSession in backend
     2. Create ephemeral AgentState from session + request
-    3. Process ephemeral state through LangGraph
+    3. Call Agent Service internal API to process
     4. Extract results and update persistent session
-    5. Discard ephemeral state
-    """
+    5. Return response to client
 
+    Args
+    ----
+        request: The request containing scenario and context information.
+
+    Returns
+    -------
+        AgentRunResponse: The generated code and session information.
+
+    Raises
+    ------
+        HTTPException: If session is not found, agent service error occurs, or processing fails.
+    """
     # Step 1: Load or create persistent session (backend is source of truth)
     if request.session_id:
         session = session_manager.get_session(request.session_id)
@@ -930,13 +1044,11 @@ async def run_agent(request: AgentRunRequest):
         session = session_manager.create_session()
 
     # Step 2: Create ephemeral AgentState from persistent session + request
-    # This state will be discarded after the run
-    ephemeral_state: AgentState = {
-        # Explicit scenario from request
+    # This state will be sent to agent service and discarded after processing
+    ephemeral_state = {
         "scenario": request.scenario,
         "session_id": session.session_id,
         "run_number": session.run_number,
-        # Merge request inputs with session data (request takes precedence)
         "investment_committee_instructions": (
             request.investment_committee_instructions
             or session.investment_committee_instructions
@@ -945,9 +1057,215 @@ async def run_agent(request: AgentRunRequest):
         "code": request.code or session.current_code,
         "stack_trace": request.stack_trace or session.stack_trace,
         "metrics": request.metrics or session.metrics,
-        # Historical context from persistent session
         "previous_codes": session.previous_codes,
         "previous_user_instructions": session.previous_user_instructions,
+    }
+
+    # Step 3: Call Agent Service internal API to process
+    try:
+        response = requests.post(
+            f"{AGENT_SERVICE_URL}/internal/process",
+            json=ephemeral_state,
+            timeout=300.0  # Long timeout for LLM processing
+        )
+        response.raise_for_status()
+        agent_result = response.json()
+
+        # Step 4: Extract results and update persistent session
+        session_manager.update_session(
+            session.session_id,
+            run_number=session.run_number + 1,  # Increment for next run
+            current_code=agent_result["final_code"],
+            previous_codes=(
+                session.previous_codes + [session.current_code]
+                if session.current_code else []
+            ),
+            current_user_instructions=request.user_instructions or session.current_user_instructions,
+            previous_user_instructions=(
+                session.previous_user_instructions + [request.user_instructions]
+                if request.user_instructions else session.previous_user_instructions
+            ),
+            status=agent_result["status"],
+        )
+
+        if agent_result["status"] == "failed":
+            raise HTTPException(
+                status_code=400,
+                detail=agent_result.get("error_message", "Agent run failed")
+            )
+
+        # Step 5: Return response to client
+        return AgentRunResponse(
+            session_id=session.session_id,
+            run_number=session.run_number,  # Current run number (before increment)
+            code=agent_result["final_code"],
+            status=agent_result["status"],
+            error_message=agent_result.get("error_message"),
+        )
+
+    except requests.exceptions.RequestException as e:
+        logger.error(f"Agent service error: {str(e)}")
+        raise HTTPException(
+            status_code=502,
+            detail=f"Agent service error: {str(e)}"
+        )
+    except Exception as e:
+        logger.error(f"Unexpected error in agent run: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/agent/accept", response_model=AgentAcceptResponse)
+def accept_agent_result(request: AgentAcceptRequest):
+    """Accept the agent's result and save it as a strategy.
+
+    Args
+    ----
+        request: The request containing the session ID to accept.
+
+    Returns
+    -------
+        AgentAcceptResponse: The status and strategy information.
+
+    Raises
+    ------
+        HTTPException: If session is not found, no code to accept, or strategy insertion fails.
+    """
+    session = session_manager.get_session(request.session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    if not session.current_code:
+        raise HTTPException(status_code=400, detail="No code to accept")
+
+    # Call existing strategy insertion endpoint (internal to backend)
+    try:
+        response = requests.post(
+            "http://localhost:8000/api/strategies/",  # Internal call
+            json={"raw_code": session.current_code},
+            timeout=30.0
+        )
+        response.raise_for_status()
+
+        # The backend will handle versioning and storage
+        # We can extract strategy info from response if available
+        result = response.json()
+
+        return AgentAcceptResponse(
+            status="accepted",
+            strategy_name=result.get("strategy_name", "unknown"),
+            strategy_version=result.get("strategy_version", "unknown"),
+        )
+
+    except requests.exceptions.RequestException as e:
+        logger.error(f"Failed to insert strategy: {str(e)}")
+        raise HTTPException(
+            status_code=502,
+            detail=f"Failed to insert strategy: {str(e)}"
+        )
+```
+
+#### Router Registration (`api/main.py`)
+
+```python
+from api.agent.endpoints import router as agent_router
+
+# Include routers from category modules
+app.include_router(agent_router)
+```
+
+### Agent Service Internal API
+
+The agent service exposes a minimal internal API for processing requests from the backend. This is a separate FastAPI application that runs as a microservice.
+
+```python
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+from typing import Optional, Dict, Any, List, Literal
+from agent.graph import create_agent_graph
+
+app = FastAPI(title="Reasoning Agent Service (Internal)")
+
+# Initialize components
+agent_graph = create_agent_graph()
+
+
+class AgentProcessRequest(BaseModel):
+    """Internal request model for agent processing.
+
+    Attributes
+    ----------
+        scenario: The scenario type
+        session_id: Session ID
+        run_number: Run number
+        investment_committee_instructions: Investment committee guidance
+        user_instructions: User instructions
+        code: Strategy code
+        stack_trace: Error stacktrace
+        metrics: Trial metrics
+        previous_codes: Previous code versions
+        previous_user_instructions: Previous user instructions
+    """
+
+    scenario: Literal["new_strategy", "existing_strategy"]
+    session_id: str
+    run_number: int
+    investment_committee_instructions: Optional[str] = None
+    user_instructions: Optional[str] = None
+    code: Optional[str] = None
+    stack_trace: Optional[str] = None
+    metrics: Optional[Dict[str, Any]] = None
+    previous_codes: List[str] = []
+    previous_user_instructions: List[str] = []
+
+
+class AgentProcessResponse(BaseModel):
+    """Internal response model from agent processing.
+
+    Attributes
+    ----------
+        final_code: Generated strategy code
+        status: Status of processing (pending, completed, failed)
+        error_message: Error message if processing failed
+    """
+
+    final_code: Optional[str]
+    status: Literal["pending", "completed", "failed"]
+    error_message: Optional[str] = None
+
+
+@app.post("/internal/process", response_model=AgentProcessResponse)
+def process_agent_request(request: AgentProcessRequest):
+    """Internal endpoint for processing agent requests.
+
+    This is called by the backend API. The agent service:
+    1. Creates ephemeral AgentState from request
+    2. Processes through LangGraph
+    3. Returns results (no session management)
+
+    Args
+    ----
+        request: The processing request from the backend.
+
+    Returns
+    -------
+        AgentProcessResponse: The processing result with generated code.
+
+    Raises
+    ------
+        HTTPException: If processing fails unexpectedly.
+    """
+    # Create ephemeral AgentState from request
+    ephemeral_state: AgentState = {
+        "scenario": request.scenario,
+        "session_id": request.session_id,
+        "run_number": request.run_number,
+        "investment_committee_instructions": request.investment_committee_instructions,
+        "user_instructions": request.user_instructions,
+        "code": request.code,
+        "stack_trace": request.stack_trace,
+        "metrics": request.metrics,
+        "previous_codes": request.previous_codes,
+        "previous_user_instructions": request.previous_user_instructions,
         # Initialize ephemeral processing fields
         "assembled_context": None,
         "generated_code": None,
@@ -958,101 +1276,41 @@ async def run_agent(request: AgentRunRequest):
         "error_message": None,
     }
 
-    # Step 3: Process ephemeral state through LangGraph
+    # Process through LangGraph
     try:
-        final_ephemeral_state = agent_graph.invoke(ephemeral_state)
+        final_state = agent_graph.invoke(ephemeral_state)
 
-        # Step 4: Extract results and update persistent session
-        # The ephemeral state is now discarded, but results are persisted
-        session_manager.update_session(
-            session.session_id,
-            run_number=session.run_number + 1,  # Increment for next run
-            current_code=final_ephemeral_state["final_code"],
-            previous_codes=(
-                session.previous_codes + [session.current_code]
-                if session.current_code else []
-            ),
-            current_user_instructions=request.user_instructions or session.current_user_instructions,
-            previous_user_instructions=(
-                session.previous_user_instructions + [request.user_instructions]
-                if request.user_instructions else session.previous_user_instructions
-            ),
-            status=final_ephemeral_state["status"],
-        )
-
-        if final_ephemeral_state["status"] == "failed":
-            raise HTTPException(
-                status_code=400,
-                detail=final_ephemeral_state.get("error_message", "Agent run failed")
-            )
-
-        # Step 5: Return response (ephemeral state is now out of scope and discarded)
-        return AgentRunResponse(
-            session_id=final_ephemeral_state["session_id"],
-            run_number=session.run_number,  # Current run number (before increment)
-            code=final_ephemeral_state["final_code"],
-            status=final_ephemeral_state["status"],
-            error_message=final_ephemeral_state.get("error_message"),
+        return AgentProcessResponse(
+            final_code=final_state["final_code"],
+            status=final_state["status"],
+            error_message=final_state.get("error_message"),
         )
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-```
-
-### Endpoint: POST /api/agent/accept
-
-```python
-import httpx
-
-@app.post("/api/agent/accept", response_model=AgentAcceptResponse)
-async def accept_agent_result(request: AgentAcceptRequest):
-    """Accept the agent's result and save it as a strategy."""
-
-    session = session_manager.get_session(request.session_id)
-    if not session:
-        raise HTTPException(status_code=404, detail="Session not found")
-
-    if not session.current_code:
-        raise HTTPException(status_code=400, detail="No code to accept")
-
-    # Call existing strategy insertion endpoint
-    backend_url = os.getenv("BACKEND_API_URL", "http://backend:8000")
-
-    try:
-        async with httpx.AsyncClient() as client:
-            response = await client.post(
-                f"{backend_url}/api/strategies/",
-                json={"raw_code": session.current_code},
-                timeout=30.0
-            )
-            response.raise_for_status()
-
-            # The backend will handle versioning and storage
-            # We can extract strategy info from response if available
-            result = response.json()
-
-            return AgentAcceptResponse(
-                status="accepted",
-                strategy_name=result.get("strategy_name", "unknown"),
-                strategy_version=result.get("strategy_version", "unknown"),
-            )
-
-    except httpx.HTTPError as e:
-        raise HTTPException(
-            status_code=502,
-            detail=f"Failed to insert strategy: {str(e)}"
+        return AgentProcessResponse(
+            final_code=None,
+            status="failed",
+            error_message=str(e),
         )
 ```
 
 ### Session Manager (Persistent State Store)
 
-The `SessionManager` is the **single source of truth** for persistent session state. It manages `AgentSession` objects that survive across multiple agent runs.
+The `SessionManager` is located in the **Backend API** and is the **single source of truth** for persistent session state. It manages `AgentSession` objects that survive across multiple agent runs.
+
+The session manager should be implemented in `api/agent/session_manager.py`:
 
 ```python
-from typing import Dict, Optional
+"""Session manager for agent operations.
+
+This module manages persistent agent sessions that survive across multiple runs.
+"""
+
+from typing import Dict, Optional, List
 from dataclasses import dataclass, field
 from datetime import datetime
 import uuid
+
 
 @dataclass
 class AgentSession:
@@ -1060,7 +1318,25 @@ class AgentSession:
 
     This is stored in the backend and persists across multiple agent runs.
     Ephemeral AgentState is created from this at the start of each run.
+
+    Attributes
+    ----------
+        session_id: Unique session identifier
+        run_number: Current run number for this session
+        current_code: Current generated code
+        previous_codes: List of previous code versions
+        current_user_instructions: Current user instructions
+        previous_user_instructions: List of previous user instructions
+        investment_committee_instructions: Investment committee guidance
+        stack_trace: Error stacktrace (for existing_strategy scenario)
+        metrics: Trial metrics (for existing_strategy scenario)
+        status: Session status (pending, completed, failed)
+        trial_id: Trial ID (for existing_strategy scenario)
+        strategy_name: Strategy name (for existing_strategy scenario)
+        created_at: Session creation timestamp
+        updated_at: Session last update timestamp
     """
+
     session_id: str
     run_number: int = 1
     current_code: Optional[str] = None
@@ -1076,8 +1352,9 @@ class AgentSession:
     created_at: datetime = field(default_factory=datetime.utcnow)
     updated_at: datetime = field(default_factory=datetime.utcnow)
 
+
 class SessionManager:
-    """Manages persistent agent sessions.
+    """Manages persistent agent sessions in the backend.
 
     This is the single source of truth for session state.
     """
@@ -1086,17 +1363,41 @@ class SessionManager:
         self._sessions: Dict[str, AgentSession] = {}
 
     def create_session(self) -> AgentSession:
-        """Create a new persistent agent session."""
+        """Create a new persistent agent session.
+
+        Returns
+        -------
+            AgentSession: The newly created session.
+        """
         session = AgentSession(session_id=str(uuid.uuid4()))
         self._sessions[session.session_id] = session
         return session
 
     def get_session(self, session_id: str) -> Optional[AgentSession]:
-        """Get an existing persistent session."""
+        """Get an existing persistent session.
+
+        Args
+        ----
+            session_id: The session ID to retrieve.
+
+        Returns
+        -------
+            Optional[AgentSession]: The session if found, None otherwise.
+        """
         return self._sessions.get(session_id)
 
     def update_session(self, session_id: str, **kwargs):
-        """Update persistent session fields."""
+        """Update persistent session fields.
+
+        Args
+        ----
+            session_id: The session ID to update.
+            **kwargs: Fields to update.
+
+        Raises
+        ------
+            ValueError: If session is not found.
+        """
         session = self._sessions.get(session_id)
         if not session:
             raise ValueError(f"Session {session_id} not found")
@@ -1115,7 +1416,7 @@ class SessionManager:
 ### Example 1: New Strategy from Investment Committee
 
 ```python
-# Client request with explicit scenario
+# Client request to Backend API with explicit scenario
 request = {
     "scenario": "new_strategy",
     "investment_committee_instructions": """
@@ -1127,12 +1428,12 @@ request = {
     """
 }
 
-# Agent processes and generates code
-response = await client.post("/api/agent/run", json=request)
+# Backend API processes (calls agent service internally) and generates code
+response = await client.post("http://backend:8000/api/agent/run", json=request)
 # Returns: { "code": "...", "session_id": "...", "run_number": 1 }
 
-# User accepts
-accept_response = await client.post("/api/agent/accept", json={
+# User accepts via Backend API
+accept_response = await client.post("http://backend:8000/api/agent/accept", json={
     "session_id": response["session_id"]
 })
 ```
@@ -1140,7 +1441,7 @@ accept_response = await client.post("/api/agent/accept", json={
 ### Example 2: Fix Strategy with Stacktrace
 
 ```python
-# Client request with explicit existing_strategy scenario
+# Client request to Backend API with explicit existing_strategy scenario
 request = {
     "scenario": "existing_strategy",
     "code": existing_strategy_code,
@@ -1154,13 +1455,14 @@ request = {
     "strategy_name": "momentum_strategy"
 }
 
-response = await client.post("/api/agent/run", json=request)
+# Backend API processes (calls agent service internally)
+response = await client.post("http://backend:8000/api/agent/run", json=request)
 ```
 
 ### Example 3: Improve Strategy with Metrics
 
 ```python
-# Client request with explicit existing_strategy scenario
+# Client request to Backend API with explicit existing_strategy scenario
 request = {
     "scenario": "existing_strategy",
     "code": existing_strategy_code,
@@ -1177,20 +1479,21 @@ request = {
     "strategy_name": "momentum_strategy"
 }
 
-response = await client.post("/api/agent/run", json=request)
+# Backend API processes (calls agent service internally)
+response = await client.post("http://backend:8000/api/agent/run", json=request)
 ```
 
 ### Example 4: Iterative Refinement (New Strategy)
 
 ```python
-# Run 1: Initial generation
-response1 = await client.post("/api/agent/run", json={
+# Run 1: Initial generation (Backend API)
+response1 = await client.post("http://backend:8000/api/agent/run", json={
     "scenario": "new_strategy",
     "user_instructions": "Create a mean reversion strategy"
 })
 
 # Run 2: Refinement (still new_strategy scenario, but with code from previous run)
-response2 = await client.post("/api/agent/run", json={
+response2 = await client.post("http://backend:8000/api/agent/run", json={
     "scenario": "new_strategy",
     "session_id": response1["session_id"],
     "code": response1["code"],  # Code from previous agent run
@@ -1198,15 +1501,15 @@ response2 = await client.post("/api/agent/run", json={
 })
 
 # Run 3: Further refinement
-response3 = await client.post("/api/agent/run", json={
+response3 = await client.post("http://backend:8000/api/agent/run", json={
     "scenario": "new_strategy",
     "session_id": response2["session_id"],
     "code": response2["code"],  # Code from previous agent run
     "user_instructions": "Increase the lookback period to 30"
 })
 
-# Accept final result
-await client.post("/api/agent/accept", json={
+# Accept final result via Backend API
+await client.post("http://backend:8000/api/agent/accept", json={
     "session_id": response3["session_id"]
 })
 ```
@@ -1427,14 +1730,18 @@ The code generation node strips these appropriately.
 
 ### Environment Variables
 
+**Backend API:**
+```bash
+# Agent Service Integration
+AGENT_SERVICE_URL=http://agent-service:8001
+```
+
+**Agent Service:**
 ```bash
 # LLM Configuration
 OPENAI_API_KEY=...
 LLM_MODEL=gpt-4
 LLM_TEMPERATURE=0.1
-
-# Backend Integration
-BACKEND_API_URL=http://backend:8000
 
 # Agent Configuration
 MAX_VALIDATION_ATTEMPTS=3
@@ -1458,13 +1765,18 @@ CMD ["uvicorn", "agent.main:app", "--host", "0.0.0.0", "--port", "8001"]
 
 ### Requirements
 
+**Backend API** (add to `api/requirements.txt`):
+```txt
+requests>=2.31.0
+```
+
+**Agent Service**:
 ```txt
 fastapi>=0.104.0
 langchain>=0.1.0
 langchain-openai>=0.0.5
 langgraph>=0.0.20
 pydantic>=2.0.0
-httpx>=0.25.0
 ```
 
 ---
@@ -1473,28 +1785,43 @@ httpx>=0.25.0
 
 ## State Management Summary
 
-This architecture uses a **clean separation of concerns** for state management:
+This architecture uses a **clean separation of concerns** for state management and API responsibilities:
 
-1. **Backend (Persistent State)**:
+1. **Backend API (Persistent State & Client Interface)**:
    - Manages `AgentSession` - the single source of truth
+   - Exposes client-facing endpoints (`/api/agent/run`, `/api/agent/accept`)
+   - Handles session management and validation
    - Persists across multiple runs
    - Can be queried independently
    - Survives service restarts (if using database)
 
-2. **LangGraph (Ephemeral State)**:
+2. **Agent Service (Processing Layer)**:
+   - Exposes internal API (`/internal/process`) for backend to call
    - Manages `AgentState` - temporary processing state
-   - Created from persistent session at run start
+   - Created from backend request at run start
    - Used only during execution
    - Discarded after run completes
+   - Stateless and scalable
+
+3. **LangGraph (Ephemeral Processing)**:
+   - Orchestrates code generation workflow
+   - Processes ephemeral state during execution
+   - Returns results to agent service
 
 This design ensures:
 - **No state duplication**: Backend is the only persistent store
 - **Stateless agent service**: Agent can scale horizontally
-- **Clear separation**: Processing logic separate from persistence
+- **Clear separation**: Client interface, persistence, and processing are separate
 - **Easy debugging**: Can inspect persistent sessions independently
+- **Proper API boundaries**: Client-facing APIs in backend, internal APIs in agent service
 
 ---
 
 ## Conclusion
 
-This architecture provides a robust, extensible foundation for the reasoning agent. The use of LangGraph enables clear workflow orchestration, while LangChain provides the LLM integration layer. The **clean state separation** (backend for persistence, LangGraph for ephemeral processing) ensures the agent service remains stateless and scalable, while the backend maintains the single source of truth for session data.
+This architecture provides a robust, extensible foundation for the reasoning agent. The use of LangGraph enables clear workflow orchestration, while LangChain provides the LLM integration layer. The **clean separation of concerns** (backend for client interface and persistence, agent service for processing) ensures:
+
+- The agent service remains a thin, stateless processing layer that can scale horizontally
+- The backend maintains the single source of truth for session data and handles all client interactions
+- Internal communication between backend and agent service uses synchronous HTTP/REST (not pubsub) for 2-way request/response patterns
+- Clear API boundaries with client-facing endpoints in the backend and internal processing endpoints in the agent service
