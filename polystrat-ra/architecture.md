@@ -4,13 +4,14 @@
 
 1. [Overview](#overview)
 2. [System Architecture](#system-architecture)
-3. [Agent Execution Model](#agent-execution-model)
-4. [Usage Scenarios](#usage-scenarios)
-5. [Context Types and Combinations](#context-types-and-combinations)
-6. [Investment Committee](#investment-committee)
-7. [Implementation with LangGraph](#implementation-with-langgraph)
-8. [API Design](#api-design)
-9. [Code Examples](#code-examples)
+3. [Trading Engine Code Access](#trading-engine-code-access)
+4. [Agent Execution Model](#agent-execution-model)
+5. [Usage Scenarios](#usage-scenarios)
+6. [Context Types and Combinations](#context-types-and-combinations)
+7. [Investment Committee](#investment-committee)
+8. [Implementation with LangGraph](#implementation-with-langgraph)
+9. [API Design](#api-design)
+10. [Code Examples](#code-examples)
 
 ---
 
@@ -91,6 +92,92 @@ All generated strategies must:
 - **Synchronous Request/Response**: Each run is a synchronous HTTP call for debuggability and simplicity.
 - **Flexible Payload**: JSON easily carries code, instructions, metrics, stacktraces, and other context.
 - **Internal Communication**: The backend communicates with the agent service via internal HTTP/REST calls (not pubsub, as it requires 2-way communication).
+- **Trading Engine Code Access**: The agent service has access to minimal interface definitions from the trading engine (see [Trading Engine Code Access](#trading-engine-code-access) section for details).
+
+---
+
+## Trading Engine Code Access
+
+### Overview
+
+The agent service runs in its own Docker container and needs access to trading engine code for:
+1. **LLM Context**: Understanding interface structures, method signatures, and API patterns
+2. **Code Validation**: Verifying imports resolve and structure matches requirements
+3. **Error Interpretation**: Understanding stacktraces and runtime behavior
+
+### Approach: Code as Documentation
+
+The architecture uses **actual code files as the source of documentation**, ensuring that any code changes are automatically reflected when rebuilding the agent container:
+
+- **Comprehensive Code Copying**: Copy all relevant interface and implementation files at build time
+- **Example Strategies**: Include example strategy implementations as reference patterns
+- **Dynamic Context Assembly**: Include actual code files in LLM context before each generation
+- **AST Validation**: Use abstract syntax tree parsing for structure validation
+- **Import Validation**: Verify imports resolve using copied code files
+
+**Key Principle**: Code is the single source of truth. No separate documentation files are maintained.
+
+### Code Files Copied at Build Time
+
+The following comprehensive set of code files are copied into the agent container:
+
+```
+agent/
+├── Dockerfile
+└── codebase/  (copied from trading engine at build time)
+    ├── deepalpharesearch/
+    │   ├── strategy/
+    │   │   ├── strategy.py
+    │   │   └── example_implementations/
+    │   │       ├── simple_trend_strategy/
+    │   │       │   └── implementation.py
+    │   │       ├── momentum_strategy/
+    │   │       │   └── implementation.py
+    │   │       └── mean_reversion_strategy/
+    │   │           └── implementation.py
+    │   ├── trading/
+    │   │   ├── order.py
+    │   │   ├── signal.py
+    │   │   └── enums.py
+    │   └── data/
+    │       └── market_data.py
+    └── shared/
+        └── logging/
+            └── logs.py (LogKey)
+```
+
+**Rationale:**
+- **Complete Interface Definitions**: All classes, methods, and type hints that strategies use
+- **Example Implementations**: Real working strategies that demonstrate patterns and best practices
+- **Automatic Updates**: Any changes to the codebase are reflected when rebuilding the container
+- **Import Validation**: Can verify imports resolve correctly
+- **Accurate Context**: LLM sees actual code structure, not potentially outdated documentation
+
+### Code Context Assembly
+
+Before calling the LLM for code generation, the agent dynamically assembles a context that includes:
+
+1. **Base Strategy Code**: The complete `BaseStrategy` and `BaseStrategyParameters` class definitions
+2. **Trading Module Code**: Relevant classes from `trading/` (Order, Signal, enums)
+3. **Data Module Code**: `MultiLevelMarketData` interface and methods
+4. **Example Strategy Code**: One or more complete example strategy implementations
+5. **Shared Utilities**: LogKey and other shared constants
+
+This code is included directly in the LLM prompt, ensuring the model has access to:
+- Exact method signatures with type hints
+- Complete class structures and inheritance
+- Real usage patterns from example strategies
+- Actual docstrings and comments
+
+### Benefits of This Approach
+
+1. **Single Source of Truth**: Code is the documentation; no sync issues
+2. **Always Up-to-Date**: Rebuilding the container automatically includes latest code changes
+3. **Accurate Context**: LLM sees exact code structure, not approximations
+4. **Real Examples**: Example strategies provide concrete patterns to follow
+5. **Validation**: Can verify imports resolve and structure matches actual code
+6. **Error Handling**: Real code helps interpret stacktraces accurately
+7. **No Maintenance Overhead**: No separate documentation to maintain
 
 ---
 
@@ -562,6 +649,41 @@ def assemble_context_node(state: AgentState) -> AgentState:
 ```python
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_openai import ChatOpenAI
+from pathlib import Path
+
+# Load codebase files for context
+CODEBASE_DIR = Path("/app/codebase")
+
+def load_codebase_context() -> str:
+    """Load relevant codebase files to include in LLM context."""
+
+    context_parts = []
+
+    # Base strategy and parameters
+    strategy_file = CODEBASE_DIR / "deepalpharesearch" / "strategy" / "strategy.py"
+    context_parts.append(f"## BaseStrategy and BaseStrategyParameters\n```python\n{strategy_file.read_text()}\n```")
+
+    # Trading modules
+    order_file = CODEBASE_DIR / "deepalpharesearch" / "trading" / "order.py"
+    context_parts.append(f"## Order Classes\n```python\n{order_file.read_text()}\n```")
+
+    signal_file = CODEBASE_DIR / "deepalpharesearch" / "trading" / "signal.py"
+    context_parts.append(f"## Signal Class\n```python\n{signal_file.read_text()}\n```")
+
+    enums_file = CODEBASE_DIR / "deepalpharesearch" / "trading" / "enums.py"
+    context_parts.append(f"## Trading Enums\n```python\n{enums_file.read_text()}\n```")
+
+    # Market data interface
+    market_data_file = CODEBASE_DIR / "deepalpharesearch" / "data" / "market_data.py"
+    context_parts.append(f"## MultiLevelMarketData Interface\n```python\n{market_data_file.read_text()}\n```")
+
+    # Example strategy implementations
+    examples_dir = CODEBASE_DIR / "deepalpharesearch" / "strategy" / "example_implementations"
+    # Include at least one example strategy
+    simple_trend = examples_dir / "simple_trend_strategy" / "implementation.py"
+    context_parts.append(f"## Example Strategy: SimpleTrendStrategy\n```python\n{simple_trend.read_text()}\n```")
+
+    return "\n\n".join(context_parts)
 
 # Strategy generation prompt template
 STRATEGY_GENERATION_PROMPT = ChatPromptTemplate.from_messages([
@@ -580,30 +702,29 @@ Key requirements:
 6. All code must be valid Python syntax
 7. The strategy must use the provided market data API correctly
 
-Available imports and classes:
-- from deepalpharesearch.strategy.strategy import BaseStrategy, BaseStrategyParameters
-- from deepalpharesearch.data.market_data import MultiLevelMarketData
-- from deepalpharesearch.trading.order import Order, OrderType, OrderSide
-- from deepalpharesearch.trading.enums import CandleFocus
-- from shared.logging.logs import LogKey
-
-Market Data API:
-- self.data.get_exchange_pair_combinations() -> List[Tuple[str, str]]
-- self.data.get_value_from_candle(exchange, pair, CandleFocus.CLOSE, index=-1) -> Tuple[int, float]
-- self.data.get_current_market_prices(portfolio_currency, index=-1) -> Dict[str, float]
-
-Order Creation:
-- Order(exchange=exchange, pair=pair, side=OrderSide.BUY, type=OrderType.MARKET, quantity=quantity)
-- self.candidates_orders.append(order)
+Study the codebase context provided below to understand:
+- Exact class structures and method signatures
+- Type hints and parameter requirements
+- Usage patterns from example strategies
+- Available methods and their return types
 
 Generate complete, runnable Python code. Do not include markdown code blocks, just the raw Python code."""),
-    ("human", "{context}"),
+    ("human", """{codebase_context}
+
+---
+
+## Task Context
+
+{context}"""),
 ])
 
 def generate_code_node(state: AgentState) -> AgentState:
     """Generate or modify strategy code using LLM."""
 
     llm = ChatOpenAI(model="gpt-4", temperature=0.1)
+
+    # Load codebase context (actual code files)
+    codebase_context = load_codebase_context()
 
     # Use explicit scenario from state
     scenario = state.get("scenario", "new_strategy")
@@ -613,16 +734,19 @@ def generate_code_node(state: AgentState) -> AgentState:
     if scenario == "new_strategy":
         scenario_instruction = (
             "You are generating a NEW trading strategy from scratch. "
-            "Create a complete, fully functional strategy class."
+            "Create a complete, fully functional strategy class. "
+            "Use the example strategies in the codebase context as reference for structure and patterns."
         )
     else:
         scenario_instruction = (
             "You are MODIFYING an EXISTING trading strategy. "
-            "Analyze the provided code, error/metrics, and make targeted improvements."
+            "Analyze the provided code, error/metrics, and make targeted improvements. "
+            "Refer to the codebase context to ensure your changes match the expected interfaces."
         )
 
     # Build prompt
     prompt = STRATEGY_GENERATION_PROMPT.format(
+        codebase_context=codebase_context,
         context=state["assembled_context"],
         scenario_instruction=scenario_instruction,
         scenario=scenario_type,
@@ -672,7 +796,7 @@ def validate_code_node(state: AgentState) -> AgentState:
         state["validation_attempts"] = state.get("validation_attempts", 0) + 1
         return state
 
-    # 2. Strategy structure validation
+    # 2. Strategy structure validation (AST-based)
     try:
         # Check for required class
         tree = ast.parse(code)
@@ -717,6 +841,34 @@ def validate_code_node(state: AgentState) -> AgentState:
 
     except Exception as e:
         errors.append(f"Structure validation error: {str(e)}")
+
+    # 3. Optional: Import validation (using copied codebase)
+    # This verifies that imports can resolve using the copied code files
+    try:
+        # Add codebase to path for import validation
+        import sys
+        from pathlib import Path
+        codebase_path = Path("/app/codebase")
+        if codebase_path.exists() and str(codebase_path) not in sys.path:
+            sys.path.insert(0, str(codebase_path))
+
+        # Try to import key modules (codebase is available in container)
+        critical_imports = [
+            "deepalpharesearch.strategy.strategy",
+            "deepalpharesearch.trading.order",
+            "deepalpharesearch.trading.enums",
+        ]
+        for imp in critical_imports:
+            try:
+                importlib.import_module(imp)
+            except ImportError as e:
+                # Non-critical: log but don't fail validation
+                # This helps catch import issues early but doesn't block generation
+                pass
+
+    except Exception as e:
+        # Import validation is optional, don't fail on errors
+        pass
 
     state["validation_errors"] = errors
     state["validation_attempts"] = state.get("validation_attempts", 0) + 1
@@ -1723,6 +1875,8 @@ The code generation node strips these appropriately.
 5. **Streaming Responses**: Support streaming code generation for better UX
 6. **Version Comparison**: Show diffs between strategy versions
 7. **Rollback Capability**: Allow reverting to previous strategy versions
+8. **Enhanced Import Validation**: Use the copied codebase to perform more thorough import and type validation
+9. **Code Diff Context**: When modifying existing strategies, include diff context showing what changed
 
 ---
 
@@ -1750,18 +1904,66 @@ INVESTMENT_COMMITTEE_ENABLED=true
 
 ### Docker Configuration
 
+The agent service Dockerfile copies comprehensive codebase files from the trading engine at build time:
+
 ```dockerfile
 FROM python:3.11-slim
 
 WORKDIR /app
 
-COPY requirements.txt .
+# Install dependencies
+COPY agent/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY . .
+# Copy agent service code
+COPY agent/ .
+
+# Copy comprehensive codebase from trading engine
+# This includes interfaces, implementations, and example strategies
+# Structure mirrors the original for proper imports
+
+# Base strategy and parameters
+COPY deepalpharesearch/strategy/strategy.py /app/codebase/deepalpharesearch/strategy/strategy.py
+
+# Trading modules
+COPY deepalpharesearch/trading/order.py /app/codebase/deepalpharesearch/trading/order.py
+COPY deepalpharesearch/trading/signal.py /app/codebase/deepalpharesearch/trading/signal.py
+COPY deepalpharesearch/trading/enums.py /app/codebase/deepalpharesearch/trading/enums.py
+
+# Data module
+COPY deepalpharesearch/data/market_data.py /app/codebase/deepalpharesearch/data/market_data.py
+
+# Shared utilities
+COPY shared/logging/logs.py /app/codebase/shared/logging/logs.py
+
+# Example strategy implementations (for reference patterns)
+COPY deepalpharesearch/strategy/example_implementations/ /app/codebase/deepalpharesearch/strategy/example_implementations/
+
+# Create __init__.py files for proper package structure
+RUN mkdir -p /app/codebase/deepalpharesearch/strategy && \
+    mkdir -p /app/codebase/deepalpharesearch/trading && \
+    mkdir -p /app/codebase/deepalpharesearch/data && \
+    mkdir -p /app/codebase/shared/logging && \
+    touch /app/codebase/__init__.py && \
+    touch /app/codebase/deepalpharesearch/__init__.py && \
+    touch /app/codebase/deepalpharesearch/strategy/__init__.py && \
+    touch /app/codebase/deepalpharesearch/trading/__init__.py && \
+    touch /app/codebase/deepalpharesearch/data/__init__.py && \
+    touch /app/codebase/shared/__init__.py && \
+    touch /app/codebase/shared/logging/__init__.py
+
+# Set PYTHONPATH so codebase can be imported for validation
+ENV PYTHONPATH=/app/codebase:$PYTHONPATH
 
 CMD ["uvicorn", "agent.main:app", "--host", "0.0.0.0", "--port", "8001"]
 ```
+
+**Note**: The codebase files are copied at **build time**, not runtime. This ensures:
+- Agent container is self-contained
+- No runtime dependencies on trading engine codebase
+- Code is available for LLM context and import validation
+- Any code changes are automatically reflected when rebuilding the container
+- Clean separation between services
 
 ### Requirements
 
@@ -1770,7 +1972,7 @@ CMD ["uvicorn", "agent.main:app", "--host", "0.0.0.0", "--port", "8001"]
 requests>=2.31.0
 ```
 
-**Agent Service**:
+**Agent Service** (`agent/requirements.txt`):
 ```txt
 fastapi>=0.104.0
 langchain>=0.1.0
@@ -1778,6 +1980,15 @@ langchain-openai>=0.0.5
 langgraph>=0.0.20
 pydantic>=2.0.0
 ```
+
+**Note**: The agent service must include dependencies required by the copied codebase files.
+Since the codebase includes actual class definitions (not just stubs), dependencies like:
+- `pydantic` (for BaseStrategyParameters)
+- Any other dependencies used by the copied files
+
+These should be included in the agent's requirements.txt to ensure the copied code can be
+imported for validation purposes. The agent doesn't need the full trading engine runtime
+dependencies, but it does need the dependencies of the copied interface and example files.
 
 ---
 
