@@ -1079,25 +1079,20 @@ class AgentSession:
 class SessionManager:
     """Manages persistent agent sessions.
 
-    This is the single source of truth for session state. In production,
-    this would typically use a database (PostgreSQL, Redis, etc.) instead
-    of in-memory storage.
+    This is the single source of truth for session state.
     """
 
     def __init__(self):
-        # In production: use database connection instead
         self._sessions: Dict[str, AgentSession] = {}
 
     def create_session(self) -> AgentSession:
         """Create a new persistent agent session."""
         session = AgentSession(session_id=str(uuid.uuid4()))
         self._sessions[session.session_id] = session
-        # In production: persist to database
         return session
 
     def get_session(self, session_id: str) -> Optional[AgentSession]:
         """Get an existing persistent session."""
-        # In production: load from database
         return self._sessions.get(session_id)
 
     def update_session(self, session_id: str, **kwargs):
@@ -1111,10 +1106,7 @@ class SessionManager:
                 setattr(session, key, value)
 
         session.updated_at = datetime.utcnow()
-        # In production: persist changes to database
 ```
-
-**Note**: The in-memory implementation above is for illustration. In production, the `SessionManager` should persist sessions to a database (PostgreSQL, Redis, etc.) to ensure durability and enable querying from other services.
 
 ---
 
