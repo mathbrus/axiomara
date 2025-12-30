@@ -1223,7 +1223,7 @@ router = APIRouter(prefix="/api", tags=["agent"])
 
 # Initialize components
 session_manager = SessionManager()
-AGENT_SERVICE_URL = os.getenv("AGENT_SERVICE_URL", "http://agent-service:8001")
+AGENT_SERVICE_URL = os.getenv("AGENT_SERVICE_URL")
 
 
 @router.post("/agent/run", response_model=AgentRunResponse)
@@ -1944,10 +1944,17 @@ The code generation node strips these appropriately.
 
 ### Environment Variables
 
-**Backend API:**
-```bash
-# Agent Service Integration
-AGENT_SERVICE_URL=http://agent-service:8001
+Environment variables are mounted via `docker-compose.yml` in the `environment:` section of each service. The backend API reads these variables using `os.getenv()`, following the pattern used throughout the codebase.
+
+**Backend API (`api` service in docker-compose.yml):**
+```yaml
+environment:
+  - AGENT_SERVICE_URL=http://agent-service:8001
+```
+
+The backend API accesses this via:
+```python
+AGENT_SERVICE_URL = os.getenv("AGENT_SERVICE_URL")
 ```
 
 **Agent Service:**
@@ -1958,6 +1965,8 @@ OPENAI_API_KEY=...
 # Feature Flags
 INVESTMENT_COMMITTEE_ENABLED=true
 ```
+
+**Note**: The `AGENT_SERVICE_URL` environment variable is mounted in the `api` service's `environment:` section in `docker-compose.yml`, following the same pattern as other service URLs (e.g., `REDIS_HOST`, `POSTGRES_HOST`).
 
 
 ### Docker Configuration
