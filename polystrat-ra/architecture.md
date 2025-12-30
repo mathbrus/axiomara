@@ -43,6 +43,7 @@ All generated strategies must:
 ┌─────────────────┐
 │   Backend API   │
 │   (FastAPI)     │
+│  Session state  │
 └────────┬────────┘
          │
          │ HTTP/REST
@@ -213,10 +214,10 @@ The agent generates a strategy from scratch or incrementally refines one it prev
 
 **Characteristics:**
 - Scenario: `"new_strategy"`
-- No existing strategy or trial required initially
-- Can start from investment committee guidance or user instructions
+- No existing strategy or trial possible
+- Can start from investment committee guidance or user instructions only
 - Subsequent runs refine previous agent-generated code
-- Cannot include stacktrace or metrics (those belong to existing_strategy)
+- Cannot include stacktrace or metrics (those belong to the existing_strategy scenario)
 
 ### 2. Existing Strategy Scenario
 
@@ -263,28 +264,15 @@ The agent modifies an already-existing strategy.
 
 #### New Strategy Scenario (`scenario: "new_strategy"`)
 
-**Combination 1: Investment Committee Only**
+**Combination 1: Investment Committee And Or User Instructions**
 - Run number: 1
-- Required: `scenario: "new_strategy"`, `investment_committee_instructions`
-- Optional: `user_instructions`
+- Required: `scenario: "new_strategy"`, `investment_committee_instructions` and or `user_instructions`
 - Forbidden: `code`, `stack_trace`, `metrics`, `trial_id`, `strategy_name`
 
-**Combination 2: Instructions Only**
-- Run number: 1
-- Required: `scenario: "new_strategy"`, `user_instructions`
-- Optional: `investment_committee_instructions`
-- Forbidden: `code`, `stack_trace`, `metrics`, `trial_id`, `strategy_name`
-
-**Combination 3: Code + Instructions** (Refinement)
+**Combination 2: Code + Instructions** (Refinement)
 - Run number: 2 to n
-- Required: `scenario: "new_strategy"`, `code` (from previous agent run), `session_id`
-- Optional: `user_instructions`, `investment_committee_instructions`
-- Forbidden: `stack_trace`, `metrics`, `trial_id`, `strategy_name`
-
-**Combination 4: Code + Instructions + Investment Committee** (Refinement)
-- Run number: 2 to n
-- Required: `scenario: "new_strategy"`, `code` (from previous agent run), `session_id`
-- Optional: `user_instructions`, `investment_committee_instructions`
+- Required: `scenario: "new_strategy"`, `code` (from previous agent run), `session_id`, `user_instructions`
+- Optional: `investment_committee_instructions` (from run 1)
 - Forbidden: `stack_trace`, `metrics`, `trial_id`, `strategy_name`
 
 #### Existing Strategy Scenario (`scenario: "existing_strategy"`)
@@ -297,7 +285,7 @@ The agent modifies an already-existing strategy.
 
 **Combination 6: Code + Stacktrace + Instructions**
 - Run number: 1 to n
-- Required: `scenario: "existing_strategy"`, `code`, `stack_trace`, `trial_id`, `strategy_name`
+- Required: `scenario: "existing_strategy"`, `code`, `stack_trace`, `trial_id`, `strategy_name`, `session_id` (if not in run 1)
 - Optional: `user_instructions`
 - **Important**: From run 2 onward, the stacktrace corresponds to a failure from *before* the agent modified the code. The agent must understand this temporal mismatch.
 - Forbidden: `investment_committee_instructions`
@@ -310,7 +298,7 @@ The agent modifies an already-existing strategy.
 
 **Combination 8: Code + Metrics + Instructions**
 - Run number: 1 to n
-- Required: `scenario: "existing_strategy"`, `code`, `metrics`, `trial_id`, `strategy_name`
+- Required: `scenario: "existing_strategy"`, `code`, `metrics`, `trial_id`, `strategy_name`, `session_id` (if not in run 1)
 - Optional: `user_instructions`
 - Forbidden: `investment_committee_instructions`, `stack_trace`
 
@@ -389,7 +377,7 @@ class AgentState(TypedDict):
     - Output results that will be persisted back to the session
     """
 
-    # Scenario (explicit - determines processing behavior)
+    # Scenario
     scenario: Literal["new_strategy", "existing_strategy"]
 
     # Session information (copied from persistent session)
@@ -487,36 +475,20 @@ def validate_context_node(state: AgentState) -> AgentState:
                     "or user_instructions on first run"
                 )
 
-        # New strategy cannot have code, stacktrace, or metrics (unless from previous agent run)
-        if run_number == 1 and (has_code or has_stacktrace or has_metrics):
-            errors.append(
-                "New strategy scenario cannot include code, stacktrace, or metrics on first run"
-            )
-
-        # From run 2+, code can come from previous agent runs (refinement)
-        if run_number > 1 and has_code and (has_stacktrace or has_metrics):
-            errors.append(
-                "New strategy refinement cannot include stacktrace or metrics. "
-                "Use existing_strategy scenario for that."
-            )
+            # First run cannot have code
+            if has_code:
+                errors.append(
+                    "New strategy scenario cannot have code on first run"
+                )
 
     elif scenario == "existing_strategy":
         # Existing Strategy Scenario validations
-        if not has_code:
-            errors.append("Existing strategy scenario requires code")
-
-        if run_number == 1:
-            # First run must have either stacktrace or metrics
-            if not (has_stacktrace or has_metrics):
+        if run_number > 1:
+            # Subsequent runs must have user instructions
+            if not has_instructions:
                 errors.append(
-                    "Existing strategy scenario requires either stack_trace or metrics on first run"
+                    "Existings strategy scenario requires user_instructions on runs > 1"
                 )
-
-        # Existing strategy cannot have investment committee instructions
-        if has_investment_committee:
-            errors.append(
-                "Existing strategy scenario cannot include investment_committee_instructions"
-            )
 
     if errors:
         state["status"] = "failed"
@@ -564,7 +536,7 @@ def assemble_context_node(state: AgentState) -> AgentState:
         context_parts.append(
             f"## Error Stacktrace\n```\n{state['stack_trace']}\n```"
         )
-        if state.get("run_number", 1) > 1:
+        if state.get("run_number") > 1:
             context_parts.append(
                 "**Note**: This stacktrace is from a previous version of the code, "
                 "before the agent's modifications. Use it as reference for what to avoid."
@@ -892,6 +864,11 @@ class AgentRunRequest(BaseModel):
             if not (self.stack_trace or self.metrics):
                 errors.append(
                     "existing_strategy scenario requires either stack_trace or metrics"
+                )
+
+            if self.stack_trace and self.metrics:
+                errors.append(
+                    "existing_strategy scenario cannot have both stack_trace and metrics"
                 )
 
             if not self.trial_id:
