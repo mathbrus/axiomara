@@ -10,8 +10,9 @@
 6. [Investment Committee](#investment-committee)
 7. [Trading Engine Code Access](#trading-engine-code-access)
 8. [Implementation with LangGraph](#implementation-with-langgraph)
-9. [API Design](#api-design)
-10. [Code Examples](#code-examples)
+9. [Configuration](#configuration)
+10. [API Design](#api-design)
+11. [Code Examples](#code-examples)
 
 ---
 
@@ -722,7 +723,9 @@ Generate complete, runnable Python code. Do not include markdown code blocks, ju
 def generate_code_node(state: AgentState) -> AgentState:
     """Generate or modify strategy code using LLM."""
 
-    llm = ChatOpenAI(model="gpt-4", temperature=0.1)
+    from agent.config import get_config
+    config = get_config()
+    llm = ChatOpenAI(model=config.llm_model, temperature=config.llm_temperature)
 
     # Load codebase context (actual code files)
     codebase_context = load_codebase_context()
@@ -885,7 +888,9 @@ def validate_code_node(state: AgentState) -> AgentState:
 def should_retry_validation(state: AgentState) -> str:
     """Determine if validation should be retried."""
 
-    max_attempts = 3
+    from agent.config import get_config
+    config = get_config()
+    max_attempts = config.max_validation_attempts
 
     if state["validation_errors"]:
         if state["validation_attempts"] < max_attempts:
@@ -922,6 +927,62 @@ Please fix these issues in the next code generation.
         state["assembled_context"] = error_context
 
     return state
+```
+
+---
+
+## Configuration
+
+The agent service uses a configuration file.
+
+### Agent Service Configuration
+
+**Config File Location**: `agent/config.yaml`
+
+```yaml
+# LLM configuration
+llm:
+  model: gpt-4
+  temperature: 0.1
+
+# Validation configuration
+validation:
+  # Maximum number of validation retry attempts
+  max_attempts: 3
+```
+
+**Config Loading** (`agent/config.py`):
+
+```python
+"""Configuration loader for agent service."""
+
+import yaml
+from pathlib import Path
+from typing import Optional
+
+class AgentServiceConfig:
+    """Configuration for agent service."""
+
+    def __init__(self):
+        """Load configuration from YAML file.
+
+        """
+        config_path = Path(__file__).parent / "config.yaml"
+
+        with open(config_path, "r") as f:
+            config = yaml.safe_load(f)
+
+        llm = config.get("llm")
+        self.llm_model = llm.get("model")
+        self.llm_temperature = llm.get("temperature")
+
+        validation = config.get("validation", {})
+        self.max_validation_attempts = validation.get("max_attempts")
+
+def get_config() -> AgentServiceConfig:
+    """Get the agent service configuration instance."""
+    config = AgentServiceConfig()
+    return config
 ```
 
 ---
@@ -1893,13 +1954,11 @@ AGENT_SERVICE_URL=http://agent-service:8001
 ```bash
 # LLM Configuration
 OPENAI_API_KEY=...
-LLM_MODEL=gpt-4
-LLM_TEMPERATURE=0.1
 
-# Agent Configuration
-MAX_VALIDATION_ATTEMPTS=3
+# Feature Flags
 INVESTMENT_COMMITTEE_ENABLED=true
 ```
+
 
 ### Docker Configuration
 
@@ -1990,48 +2049,3 @@ imported for validation purposes. The agent doesn't need the full trading engine
 dependencies, but it does need the dependencies of the copied interface and example files.
 
 ---
-
-## Conclusion
-
-## State Management Summary
-
-This architecture uses a **clean separation of concerns** for state management and API responsibilities:
-
-1. **Backend API (Persistent State & Client Interface)**:
-   - Manages `AgentSession` - the single source of truth
-   - Exposes client-facing endpoints (`/api/agent/run`, `/api/agent/accept`)
-   - Handles session management and validation
-   - Persists across multiple runs
-   - Can be queried independently
-   - Survives service restarts (if using database)
-
-2. **Agent Service (Processing Layer)**:
-   - Exposes internal API (`/internal/process`) for backend to call
-   - Manages `AgentState` - temporary processing state
-   - Created from backend request at run start
-   - Used only during execution
-   - Discarded after run completes
-   - Stateless and scalable
-
-3. **LangGraph (Ephemeral Processing)**:
-   - Orchestrates code generation workflow
-   - Processes ephemeral state during execution
-   - Returns results to agent service
-
-This design ensures:
-- **No state duplication**: Backend is the only persistent store
-- **Stateless agent service**: Agent can scale horizontally
-- **Clear separation**: Client interface, persistence, and processing are separate
-- **Easy debugging**: Can inspect persistent sessions independently
-- **Proper API boundaries**: Client-facing APIs in backend, internal APIs in agent service
-
----
-
-## Conclusion
-
-This architecture provides a robust, extensible foundation for the reasoning agent. The use of LangGraph enables clear workflow orchestration, while LangChain provides the LLM integration layer. The **clean separation of concerns** (backend for client interface and persistence, agent service for processing) ensures:
-
-- The agent service remains a thin, stateless processing layer that can scale horizontally
-- The backend maintains the single source of truth for session data and handles all client interactions
-- Internal communication between backend and agent service uses synchronous HTTP/REST (not pubsub) for 2-way request/response patterns
-- Clear API boundaries with client-facing endpoints in the backend and internal processing endpoints in the agent service
