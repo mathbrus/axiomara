@@ -4,11 +4,11 @@
 
 1. [Overview](#overview)
 2. [System Architecture](#system-architecture)
-3. [Trading Engine Code Access](#trading-engine-code-access)
-4. [Agent Execution Model](#agent-execution-model)
-5. [Usage Scenarios](#usage-scenarios)
-6. [Context Types and Combinations](#context-types-and-combinations)
-7. [Investment Committee](#investment-committee)
+3. [Agent Execution Model](#agent-execution-model)
+4. [Usage Scenarios](#usage-scenarios)
+5. [Context Types and Combinations](#context-types-and-combinations)
+6. [Investment Committee](#investment-committee)
+7. [Trading Engine Code Access](#trading-engine-code-access)
 8. [Implementation with LangGraph](#implementation-with-langgraph)
 9. [API Design](#api-design)
 10. [Code Examples](#code-examples)
@@ -21,7 +21,7 @@ The Reasoning Agent is an AI-powered service that generates and adapts trading s
 
 ### Key Capabilities
 
-- **Generate new strategies** from scratch or from investment committee guidance
+- **Generate new strategies**
 - **Adapt existing strategies** based on trial results (errors or metrics)
 - **Iterative refinement** through multiple runs until user acceptance
 - **Formal validation** ensuring all generated strategies are syntactically and structurally valid
@@ -96,90 +96,6 @@ All generated strategies must:
 
 ---
 
-## Trading Engine Code Access
-
-### Overview
-
-The agent service runs in its own Docker container and needs access to trading engine code for:
-1. **LLM Context**: Understanding interface structures, method signatures, and API patterns
-2. **Code Validation**: Verifying imports resolve and structure matches requirements
-3. **Error Interpretation**: Understanding stacktraces and runtime behavior
-
-### Approach: Code as Documentation
-
-The architecture uses **actual code files as the source of documentation**, ensuring that any code changes are automatically reflected when rebuilding the agent container:
-
-- **Comprehensive Code Copying**: Copy all relevant interface and implementation files at build time
-- **Example Strategies**: Include example strategy implementations as reference patterns
-- **Dynamic Context Assembly**: Include actual code files in LLM context before each generation
-- **AST Validation**: Use abstract syntax tree parsing for structure validation
-- **Import Validation**: Verify imports resolve using copied code files
-
-**Key Principle**: Code is the single source of truth. No separate documentation files are maintained.
-
-### Code Files Copied at Build Time
-
-The following comprehensive set of code files are copied into the agent container:
-
-```
-agent/
-├── Dockerfile
-└── codebase/  (copied from trading engine at build time)
-    ├── deepalpharesearch/
-    │   ├── strategy/
-    │   │   ├── strategy.py
-    │   │   └── example_implementations/
-    │   │       ├── simple_trend_strategy/
-    │   │       │   └── implementation.py
-    │   │       ├── momentum_strategy/
-    │   │       │   └── implementation.py
-    │   │       └── mean_reversion_strategy/
-    │   │           └── implementation.py
-    │   ├── trading/
-    │   │   ├── order.py
-    │   │   ├── signal.py
-    │   │   └── enums.py
-    │   └── data/
-    │       └── market_data.py
-    └── shared/
-        └── logging/
-            └── logs.py (LogKey)
-```
-
-**Rationale:**
-- **Complete Interface Definitions**: All classes, methods, and type hints that strategies use
-- **Example Implementations**: Real working strategies that demonstrate patterns and best practices
-- **Automatic Updates**: Any changes to the codebase are reflected when rebuilding the container
-- **Import Validation**: Can verify imports resolve correctly
-- **Accurate Context**: LLM sees actual code structure, not potentially outdated documentation
-
-### Code Context Assembly
-
-Before calling the LLM for code generation, the agent dynamically assembles a context that includes:
-
-1. **Base Strategy Code**: The complete `BaseStrategy` and `BaseStrategyParameters` class definitions
-2. **Trading Module Code**: Relevant classes from `trading/` (Order, Signal, enums)
-3. **Data Module Code**: `MultiLevelMarketData` interface and methods
-4. **Example Strategy Code**: One or more complete example strategy implementations
-5. **Shared Utilities**: LogKey and other shared constants
-
-This code is included directly in the LLM prompt, ensuring the model has access to:
-- Exact method signatures with type hints
-- Complete class structures and inheritance
-- Real usage patterns from example strategies
-- Actual docstrings and comments
-
-### Benefits of This Approach
-
-1. **Single Source of Truth**: Code is the documentation; no sync issues
-2. **Always Up-to-Date**: Rebuilding the container automatically includes latest code changes
-3. **Accurate Context**: LLM sees exact code structure, not approximations
-4. **Real Examples**: Example strategies provide concrete patterns to follow
-5. **Validation**: Can verify imports resolve and structure matches actual code
-6. **Error Handling**: Real code helps interpret stacktraces accurately
-7. **No Maintenance Overhead**: No separate documentation to maintain
-
----
 
 ## Agent Execution Model
 
@@ -374,14 +290,14 @@ The agent modifies an already-existing strategy.
 - Run number: 1
 - Required: `scenario: "existing_strategy"`, `code`, `stack_trace`, `trial_id`, `strategy_name`
 - Optional: `user_instructions`
-- Forbidden: `investment_committee_instructions`
+- Forbidden: `investment_committee_instructions`, `metrics`
 
 **Combination 6: Code + Stacktrace + Instructions**
 - Run number: 1 to n
 - Required: `scenario: "existing_strategy"`, `code`, `stack_trace`, `trial_id`, `strategy_name`, `session_id` (if not in run 1)
 - Optional: `user_instructions`
 - **Important**: From run 2 onward, the stacktrace corresponds to a failure from *before* the agent modified the code. The agent must understand this temporal mismatch.
-- Forbidden: `investment_committee_instructions`
+- Forbidden: `investment_committee_instructions`, `metrics`
 
 **Combination 7: Code + Metrics**
 - Run number: 1
@@ -398,6 +314,8 @@ The agent modifies an already-existing strategy.
 ---
 
 ## Investment Committee
+
+For now this is just for illustration purposes, implementation will come at a later stage.
 
 ### Overview
 
@@ -446,6 +364,83 @@ At a later stage, the Investment Committee can be given additional knowledge thr
 ### Integration with Reasoning Agent
 
 The Investment Committee runs **before** the first agent run in the "New Strategy Scenario" when the user requests investment committee guidance. The output becomes `investment_committee_instructions` in the agent context.
+
+---
+
+
+## Trading Engine Code Access
+
+### Overview
+
+The agent service runs in its own Docker container and needs access to trading engine code for:
+1. **LLM Context**: Understanding interface structures, method signatures, and API patterns
+2. **Code Validation**: Verifying imports resolve and structure matches requirements
+3. **Error Interpretation**: Understanding stacktraces and runtime behavior
+
+### Approach: Code as Documentation
+
+The architecture uses **actual code files as the source of documentation**, ensuring that any code changes are automatically reflected when rebuilding the agent container:
+
+- **Comprehensive Code Copying**: Copy all relevant interface and implementation files at build time
+- **Example Strategies**: Include example strategy implementations as reference patterns
+- **Dynamic Context Assembly**: Include actual code files in LLM context before each generation
+- **AST Validation**: Use abstract syntax tree parsing for structure validation
+- **Import Validation**: Verify imports resolve using copied code files
+
+**Key Principle**: Code is the single source of truth. No separate documentation files are maintained.
+
+### Code Files Copied at Build Time
+
+The following comprehensive set of code files are copied into the agent container:
+
+```
+agent/
+├── Dockerfile
+└── codebase/  (copied from trading engine at build time)
+    ├── deepalpharesearch/
+    │   ├── strategy/
+    │   │   ├── strategy.py
+    │   │   └── example_implementations/
+    │   │       ├── simple_trend_strategy/
+    │   │       │   └── implementation.py
+    │   │       ├── momentum_strategy/
+    │   │       │   └── implementation.py
+    │   │       └── mean_reversion_strategy/
+    │   │           └── implementation.py
+    │   ├── trading/
+    │   │   ├── order.py
+    │   │   ├── signal.py
+    │   │   └── enums.py
+    │   └── data/
+    │       └── market_data.py
+    └── shared/
+        └── logging/
+            └── logs.py (LogKey)
+```
+
+**Rationale:**
+- **Complete Interface Definitions**: All classes, methods, and type hints that strategies use
+- **Example Implementations**: Real working strategies that demonstrate patterns and best practices
+- **Automatic Updates**: Any changes to the codebase are reflected when rebuilding the container
+- **Import Validation**: Can verify imports resolve correctly
+- **Accurate Context**: LLM sees actual code structure, not potentially outdated documentation
+
+### Code Context Assembly
+
+Before calling the LLM for code generation, the agent dynamically assembles a context that includes:
+
+1. **Base Strategy Code**: The complete `BaseStrategy` and `BaseStrategyParameters` class definitions
+2. **Trading Module Code**: Relevant classes from `trading/` (Order, Signal, enums)
+3. **Data Module Code**: `MultiLevelMarketData` interface and methods
+4. **Example Strategy Code**: One or more complete example strategy implementations
+5. **Shared Utilities**: LogKey and other shared constants
+
+This code is included directly in the LLM prompt, ensuring the model has access to:
+- Exact method signatures with type hints
+- Complete class structures and inheritance
+- Real usage patterns from example strategies
+- Actual docstrings and comments
+
 
 ---
 
@@ -572,6 +567,12 @@ def validate_context_node(state: AgentState) -> AgentState:
             if has_code:
                 errors.append(
                     "New strategy scenario cannot have code on first run"
+                )
+        if run_number > 1:
+            # Subsequent runs must have user instructions
+            if not has_instructions:
+                errors.append(
+                    "New strategy scenario requires user_instructions on runs > 1"
                 )
 
     elif scenario == "existing_strategy":
@@ -1568,6 +1569,8 @@ class SessionManager:
 ### Example 1: New Strategy from Investment Committee
 
 ```python
+import requests
+
 # Client request to Backend API with explicit scenario
 request = {
     "scenario": "new_strategy",
@@ -1581,18 +1584,23 @@ request = {
 }
 
 # Backend API processes (calls agent service internally) and generates code
-response = await client.post("http://backend:8000/api/agent/run", json=request)
+response = requests.post("http://backend:8000/api/agent/run", json=request)
+response.raise_for_status()
+result = response.json()
 # Returns: { "code": "...", "session_id": "...", "run_number": 1 }
 
 # User accepts via Backend API
-accept_response = await client.post("http://backend:8000/api/agent/accept", json={
-    "session_id": response["session_id"]
+accept_response = requests.post("http://backend:8000/api/agent/accept", json={
+    "session_id": result["session_id"]
 })
+accept_response.raise_for_status()
 ```
 
 ### Example 2: Fix Strategy with Stacktrace
 
 ```python
+import requests
+
 # Client request to Backend API with explicit existing_strategy scenario
 request = {
     "scenario": "existing_strategy",
@@ -1608,12 +1616,16 @@ request = {
 }
 
 # Backend API processes (calls agent service internally)
-response = await client.post("http://backend:8000/api/agent/run", json=request)
+response = requests.post("http://backend:8000/api/agent/run", json=request)
+response.raise_for_status()
+result = response.json()
 ```
 
 ### Example 3: Improve Strategy with Metrics
 
 ```python
+import requests
+
 # Client request to Backend API with explicit existing_strategy scenario
 request = {
     "scenario": "existing_strategy",
@@ -1632,43 +1644,54 @@ request = {
 }
 
 # Backend API processes (calls agent service internally)
-response = await client.post("http://backend:8000/api/agent/run", json=request)
+response = requests.post("http://backend:8000/api/agent/run", json=request)
+response.raise_for_status()
+result = response.json()
 ```
 
 ### Example 4: Iterative Refinement (New Strategy)
 
 ```python
+import requests
+
 # Run 1: Initial generation (Backend API)
-response1 = await client.post("http://backend:8000/api/agent/run", json={
+response1 = requests.post("http://backend:8000/api/agent/run", json={
     "scenario": "new_strategy",
     "user_instructions": "Create a mean reversion strategy"
 })
+response1.raise_for_status()
+result1 = response1.json()
 
 # Run 2: Refinement (still new_strategy scenario, but with code from previous run)
-response2 = await client.post("http://backend:8000/api/agent/run", json={
+response2 = requests.post("http://backend:8000/api/agent/run", json={
     "scenario": "new_strategy",
-    "session_id": response1["session_id"],
-    "code": response1["code"],  # Code from previous agent run
+    "session_id": result1["session_id"],
+    "code": result1["code"],  # Code from previous agent run
     "user_instructions": "Add volume filter to reduce false signals"
 })
+response2.raise_for_status()
+result2 = response2.json()
 
 # Run 3: Further refinement
-response3 = await client.post("http://backend:8000/api/agent/run", json={
+response3 = requests.post("http://backend:8000/api/agent/run", json={
     "scenario": "new_strategy",
-    "session_id": response2["session_id"],
-    "code": response2["code"],  # Code from previous agent run
+    "session_id": result2["session_id"],
+    "code": result2["code"],  # Code from previous agent run
     "user_instructions": "Increase the lookback period to 30"
 })
+response3.raise_for_status()
+result3 = response3.json()
 
 # Accept final result via Backend API
-await client.post("http://backend:8000/api/agent/accept", json={
-    "session_id": response3["session_id"]
+accept_response = requests.post("http://backend:8000/api/agent/accept", json={
+    "session_id": result3["session_id"]
 })
+accept_response.raise_for_status()
 ```
 
 ---
 
-## Investment Committee Implementation
+## Investment Committee Implementation (for illustration purposes only, will be implemented later)
 
 ### Investment Committee Graph
 
@@ -1792,7 +1815,7 @@ def consensus_node(state: InvestmentCommitteeState) -> InvestmentCommitteeState:
 ### Integration with Agent
 
 ```python
-async def run_investment_committee(market_context: Optional[str] = None) -> str:
+def run_investment_committee(market_context: Optional[str] = None) -> str:
     """Run investment committee and return strategy description."""
 
     committee_graph = create_investment_committee_graph()
@@ -1839,30 +1862,6 @@ The agent must handle various code formats from the LLM:
 - Code with extra whitespace
 
 The code generation node strips these appropriately.
-
----
-
-## Testing Strategy
-
-### Unit Tests
-
-- Test each node independently
-- Test state transitions
-- Test validation logic
-- Test context assembly for all valid combinations
-
-### Integration Tests
-
-- Test full agent runs for each scenario
-- Test session management
-- Test API endpoints
-- Test integration with backend strategy insertion
-
-### Validation Tests
-
-- Test with invalid Python code
-- Test with missing strategy components
-- Test with malformed context combinations
 
 ---
 
