@@ -9,10 +9,15 @@
 5. [Context Types and Combinations](#context-types-and-combinations)
 6. [Investment Committee](#investment-committee)
 7. [Trading Engine Code Access](#trading-engine-code-access)
-8. [Implementation with LangGraph](#implementation-with-langgraph)
-9. [Configuration](#configuration)
-10. [API Design](#api-design)
-11. [Code Examples](#code-examples)
+8. [Prompts Configuration](#prompts-configuration)
+9. [Implementation with LangGraph](#implementation-with-langgraph)
+10. [Configuration](#configuration)
+11. [API Design](#api-design)
+12. [Code Examples](#code-examples)
+13. [Investment Committee Implementation](#investment-committee-implementation-for-illustration-purposes-only-will-be-implemented-later)
+14. [Error Handling and Edge Cases](#error-handling-and-edge-cases)
+15. [Future Enhancements](#future-enhancements)
+16. [Deployment Considerations](#deployment-considerations)
 
 ---
 
