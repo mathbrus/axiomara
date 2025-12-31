@@ -18,6 +18,7 @@
 14. [Error Handling and Edge Cases](#error-handling-and-edge-cases)
 15. [Future Enhancements](#future-enhancements)
 16. [Deployment Considerations](#deployment-considerations)
+17. [Observability](#observability)
 
 ---
 
@@ -2129,5 +2130,572 @@ Since the codebase includes actual class definitions (not just stubs), dependenc
 These should be included in the agent's requirements.txt to ensure the copied code can be
 imported for validation purposes. The agent doesn't need the full trading engine runtime
 dependencies, but it does need the dependencies of the copied interface and example files.
+
+---
+
+## Observability
+
+### Overview
+
+The observability system provides comprehensive tracking and monitoring of agent execution without requiring external services. It captures node execution details, LLM call metadata, and aggregate metrics, storing them in the persistent `AgentSession` for querying and analysis.
+
+### Design Principles
+
+- **No External Dependencies**: All observability data is stored in the persistent `AgentSession` and structured logs
+- **Per-Run Granularity**: Each agent run has its own observability data, allowing analysis of individual runs and trends over time
+- **Non-Intrusive**: Uses LangGraph callbacks and LLM wrappers to minimize code changes
+- **Queryable**: Provides API endpoints to retrieve observability data for analysis
+- **Structured Logging**: Uses JSON-formatted logs for real-time debugging and analysis
+
+### Observability Data Structure
+
+#### Per-Run Observability Data
+
+Each run captures the following information:
+
+```python
+{
+    "run_number": 1,
+    "started_at": "2024-01-01T12:00:00Z",
+    "completed_at": "2024-01-01T12:00:05Z",
+    "duration_seconds": 5.2,
+    "node_executions": [
+        {
+            "node_name": "validate_context",
+            "started_at": "2024-01-01T12:00:00Z",
+            "completed_at": "2024-01-01T12:00:00.1Z",
+            "duration_seconds": 0.1,
+            "input_state_keys": ["scenario", "session_id", "user_instructions"],
+            "output_state_keys": ["status"],
+            "success": true,
+            "error": null
+        },
+        {
+            "node_name": "assemble_context",
+            "started_at": "2024-01-01T12:00:00.1Z",
+            "completed_at": "2024-01-01T12:00:00.5Z",
+            "duration_seconds": 0.4,
+            "input_state_keys": ["user_instructions", "code"],
+            "output_state_keys": ["assembled_context"],
+            "success": true,
+            "error": null
+        },
+        {
+            "node_name": "generate_code",
+            "started_at": "2024-01-01T12:00:01Z",
+            "completed_at": "2024-01-01T12:00:04Z",
+            "duration_seconds": 3.0,
+            "input_state_keys": ["assembled_context"],
+            "output_state_keys": ["generated_code"],
+            "success": true,
+            "error": null
+        },
+        {
+            "node_name": "validate_code",
+            "started_at": "2024-01-01T12:00:04Z",
+            "completed_at": "2024-01-01T12:00:05Z",
+            "duration_seconds": 1.0,
+            "input_state_keys": ["generated_code"],
+            "output_state_keys": ["final_code", "status", "validation_errors"],
+            "success": true,
+            "error": null
+        }
+    ],
+    "llm_calls": [
+        {
+            "call_id": "llm_001",
+            "node_name": "generate_code",
+            "model": "gpt-4",
+            "input_tokens": 2500,
+            "output_tokens": 800,
+            "total_tokens": 3300,
+            "latency_seconds": 2.8,
+            "timestamp": "2024-01-01T12:00:02Z",
+            "prompt_length": 8500,  # Characters
+            "response_length": 2500  # Characters
+        }
+    ],
+    "aggregate_metrics": {
+        "total_llm_calls": 1,
+        "total_input_tokens": 2500,
+        "total_output_tokens": 800,
+        "total_tokens": 3300,
+        "total_llm_latency_seconds": 2.8,
+        "validation_attempts": 1,
+        "nodes_executed": 4,
+        "total_duration_seconds": 5.2
+    }
+}
+```
+
+### Implementation Architecture
+
+#### Extended AgentState (Ephemeral)
+
+Add observability tracking fields to the ephemeral `AgentState`:
+
+```python
+class AgentState(TypedDict):
+    # ... existing fields ...
+
+    # Observability (ephemeral - collected during run)
+    node_executions: List[Dict[str, Any]]  # Track each node execution
+    llm_calls: List[Dict[str, Any]]  # Track each LLM call
+    run_metrics: Dict[str, Any]  # Aggregate metrics for the run
+    run_started_at: Optional[str]  # ISO timestamp
+```
+
+#### Extended AgentSession (Persistent)
+
+Add observability storage to the persistent `AgentSession`:
+
+```python
+@dataclass
+class AgentSession:
+    # ... existing fields ...
+
+    # Observability data: Dict[run_number, RunObservability]
+    observability: Dict[int, Dict[str, Any]] = field(default_factory=dict)
+```
+
+### Observability Module
+
+Create `agent/observability.py` with tracking utilities:
+
+```python
+"""Observability tracking utilities for agent execution."""
+
+import time
+from datetime import datetime
+from typing import Dict, Any, List, Callable
+from functools import wraps
+from langchain_openai import ChatOpenAI
+from langchain_core.language_models import BaseChatModel
+
+
+def track_node_execution(node_name: str):
+    """Decorator to track node execution timing and state changes.
+
+    Args
+    ----
+        node_name: Name of the node being tracked
+
+    Returns
+    -------
+        Decorated function that tracks execution
+    """
+    def decorator(func: Callable) -> Callable:
+        @wraps(func)
+        def wrapper(state: Dict[str, Any]) -> Dict[str, Any]:
+            started_at = datetime.utcnow().isoformat()
+            start_time = time.time()
+
+            # Capture input state keys (non-None values)
+            input_keys = [k for k, v in state.items() if v is not None]
+
+            try:
+                result = func(state)
+                success = True
+                error = None
+            except Exception as e:
+                success = False
+                error = str(e)
+                result = state
+                raise
+
+            completed_at = datetime.utcnow().isoformat()
+            duration = time.time() - start_time
+
+            # Capture output state keys (new or changed values)
+            output_keys = [k for k, v in result.items()
+                          if k not in state or state[k] != v]
+
+            # Record node execution
+            node_execution = {
+                "node_name": node_name,
+                "started_at": started_at,
+                "completed_at": completed_at,
+                "duration_seconds": round(duration, 3),
+                "input_state_keys": input_keys,
+                "output_state_keys": output_keys,
+                "success": success,
+                "error": error
+            }
+
+            # Append to state's node_executions list
+            if "node_executions" not in result:
+                result["node_executions"] = []
+            result["node_executions"].append(node_execution)
+
+            return result
+        return wrapper
+    return decorator
+
+
+class ObservableChatOpenAI(ChatOpenAI):
+    """Wrapper around ChatOpenAI that tracks token usage and latency."""
+
+    def invoke(self, *args, **kwargs):
+        """Invoke LLM and track observability metrics."""
+        import time
+        from datetime import datetime
+
+        started_at = datetime.utcnow().isoformat()
+        start_time = time.time()
+
+        # Call parent invoke
+        response = super().invoke(*args, **kwargs)
+
+        completed_at = datetime.utcnow().isoformat()
+        latency = time.time() - start_time
+
+        # Extract token usage from response metadata
+        # LangChain OpenAI responses include usage_metadata
+        usage_metadata = getattr(response, 'response_metadata', {}).get('token_usage', {})
+
+        input_tokens = usage_metadata.get('prompt_tokens', 0)
+        output_tokens = usage_metadata.get('completion_tokens', 0)
+        total_tokens = usage_metadata.get('total_tokens', 0)
+
+        # Store observability data in response for later extraction
+        response._observability_data = {
+            "model": self.model_name,
+            "input_tokens": input_tokens,
+            "output_tokens": output_tokens,
+            "total_tokens": total_tokens,
+            "latency_seconds": round(latency, 3),
+            "timestamp": started_at,
+            "prompt_length": len(str(args[0])) if args else 0,
+            "response_length": len(response.content) if hasattr(response, 'content') else 0
+        }
+
+        return response
+
+
+def aggregate_run_metrics(state: Dict[str, Any]) -> Dict[str, Any]:
+    """Aggregate observability metrics for a run.
+
+    Args
+    ----
+        state: AgentState with node_executions and llm_calls
+
+    Returns
+    -------
+        Dictionary with aggregate metrics
+    """
+    node_executions = state.get("node_executions", [])
+    llm_calls = state.get("llm_calls", [])
+
+    total_llm_calls = len(llm_calls)
+    total_input_tokens = sum(call.get("input_tokens", 0) for call in llm_calls)
+    total_output_tokens = sum(call.get("output_tokens", 0) for call in llm_calls)
+    total_tokens = sum(call.get("total_tokens", 0) for call in llm_calls)
+    total_llm_latency = sum(call.get("latency_seconds", 0) for call in llm_calls)
+
+    validation_attempts = state.get("validation_attempts", 0)
+    nodes_executed = len(node_executions)
+
+    run_started = state.get("run_started_at")
+    run_completed = datetime.utcnow().isoformat()
+    total_duration = None
+    if run_started:
+        # Calculate total duration from timestamps
+        from dateutil.parser import parse
+        start_dt = parse(run_started)
+        end_dt = parse(run_completed)
+        total_duration = (end_dt - start_dt).total_seconds()
+
+    return {
+        "total_llm_calls": total_llm_calls,
+        "total_input_tokens": total_input_tokens,
+        "total_output_tokens": total_output_tokens,
+        "total_tokens": total_tokens,
+        "total_llm_latency_seconds": round(total_llm_latency, 3),
+        "validation_attempts": validation_attempts,
+        "nodes_executed": nodes_executed,
+        "total_duration_seconds": round(total_duration, 3) if total_duration else None
+    }
+```
+
+### Integration with LangGraph Nodes
+
+Modify node implementations to use observability tracking:
+
+```python
+from agent.observability import track_node_execution, ObservableChatOpenAI
+
+@track_node_execution("validate_context")
+def validate_context_node(state: AgentState) -> AgentState:
+    """Validate that the context combination is valid for the explicit scenario."""
+    # ... existing implementation ...
+
+@track_node_execution("assemble_context")
+def assemble_context_node(state: AgentState) -> AgentState:
+    """Assemble all context into a formatted prompt."""
+    # ... existing implementation ...
+
+@track_node_execution("generate_code")
+def generate_code_node(state: AgentState) -> AgentState:
+    """Generate or modify strategy code using LLM."""
+    from agent.config import get_config
+    from agent.prompts.strategy_generation import (
+        STRATEGY_GENERATION_SYSTEM,
+        STRATEGY_GENERATION_HUMAN,
+        SCENARIO_INSTRUCTION_NEW_STRATEGY,
+        SCENARIO_INSTRUCTION_EXISTING_STRATEGY,
+    )
+
+    config = get_config()
+    # Use ObservableChatOpenAI instead of ChatOpenAI
+    llm = ObservableChatOpenAI(model=config.llm_model, temperature=config.llm_temperature)
+
+    # ... existing code generation logic ...
+
+    # Generate code
+    response = llm.invoke(prompt)
+
+    # Extract observability data from response
+    llm_call_data = getattr(response, '_observability_data', {})
+    llm_call_data["call_id"] = f"llm_{len(state.get('llm_calls', [])) + 1:03d}"
+    llm_call_data["node_name"] = "generate_code"
+
+    # Store LLM call data in state
+    if "llm_calls" not in state:
+        state["llm_calls"] = []
+    state["llm_calls"].append(llm_call_data)
+
+    generated_code = response.content.strip()
+    # ... rest of existing implementation ...
+```
+
+### Persisting Observability Data
+
+Update the agent service to persist observability data after each run:
+
+```python
+@app.post("/internal/process", response_model=AgentProcessResponse)
+def process_agent_request(request: AgentProcessRequest):
+    """Internal endpoint for processing agent requests."""
+    from agent.observability import aggregate_run_metrics
+    from datetime import datetime
+
+    # Create ephemeral AgentState from request
+    ephemeral_state: AgentState = {
+        # ... existing fields ...
+        "node_executions": [],
+        "llm_calls": [],
+        "run_metrics": {},
+        "run_started_at": datetime.utcnow().isoformat(),
+    }
+
+    # Process through LangGraph
+    try:
+        final_state = agent_graph.invoke(ephemeral_state)
+
+        # Aggregate metrics
+        run_metrics = aggregate_run_metrics(final_state)
+        final_state["run_metrics"] = run_metrics
+
+        # Prepare observability data for persistence
+        observability_data = {
+            "run_number": final_state["run_number"],
+            "started_at": final_state["run_started_at"],
+            "completed_at": datetime.utcnow().isoformat(),
+            "duration_seconds": run_metrics.get("total_duration_seconds"),
+            "node_executions": final_state.get("node_executions", []),
+            "llm_calls": final_state.get("llm_calls", []),
+            "aggregate_metrics": run_metrics
+        }
+
+        return AgentProcessResponse(
+            final_code=final_state["final_code"],
+            status=final_state["status"],
+            error_message=final_state.get("error_message"),
+            observability=observability_data  # Include in response
+        )
+    except Exception as e:
+        # ... error handling ...
+```
+
+Update `AgentProcessResponse` to include observability:
+
+```python
+class AgentProcessResponse(BaseModel):
+    """Internal response model from agent processing."""
+
+    final_code: Optional[str]
+    status: Literal["pending", "completed", "failed"]
+    error_message: Optional[str] = None
+    observability: Optional[Dict[str, Any]] = None  # Add observability data
+```
+
+Update backend to persist observability in session:
+
+```python
+@router.post("/agent/run", response_model=AgentRunResponse)
+def run_agent(request: AgentRunRequest):
+    """Run a single iteration of the agent."""
+    # ... existing code ...
+
+    # Step 4: Extract results and update persistent session
+    session_manager.update_session(
+        session.session_id,
+        run_number=session.run_number + 1,
+        current_code=agent_result["final_code"],
+        # ... other fields ...
+        status=agent_result["status"],
+    )
+
+    # Store observability data
+    if agent_result.get("observability"):
+        observability = session.observability or {}
+        observability[session.run_number] = agent_result["observability"]
+        session_manager.update_session(
+            session.session_id,
+            observability=observability
+        )
+
+    # ... rest of existing code ...
+```
+
+### Observability API Endpoint
+
+Add endpoint to retrieve observability data:
+
+#### Response Model (`api/agent/response_models.py`)
+
+```python
+class AgentObservabilityResponse(BaseModel):
+    """Response model for agent observability data.
+
+    Attributes
+    ----------
+        session_id: Session ID
+        observability: Dictionary mapping run_number to observability data
+    """
+
+    session_id: str
+    observability: Dict[int, Dict[str, Any]]
+```
+
+#### Endpoint (`api/agent/endpoints.py`)
+
+```python
+@router.get("/agent/{session_id}/observability", response_model=AgentObservabilityResponse)
+def get_agent_observability(session_id: str):
+    """Get observability data for an agent session.
+
+    Args
+    ----
+        session_id: Session ID to retrieve observability for
+
+    Returns
+    -------
+        AgentObservabilityResponse: Observability data for all runs in the session
+
+    Raises
+    ------
+        HTTPException: If session is not found
+    """
+    session = session_manager.get_session(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    return AgentObservabilityResponse(
+        session_id=session_id,
+        observability=session.observability or {}
+    )
+```
+
+### Structured Logging
+
+Add structured JSON logging for real-time observability:
+
+```python
+import json
+import logging
+
+# Configure structured logger
+structured_logger = logging.getLogger("agent.observability")
+structured_logger.setLevel(logging.INFO)
+
+def log_node_execution(node_name: str, execution_data: Dict[str, Any], session_id: str):
+    """Log node execution as structured JSON."""
+    log_entry = {
+        "event_type": "node_execution",
+        "session_id": session_id,
+        "node_name": node_name,
+        **execution_data
+    }
+    structured_logger.info(json.dumps(log_entry))
+
+def log_llm_call(call_data: Dict[str, Any], session_id: str):
+    """Log LLM call as structured JSON."""
+    log_entry = {
+        "event_type": "llm_call",
+        "session_id": session_id,
+        **call_data
+    }
+    structured_logger.info(json.dumps(log_entry))
+```
+
+### File Structure
+
+```
+agent/
+├── observability.py          # Observability tracking utilities
+│   ├── track_node_execution()  # Decorator for node tracking
+│   ├── ObservableChatOpenAI    # LLM wrapper with tracking
+│   ├── aggregate_run_metrics() # Compute run metrics
+│   └── log_node_execution()    # Structured logging
+├── graph.py                   # Modified nodes with observability
+└── ...
+
+api/
+├── agent/
+│   ├── endpoints.py           # Add GET /agent/{session_id}/observability
+│   └── response_models.py     # Add AgentObservabilityResponse
+└── ...
+```
+
+### Usage Examples
+
+#### Retrieve Observability Data
+
+```python
+import requests
+
+# Get observability data for a session
+response = requests.get("http://backend:8000/api/agent/{session_id}/observability")
+response.raise_for_status()
+observability = response.json()
+
+# Access specific run data
+run_1_data = observability["observability"][1]
+print(f"Run 1 total tokens: {run_1_data['aggregate_metrics']['total_tokens']}")
+print(f"Run 1 LLM calls: {run_1_data['aggregate_metrics']['total_llm_calls']}")
+
+# Access node execution details
+for node_exec in run_1_data["node_executions"]:
+    print(f"{node_exec['node_name']}: {node_exec['duration_seconds']}s")
+
+# Access LLM call details
+for llm_call in run_1_data["llm_calls"]:
+    print(f"Model: {llm_call['model']}, Tokens: {llm_call['total_tokens']}")
+```
+
+### Benefits
+
+- **Simple**: No external services required, uses existing session storage
+- **Non-Intrusive**: Minimal code changes, uses decorators and wrappers
+- **Queryable**: API endpoint provides easy access to observability data
+- **Debuggable**: Structured logs enable real-time analysis
+- **Extensible**: Easy to add more metrics (e.g., code quality, validation patterns)
+- **Per-Run Granularity**: Track individual runs and identify patterns over time
+
+### Future Enhancements
+
+1. **Metrics Aggregation**: Add endpoints for cross-session metrics (average tokens per run, success rates)
+2. **Cost Tracking**: Calculate and track estimated costs per run based on token usage
 
 ---
