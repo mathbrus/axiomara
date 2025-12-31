@@ -24,7 +24,7 @@
 
 ## Overview
 
-The Reasoning Agent is an AI-powered service that generates and adapts trading strategies on demand. It operates as a discrete microservice within the DeepAlphaResearch.ai architecture, using LangGraph and LangChain for orchestration.
+The PolyStrat Reasoning Agent is an AI-powered service that generates and adapts trading strategies on demand. It operates as a discrete microservice within the DeepAlphaResearch.ai architecture, using LangGraph and LangChain for orchestration.
 
 ### Key Capabilities
 

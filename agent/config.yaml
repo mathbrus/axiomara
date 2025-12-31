@@ -1,0 +1,10 @@
+# LLM configuration
+llm:
+  model: gpt-4
+  temperature: 0.1
+
+# Validation configuration
+validation:
+  # Maximum number of validation retry attempts
+  max_attempts: 3
+

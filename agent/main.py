@@ -1,0 +1,148 @@
+"""FastAPI application entry point for the Reasoning Agent Service.
+
+This module creates and configures the FastAPI application for the internal
+agent service API.
+"""
+
+from fastapi import FastAPI
+from pydantic import BaseModel
+from typing import Optional, Dict, Any, List, Literal
+
+from agent.graph import create_agent_graph
+from agent.state import AgentState
+
+app = FastAPI(title="Reasoning Agent Service (Internal)")
+
+# Initialize components
+agent_graph = create_agent_graph()
+
+
+class AgentProcessRequest(BaseModel):
+    """Internal request model for agent processing.
+
+    Attributes
+    ----------
+        scenario: The scenario type
+        session_id: Session ID
+        run_number: Run number
+        investment_committee_instructions: Investment committee guidance
+        user_instructions: User instructions
+        code: Strategy code
+        stack_trace: Error stacktrace
+        metrics: Trial metrics
+        previous_codes: Previous code versions
+        previous_user_instructions: Previous user instructions
+    """
+
+    scenario: Literal["new_strategy", "existing_strategy"]
+    session_id: str
+    run_number: int
+    investment_committee_instructions: Optional[str] = None
+    user_instructions: Optional[str] = None
+    code: Optional[str] = None
+    stack_trace: Optional[str] = None
+    metrics: Optional[Dict[str, Any]] = None
+    previous_codes: List[str] = []
+    previous_user_instructions: List[str] = []
+
+
+class AgentProcessResponse(BaseModel):
+    """Internal response model from agent processing.
+
+    Attributes
+    ----------
+        final_code: Generated strategy code
+        status: Status of processing (pending, completed, failed)
+        error_message: Error message if processing failed
+        observability: Observability data for the run
+    """
+
+    final_code: Optional[str]
+    status: Literal["pending", "completed", "failed"]
+    error_message: Optional[str] = None
+    observability: Optional[Dict[str, Any]] = None
+
+
+@app.post("/internal/process", response_model=AgentProcessResponse)
+def process_agent_request(request: AgentProcessRequest):
+    """Internal endpoint for processing agent requests.
+
+    This is called by the backend API. The agent service:
+    1. Creates ephemeral AgentState from request
+    2. Processes through LangGraph
+    3. Returns results (no session management)
+
+    Args
+    ----
+        request: The processing request from the backend.
+
+    Returns
+    -------
+        AgentProcessResponse: The processing result with generated code.
+
+    Raises
+    ------
+        HTTPException: If processing fails unexpectedly.
+    """
+    from agent.observability import aggregate_run_metrics
+    from datetime import datetime
+
+    # Create ephemeral AgentState from request
+    ephemeral_state: AgentState = {
+        "scenario": request.scenario,
+        "session_id": request.session_id,
+        "run_number": request.run_number,
+        "investment_committee_instructions": request.investment_committee_instructions,
+        "user_instructions": request.user_instructions,
+        "code": request.code,
+        "stack_trace": request.stack_trace,
+        "metrics": request.metrics,
+        "previous_codes": request.previous_codes,
+        "previous_user_instructions": request.previous_user_instructions,
+        # Initialize ephemeral processing fields
+        "assembled_context": None,
+        "generated_code": None,
+        "validation_errors": [],
+        "validation_attempts": 0,
+        "final_code": None,
+        "status": "pending",
+        "error_message": None,
+        # Initialize observability fields
+        "node_executions": [],
+        "llm_calls": [],
+        "run_metrics": {},
+        "run_started_at": datetime.utcnow().isoformat(),
+    }
+
+    # Process through LangGraph
+    try:
+        final_state = agent_graph.invoke(ephemeral_state)
+
+        # Aggregate metrics
+        run_metrics = aggregate_run_metrics(final_state)
+        final_state["run_metrics"] = run_metrics
+
+        # Prepare observability data for persistence
+        observability_data = {
+            "run_number": final_state["run_number"],
+            "started_at": final_state["run_started_at"],
+            "completed_at": datetime.utcnow().isoformat(),
+            "duration_seconds": run_metrics.get("total_duration_seconds"),
+            "node_executions": final_state.get("node_executions", []),
+            "llm_calls": final_state.get("llm_calls", []),
+            "aggregate_metrics": run_metrics
+        }
+
+        return AgentProcessResponse(
+            final_code=final_state["final_code"],
+            status=final_state["status"],
+            error_message=final_state.get("error_message"),
+            observability=observability_data
+        )
+
+    except Exception as e:
+        return AgentProcessResponse(
+            final_code=None,
+            status="failed",
+            error_message=str(e),
+        )
