@@ -6,6 +6,8 @@ ephemeral processing state for a single agent run.
 
 from typing import TypedDict, List, Optional, Dict, Any, Literal
 
+from agent.enums import AgentScenario, AgentStatus
+
 
 class AgentState(TypedDict):
     """Ephemeral processing state for a single agent run.
@@ -21,7 +23,7 @@ class AgentState(TypedDict):
     """
 
     # Scenario
-    scenario: Literal["new_strategy", "existing_strategy"]
+    scenario: Literal[AgentScenario.NEW_STRATEGY.value, AgentScenario.EXISTING_STRATEGY.value]
 
     # Session information (copied from persistent session)
     session_id: str
@@ -44,7 +46,7 @@ class AgentState(TypedDict):
 
     # Output (will be persisted back to AgentSession)
     final_code: Optional[str]
-    status: Literal["pending", "completed", "failed"]
+    status: Literal[AgentStatus.PENDING.value, AgentStatus.COMPLETED.value, AgentStatus.FAILED.value]
     error_message: Optional[str]
 
     # Observability (ephemeral - collected during run)

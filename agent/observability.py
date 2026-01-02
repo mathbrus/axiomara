@@ -10,6 +10,8 @@ from typing import Callable, Dict, Any
 from dateutil.parser import parse
 from langchain_openai import ChatOpenAI
 
+from agent.enums import EventType
+
 # Configure structured logger
 structured_logger = logging.getLogger("agent.observability")
 structured_logger.setLevel(logging.INFO)
@@ -163,7 +165,7 @@ def aggregate_run_metrics(state: Dict[str, Any]) -> Dict[str, Any]:
 def log_node_execution(node_name: str, execution_data: Dict[str, Any], session_id: str):
     """Log node execution as structured JSON."""
     log_entry = {
-        "event_type": "node_execution",
+        "event_type": EventType.NODE_EXECUTION,
         "session_id": session_id,
         "node_name": node_name,
         **execution_data
@@ -174,7 +176,7 @@ def log_node_execution(node_name: str, execution_data: Dict[str, Any], session_i
 def log_llm_call(call_data: Dict[str, Any], session_id: str):
     """Log LLM call as structured JSON."""
     log_entry = {
-        "event_type": "llm_call",
+        "event_type": EventType.LLM_CALL,
         "session_id": session_id,
         **call_data
     }

@@ -20,7 +20,7 @@ CORS_ORIGINS = [
     "http://127.0.0.1:3000",
 ]
 
-app = FastAPI()
+app = FastAPI(title="Backend API")
 
 app.add_middleware(
     CORSMiddleware,

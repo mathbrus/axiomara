@@ -4,6 +4,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from langgraph.graph import StateGraph, END
 
 from agent.config_parser import AgentConfig
+from agent.enums import AgentScenario, AgentStatus, ValidationDecision
 from agent.observability import log_llm_call, track_node_execution, ObservableChatOpenAI
 from agent.prompts.strategy_coding import (
     SYSTEM_PROMPT_TEMPLATE,
@@ -50,7 +51,7 @@ def validate_context_node(state: AgentState) -> AgentState:
 
     errors = []
 
-    if scenario == "new_strategy":
+    if scenario == AgentScenario.NEW_STRATEGY:
         if run_number == 1:
             # First run must have instructions or investment committee guidance
             if not (has_investment_committee or has_instructions):
@@ -69,7 +70,7 @@ def validate_context_node(state: AgentState) -> AgentState:
                     "New strategy scenario requires user_instructions on runs > 1"
                 )
 
-    elif scenario == "existing_strategy":
+    elif scenario == AgentScenario.EXISTING_STRATEGY:
         # Existing strategy scenario must always have code
         if not has_code:
             errors.append("Existing strategy scenario requires code")
@@ -88,7 +89,7 @@ def validate_context_node(state: AgentState) -> AgentState:
         errors.append("Invalid scenario")
 
     if errors:
-        state["status"] = "failed"
+        state["status"] = AgentStatus.FAILED
         state["error_message"] = "; ".join(errors)
         return state
 
@@ -172,12 +173,12 @@ def generate_code_node(state: AgentState) -> AgentState:
     codebase_context = load_codebase_context()
 
     # Use explicit scenario from state
-    scenario = state.get("scenario", "new_strategy")
+    scenario = state.get("scenario", AgentScenario.NEW_STRATEGY)
 
     # Get scenario-specific instruction from prompts
-    if scenario == "new_strategy":
+    if scenario == AgentScenario.NEW_STRATEGY:
         scenario_instruction = SCENARIO_INSTRUCTION_NEW_STRATEGY
-    elif scenario == "existing_strategy":
+    elif scenario == AgentScenario.EXISTING_STRATEGY:
         scenario_instruction = SCENARIO_INSTRUCTION_EXISTING_STRATEGY
 
     system_prompt = SYSTEM_PROMPT_TEMPLATE.format(
@@ -272,7 +273,7 @@ def validate_code_node(state: AgentState) -> AgentState:
 
     # Validation passed
     state["final_code"] = code
-    state["status"] = "completed"
+    state["status"] = AgentStatus.COMPLETED
     return state
 
 
@@ -285,18 +286,18 @@ def should_retry_validation(state: AgentState) -> str:
 
     Returns:
     -------
-        str: One of "retry", "success", or "max_attempts"
+        str: One of ValidationDecision enum values
 
     """
     max_attempts = config.max_validation_attempts
 
     if state["validation_errors"]:
         if state["validation_attempts"] < max_attempts:
-            return "retry"
+            return ValidationDecision.RETRY
         else:
-            return "max_attempts"
+            return ValidationDecision.MAX_ATTEMPTS
     else:
-        return "success"
+        return ValidationDecision.SUCCESS
 
 
 @track_node_execution("handle_validation_failure")
@@ -357,7 +358,11 @@ def create_agent_graph():
     workflow.add_conditional_edges(
         "validate_code",
         should_retry_validation,
-        {"retry": "handle_validation_failure", "success": END, "max_attempts": END},
+        {
+            ValidationDecision.RETRY: "handle_validation_failure",
+            ValidationDecision.SUCCESS: END,
+            ValidationDecision.MAX_ATTEMPTS: END,
+        },
     )
 
     workflow.add_edge("handle_validation_failure", "generate_code")

@@ -10,11 +10,12 @@ from typing import Optional, Dict, Any, List, Literal
 from fastapi import FastAPI
 from pydantic import BaseModel
 
+from agent.enums import AgentScenario, AgentStatus
 from agent.graph import create_agent_graph
 from agent.observability import aggregate_run_metrics
 from agent.state import AgentState
 
-app = FastAPI(title="PolyStrat Agent Service (Internal)")
+app = FastAPI(title="Internal API - PolyStrat Agent Service")
 
 # Initialize components
 agent_graph = create_agent_graph()
@@ -37,7 +38,7 @@ class AgentProcessRequest(BaseModel):
         previous_user_instructions: Previous user instructions
     """
 
-    scenario: Literal["new_strategy", "existing_strategy"]
+    scenario: Literal[AgentScenario.NEW_STRATEGY.value, AgentScenario.EXISTING_STRATEGY.value]
     session_id: str
     run_number: int
     investment_committee_instructions: Optional[str] = None
@@ -61,7 +62,7 @@ class AgentProcessResponse(BaseModel):
     """
 
     final_code: Optional[str]
-    status: Literal["pending", "completed", "failed"]
+    status: Literal[AgentStatus.PENDING.value, AgentStatus.COMPLETED.value, AgentStatus.FAILED.value]
     error_message: Optional[str] = None
     observability: Optional[Dict[str, Any]] = None
 
@@ -105,7 +106,7 @@ def process_agent_request(request: AgentProcessRequest):
         "validation_errors": [],
         "validation_attempts": 0,
         "final_code": None,
-        "status": "pending",
+        "status": AgentStatus.PENDING,
         "error_message": None,
         # Initialize observability fields
         "node_executions": [],
@@ -143,6 +144,6 @@ def process_agent_request(request: AgentProcessRequest):
     except Exception as e:
         return AgentProcessResponse(
             final_code=None,
-            status="failed",
+            status=AgentStatus.FAILED,
             error_message=str(e),
         )
