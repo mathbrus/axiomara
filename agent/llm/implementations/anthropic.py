@@ -94,9 +94,6 @@ class PolyStratChatAnthropic(ChatAnthropic, PolyStratLLMBase):
     def _extract_token_usage(self, response: Any) -> Dict[str, int]:
         """Extract token usage from Anthropic response.
         
-        Anthropic responses use a different metadata structure than OpenAI.
-        Token usage is typically in response_metadata.usage.
-        
         Args
         ----
             response: The Anthropic response object
@@ -105,18 +102,12 @@ class PolyStratChatAnthropic(ChatAnthropic, PolyStratLLMBase):
         -------
             Dictionary with token usage: input_tokens, output_tokens, total_tokens
         """
-        response_metadata = getattr(response, 'response_metadata', {})
-        usage_metadata = response_metadata.get('usage', {})
+        response_metadata = response.response_metadata
+        usage = response_metadata.get('usage', {})
         
-        # Anthropic may use 'input_tokens' and 'output_tokens' directly
-        # or may need to be extracted differently depending on LangChain version
-        input_tokens = usage_metadata.get('input_tokens', 0)
-        output_tokens = usage_metadata.get('output_tokens', 0)
-        total_tokens = usage_metadata.get('total_tokens', 0)
-        
-        # If total_tokens is not provided, calculate it
-        if not total_tokens and (input_tokens or output_tokens):
-            total_tokens = input_tokens + output_tokens
+        input_tokens = usage.get('input_tokens', 0)
+        output_tokens = usage.get('output_tokens', 0)
+        total_tokens = usage.get('total_tokens', input_tokens + output_tokens)
         
         return {
             "input_tokens": input_tokens,

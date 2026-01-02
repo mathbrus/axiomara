@@ -106,12 +106,11 @@ class PolyStratChatOpenAI(ChatOpenAI, PolyStratLLMBase):
             Dictionary with token usage: input_tokens, output_tokens, total_tokens
         """
         # Extract token usage from response metadata
-        # LangChain OpenAI responses include usage_metadata
-        response_metadata = getattr(response, 'response_metadata', {})
-        usage_metadata = response_metadata.get('token_usage', {})
+        response_metadata = response.response_metadata
+        token_usage = response_metadata.get('token_usage', {})
         
         return {
-            "input_tokens": usage_metadata.get('prompt_tokens', 0),
-            "output_tokens": usage_metadata.get('completion_tokens', 0),
-            "total_tokens": usage_metadata.get('total_tokens', 0),
+            "input_tokens": token_usage.get('prompt_tokens', 0),
+            "output_tokens": token_usage.get('completion_tokens', 0),
+            "total_tokens": token_usage.get('total_tokens', 0),
         }

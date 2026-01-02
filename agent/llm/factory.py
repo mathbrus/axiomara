@@ -7,10 +7,9 @@ for LLM configuration.
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import TYPE_CHECKING, Optional
+from typing import Optional
 
-if TYPE_CHECKING:
-    from agent.llm.base import PolyStratLLMBase
+from agent.llm.base import PolyStratLLMBase
 
 
 class LLMVendor(str, Enum):
@@ -48,7 +47,7 @@ class LLMConfig:
     base_url: Optional[str] = None  # For custom endpoints
 
 
-def create_llm(config: LLMConfig) -> "PolyStratLLMBase":
+def create_llm(config: LLMConfig) -> PolyStratLLMBase:
     """Create an LLM instance from configuration.
     
     Simple factory function - add new vendors here as needed.
