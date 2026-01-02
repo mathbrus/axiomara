@@ -13,7 +13,7 @@ from pydantic import BaseModel
 from agent.config_parser import AgentConfig
 from agent.enums import AgentScenario, AgentStatus
 from agent.graph import create_agent_graph
-from agent.observability import aggregate_run_metrics
+from agent.observability.metrics import aggregate_run_metrics
 from agent.state import AgentState
 from shared.logging.setup import setup_logging
 
