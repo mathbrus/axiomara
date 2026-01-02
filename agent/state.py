@@ -1,7 +1,7 @@
 """Agent state definitions.
 
 This module defines the TypedDict for AgentState, which represents the
-ephemeral processing state for a single agent run.
+ephemeral state for a single agent run.
 """
 
 from typing import TypedDict, List, Optional, Dict, Any, Literal
@@ -10,7 +10,7 @@ from agent.enums import AgentScenario, AgentStatus
 
 
 class AgentState(TypedDict):
-    """Ephemeral processing state for a single agent run.
+    """Ephemeral state for a single agent run.
 
     This state is created from the backend's persistent AgentSession at the start
     of each run and discarded after the run completes. It contains:
@@ -29,16 +29,16 @@ class AgentState(TypedDict):
     session_id: str
     run_number: int
 
-    # Context inputs (from persistent session or request)
+    # Context inputs
     investment_committee_instructions: Optional[str]
     user_instructions: Optional[str]
     code: Optional[str]
     stack_trace: Optional[str]
     metrics: Optional[Dict[str, Any]]
-    previous_codes: List[str]  # For context in refinement scenarios
-    previous_user_instructions: List[str]  # For context in refinement scenarios
+    previous_codes: List[str]
+    previous_user_instructions: List[str]
 
-    # Processing state (ephemeral - only exists during this run)
+    # Processing state
     assembled_context: Optional[str]
     generated_code: Optional[str]
     validation_errors: List[str]
@@ -49,7 +49,7 @@ class AgentState(TypedDict):
     status: Literal[AgentStatus.PENDING.value, AgentStatus.COMPLETED.value, AgentStatus.FAILED.value]
     error_message: Optional[str]
 
-    # Observability (ephemeral - collected during run)
+    # Observability
     node_executions: List[Dict[str, Any]]  # Track each node execution
     llm_calls: List[Dict[str, Any]]  # Track each LLM call
     run_metrics: Dict[str, Any]  # Aggregate metrics for the run

@@ -5,11 +5,13 @@ logging:
 
 # LLM configuration
 llm:
+  vendor: openai  # openai, anthropic, or mock
   model: gpt-4
   temperature: 0.1
+  # api_key: ${OPENAI_API_KEY}  # Optional: can use environment variable substitution
+  # base_url: null  # Optional: for custom endpoints
 
 # Validation configuration
 validation:
-  # Maximum number of validation retry attempts
   max_attempts: 3
 

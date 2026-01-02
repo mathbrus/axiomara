@@ -1,5 +1,11 @@
 import yaml
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+from agent.llm import LLMConfig, LLMConfigValidator, create_llm
+
+if TYPE_CHECKING:
+    from agent.llm.base import PolyStratLLMBase
 
 CONFIG_PATH = Path("/app/agent/config.yaml")
 
@@ -14,8 +20,7 @@ class AgentConfig:
     ----------
         main_logging_level: Logging level for the main application
         third_party_logging_level: Logging level for third-party libraries
-        llm_model: The LLM model to use for code generation
-        llm_temperature: The temperature setting for LLM generation
+        llm_config: Validated LLMConfig object
         max_validation_attempts: Maximum number of validation retry attempts
 
     """
@@ -29,9 +34,33 @@ class AgentConfig:
         self.main_logging_level = logging.get("main_logging_level")
         self.third_party_logging_level = logging.get("third_party_logging_level")
 
-        llm = config.get("llm")
-        self.llm_model = llm.get("model")
-        self.llm_temperature = llm.get("temperature")
+        # LLM configuration with validation
+        llm_config_dict = config.get("llm")
+        
+        # Validate and create LLMConfig
+        self.llm_config: LLMConfig = LLMConfigValidator.validate(llm_config_dict)
+        
+        # Lazy initialization of LLM instance
+        self._llm_instance: "PolyStratLLMBase | None" = None
 
         validation = config.get("validation")
         self.max_validation_attempts = validation.get("max_attempts")
+    
+    def get_llm(self) -> "PolyStratLLMBase":
+        """Get or create LLM instance.
+        
+        This method lazily creates the LLM instance on first access using
+        the validated configuration. Subsequent calls return the same instance.
+        
+        Returns
+        -------
+            LLM instance inheriting from PolyStratLLMBase
+            
+        Raises
+        ------
+            ValueError: If LLM configuration is invalid
+            ImportError: If required vendor package is not installed
+        """
+        if self._llm_instance is None:
+            self._llm_instance = create_llm(self.llm_config)
+        return self._llm_instance

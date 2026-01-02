@@ -7,7 +7,6 @@ from agent.config_parser import AgentConfig
 from agent.enums import AgentScenario, AgentStatus, ValidationDecision
 from agent.observability.logging import log_llm_call
 from agent.observability.tracking import track_node_execution
-from agent.observability.llm import ObservableChatOpenAI
 from agent.prompts.strategy_coding import (
     SYSTEM_PROMPT_TEMPLATE,
     USER_PROMPT_TEMPLATE,
@@ -167,9 +166,7 @@ def generate_code_node(state: AgentState) -> AgentState:
         AgentState with generated_code populated
 
     """
-    llm = ObservableChatOpenAI(
-        model=config.llm_model, temperature=config.llm_temperature
-    )
+    llm = config.get_llm()
 
     # Load codebase context (actual code files)
     codebase_context = load_codebase_context()
