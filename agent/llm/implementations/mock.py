@@ -9,7 +9,7 @@ from typing import Any, Dict, List, Optional
 from langchain_core.messages import AIMessage
 
 from agent.llm.base import PolyStratLLMBase
-from agent.llm.factory import LLMConfig, LLMVendor
+from agent.llm.types import LLMConfig, LLMVendor
 
 
 class PolyStratMockLLM(PolyStratLLMBase):

@@ -7,7 +7,8 @@ configuration values are within acceptable ranges.
 
 from typing import Any, Dict
 
-from agent.llm.factory import LLMConfig, LLMVendor
+from agent.llm.registry import get_supported_models
+from agent.llm.types import LLMConfig, LLMVendor
 
 
 class LLMConfigValidator:
@@ -19,30 +20,7 @@ class LLMConfigValidator:
     - Model is supported for the selected vendor
     - Temperature is within valid range (0-2)
     - Required fields are present
-    
-    Attributes
-    ----------
-        SUPPORTED_MODELS: Dictionary mapping vendors to their supported models
     """
-    
-    # Define supported models per vendor
-    SUPPORTED_MODELS = {
-        LLMVendor.OPENAI: [
-            "gpt-4",
-            "gpt-4-turbo",
-            "gpt-3.5-turbo",
-            "gpt-4o",
-            "gpt-4o-mini",
-        ],
-        LLMVendor.ANTHROPIC: [
-            "claude-3-opus",
-            "claude-3-sonnet",
-            "claude-3-haiku",
-            "claude-3-5-sonnet",
-            "claude-3-5-haiku",
-        ],
-        LLMVendor.MOCK: ["mock-model"],  # Mock doesn't care about model name
-    }
     
     @classmethod
     def validate(cls, config: Dict[str, Any]) -> LLMConfig:
@@ -92,7 +70,7 @@ class LLMConfigValidator:
         
         # Validate model is supported for vendor (skip for MOCK)
         if vendor != LLMVendor.MOCK:
-            supported_models = cls.SUPPORTED_MODELS.get(vendor, [])
+            supported_models = get_supported_models(vendor)
             if model not in supported_models:
                 raise ValueError(
                     f"Model '{model}' not supported for vendor '{vendor.value}'. "

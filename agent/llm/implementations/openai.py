@@ -9,7 +9,7 @@ from typing import Any, Dict
 from langchain_openai import ChatOpenAI
 
 from agent.llm.base import PolyStratLLMBase
-from agent.llm.factory import LLMConfig, LLMVendor
+from agent.llm.types import LLMConfig, LLMVendor
 
 
 class PolyStratChatOpenAI(ChatOpenAI, PolyStratLLMBase):
