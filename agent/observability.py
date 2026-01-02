@@ -3,7 +3,7 @@
 import json
 import logging
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from functools import wraps
 from typing import Callable, Dict, Any
 
@@ -31,7 +31,7 @@ def track_node_execution(node_name: str):
     def decorator(func: Callable) -> Callable:
         @wraps(func)
         def wrapper(state: Dict[str, Any]) -> Dict[str, Any]:
-            started_at = datetime.utcnow().isoformat()
+            started_at = datetime.now(timezone.utc).isoformat()
             start_time = time.time()
 
             # Capture input state keys (non-None values)
@@ -47,7 +47,7 @@ def track_node_execution(node_name: str):
                 result = state
                 raise
 
-            completed_at = datetime.utcnow().isoformat()
+            completed_at = datetime.now(timezone.utc).isoformat()
             duration = time.time() - start_time
 
             # Capture output state keys (new or changed values)
@@ -86,13 +86,13 @@ class ObservableChatOpenAI(ChatOpenAI):
 
     def invoke(self, *args, **kwargs):
         """Invoke LLM and track observability metrics."""
-        started_at = datetime.utcnow().isoformat()
+        started_at = datetime.now(timezone.utc).isoformat()
         start_time = time.time()
 
         # Call parent invoke
         response = super().invoke(*args, **kwargs)
 
-        completed_at = datetime.utcnow().isoformat()
+        completed_at = datetime.now(timezone.utc).isoformat()
         latency = time.time() - start_time
 
         # Extract token usage from response metadata
@@ -142,7 +142,7 @@ def aggregate_run_metrics(state: Dict[str, Any]) -> Dict[str, Any]:
     nodes_executed = len(node_executions)
 
     run_started = state.get("run_started_at")
-    run_completed = datetime.utcnow().isoformat()
+    run_completed = datetime.now(timezone.utc).isoformat()
     total_duration = None
     if run_started:
         # Calculate total duration from timestamps

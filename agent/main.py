@@ -4,7 +4,7 @@ This module creates and configures the FastAPI application for the internal
 agent service API.
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional, Dict, Any, List, Literal
 
 from fastapi import FastAPI
@@ -112,7 +112,7 @@ def run_agent_request(request: AgentRunRequest):
         "node_executions": [],
         "llm_calls": [],
         "run_metrics": {},
-        "run_started_at": datetime.utcnow().isoformat(),
+        "run_started_at": datetime.now(timezone.utc).isoformat(),
     }
 
     # Run through LangGraph
@@ -127,7 +127,7 @@ def run_agent_request(request: AgentRunRequest):
         observability_data = {
             "run_number": final_state["run_number"],
             "started_at": final_state["run_started_at"],
-            "completed_at": datetime.utcnow().isoformat(),
+            "completed_at": datetime.now(timezone.utc).isoformat(),
             "duration_seconds": run_metrics.get("total_duration_seconds"),
             "node_executions": final_state.get("node_executions", []),
             "llm_calls": final_state.get("llm_calls", []),
