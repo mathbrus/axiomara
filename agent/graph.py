@@ -1,120 +1,29 @@
 import ast
-import importlib
-import sys
-from pathlib import Path
-from typing import Dict, Any
 
 from langchain_core.prompts import ChatPromptTemplate
 from langgraph.graph import StateGraph, END
 
 from agent.config_parser import AgentConfig
 from agent.observability import log_llm_call, track_node_execution, ObservableChatOpenAI
-from agent.prompts.strategy_generation import (
-    STRATEGY_GENERATION_SYSTEM,
-    STRATEGY_GENERATION_HUMAN,
+from agent.prompts.strategy_coding import (
+    SYSTEM_PROMPT_TEMPLATE,
+    USER_PROMPT_TEMPLATE,
     SCENARIO_INSTRUCTION_NEW_STRATEGY,
     SCENARIO_INSTRUCTION_EXISTING_STRATEGY,
     VALIDATION_ERROR_CONTEXT,
 )
 from agent.state import AgentState
+from agent.utils.codebase import load_codebase_context
+from agent.utils.formatting import format_metrics
+from agent.utils.validation import (
+    find_base_strategy_class,
+    validate_strategy_class,
+    validate_syntax,
+)
 
-CODEBASE_DIR = Path("/app/codebase")
 config = AgentConfig()
 
-
-def format_metrics(metrics: Dict[str, Any]) -> str:
-    """Format metrics dictionary into a readable string.
-
-    Args:
-    ----
-        metrics: Dictionary containing performance and operations metrics
-
-    Returns:
-    -------
-        Formatted string representation of metrics
-
-    """
-    formatted_parts = []
-
-    if "performance" in metrics:
-        formatted_parts.append("### Performance Metrics")
-        for perf in metrics["performance"]:
-            formatted_parts.append(f"- ROI: {perf.get('roi', 'N/A')}")
-            formatted_parts.append(f"- Net Profit: {perf.get('net_profit', 'N/A')}")
-            formatted_parts.append(
-                f"- Portfolio Value: {perf.get('portfolio_value', 'N/A')}"
-            )
-
-    if "operations" in metrics:
-        formatted_parts.append("### Operations Metrics")
-        for ops in metrics["operations"]:
-            formatted_parts.append(
-                f"- Total Filled Orders: {ops.get('total_filled_orders', 'N/A')}"
-            )
-            formatted_parts.append(
-                f"- Total Fees Paid: {ops.get('total_fees_paid', 'N/A')}"
-            )
-
-    return "\n".join(formatted_parts) if formatted_parts else str(metrics)
-
-
-def load_codebase_context() -> str:
-    """Load relevant codebase files to include in LLM context.
-
-    Returns
-    -------
-        Formatted string containing codebase context with code blocks
-
-    """
-    context_parts = []
-
-    # Base strategy and parameters
-    strategy_file = CODEBASE_DIR / "deepalpharesearch" / "strategy" / "strategy.py"
-    if strategy_file.exists():
-        context_parts.append(
-            f"## BaseStrategy and BaseStrategyParameters\n```python\n{strategy_file.read_text()}\n```"
-        )
-
-    # Trading modules
-    order_file = CODEBASE_DIR / "deepalpharesearch" / "trading" / "order.py"
-    if order_file.exists():
-        context_parts.append(
-            f"## Order Classes\n```python\n{order_file.read_text()}\n```"
-        )
-
-    signal_file = CODEBASE_DIR / "deepalpharesearch" / "trading" / "signal.py"
-    if signal_file.exists():
-        context_parts.append(
-            f"## Signal Class\n```python\n{signal_file.read_text()}\n```"
-        )
-
-    enums_file = CODEBASE_DIR / "deepalpharesearch" / "trading" / "enums.py"
-    if enums_file.exists():
-        context_parts.append(
-            f"## Trading Enums\n```python\n{enums_file.read_text()}\n```"
-        )
-
-    # Market data interface
-    market_data_file = CODEBASE_DIR / "deepalpharesearch" / "data" / "market_data.py"
-    if market_data_file.exists():
-        context_parts.append(
-            f"## MultiLevelMarketData Interface\n```python\n{market_data_file.read_text()}\n```"
-        )
-
-    # Example strategy implementations
-    examples_dir = (
-        CODEBASE_DIR / "deepalpharesearch" / "strategy" / "example_implementations"
-    )
-    # Include at least one example strategy (prefer simple_trend_strategy)
-    simple_trend = examples_dir / "simple_trend_strategy" / "implementation.py"
-    if simple_trend.exists():
-        context_parts.append(
-            f"## Example Strategy: SimpleTrendStrategy\n```python\n{simple_trend.read_text()}\n```"
-        )
-
-    return "\n\n".join(context_parts)
-
-
+# Keeping preprocessing nodes as part of the graph for observability
 @track_node_execution("validate_context")
 def validate_context_node(state: AgentState) -> AgentState:
     """Validate that the context combination is valid for the explicit scenario.
@@ -142,7 +51,6 @@ def validate_context_node(state: AgentState) -> AgentState:
     errors = []
 
     if scenario == "new_strategy":
-        # New Strategy Scenario validations
         if run_number == 1:
             # First run must have instructions or investment committee guidance
             if not (has_investment_committee or has_instructions):
@@ -162,13 +70,22 @@ def validate_context_node(state: AgentState) -> AgentState:
                 )
 
     elif scenario == "existing_strategy":
-        # Existing Strategy Scenario validations
+        # Existing strategy scenario must always have code
+        if not has_code:
+            errors.append("Existing strategy scenario requires code")
+        # Existing strategy scenario must have either stacktrace or metrics but not both
+        if has_stacktrace and has_metrics:
+            errors.append("Existing strategy scenario cannot have both stacktrace and metrics")
+        if not has_stacktrace and not has_metrics:
+            errors.append("Existing strategy scenario requires either stacktrace or metrics")
         if run_number > 1:
             # Subsequent runs must have user instructions
             if not has_instructions:
                 errors.append(
                     "Existing strategy scenario requires user_instructions on runs > 1"
                 )
+    else:
+        errors.append("Invalid scenario")
 
     if errors:
         state["status"] = "failed"
@@ -177,7 +94,7 @@ def validate_context_node(state: AgentState) -> AgentState:
 
     return state
 
-
+# Keeping preprocessing nodes as part of the graph for observability
 @track_node_execution("assemble_context")
 def assemble_context_node(state: AgentState) -> AgentState:
     """Assemble all context into a formatted prompt.
@@ -236,7 +153,7 @@ def assemble_context_node(state: AgentState) -> AgentState:
 
 @track_node_execution("generate_code")
 def generate_code_node(state: AgentState) -> AgentState:
-    """Generate or modify strategy code using LLM.
+    """Generate or modify strategy code.
 
     Args:
     ----
@@ -260,18 +177,18 @@ def generate_code_node(state: AgentState) -> AgentState:
     # Get scenario-specific instruction from prompts
     if scenario == "new_strategy":
         scenario_instruction = SCENARIO_INSTRUCTION_NEW_STRATEGY
-    else:
+    elif scenario == "existing_strategy":
         scenario_instruction = SCENARIO_INSTRUCTION_EXISTING_STRATEGY
 
-    system_message = STRATEGY_GENERATION_SYSTEM.format(
+    system_prompt = SYSTEM_PROMPT_TEMPLATE.format(
         scenario_instruction=scenario_instruction
     )
-    human_message = STRATEGY_GENERATION_HUMAN.format(
+    user_prompt = USER_PROMPT_TEMPLATE.format(
         codebase_context=codebase_context, context=state["assembled_context"]
     )
 
     prompt = ChatPromptTemplate.from_messages(
-        [("system", system_message), ("human", human_message)]
+        [("system", system_prompt), ("human", user_prompt)]
     )
 
     # Generate code
@@ -288,7 +205,7 @@ def generate_code_node(state: AgentState) -> AgentState:
     state["llm_calls"].append(llm_call_data)
 
     # Structured logging
-    log_llm_call(llm_call_data, state.get("session_id", "unknown"))
+    log_llm_call(llm_call_data, state.get("session_id"))
 
     generated_code = response.content.strip()
 
@@ -326,90 +243,26 @@ def validate_code_node(state: AgentState) -> AgentState:
     errors = []
 
     # 1. Python syntax validation
-    try:
-        ast.parse(code)
-    except SyntaxError as e:
-        errors.append(f"Syntax error: {str(e)}")
+    syntax_errors = validate_syntax(code)
+    errors.extend(syntax_errors)
+    if syntax_errors:
         state["validation_errors"] = errors
         state["validation_attempts"] = state.get("validation_attempts", 0) + 1
         return state
 
     # 2. Strategy structure validation (AST-based)
     try:
-        # Check for required class
         tree = ast.parse(code)
-        has_base_strategy = False
-        has_generate_signals = False
-        has_parameters_model = False
-        has_version = False
-        has_description = False
+        strategy_class = find_base_strategy_class(tree)
 
-        for node in ast.walk(tree):
-            if isinstance(node, ast.ClassDef):
-                # Check inheritance
-                for base in node.bases:
-                    if isinstance(base, ast.Name) and base.id == "BaseStrategy":
-                        has_base_strategy = True
-
-                        # Check for required methods and attributes
-                        for item in node.body:
-                            if (
-                                isinstance(item, ast.FunctionDef)
-                                and item.name == "generate_signals"
-                            ):
-                                has_generate_signals = True
-                            if isinstance(item, ast.Assign):
-                                for target in item.targets:
-                                    if isinstance(target, ast.Name):
-                                        if target.id == "version":
-                                            has_version = True
-                                        if target.id == "description":
-                                            has_description = True
-                            if isinstance(item, ast.AnnAssign) and isinstance(
-                                item.target, ast.Name
-                            ):
-                                if item.target.id == "parameters_model":
-                                    has_parameters_model = True
-
-        if not has_base_strategy:
+        if not strategy_class:
             errors.append("Code must define a class that inherits from BaseStrategy")
-        if not has_generate_signals:
-            errors.append("Strategy class must implement generate_signals() method")
-        if not has_parameters_model:
-            errors.append("Strategy class must define parameters_model class variable")
-        if not has_version:
-            errors.append("Strategy class must define version attribute")
-        if not has_description:
-            errors.append("Strategy class must define description attribute")
+        else:
+            structure_errors = validate_strategy_class(strategy_class)
+            errors.extend(structure_errors)
 
     except Exception as e:
         errors.append(f"Structure validation error: {str(e)}")
-
-    # 3. Optional: Import validation (using copied codebase)
-    # This verifies that imports can resolve using the copied code files
-    try:
-        # Add codebase to path for import validation
-        codebase_path = Path("/app/codebase")
-        if codebase_path.exists() and str(codebase_path) not in sys.path:
-            sys.path.insert(0, str(codebase_path))
-
-        # Try to import key modules (codebase is available in container)
-        critical_imports = [
-            "deepalpharesearch.strategy.strategy",
-            "deepalpharesearch.trading.order",
-            "deepalpharesearch.trading.enums",
-        ]
-        for imp in critical_imports:
-            try:
-                importlib.import_module(imp)
-            except ImportError:
-                # Non-critical: log but don't fail validation
-                # This helps catch import issues early but doesn't block generation
-                pass
-
-    except Exception:
-        # Import validation is optional, don't fail on errors
-        pass
 
     state["validation_errors"] = errors
     state["validation_attempts"] = state.get("validation_attempts", 0) + 1
@@ -462,7 +315,6 @@ def handle_validation_failure_node(state: AgentState) -> AgentState:
     errors = state["validation_errors"]
     attempts = state["validation_attempts"]
 
-    # Format validation errors using centralized prompt
     errors_list = "\n".join(f"- {error}" for error in errors)
     error_context = VALIDATION_ERROR_CONTEXT.format(
         attempts=attempts, errors_list=errors_list
