@@ -11,26 +11,33 @@ from pathlib import Path
 from typing import Dict, Any
 
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_openai import ChatOpenAI
 from langgraph.graph import StateGraph, END
 
+from agent.config_parser import AgentConfig
 from agent.state import AgentState
 from agent.observability import track_node_execution, ObservableChatOpenAI
+from agent.prompts.strategy_generation import (
+    STRATEGY_GENERATION_SYSTEM,
+    STRATEGY_GENERATION_HUMAN,
+    SCENARIO_INSTRUCTION_NEW_STRATEGY,
+    SCENARIO_INSTRUCTION_EXISTING_STRATEGY,
+)
 
-# Load codebase files for context
 CODEBASE_DIR = Path("/app/codebase")
+config = AgentConfig()
 
 
 def format_metrics(metrics: Dict[str, Any]) -> str:
     """Format metrics dictionary into a readable string.
 
-    Args
+    Args:
     ----
         metrics: Dictionary containing performance and operations metrics
 
-    Returns
+    Returns:
     -------
         Formatted string representation of metrics
+
     """
     formatted_parts = []
 
@@ -39,13 +46,19 @@ def format_metrics(metrics: Dict[str, Any]) -> str:
         for perf in metrics["performance"]:
             formatted_parts.append(f"- ROI: {perf.get('roi', 'N/A')}")
             formatted_parts.append(f"- Net Profit: {perf.get('net_profit', 'N/A')}")
-            formatted_parts.append(f"- Portfolio Value: {perf.get('portfolio_value', 'N/A')}")
+            formatted_parts.append(
+                f"- Portfolio Value: {perf.get('portfolio_value', 'N/A')}"
+            )
 
     if "operations" in metrics:
         formatted_parts.append("### Operations Metrics")
         for ops in metrics["operations"]:
-            formatted_parts.append(f"- Total Filled Orders: {ops.get('total_filled_orders', 'N/A')}")
-            formatted_parts.append(f"- Total Fees Paid: {ops.get('total_fees_paid', 'N/A')}")
+            formatted_parts.append(
+                f"- Total Filled Orders: {ops.get('total_filled_orders', 'N/A')}"
+            )
+            formatted_parts.append(
+                f"- Total Fees Paid: {ops.get('total_fees_paid', 'N/A')}"
+            )
 
     return "\n".join(formatted_parts) if formatted_parts else str(metrics)
 
@@ -56,6 +69,7 @@ def load_codebase_context() -> str:
     Returns
     -------
         Formatted string containing codebase context with code blocks
+
     """
     context_parts = []
 
@@ -69,15 +83,21 @@ def load_codebase_context() -> str:
     # Trading modules
     order_file = CODEBASE_DIR / "deepalpharesearch" / "trading" / "order.py"
     if order_file.exists():
-        context_parts.append(f"## Order Classes\n```python\n{order_file.read_text()}\n```")
+        context_parts.append(
+            f"## Order Classes\n```python\n{order_file.read_text()}\n```"
+        )
 
     signal_file = CODEBASE_DIR / "deepalpharesearch" / "trading" / "signal.py"
     if signal_file.exists():
-        context_parts.append(f"## Signal Class\n```python\n{signal_file.read_text()}\n```")
+        context_parts.append(
+            f"## Signal Class\n```python\n{signal_file.read_text()}\n```"
+        )
 
     enums_file = CODEBASE_DIR / "deepalpharesearch" / "trading" / "enums.py"
     if enums_file.exists():
-        context_parts.append(f"## Trading Enums\n```python\n{enums_file.read_text()}\n```")
+        context_parts.append(
+            f"## Trading Enums\n```python\n{enums_file.read_text()}\n```"
+        )
 
     # Market data interface
     market_data_file = CODEBASE_DIR / "deepalpharesearch" / "data" / "market_data.py"
@@ -87,7 +107,9 @@ def load_codebase_context() -> str:
         )
 
     # Example strategy implementations
-    examples_dir = CODEBASE_DIR / "deepalpharesearch" / "strategy" / "example_implementations"
+    examples_dir = (
+        CODEBASE_DIR / "deepalpharesearch" / "strategy" / "example_implementations"
+    )
     # Include at least one example strategy (prefer simple_trend_strategy)
     simple_trend = examples_dir / "simple_trend_strategy" / "implementation.py"
     if simple_trend.exists():
@@ -102,19 +124,22 @@ def load_codebase_context() -> str:
 def validate_context_node(state: AgentState) -> AgentState:
     """Validate that the context combination is valid for the explicit scenario.
 
-    Args
+    Args:
     ----
         state: AgentState with scenario and context fields
 
-    Returns
+    Returns:
     -------
         AgentState with status="failed" and error_message if validation fails,
         otherwise unchanged state
+
     """
     scenario = state.get("scenario")
     has_code = state.get("code") is not None
     has_instructions = state.get("user_instructions") is not None
-    has_investment_committee = state.get("investment_committee_instructions") is not None
+    has_investment_committee = (
+        state.get("investment_committee_instructions") is not None
+    )
     has_stacktrace = state.get("stack_trace") is not None
     has_metrics = state.get("metrics") is not None
     run_number = state.get("run_number", 1)
@@ -137,14 +162,18 @@ def validate_context_node(state: AgentState) -> AgentState:
         if run_number > 1:
             # Subsequent runs must have user instructions
             if not has_instructions:
-                errors.append("New strategy scenario requires user_instructions on runs > 1")
+                errors.append(
+                    "New strategy scenario requires user_instructions on runs > 1"
+                )
 
     elif scenario == "existing_strategy":
         # Existing Strategy Scenario validations
         if run_number > 1:
             # Subsequent runs must have user instructions
             if not has_instructions:
-                errors.append("Existing strategy scenario requires user_instructions on runs > 1")
+                errors.append(
+                    "Existing strategy scenario requires user_instructions on runs > 1"
+                )
 
     if errors:
         state["status"] = "failed"
@@ -158,13 +187,14 @@ def validate_context_node(state: AgentState) -> AgentState:
 def assemble_context_node(state: AgentState) -> AgentState:
     """Assemble all context into a formatted prompt.
 
-    Args
+    Args:
     ----
         state: AgentState with context fields
 
-    Returns
+    Returns:
     -------
         AgentState with assembled_context field populated
+
     """
     context_parts = []
 
@@ -181,13 +211,15 @@ def assemble_context_node(state: AgentState) -> AgentState:
     # Previous instructions (for context) - from persistent session
     if state.get("previous_user_instructions"):
         context_parts.append(
-            f"## Previous User Instructions\n"
+            "## Previous User Instructions\n"
             + "\n".join(f"- {inst}" for inst in state["previous_user_instructions"])
         )
 
     # Existing code
     if state.get("code"):
-        context_parts.append(f"## Current Strategy Code\n```python\n{state['code']}\n```")
+        context_parts.append(
+            f"## Current Strategy Code\n```python\n{state['code']}\n```"
+        )
 
     # Stacktrace
     if state.get("stack_trace"):
@@ -211,25 +243,18 @@ def assemble_context_node(state: AgentState) -> AgentState:
 def generate_code_node(state: AgentState) -> AgentState:
     """Generate or modify strategy code using LLM.
 
-    Args
+    Args:
     ----
         state: AgentState with assembled_context and scenario
 
-    Returns
+    Returns:
     -------
         AgentState with generated_code populated
-    """
-    from agent.config import get_config
-    from agent.prompts.strategy_generation import (
-        STRATEGY_GENERATION_SYSTEM,
-        STRATEGY_GENERATION_HUMAN,
-        SCENARIO_INSTRUCTION_NEW_STRATEGY,
-        SCENARIO_INSTRUCTION_EXISTING_STRATEGY,
-    )
 
-    config = get_config()
-    # Use ObservableChatOpenAI instead of ChatOpenAI
-    llm = ObservableChatOpenAI(model=config.llm_model, temperature=config.llm_temperature)
+    """
+    llm = ObservableChatOpenAI(
+        model=config.llm_model, temperature=config.llm_temperature
+    )
 
     # Load codebase context (actual code files)
     codebase_context = load_codebase_context()
@@ -243,19 +268,22 @@ def generate_code_node(state: AgentState) -> AgentState:
     else:
         scenario_instruction = SCENARIO_INSTRUCTION_EXISTING_STRATEGY
 
-    # Build prompt from centralized prompts
-    system_message = STRATEGY_GENERATION_SYSTEM.format(scenario_instruction=scenario_instruction)
+    system_message = STRATEGY_GENERATION_SYSTEM.format(
+        scenario_instruction=scenario_instruction
+    )
     human_message = STRATEGY_GENERATION_HUMAN.format(
         codebase_context=codebase_context, context=state["assembled_context"]
     )
 
-    prompt = ChatPromptTemplate.from_messages([("system", system_message), ("human", human_message)])
+    prompt = ChatPromptTemplate.from_messages(
+        [("system", system_message), ("human", human_message)]
+    )
 
     # Generate code
     response = llm.invoke(prompt)
 
     # Extract observability data from response
-    llm_call_data = getattr(response, '_observability_data', {})
+    llm_call_data = getattr(response, "_observability_data", {})
     llm_call_data["call_id"] = f"llm_{len(state.get('llm_calls', [])) + 1:03d}"
     llm_call_data["node_name"] = "generate_code"
 
@@ -266,6 +294,7 @@ def generate_code_node(state: AgentState) -> AgentState:
 
     # Structured logging
     from agent.observability import log_llm_call
+
     log_llm_call(llm_call_data, state.get("session_id", "unknown"))
 
     generated_code = response.content.strip()
@@ -290,14 +319,15 @@ def generate_code_node(state: AgentState) -> AgentState:
 def validate_code_node(state: AgentState) -> AgentState:
     """Validate the generated code.
 
-    Args
+    Args:
     ----
         state: AgentState with generated_code
 
-    Returns
+    Returns:
     -------
         AgentState with validation_errors and validation_attempts updated,
         and final_code/status set if validation passes
+
     """
     code = state["generated_code"]
     errors = []
@@ -330,7 +360,10 @@ def validate_code_node(state: AgentState) -> AgentState:
 
                         # Check for required methods and attributes
                         for item in node.body:
-                            if isinstance(item, ast.FunctionDef) and item.name == "generate_signals":
+                            if (
+                                isinstance(item, ast.FunctionDef)
+                                and item.name == "generate_signals"
+                            ):
                                 has_generate_signals = True
                             if isinstance(item, ast.Assign):
                                 for target in item.targets:
@@ -339,7 +372,9 @@ def validate_code_node(state: AgentState) -> AgentState:
                                             has_version = True
                                         if target.id == "description":
                                             has_description = True
-                            if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name):
+                            if isinstance(item, ast.AnnAssign) and isinstance(
+                                item.target, ast.Name
+                            ):
                                 if item.target.id == "parameters_model":
                                     has_parameters_model = True
 
@@ -398,17 +433,15 @@ def validate_code_node(state: AgentState) -> AgentState:
 def should_retry_validation(state: AgentState) -> str:
     """Determine if validation should be retried.
 
-    Args
+    Args:
     ----
         state: AgentState with validation_errors and validation_attempts
 
-    Returns
+    Returns:
     -------
         str: One of "retry", "success", or "max_attempts"
-    """
-    from agent.config import get_config
 
-    config = get_config()
+    """
     max_attempts = config.max_validation_attempts
 
     if state["validation_errors"]:
@@ -424,13 +457,14 @@ def should_retry_validation(state: AgentState) -> str:
 def handle_validation_failure_node(state: AgentState) -> AgentState:
     """Handle validation failures by updating context with errors.
 
-    Args
+    Args:
     ----
         state: AgentState with validation_errors and validation_attempts
 
-    Returns
+    Returns:
     -------
         AgentState with assembled_context updated with error information
+
     """
     from agent.prompts.strategy_generation import VALIDATION_ERROR_CONTEXT
 
@@ -439,7 +473,9 @@ def handle_validation_failure_node(state: AgentState) -> AgentState:
 
     # Format validation errors using centralized prompt
     errors_list = "\n".join(f"- {error}" for error in errors)
-    error_context = VALIDATION_ERROR_CONTEXT.format(attempts=attempts, errors_list=errors_list)
+    error_context = VALIDATION_ERROR_CONTEXT.format(
+        attempts=attempts, errors_list=errors_list
+    )
 
     # Append to assembled context
     if state.get("assembled_context"):
@@ -456,6 +492,7 @@ def create_agent_graph():
     Returns
     -------
         Compiled LangGraph workflow
+
     """
     workflow = StateGraph(AgentState)
 
