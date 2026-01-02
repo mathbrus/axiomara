@@ -21,8 +21,8 @@ app = FastAPI(title="Internal API - PolyStrat Agent Service")
 agent_graph = create_agent_graph()
 
 
-class AgentProcessRequest(BaseModel):
-    """Internal request model for agent processing.
+class AgentRunRequest(BaseModel):
+    """Internal request model for agent run.
 
     Attributes
     ----------
@@ -50,14 +50,14 @@ class AgentProcessRequest(BaseModel):
     previous_user_instructions: List[str] = []
 
 
-class AgentProcessResponse(BaseModel):
-    """Internal response model from agent processing.
+class AgentRunResponse(BaseModel):
+    """Internal response model from agent run.
 
     Attributes
     ----------
         final_code: Generated strategy code
-        status: Status of processing (pending, completed, failed)
-        error_message: Error message if processing failed
+        status: Status of run (pending, completed, failed)
+        error_message: Error message if run failed
         observability: Observability data for the run
     """
 
@@ -67,26 +67,26 @@ class AgentProcessResponse(BaseModel):
     observability: Optional[Dict[str, Any]] = None
 
 
-@app.post("/internal/process", response_model=AgentProcessResponse)
-def process_agent_request(request: AgentProcessRequest):
-    """Internal endpoint for processing agent requests.
+@app.post("/internal/run", response_model=AgentRunResponse)
+def run_agent_request(request: AgentRunRequest):
+    """Internal endpoint for running agent requests.
 
     This is called by the backend API. The agent service:
     1. Creates ephemeral AgentState from request
-    2. Processes through LangGraph
+    2. Runs through LangGraph
     3. Returns results (no session management)
 
     Args
     ----
-        request: The processing request from the backend.
+        request: The run request from the backend.
 
     Returns
     -------
-        AgentProcessResponse: The processing result with generated code.
+        AgentRunResponse: The run result with generated code.
 
     Raises
     ------
-        HTTPException: If processing fails unexpectedly.
+        HTTPException: If run fails unexpectedly.
     """
     # Create ephemeral AgentState from request
     ephemeral_state: AgentState = {
@@ -100,7 +100,7 @@ def process_agent_request(request: AgentProcessRequest):
         "metrics": request.metrics,
         "previous_codes": request.previous_codes,
         "previous_user_instructions": request.previous_user_instructions,
-        # Initialize ephemeral processing fields
+        # Initialize ephemeral run fields
         "assembled_context": None,
         "generated_code": None,
         "validation_errors": [],
@@ -115,7 +115,7 @@ def process_agent_request(request: AgentProcessRequest):
         "run_started_at": datetime.utcnow().isoformat(),
     }
 
-    # Process through LangGraph
+    # Run through LangGraph
     try:
         final_state = agent_graph.invoke(ephemeral_state)
 
@@ -134,7 +134,7 @@ def process_agent_request(request: AgentProcessRequest):
             "aggregate_metrics": run_metrics
         }
 
-        return AgentProcessResponse(
+        return AgentRunResponse(
             final_code=final_state["final_code"],
             status=final_state["status"],
             error_message=final_state.get("error_message"),
@@ -142,7 +142,7 @@ def process_agent_request(request: AgentProcessRequest):
         )
 
     except Exception as e:
-        return AgentProcessResponse(
+        return AgentRunResponse(
             final_code=None,
             status=AgentStatus.FAILED,
             error_message=str(e),

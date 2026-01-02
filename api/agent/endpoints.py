@@ -34,7 +34,7 @@ def run_agent(request: AgentRunRequest):
     State Flow:
     1. Load/create persistent AgentSession in backend
     2. Create ephemeral AgentState from session + request
-    3. Call Agent Service internal API to process
+    3. Call Agent Service internal API to run
     4. Extract results and update persistent session
     5. Return response to client
 
@@ -48,7 +48,7 @@ def run_agent(request: AgentRunRequest):
 
     Raises
     ------
-        HTTPException: If session is not found, agent service error occurs, or processing fails.
+        HTTPException: If session is not found, agent service error occurs, or run fails.
     """
     # Step 1: Load or create persistent session (backend is source of truth)
     if request.session_id:
@@ -59,7 +59,7 @@ def run_agent(request: AgentRunRequest):
         session = session_manager.create_session()
 
     # Step 2: Create ephemeral AgentState from persistent session + request
-    # This state will be sent to agent service and discarded after processing
+    # This state will be sent to agent service and discarded after run
     ephemeral_state = {
         "scenario": request.scenario,
         "session_id": session.session_id,
@@ -76,10 +76,10 @@ def run_agent(request: AgentRunRequest):
         "previous_user_instructions": session.previous_user_instructions,
     }
 
-    # Step 3: Call Agent Service internal API to process
+    # Step 3: Call Agent Service internal API to run
     try:
         response = requests.post(
-            f"{AGENT_SERVICE_URL}/internal/process",
+            f"{AGENT_SERVICE_URL}/internal/run",
             json=ephemeral_state,
             timeout=300.0  # Long timeout for LLM processing
         )
