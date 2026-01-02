@@ -7,7 +7,7 @@ COPY agent/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy agent code
-COPY agent/ .
+COPY agent ./agent
 
 # Copy required code from trading engine
 # Strategy module
@@ -24,11 +24,10 @@ COPY deepalpharesearch/trading/enums.py /app/codebase/deepalpharesearch/trading/
 COPY deepalpharesearch/data/market_data.py /app/codebase/deepalpharesearch/data/market_data.py
 
 # Shared utilities
-COPY shared/logging/logs.py /app/codebase/shared/logging/logs.py
-COPY shared/logging/setup.py /app/codebase/shared/logging/setup.py
+COPY shared ./shared
 
-# Set PYTHONPATH so codebase can be imported for validation
-ENV PYTHONPATH=/app/codebase:$PYTHONPATH
+# Set PYTHONPATH so agent module and codebase can be imported
+ENV PYTHONPATH=/app:/app/codebase:$PYTHONPATH
 
 EXPOSE 8001
 
