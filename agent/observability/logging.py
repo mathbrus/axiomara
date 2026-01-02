@@ -44,7 +44,7 @@ def log_llm_call(
 
     Args
     ----
-        call_data: LLM call tracking data (from ObservableChatOpenAI)
+        call_data: LLM call tracking data (from PolyStratLLMBase implementations)
         session_id: Optional session identifier
     """
     log_entry = {

@@ -1,11 +1,8 @@
 import yaml
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 from agent.llm import LLMConfig, LLMConfigValidator, create_llm
-
-if TYPE_CHECKING:
-    from agent.llm.base import PolyStratLLMBase
+from agent.llm.base import PolyStratLLMBase
 
 CONFIG_PATH = Path("/app/agent/config.yaml")
 
@@ -41,12 +38,12 @@ class AgentConfig:
         self.llm_config: LLMConfig = LLMConfigValidator.validate(llm_config_dict)
         
         # Lazy initialization of LLM instance
-        self._llm_instance: "PolyStratLLMBase | None" = None
+        self._llm_instance: PolyStratLLMBase | None = None
 
         validation = config.get("validation")
         self.max_validation_attempts = validation.get("max_attempts")
     
-    def get_llm(self) -> "PolyStratLLMBase":
+    def get_llm(self) -> PolyStratLLMBase:
         """Get or create LLM instance.
         
         This method lazily creates the LLM instance on first access using

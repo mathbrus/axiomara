@@ -200,8 +200,6 @@ def generate_code_node(state: AgentState) -> AgentState:
     llm_call_data["node_name"] = "generate_code"
 
     # Store LLM call data in state
-    if "llm_calls" not in state:
-        state["llm_calls"] = []
     state["llm_calls"].append(llm_call_data)
 
     # Structured logging
