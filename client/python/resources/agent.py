@@ -1,0 +1,150 @@
+"""Agent resource client for the DeepAlphaResearch API."""
+
+import requests
+
+from ..models.agent import (
+    AgentRunRequest,
+    AgentRunResponse,
+    AgentAcceptRequest,
+    AgentAcceptResponse,
+    AgentObservabilityResponse,
+)
+
+
+class AgentClient:
+    """Client for agent API endpoints.
+
+    This client provides methods to interact with the agent API,
+    including running agents, accepting results, and retrieving
+    observability data.
+    """
+
+    def __init__(self, session: requests.Session, base_url: str, timeout: int):
+        """Initialize the agent client.
+
+        Args:
+        ----
+            session: The requests.Session instance to use for HTTP requests
+            base_url: The base URL for the API
+            timeout: Request timeout in seconds
+
+        """
+        self._session = session
+        self.base_url = base_url
+        self.timeout = timeout
+
+    def _get(self, path: str, **kwargs) -> requests.Response:
+        """Perform a GET request.
+
+        Args:
+        ----
+            path: The API path (will be appended to base_url)
+            **kwargs: Additional arguments to pass to requests.get()
+
+        Returns:
+        -------
+            The response object from requests
+
+        Raises:
+        ------
+            requests.exceptions.RequestException: For network errors
+            requests.exceptions.HTTPError: For HTTP error status codes
+
+        """
+        url = self.base_url + path
+        kwargs.setdefault("timeout", self.timeout)
+        response = self._session.get(url, **kwargs)
+        response.raise_for_status()
+        return response
+
+    def _post(self, path: str, json: dict | None = None, timeout: int | None = None, **kwargs) -> requests.Response:
+        """Perform a POST request.
+
+        Args:
+        ----
+            path: The API path (will be appended to base_url)
+            json: Optional JSON data to send in the request body
+            timeout: Optional timeout override (for long-running requests)
+            **kwargs: Additional arguments to pass to requests.post()
+
+        Returns:
+        -------
+            The response object from requests
+
+        Raises:
+        ------
+            requests.exceptions.RequestException: For network errors
+            requests.exceptions.HTTPError: For HTTP error status codes
+
+        """
+        url = self.base_url + path
+        request_timeout = timeout or self.timeout
+        response = self._session.post(url, json=json, timeout=request_timeout, **kwargs)
+        response.raise_for_status()
+        return response
+
+    def run(self, request: AgentRunRequest, timeout: int = 300) -> AgentRunResponse:
+        """Run a single iteration of the agent.
+
+        Args:
+        ----
+            request: The request containing scenario and context information
+            timeout: Request timeout in seconds (default: 300 for LLM processing)
+
+        Returns:
+        -------
+            AgentRunResponse: The generated code and session information
+
+        Raises:
+        ------
+            requests.exceptions.RequestException: For network errors
+            requests.exceptions.HTTPError: For HTTP error status codes
+
+        """
+        response = self._post(
+            "/api/agent/run",
+            json=request.model_dump(exclude_none=True),
+            timeout=timeout
+        )
+        return AgentRunResponse(**response.json())
+
+    def accept(self, request: AgentAcceptRequest) -> AgentAcceptResponse:
+        """Accept the agent's result and save it as a strategy.
+
+        Args:
+        ----
+            request: The request containing the session ID to accept
+
+        Returns:
+        -------
+            AgentAcceptResponse: The status and strategy information
+
+        Raises:
+        ------
+            requests.exceptions.RequestException: For network errors
+            requests.exceptions.HTTPError: For HTTP error status codes
+
+        """
+        response = self._post("/api/agent/accept", json=request.model_dump())
+        return AgentAcceptResponse(**response.json())
+
+    def get_observability(self, session_id: str) -> AgentObservabilityResponse:
+        """Get observability data for an agent session.
+
+        Args:
+        ----
+            session_id: Session ID to retrieve observability for
+
+        Returns:
+        -------
+            AgentObservabilityResponse: Observability data for all runs in the session
+
+        Raises:
+        ------
+            requests.exceptions.RequestException: For network errors
+            requests.exceptions.HTTPError: For HTTP error status codes
+
+        """
+        response = self._get(f"/api/agent/observability/{session_id}")
+        return AgentObservabilityResponse(**response.json())
+

@@ -188,7 +188,7 @@ def accept_agent_result(request: AgentAcceptRequest):
         )
 
 
-@router.get("/agent/{session_id}/observability", response_model=AgentObservabilityResponse)
+@router.get("/agent/observability/{session_id}", response_model=AgentObservabilityResponse)
 def get_agent_observability(session_id: str):
     """Get observability data for an agent session.
 

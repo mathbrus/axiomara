@@ -3,9 +3,9 @@
 This module manages persistent agent sessions that survive across multiple runs.
 """
 
-from typing import Dict, Optional, List
+from typing import Any, Dict, Optional, List
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 import uuid
 
 
@@ -47,8 +47,8 @@ class AgentSession:
     trial_id: Optional[str] = None
     strategy_name: Optional[str] = None
     observability: Dict[int, Dict[str, Any]] = field(default_factory=dict)  # Dictionary mapping run_number to observability data
-    created_at: datetime = field(default_factory=datetime.utcnow)
-    updated_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 class SessionManager:
@@ -104,5 +104,5 @@ class SessionManager:
             if hasattr(session, key):
                 setattr(session, key, value)
 
-        session.updated_at = datetime.utcnow()
+        session.updated_at = datetime.now(timezone.utc)
 

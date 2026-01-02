@@ -12,7 +12,7 @@ from agent.prompts.strategy_coding import (
     USER_PROMPT_TEMPLATE,
     SCENARIO_INSTRUCTION_NEW_STRATEGY,
     SCENARIO_INSTRUCTION_EXISTING_STRATEGY,
-    VALIDATION_ERROR_CONTEXT,
+    VALIDATION_ERROR_TEMPLATE,
 )
 from agent.state import AgentState
 from agent.utils.codebase import load_codebase_context
@@ -314,7 +314,7 @@ def handle_validation_failure_node(state: AgentState) -> AgentState:
     attempts = state["validation_attempts"]
 
     errors_list = "\n".join(f"- {error}" for error in errors)
-    error_context = VALIDATION_ERROR_CONTEXT.format(
+    error_context = VALIDATION_ERROR_TEMPLATE.format(
         attempts=attempts, errors_list=errors_list
     )
 

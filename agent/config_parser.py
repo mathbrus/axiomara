@@ -1,5 +1,6 @@
 import yaml
 from pathlib import Path
+from typing import Optional
 
 from agent.llm.base import PolyStratLLMBase
 from agent.llm.factory import create_llm
@@ -40,7 +41,7 @@ class AgentConfig:
         self.llm_config: LLMConfig = LLMConfigValidator.validate(llm_config_dict)
         
         # Lazy initialization of LLM instance
-        self._llm_instance: PolyStratLLMBase | None = None
+        self._llm_instance: Optional[PolyStratLLMBase] = None
 
         validation = config.get("validation")
         self.max_validation_attempts = validation.get("max_attempts")
