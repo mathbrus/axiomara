@@ -12,6 +12,8 @@ class AgentConfig:
 
     Attributes
     ----------
+        main_logging_level: Logging level for the main application
+        third_party_logging_level: Logging level for third-party libraries
         llm_model: The LLM model to use for code generation
         llm_temperature: The temperature setting for LLM generation
         max_validation_attempts: Maximum number of validation retry attempts
@@ -22,6 +24,10 @@ class AgentConfig:
         """Load configuration from YAML file."""
         with open(CONFIG_PATH, "r") as f:
             config = yaml.safe_load(f)
+
+        logging = config.get("logging")
+        self.main_logging_level = logging.get("main_logging_level")
+        self.third_party_logging_level = logging.get("third_party_logging_level")
 
         llm = config.get("llm")
         self.llm_model = llm.get("model")

@@ -25,6 +25,7 @@ COPY deepalpharesearch/data/market_data.py /app/codebase/deepalpharesearch/data/
 
 # Shared utilities
 COPY shared/logging/logs.py /app/codebase/shared/logging/logs.py
+COPY shared/logging/setup.py /app/codebase/shared/logging/setup.py
 
 # Set PYTHONPATH so codebase can be imported for validation
 ENV PYTHONPATH=/app/codebase:$PYTHONPATH

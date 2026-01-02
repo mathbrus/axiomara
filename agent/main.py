@@ -10,10 +10,21 @@ from typing import Optional, Dict, Any, List, Literal
 from fastapi import FastAPI
 from pydantic import BaseModel
 
+from agent.config_parser import AgentConfig
 from agent.enums import AgentScenario, AgentStatus
 from agent.graph import create_agent_graph
 from agent.observability import aggregate_run_metrics
 from agent.state import AgentState
+from shared.logging.setup import setup_logging
+
+# Load configuration
+config = AgentConfig()
+
+# Setup logging using config values
+setup_logging(
+    config.main_logging_level,
+    config.third_party_logging_level,
+)
 
 app = FastAPI(title="Internal API - PolyStrat Agent Service")
 

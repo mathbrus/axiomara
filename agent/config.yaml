@@ -1,3 +1,8 @@
+# Logging configuration
+logging:
+  main_logging_level: INFO
+  third_party_logging_level: WARNING
+
 # LLM configuration
 llm:
   model: gpt-4

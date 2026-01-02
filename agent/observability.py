@@ -1,5 +1,3 @@
-"""Observability tracking utilities for agent execution."""
-
 import json
 import logging
 import time
@@ -12,9 +10,8 @@ from langchain_openai import ChatOpenAI
 
 from agent.enums import EventType
 
-# Configure structured logger
+
 structured_logger = logging.getLogger("agent.observability")
-structured_logger.setLevel(logging.INFO)
 
 
 def track_node_execution(node_name: str):
@@ -50,8 +47,8 @@ def track_node_execution(node_name: str):
             completed_at = datetime.now(timezone.utc).isoformat()
             duration = time.time() - start_time
 
-            # Capture output state keys (new or changed values)
-            output_keys = [
+            # Capture changed state keys (new or changed values)
+            changed_keys = [
                 k for k, v in result.items()
                 if k not in state or state[k] != v
             ]
@@ -63,7 +60,7 @@ def track_node_execution(node_name: str):
                 "completed_at": completed_at,
                 "duration_seconds": round(duration, 3),
                 "input_state_keys": input_keys,
-                "output_state_keys": output_keys,
+                "changed_state_keys": changed_keys,
                 "success": success,
                 "error": error
             }
@@ -74,7 +71,7 @@ def track_node_execution(node_name: str):
             result["node_executions"].append(node_execution)
 
             # Structured logging
-            log_node_execution(node_name, node_execution, state.get("session_id", "unknown"))
+            log_node_execution(node_name, node_execution, state.get("session_id"))
 
             return result
         return wrapper
