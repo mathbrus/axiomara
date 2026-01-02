@@ -7,8 +7,6 @@ from collected observability data.
 from datetime import datetime, timezone
 from typing import Dict, Any
 
-from dateutil.parser import parse
-
 
 def aggregate_run_metrics(state: Dict[str, Any]) -> Dict[str, Any]:
     """Aggregate observability metrics for an agent run.
@@ -46,8 +44,8 @@ def aggregate_run_metrics(state: Dict[str, Any]) -> Dict[str, Any]:
     total_duration = None
     if run_started:
         # Calculate total duration from timestamps
-        start_dt = parse(run_started)
-        end_dt = parse(run_completed)
+        start_dt = datetime.fromisoformat(run_started)
+        end_dt = datetime.fromisoformat(run_completed)
         total_duration = (end_dt - start_dt).total_seconds()
 
     return {
