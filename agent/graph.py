@@ -1,9 +1,3 @@
-"""LangGraph workflow for the reasoning agent.
-
-This module defines the LangGraph workflow that orchestrates the agent's
-code generation and validation process.
-"""
-
 import ast
 import importlib
 import sys
@@ -14,14 +8,15 @@ from langchain_core.prompts import ChatPromptTemplate
 from langgraph.graph import StateGraph, END
 
 from agent.config_parser import AgentConfig
-from agent.state import AgentState
-from agent.observability import track_node_execution, ObservableChatOpenAI
+from agent.observability import log_llm_call, track_node_execution, ObservableChatOpenAI
 from agent.prompts.strategy_generation import (
     STRATEGY_GENERATION_SYSTEM,
     STRATEGY_GENERATION_HUMAN,
     SCENARIO_INSTRUCTION_NEW_STRATEGY,
     SCENARIO_INSTRUCTION_EXISTING_STRATEGY,
+    VALIDATION_ERROR_CONTEXT,
 )
+from agent.state import AgentState
 
 CODEBASE_DIR = Path("/app/codebase")
 config = AgentConfig()
@@ -293,8 +288,6 @@ def generate_code_node(state: AgentState) -> AgentState:
     state["llm_calls"].append(llm_call_data)
 
     # Structured logging
-    from agent.observability import log_llm_call
-
     log_llm_call(llm_call_data, state.get("session_id", "unknown"))
 
     generated_code = response.content.strip()
@@ -466,8 +459,6 @@ def handle_validation_failure_node(state: AgentState) -> AgentState:
         AgentState with assembled_context updated with error information
 
     """
-    from agent.prompts.strategy_generation import VALIDATION_ERROR_CONTEXT
-
     errors = state["validation_errors"]
     attempts = state["validation_attempts"]
 

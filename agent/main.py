@@ -1,17 +1,20 @@
-"""FastAPI application entry point for the Reasoning Agent Service.
+"""FastAPI application entry point for the PolyStrat Agent.
 
 This module creates and configures the FastAPI application for the internal
 agent service API.
 """
 
-from fastapi import FastAPI
-from pydantic import BaseModel
+from datetime import datetime
 from typing import Optional, Dict, Any, List, Literal
 
+from fastapi import FastAPI
+from pydantic import BaseModel
+
 from agent.graph import create_agent_graph
+from agent.observability import aggregate_run_metrics
 from agent.state import AgentState
 
-app = FastAPI(title="Reasoning Agent Service (Internal)")
+app = FastAPI(title="PolyStrat Agent Service (Internal)")
 
 # Initialize components
 agent_graph = create_agent_graph()
@@ -84,9 +87,6 @@ def process_agent_request(request: AgentProcessRequest):
     ------
         HTTPException: If processing fails unexpectedly.
     """
-    from agent.observability import aggregate_run_metrics
-    from datetime import datetime
-
     # Create ephemeral AgentState from request
     ephemeral_state: AgentState = {
         "scenario": request.scenario,
