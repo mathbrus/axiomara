@@ -57,4 +57,5 @@ class EventType(str, Enum):
 
     NODE_EXECUTION = "node_execution"
     LLM_CALL = "llm_call"
+    VALIDATION_ERROR = "validation_error"
 

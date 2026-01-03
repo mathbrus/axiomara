@@ -35,6 +35,9 @@ def track_node_execution(node_name: str):
             # Capture input state keys (non-None values)
             input_keys = [k for k, v in state.items() if v is not None]
 
+            # Make a shallow copy of the state before execution to detect changes
+            state_before = state.copy()
+
             try:
                 result = func(state)
                 success = True
@@ -51,7 +54,7 @@ def track_node_execution(node_name: str):
             # Capture changed state keys (new or changed values)
             changed_keys = [
                 k for k, v in result.items()
-                if k not in state or state[k] != v
+                if k not in state_before or state_before[k] != v
             ]
 
             # Record node execution

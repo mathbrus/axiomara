@@ -5,7 +5,7 @@ from langgraph.graph import StateGraph, END
 
 from agent.config_parser import AgentConfig
 from agent.enums import AgentScenario, AgentStatus, ValidationDecision
-from agent.observability.logging import log_llm_call
+from agent.observability.logging import log_llm_call, log_validation_error
 from agent.observability.tracking import track_node_execution
 from agent.prompts.strategy_coding import (
     SYSTEM_PROMPT_TEMPLATE,
@@ -290,6 +290,11 @@ def should_retry_validation(state: AgentState) -> str:
     max_attempts = config.max_validation_attempts
 
     if state["validation_errors"]:
+        log_validation_error({
+            "validation_errors": state["validation_errors"],
+            "validation_attempts": state["validation_attempts"],
+            "max_attempts": max_attempts
+        }, state.get("session_id"))
         if state["validation_attempts"] < max_attempts:
             return ValidationDecision.RETRY
         else:
