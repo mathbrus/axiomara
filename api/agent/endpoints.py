@@ -112,17 +112,12 @@ def run_agent(request: AgentRunRequest):
                 observability=observability
             )
 
-        if agent_result["status"] == "failed":
-            raise HTTPException(
-                status_code=400,
-                detail=agent_result.get("error_message", "Agent run failed")
-            )
-
         # Step 5: Return response to client
+        # Note: code may be None if validation failed
         return AgentRunResponse(
             session_id=session.session_id,
             run_number=session.run_number,  # Current run number (before increment)
-            code=agent_result["final_code"],
+            code=agent_result.get("final_code"),  # May be None if validation failed
             status=agent_result["status"],
             error_message=agent_result.get("error_message"),
         )

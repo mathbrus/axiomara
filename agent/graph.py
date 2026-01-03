@@ -245,7 +245,7 @@ def validate_code_node(state: AgentState) -> AgentState:
     errors.extend(syntax_errors)
     if syntax_errors:
         state["validation_errors"] = errors
-        state["validation_attempts"] = state.get("validation_attempts", 0) + 1
+        state["validation_attempts"] = state.get("validation_attempts") + 1
         return state
 
     # 2. Strategy structure validation (AST-based)
@@ -263,7 +263,7 @@ def validate_code_node(state: AgentState) -> AgentState:
         errors.append(f"Structure validation error: {str(e)}")
 
     state["validation_errors"] = errors
-    state["validation_attempts"] = state.get("validation_attempts", 0) + 1
+    state["validation_attempts"] = state.get("validation_attempts") + 1
 
     if errors:
         return state
@@ -323,11 +323,39 @@ def handle_validation_failure_node(state: AgentState) -> AgentState:
         attempts=attempts, errors_list=errors_list
     )
 
-    # Append to assembled context
-    if state.get("assembled_context"):
-        state["assembled_context"] += "\n\n" + error_context
-    else:
-        state["assembled_context"] = error_context
+    state["assembled_context"] += "\n\n" + error_context
+
+    return state
+
+
+@track_node_execution("handle_max_attempts")
+def handle_max_attempts_node(state: AgentState) -> AgentState:
+    """Handle case when maximum validation attempts have been reached.
+
+    Args:
+    ----
+        state: AgentState with validation_errors and validation_attempts
+
+    Returns:
+    -------
+        AgentState with status set to FAILED, error_message populated,
+        and final_code set to the last generated code (for debugging)
+
+    """
+    errors = state["validation_errors"]
+    attempts = state["validation_attempts"]
+    max_attempts = config.max_validation_attempts
+
+    errors_list = "; ".join(errors)
+    error_message = (
+        f"Failed to generate valid code after {attempts} attempts (max: {max_attempts}). "
+        f"Validation errors: {errors_list}"
+    )
+
+    state["status"] = AgentStatus.FAILED
+    state["error_message"] = error_message
+    # Return the last generated code for debugging purposes, even though it failed validation
+    state["final_code"] = state.get("generated_code")
 
     return state
 
@@ -348,6 +376,7 @@ def create_agent_graph():
     workflow.add_node("generate_code", generate_code_node)
     workflow.add_node("validate_code", validate_code_node)
     workflow.add_node("handle_validation_failure", handle_validation_failure_node)
+    workflow.add_node("handle_max_attempts", handle_max_attempts_node)
 
     # Define edges
     workflow.set_entry_point("validate_context")
@@ -363,9 +392,12 @@ def create_agent_graph():
         {
             ValidationDecision.RETRY: "handle_validation_failure",
             ValidationDecision.SUCCESS: END,
-            ValidationDecision.MAX_ATTEMPTS: END,
+            ValidationDecision.MAX_ATTEMPTS: "handle_max_attempts",
         },
     )
+
+    # After handling max attempts, end the graph
+    workflow.add_edge("handle_max_attempts", END)
 
     workflow.add_edge("handle_validation_failure", "generate_code")
 

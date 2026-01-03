@@ -66,7 +66,9 @@ class AgentRunResponse(BaseModel):
 
     Attributes
     ----------
-        final_code: Generated strategy code
+        final_code: Generated strategy code. If validation failed, contains the
+                    last generated code for debugging purposes. None only if
+                    generation failed before producing any code.
         status: Status of run (pending, completed, failed)
         error_message: Error message if run failed
         observability: Observability data for the run

@@ -80,14 +80,16 @@ class AgentRunResponse(BaseModel):
     ----------
         session_id: Session ID for the agent run
         run_number: Run number for this session
-        code: Generated strategy code
+        code: Generated strategy code. If validation failed, contains the last
+              generated code for debugging purposes. None only if generation failed
+              before producing any code.
         status: Status of the run (pending, completed, failed)
         error_message: Error message if the run failed
     """
 
     session_id: str
     run_number: int
-    code: str
+    code: Optional[str] = None
     status: str
     error_message: Optional[str] = None
 
