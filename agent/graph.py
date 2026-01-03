@@ -218,7 +218,6 @@ def generate_code_node(state: AgentState) -> AgentState:
     generated_code = generated_code.strip()
 
     state["generated_code"] = generated_code
-    state["validation_attempts"] = 0
     state["validation_errors"] = []
 
     return state
