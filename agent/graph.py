@@ -15,7 +15,7 @@ from agent.prompts.strategy_coding import (
     VALIDATION_ERROR_TEMPLATE,
 )
 from agent.state import AgentState
-from agent.utils.codebase import load_codebase_context
+from agent.utils.codebase import load_codebase_context, _escape_code_for_template
 from agent.utils.formatting import format_metrics
 from agent.utils.validation import (
     find_base_strategy_class,
@@ -131,8 +131,9 @@ def assemble_context_node(state: AgentState) -> AgentState:
 
     # Existing code
     if state.get("code"):
+        escaped_code = _escape_code_for_template(state["code"])
         context_parts.append(
-            f"## Current Strategy Code\n```python\n{state['code']}\n```"
+            f"## Current Strategy Code\n```python\n{escaped_code}\n```"
         )
 
     # Stacktrace
