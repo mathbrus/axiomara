@@ -165,14 +165,16 @@ def accept_agent_result(request: AgentAcceptRequest):
         )
         response.raise_for_status()
 
-        # The backend will handle versioning and storage
         # We can extract strategy info from response if available
+        # TODO : verify this
         result = response.json()
+        strategy_name = result.get("strategy_name")
+        strategy_version = result.get("strategy_version")
 
         return AgentAcceptResponse(
             status="accepted",
-            strategy_name=result.get("strategy_name", "unknown"),
-            strategy_version=result.get("strategy_version", "unknown"),
+            strategy_name=strategy_name,
+            strategy_version=strategy_version,
         )
 
     except requests.exceptions.RequestException as e:

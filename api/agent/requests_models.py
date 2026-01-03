@@ -23,7 +23,6 @@ class AgentRunRequest(BaseModel):
         stack_trace: Python stacktrace from trial failure (existing_strategy scenario)
         metrics: Trial execution metrics (existing_strategy scenario)
         trial_id: Trial ID (required for existing_strategy scenario)
-        strategy_name: Strategy name (required for existing_strategy scenario)
     """
 
     scenario: Literal["new_strategy", "existing_strategy"] = Field(
@@ -67,11 +66,6 @@ class AgentRunRequest(BaseModel):
         description="Trial ID (required for existing_strategy scenario)"
     )
 
-    strategy_name: Optional[str] = Field(
-        None,
-        description="Strategy name (required for existing_strategy scenario)"
-    )
-
     @model_validator(mode='after')
     def validate_scenario_fields(self):
         """Validate that required fields are present based on scenario."""
@@ -87,9 +81,9 @@ class AgentRunRequest(BaseModel):
                     "Use existing_strategy scenario for that."
                 )
 
-            if self.trial_id or self.strategy_name:
+            if self.trial_id:
                 errors.append(
-                    "new_strategy scenario cannot include trial_id or strategy_name. "
+                    "new_strategy scenario cannot include trial_id. "
                     "Use existing_strategy scenario for that."
                 )
 
@@ -109,9 +103,6 @@ class AgentRunRequest(BaseModel):
 
             if not self.trial_id:
                 errors.append("existing_strategy scenario requires trial_id")
-
-            if not self.strategy_name:
-                errors.append("existing_strategy scenario requires strategy_name")
 
             if self.investment_committee_instructions:
                 errors.append(
