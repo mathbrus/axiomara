@@ -32,7 +32,7 @@ app = FastAPI(title="Internal API - PolyStrat Agent Service")
 agent_graph = create_agent_graph()
 
 
-class AgentRunRequest(BaseModel):
+class InternalAgentRunRequest(BaseModel):
     """Internal request model for agent run.
 
     Attributes
@@ -61,7 +61,7 @@ class AgentRunRequest(BaseModel):
     previous_user_instructions: List[str] = []
 
 
-class AgentRunResponse(BaseModel):
+class InternalAgentRunResponse(BaseModel):
     """Internal response model from agent run.
 
     Attributes
@@ -80,8 +80,8 @@ class AgentRunResponse(BaseModel):
     observability: Optional[Dict[str, Any]] = None
 
 
-@app.post("/internal/run", response_model=AgentRunResponse)
-def run_agent_request(request: AgentRunRequest):
+@app.post("/internal/run", response_model=InternalAgentRunResponse)
+def run_agent_request(request: InternalAgentRunRequest):
     """Internal endpoint for running agent requests.
 
     This is called by the backend API. The agent service:
@@ -95,7 +95,7 @@ def run_agent_request(request: AgentRunRequest):
 
     Returns
     -------
-        AgentRunResponse: The run result with generated code.
+        InternalAgentRunResponse: The run result with generated code.
 
     Raises
     ------
@@ -147,7 +147,7 @@ def run_agent_request(request: AgentRunRequest):
             "aggregate_metrics": run_metrics
         }
 
-        return AgentRunResponse(
+        return InternalAgentRunResponse(
             final_code=final_state["final_code"],
             status=final_state["status"],
             error_message=final_state.get("error_message"),
@@ -155,7 +155,7 @@ def run_agent_request(request: AgentRunRequest):
         )
 
     except Exception as e:
-        return AgentRunResponse(
+        return InternalAgentRunResponse(
             final_code=None,
             status=AgentStatus.FAILED,
             error_message=str(e),
