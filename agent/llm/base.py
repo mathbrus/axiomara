@@ -1,9 +1,3 @@
-"""Abstract base class for PolyStrat LLM implementations.
-
-This module defines the base interface that all LLM implementations must follow
-and provides observability integration functionality.
-"""
-
 import time
 from abc import ABC, abstractmethod
 from datetime import datetime, timezone

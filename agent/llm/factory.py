@@ -1,14 +1,14 @@
-"""LLM factory function.
+from typing import Optional, List
 
-This module provides the factory function to create LLM instances.
-It uses the registry to determine which implementation to use for each vendor.
-"""
-
+from agent.config_parser import LLMConfig
 from agent.llm.base import PolyStratLLMBase
-from agent.llm.types import LLMConfig, LLMVendor
+from agent.llm.types import LLMVendor
 
 
-def create_llm(config: LLMConfig) -> PolyStratLLMBase:
+def create_llm(
+    config: LLMConfig,
+    responses: Optional[List[str]] = None
+    ) -> PolyStratLLMBase:
     """Create an LLM instance from configuration.
     
     Simple factory function - add new vendors here as needed.
@@ -18,7 +18,8 @@ def create_llm(config: LLMConfig) -> PolyStratLLMBase:
     Args
     ----
         config: LLM configuration
-        
+        responses: Optional list of predefined responses 
+            for mock LLM (cycles through them).
     Returns
     -------
         LLM instance inheriting from PolyStratLLMBase
@@ -31,12 +32,12 @@ def create_llm(config: LLMConfig) -> PolyStratLLMBase:
     if config.vendor == LLMVendor.OPENAI:
         from agent.llm.implementations.openai import PolyStratChatOpenAI
         return PolyStratChatOpenAI(config)
-    elif config.vendor == LLMVendor.ANTHROPIC:
-        from agent.llm.implementations.anthropic import PolyStratChatAnthropic
-        return PolyStratChatAnthropic(config)
+    # elif config.vendor == LLMVendor.ANTHROPIC:
+    #     from agent.llm.implementations.anthropic import PolyStratChatAnthropic
+    #     return PolyStratChatAnthropic(config)
     elif config.vendor == LLMVendor.MOCK:
         from agent.llm.implementations.mock import PolyStratMockLLM
-        return PolyStratMockLLM(config)
+        return PolyStratMockLLM(config, responses)
     else:
         supported_vendors = [v.value for v in LLMVendor]
         raise ValueError(

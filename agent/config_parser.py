@@ -1,13 +1,122 @@
 import yaml
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
+from typing import Any, Dict, List, Optional
 
-from agent.llm.base import PolyStratLLMBase
-from agent.llm.factory import create_llm
-from agent.llm.types import LLMConfig
-from agent.llm.validator import LLMConfigValidator
+from agent.llm.types import LLMVendor
+from agent.llm.registry import get_supported_models
 
 CONFIG_PATH = Path("/app/agent/config.yaml")
+
+
+@dataclass
+class LLMConfig:
+    """Configuration for an LLM instance.
+    
+    Attributes
+    ----------
+        vendor: LLM vendor to use
+        model: Model name (e.g., "gpt-4", "claude-3-opus")
+        temperature: Temperature setting (0.0 to 2.0)
+        api_key: Optional API key for the LLM service
+        base_url: Optional custom endpoint URL
+        responses: Optional list of predefined responses 
+            for mock LLM (cycles through them).
+    """
+    
+    vendor: LLMVendor
+    model: str
+    temperature: float
+    api_key: Optional[str] = None
+    base_url: Optional[str] = None  # For custom endpoints
+    responses: Optional[List[str]] = None
+
+
+class LLMConfigValidator:
+    """Validates LLM configuration against supported options.
+    
+    This class validates LLM configuration dictionaries from YAML files
+    and converts them into validated LLMConfig objects. It ensures that:
+    - Vendor is supported
+    - Model is supported for the selected vendor
+    - Temperature is within valid range (0-2)
+    - Required fields are present
+    """
+    
+    @classmethod
+    def validate(cls, config: Dict[str, Any]) -> LLMConfig:
+        """Validate and parse LLM configuration.
+        
+        Validates the configuration dictionary and returns a validated
+        LLMConfig object. Performs the following validations:
+        1. Vendor must be a supported LLMVendor value
+        2. Model must be specified
+        3. Model must be supported for the selected vendor
+        4. Temperature must be a number between 0 and 2
+        
+        Args
+        ----
+            config: LLM-Section of the configuration dictionary from YAML file
+            
+        Returns
+        -------
+            Validated LLMConfig object
+            
+        Raises
+        ------
+            ValueError: If configuration is invalid or unsupported
+        """
+        # Validate vendor
+        vendor_str = config.get("vendor")
+        if not vendor_str:
+            supported_vendors = [v.value for v in LLMVendor]
+            raise ValueError(
+                f"LLM vendor must be specified. "
+                f"Supported vendors: {supported_vendors}"
+            )
+        
+        try:
+            vendor = LLMVendor(vendor_str)
+        except ValueError:
+            supported_vendors = [v.value for v in LLMVendor]
+            raise ValueError(
+                f"Unsupported LLM vendor: {vendor_str}. "
+                f"Supported vendors: {supported_vendors}"
+            )
+        
+        # Validate model
+        model = config.get("model")
+        if not model:
+            raise ValueError("LLM model must be specified")
+        
+        # Validate model is supported for vendor
+        supported_models = get_supported_models(vendor)
+        if model not in supported_models:
+            raise ValueError(
+                f"Model '{model}' not supported for vendor '{vendor.value}'. "
+                f"Supported models: {supported_models}"
+            )
+        
+        # Validate temperature
+        temperature = config.get("temperature", 0.1)
+        if not isinstance(temperature, (int, float)):
+            raise ValueError(
+                f"Temperature must be a number, got {type(temperature).__name__}"
+            )
+        if not (0 <= temperature <= 2):
+            raise ValueError(
+                f"Temperature must be between 0 and 2, got {temperature}"
+            )
+        
+        # Create and return validated config
+        return LLMConfig(
+            vendor=vendor,
+            model=model,
+            temperature=temperature,
+            api_key=config.get("api_key"),
+            base_url=config.get("base_url"),
+            responses=config.get("responses", []),
+        )
 
 
 class AgentConfig:
@@ -39,28 +148,8 @@ class AgentConfig:
         
         # Validate and create LLMConfig
         self.llm_config: LLMConfig = LLMConfigValidator.validate(llm_config_dict)
-        
-        # Lazy initialization of LLM instance
-        self._llm_instance: Optional[PolyStratLLMBase] = None
+    
 
         validation = config.get("validation")
         self.max_validation_attempts = validation.get("max_attempts")
-    
-    def get_llm(self) -> PolyStratLLMBase:
-        """Get or create LLM instance.
-        
-        This method lazily creates the LLM instance on first access using
-        the validated configuration. Subsequent calls return the same instance.
-        
-        Returns
-        -------
-            LLM instance inheriting from PolyStratLLMBase
-            
-        Raises
-        ------
-            ValueError: If LLM configuration is invalid
-            ImportError: If required vendor package is not installed
-        """
-        if self._llm_instance is None:
-            self._llm_instance = create_llm(self.llm_config)
-        return self._llm_instance
+

@@ -1,15 +1,10 @@
-"""Mock LLM implementation for testing purposes.
-
-This module provides a mock LLM implementation that returns predefined
-responses without making actual API calls. Useful for testing and development.
-"""
-
 from typing import Any, Dict, List, Optional
 
 from langchain_core.messages import AIMessage
 
+from agent.config_parser import LLMConfig
 from agent.llm.base import PolyStratLLMBase
-from agent.llm.types import LLMConfig, LLMVendor
+from agent.llm.types import LLMVendor
 
 
 class PolyStratMockLLM(PolyStratLLMBase):
@@ -48,7 +43,7 @@ class PolyStratMockLLM(PolyStratLLMBase):
         
         self._config = config
         self._responses = responses or [
-            "# Mock LLM Response\n\ndef strategy_function():\n    return 'mock_result'\n"
+            "Sample response\n"
         ]
         self._response_index = 0
     
@@ -58,9 +53,9 @@ class PolyStratMockLLM(PolyStratLLMBase):
         
         Returns
         -------
-            Model name from config, or "mock-model" as default
+            Model name from config
         """
-        return self._config.model or "mock-model"
+        return self._config.model
     
     def invoke(self, *args, **kwargs) -> Any:
         """Invoke mock LLM with observability tracking.

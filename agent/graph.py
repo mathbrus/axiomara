@@ -5,6 +5,7 @@ from langgraph.graph import StateGraph, END
 
 from agent.config_parser import AgentConfig
 from agent.enums import AgentScenario, AgentStatus, ValidationDecision
+from agent.llm.factory import create_llm
 from agent.observability.logging import log_llm_call, log_validation_error
 from agent.observability.tracking import track_node_execution
 from agent.prompts.strategy_coding import (
@@ -167,7 +168,7 @@ def generate_code_node(state: AgentState) -> AgentState:
         AgentState with generated_code populated
 
     """
-    llm = config.get_llm()
+    llm = create_llm(config.llm_config, config.llm_config.responses)
 
     # Load codebase context (actual code files)
     codebase_context = load_codebase_context()

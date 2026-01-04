@@ -3,7 +3,7 @@
 This module creates and configures the FastAPI application for the internal
 agent service API.
 """
-
+import logging
 from datetime import datetime, timezone
 from typing import Optional, Dict, Any, List, Literal
 
@@ -25,6 +25,7 @@ setup_logging(
     config.main_logging_level,
     config.third_party_logging_level,
 )
+logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Internal API - PolyStrat Agent Service")
 
@@ -155,6 +156,7 @@ def run_agent_request(request: InternalAgentRunRequest):
         )
 
     except Exception as e:
+        logger.exception(f"Error running agent: {e}")
         return InternalAgentRunResponse(
             final_code=None,
             status=AgentStatus.FAILED,
