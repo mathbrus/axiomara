@@ -73,10 +73,14 @@ def validate_strategy_class(class_node: ast.ClassDef) -> list[str]:
                     elif target.id == "description":
                         has_description = True
 
-        # Check for parameters_model (from AnnAssign statements)
+        # Check for version, description, and parameters_model (from AnnAssign statements)
         if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name):
             if item.target.id == "parameters_model":
                 has_parameters_model = True
+            elif item.target.id == "version":
+                has_version = True
+            elif item.target.id == "description":
+                has_description = True
 
     # Collect missing requirements
     if not has_generate_signals:

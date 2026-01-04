@@ -32,9 +32,6 @@ def track_node_execution(node_name: str):
             started_at = datetime.now(timezone.utc).isoformat()
             start_time = time.time()
 
-            # Capture input state keys (non-None values)
-            input_keys = [k for k, v in state.items() if v is not None]
-
             # Make a shallow copy of the state before execution to detect changes
             state_before = state.copy()
 
@@ -61,9 +58,7 @@ def track_node_execution(node_name: str):
             node_execution = {
                 "node_name": node_name,
                 "started_at": started_at,
-                "completed_at": completed_at,
                 "duration_seconds": round(duration, 3),
-                "input_state_keys": input_keys,
                 "changed_state_keys": changed_keys,
                 "success": success,
                 "error": error
