@@ -62,19 +62,17 @@ class PolyStratChatOpenAI(ChatOpenAI, PolyStratLLMBase):
         # ChatOpenAI stores model name in self.model attribute
         return getattr(self, 'model', None) or self._config.model
     
-    def invoke(self, *args: Any, **kwargs: Any) -> Any:
+    def invoke(self, prompt: Any) -> Any:
         """Invoke with observability tracking.
         
         Args
         ----
-            *args: Positional arguments (first arg is typically the prompt)
-            **kwargs: Keyword arguments
+            prompt: The prompt/message to send to the LLM
             
         Returns
         -------
             Response object with observability data attached
         """
-        prompt = args[0] if args else None
         return self._track_invoke(prompt)
     
     def _do_invoke(self, prompt: Any) -> Any:

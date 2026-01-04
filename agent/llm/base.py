@@ -18,12 +18,16 @@ class PolyStratLLMBase(ABC):
     """
     
     @abstractmethod
-    def invoke(self, *args: Any, **kwargs: Any) -> Any:
+    def invoke(self, prompt: Any) -> Any:
         """Invoke the LLM and return a response with observability data.
         
         This method should be implemented by subclasses to call `_track_invoke`
-        with the appropriate prompt extracted from args/kwargs.
+        with the appropriate prompt.
         
+        Args
+        ----
+            prompt: The prompt/message to send to the LLM
+            
         Returns
         -------
             Response object with `_observability_data` attribute containing:

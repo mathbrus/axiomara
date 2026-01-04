@@ -1,3 +1,4 @@
+import random
 from typing import Any, Dict, List, Optional
 
 from langchain_core.messages import AIMessage
@@ -11,15 +12,14 @@ class PolyStratMockLLM(PolyStratLLMBase):
     """Mock LLM for testing purposes.
     
     This class provides a mock implementation of the LLM interface that
-    returns predefined responses without making actual API calls. It cycles
-    through a list of predefined responses, making it useful for testing
+    returns predefined responses without making actual API calls. It randomly
+    selects from a list of predefined responses, making it useful for testing
     scenarios where you need predictable behavior.
     
     Attributes
     ----------
         _config: LLM configuration
         _responses: List of predefined response strings
-        _response_index: Current index in the response cycle
     """
     
     def __init__(self, config: LLMConfig, responses: Optional[List[str]] = None):
@@ -28,7 +28,7 @@ class PolyStratMockLLM(PolyStratLLMBase):
         Args
         ----
             config: LLM configuration (must have vendor=MOCK)
-            responses: Optional list of predefined responses (cycles through them).
+            responses: Optional list of predefined responses (randomly selected from).
                 If not provided, uses a default mock response.
                 
         Raises
@@ -45,7 +45,6 @@ class PolyStratMockLLM(PolyStratLLMBase):
         self._responses = responses or [
             "Sample response\n"
         ]
-        self._response_index = 0
     
     @property
     def model_name(self) -> str:
@@ -57,26 +56,23 @@ class PolyStratMockLLM(PolyStratLLMBase):
         """
         return self._config.model
     
-    def invoke(self, *args, **kwargs) -> Any:
+    def invoke(self, prompt: Any) -> Any:
         """Invoke mock LLM with observability tracking.
         
         Args
         ----
-            *args: Positional arguments (first arg is typically the prompt)
-            **kwargs: Keyword arguments
+            prompt: The prompt/message to send to the LLM
             
         Returns
         -------
             AIMessage response with observability data attached
         """
-        prompt = args[0] if args else None
         return self._track_invoke(prompt)
     
     def _do_invoke(self, prompt: Any) -> AIMessage:
         """Return mock response.
         
-        Cycles through predefined responses, wrapping around when the
-        end is reached.
+        Randomly selects from predefined responses.
         
         Args
         ----
@@ -86,9 +82,8 @@ class PolyStratMockLLM(PolyStratLLMBase):
         -------
             AIMessage with mock response content
         """
-        # Cycle through predefined responses
-        response_text = self._responses[self._response_index % len(self._responses)]
-        self._response_index += 1
+        # Randomly select from predefined responses
+        response_text = random.choice(self._responses)
         
         # Create a response object similar to LangChain's AIMessage
         response = AIMessage(content=response_text)

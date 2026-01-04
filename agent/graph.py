@@ -195,19 +195,19 @@ def generate_code_node(state: AgentState) -> AgentState:
 
     # Generate code
     response = llm.invoke(prompt)
+    generated_code = response.content.strip()
 
     # Extract observability data from response
     llm_call_data = getattr(response, "_observability_data", {})
     llm_call_data["call_id"] = f"llm_{len(state.get('llm_calls', [])) + 1:03d}"
     llm_call_data["node_name"] = "generate_code"
+    llm_call_data["generated_code"] = generated_code
 
     # Store LLM call data in state
     state["llm_calls"].append(llm_call_data)
 
     # Structured logging
     log_llm_call(llm_call_data, state.get("session_id"))
-
-    generated_code = response.content.strip()
 
     # Remove markdown code blocks if present
     if generated_code.startswith("```python"):

@@ -21,7 +21,7 @@ class LLMConfig:
         api_key: Optional API key for the LLM service
         base_url: Optional custom endpoint URL
         responses: Optional list of predefined responses 
-            for mock LLM (cycles through them).
+            for mock LLM (randomly selected from).
     """
     
     vendor: LLMVendor

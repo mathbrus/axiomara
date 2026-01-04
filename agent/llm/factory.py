@@ -19,7 +19,7 @@ def create_llm(
     ----
         config: LLM configuration
         responses: Optional list of predefined responses 
-            for mock LLM (cycles through them).
+            for mock LLM (randomly selected from).
     Returns
     -------
         LLM instance inheriting from PolyStratLLMBase
