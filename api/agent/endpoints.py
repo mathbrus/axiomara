@@ -36,7 +36,9 @@ def run_agent(request: AgentRunRequest):
     2. Create ephemeral AgentState from session + request
     3. Call Agent Service internal API to run
     4. Extract results and update persistent session
-    5. Return response to client
+    5. Store observability data
+    6. Update run number for next run
+    7. Return response to client
 
     Args
     ----
@@ -89,21 +91,21 @@ def run_agent(request: AgentRunRequest):
         # Step 4: Extract results and update persistent session
         session_manager.update_session(
             session.session_id,
-            run_number=session.run_number + 1,  # Increment for next run
-            current_code=agent_result["final_code"],
+            run_number=session.run_number,
             previous_codes=(
                 session.previous_codes + [session.current_code]
                 if session.current_code else []
             ),
-            current_user_instructions=request.user_instructions or session.current_user_instructions,
+            current_code=agent_result["final_code"],
+            current_user_instructions=request.user_instructions,
             previous_user_instructions=(
-                session.previous_user_instructions + [request.user_instructions]
-                if request.user_instructions else session.previous_user_instructions
+                session.previous_user_instructions + [session.current_user_instructions]
+                if session.current_user_instructions else session.previous_user_instructions
             ),
             status=agent_result["status"],
         )
 
-        # Store observability data
+        # Step 5: Store observability data
         if agent_result.get("observability"):
             observability = session.observability or {}
             observability[session.run_number] = agent_result["observability"]
@@ -112,11 +114,17 @@ def run_agent(request: AgentRunRequest):
                 observability=observability
             )
 
-        # Step 5: Return response to client
+        # Step 6: Update run number for next run
+        session_manager.update_session(
+            session.session_id,
+            run_number=session.run_number + 1
+        )
+
+        # Step 7: Return response to client
         # Note: code may be None if validation failed
         return AgentRunResponse(
             session_id=session.session_id,
-            run_number=session.run_number,  # Current run number (before increment)
+            run_number=session.run_number,
             code=agent_result.get("final_code"),  # May be None if validation failed
             status=agent_result["status"],
             error_message=agent_result.get("error_message"),
