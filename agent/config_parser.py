@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from agent.llm.types import LLMVendor
+from agent.enums import LLMVendor
 from agent.llm.registry import get_supported_models
 
 CONFIG_PATH = Path("/app/agent/config.yaml")

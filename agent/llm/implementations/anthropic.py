@@ -9,8 +9,8 @@ from typing import Any, Dict
 from langchain_anthropic import ChatAnthropic
 
 from agent.config_parser import LLMConfig
+from agent.enums import LLMVendor
 from agent.llm.base import PolyStratLLMBase
-from agent.llm.types import LLMVendor
 
 
 class PolyStratChatAnthropic(ChatAnthropic, PolyStratLLMBase):

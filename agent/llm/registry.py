@@ -1,4 +1,4 @@
-from agent.llm.types import LLMVendor
+from agent.enums import LLMVendor
 
 
 # Define supported models per vendor
