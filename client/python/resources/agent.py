@@ -133,7 +133,7 @@ class AgentClient:
 
         Args:
         ----
-            session_id: Session ID to retrieve observability for
+            session_id: The session ID to retrieve observability for
 
         Returns:
         -------

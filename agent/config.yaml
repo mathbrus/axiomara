@@ -87,7 +87,7 @@ llm:
           parameters_model: ClassVar[Type[SimpleTrendStrategyParameters]] = (
               SimpleTrendStrategyParameters
           )
-          version: str = "2.0.0"
+          version: str = "3.0.0"
           description: str = "Simple trend-following trading strategy example implementation."
 
           def generate_signals(self) -> None:

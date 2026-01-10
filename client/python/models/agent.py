@@ -153,13 +153,9 @@ class AgentAcceptResponse(BaseModel):
     Attributes
     ----------
         status: Status of the acceptance
-        strategy_name: Name of the inserted strategy
-        strategy_version: Version of the inserted strategy
     """
 
     status: str
-    strategy_name: str
-    strategy_version: str
 
 
 class AgentObservabilityResponse(BaseModel):

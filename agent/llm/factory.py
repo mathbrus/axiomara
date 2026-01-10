@@ -5,7 +5,7 @@ from agent.enums import LLMVendor
 from agent.llm.base import PolyStratLLMBase
 
 
-def create_llm(
+def create_llm_from_config(
     config: LLMConfig,
     responses: Optional[List[str]] = None
     ) -> PolyStratLLMBase:
