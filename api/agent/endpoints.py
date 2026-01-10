@@ -16,6 +16,7 @@ from api.agent.response_models import (
     AgentObservabilityResponse,
 )
 from api.agent.session_manager import SessionManager
+from api.agent.observability_utils import aggregate_session_metrics
 
 
 logger = logging.getLogger(__name__)
@@ -204,8 +205,19 @@ def get_agent_observability(session_id: str):
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
 
+    observability = session.observability or {}
+    session_summary = aggregate_session_metrics(observability)
+
     return AgentObservabilityResponse(
         session_id=session_id,
-        observability=session.observability or {}
+        observability=observability,
+        total_runs=session_summary["total_runs"],
+        total_input_tokens=session_summary["total_input_tokens"],
+        total_output_tokens=session_summary["total_output_tokens"],
+        total_tokens=session_summary["total_tokens"],
+        total_llm_calls=session_summary["total_llm_calls"],
+        total_nodes_executed=session_summary["total_nodes_executed"],
+        total_duration_seconds=session_summary["total_duration_seconds"],
+        total_validation_attempts=session_summary["total_validation_attempts"],
     )
 

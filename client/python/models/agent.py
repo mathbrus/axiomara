@@ -169,10 +169,26 @@ class AgentObservabilityResponse(BaseModel):
     ----------
         session_id: Session ID
         observability: Dictionary mapping run_number to observability data
+        total_runs: Total number of runs in the session
+        total_input_tokens: Sum of input tokens across all runs
+        total_output_tokens: Sum of output tokens across all runs
+        total_tokens: Sum of total tokens across all runs
+        total_llm_calls: Sum of LLM calls across all runs
+        total_nodes_executed: Sum of nodes executed across all runs
+        total_duration_seconds: Sum of durations across all runs
+        total_validation_attempts: Sum of validation attempts across all runs
     """
 
     session_id: str
     observability: Dict[int, Dict[str, Any]]
+    total_runs: int
+    total_input_tokens: int
+    total_output_tokens: int
+    total_tokens: int
+    total_llm_calls: int
+    total_nodes_executed: int
+    total_duration_seconds: float
+    total_validation_attempts: int
 
     def _repr_pretty_(self, p, cycle):
         """Custom IPython/Jupyter pretty printer for readable output."""
@@ -188,7 +204,30 @@ class AgentObservabilityResponse(BaseModel):
         if not self.observability:
             p.text("│ No observability data available")
         else:
-            p.text(f"│ Total Runs: {len(self.observability):<45}")
+            # Display session summary
+            p.text("├──────────────────────────────────────────────────────────┤")
+            p.breakable()
+            p.text("│ Session Summary:")
+            p.breakable()
+            p.text(f"│   Total Runs: {self.total_runs}")
+            p.breakable()
+            p.text(f"│   Total Tokens: {self.total_tokens:,} (in: {self.total_input_tokens:,}, out: {self.total_output_tokens:,})")
+            p.breakable()
+            p.text(f"│   Total LLM Calls: {self.total_llm_calls}")
+            p.breakable()
+            p.text(f"│   Total Nodes Executed: {self.total_nodes_executed}")
+            p.breakable()
+            if self.total_duration_seconds:
+                p.text(f"│   Total Duration: {self.total_duration_seconds:.2f}s")
+            else:
+                p.text("│   Total Duration: N/A")
+            p.breakable()
+            if self.total_validation_attempts:
+                p.text(f"│   Total Validation Attempts: {self.total_validation_attempts}")
+                p.breakable()
+            p.text("├──────────────────────────────────────────────────────────┤")
+            p.breakable()
+            p.text("│ Per-Run Details:")
             p.breakable()
             p.text("├──────────────────────────────────────────────────────────┤")
             p.breakable()
