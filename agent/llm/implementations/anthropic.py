@@ -90,12 +90,17 @@ class PolyStratChatAnthropic(ChatAnthropic, PolyStratLLMBase):
         """
         return super().invoke(prompt)
     
-    def _extract_token_usage(self, response: Any) -> Dict[str, int]:
+    def _extract_token_usage(self, response: Any, prompt: Any = None) -> Dict[str, int]:
         """Extract token usage from Anthropic response.
+        
+        Anthropic responses include token usage in response_metadata.usage.
+        The prompt parameter is available but not used since Anthropic provides
+        accurate token counts in the response metadata.
         
         Args
         ----
             response: The Anthropic response object
+            prompt: Optional prompt object (not used, Anthropic metadata is authoritative)
             
         Returns
         -------

@@ -148,7 +148,7 @@ class PolyStratLLMBase(ABC):
         latency = time.time() - start_time
         
         # Extract token usage (vendor-specific)
-        token_usage = self._extract_token_usage(response)
+        token_usage = self._extract_token_usage(response, prompt=prompt)
         
         # Extract prompt content for observability
         prompt_data = self._extract_prompts(prompt)
@@ -170,7 +170,7 @@ class PolyStratLLMBase(ABC):
         return response
     
     @abstractmethod
-    def _extract_token_usage(self, response: Any) -> Dict[str, int]:
+    def _extract_token_usage(self, response: Any, prompt: Any = None) -> Dict[str, int]:
         """Extract token usage from response (vendor-specific).
         
         This method must be implemented by subclasses to extract token usage
@@ -179,6 +179,9 @@ class PolyStratLLMBase(ABC):
         Args
         ----
             response: The LLM response object (vendor-specific format)
+            prompt: Optional prompt object that was sent to the LLM. Can be used
+                to count input tokens when response metadata is unavailable or
+                unreliable. Defaults to None.
             
         Returns
         -------

@@ -91,14 +91,17 @@ class PolyStratChatOpenAI(ChatOpenAI, PolyStratLLMBase):
         """
         return super().invoke(prompt)
     
-    def _extract_token_usage(self, response: Any) -> Dict[str, int]:
+    def _extract_token_usage(self, response: Any, prompt: Any = None) -> Dict[str, int]:
         """Extract token usage from OpenAI response.
         
         OpenAI responses include token usage in response_metadata.token_usage.
+        The prompt parameter is available but not used since OpenAI provides
+        accurate token counts in the response metadata.
         
         Args
         ----
             response: The OpenAI response object
+            prompt: Optional prompt object (not used, OpenAI metadata is authoritative)
             
         Returns
         -------

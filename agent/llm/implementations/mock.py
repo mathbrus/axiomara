@@ -89,26 +89,37 @@ class PolyStratMockLLM(PolyStratLLMBase):
         response = AIMessage(content=response_text)
         return response
     
-    def _extract_token_usage(self, response: AIMessage) -> Dict[str, int]:
+    def _extract_token_usage(self, response: AIMessage, prompt: Any = None) -> Dict[str, int]:
         """Return mock token usage.
         
         Estimates token usage based on content length using a rough
-        approximation (4 characters per token).
+        approximation (4 characters per token). Counts input tokens from
+        the extracted prompts.
         
         Args
         ----
             response: The response object (AIMessage)
+            prompt: Prompt object. Extracts system and user prompts to count
+                input tokens accurately.
             
         Returns
         -------
             Dictionary with estimated token usage
         """
-        # Estimate tokens based on content length (rough approximation)
+        # Count output tokens from response (rough approximation: 4 chars per token)
         content = response.content if hasattr(response, 'content') else str(response)
-        estimated_tokens = len(content) // 4  # Rough estimate: 4 chars per token
+        output_tokens = len(content) // 4
+        
+        # Count input tokens from prompt
+        prompt_data = self._extract_prompts(prompt)
+        system_prompt = prompt_data.get("system_prompt") or ""
+        user_prompt = prompt_data.get("user_prompt") or ""
+        input_tokens = (len(system_prompt) + len(user_prompt)) // 4
+        
+        total_tokens = input_tokens + output_tokens
         
         return {
-            "input_tokens": estimated_tokens // 2,
-            "output_tokens": estimated_tokens // 2,
-            "total_tokens": estimated_tokens,
+            "input_tokens": input_tokens,
+            "output_tokens": output_tokens,
+            "total_tokens": total_tokens,
         }
