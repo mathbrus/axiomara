@@ -22,22 +22,21 @@ class AgentSession:
         run_number: Current run number for this session
         current_code: Current generated code
         previous_codes: List of previous code versions
-        current_user_instructions: Current user instructions
         previous_user_instructions: List of previous user instructions
         investment_committee_instructions: Investment committee guidance
         stack_trace: Error stacktrace (for existing_strategy scenario)
         metrics: Trial metrics (for existing_strategy scenario)
         status: Session status (pending, completed, failed)
         trial_id: Trial ID (for existing_strategy scenario)
+        observability: Dictionary mapping run_number to observability data
         created_at: Session creation timestamp
         updated_at: Session last update timestamp
     """
 
     session_id: str
-    run_number: int = 1
+    run_number: int = 0
     current_code: Optional[str] = None
     previous_codes: List[str] = field(default_factory=list)
-    current_user_instructions: Optional[str] = None
     previous_user_instructions: List[str] = field(default_factory=list)
     investment_committee_instructions: Optional[str] = None
     stack_trace: Optional[str] = None

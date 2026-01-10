@@ -33,11 +33,11 @@ def run_agent(request: AgentRunRequest):
 
     State Flow:
     1. Load/create persistent AgentSession in backend
-    2. Create ephemeral AgentState from session + request
-    3. Call Agent Service internal API to run
-    4. Extract results and update persistent session
-    5. Store observability data
-    6. Update run number for next run
+    2. Update run number
+    3. Create ephemeral AgentState from session + request
+    4. Call Agent Service internal API to run
+    5. Extract results and update persistent session
+    6. Store observability data
     7. Return response to client
 
     Args
@@ -60,7 +60,14 @@ def run_agent(request: AgentRunRequest):
     else:
         session = session_manager.create_session()
 
-    # Step 2: Create ephemeral AgentState from persistent session + request
+
+    # Step 2: Update run number
+    session_manager.update_session(
+        session.session_id,
+        run_number=session.run_number + 1
+    )
+
+    # Step 3: Create ephemeral AgentState from persistent session + request
     # This state will be sent to agent service and discarded after run
     ephemeral_state = {
         "scenario": request.scenario,
@@ -70,15 +77,15 @@ def run_agent(request: AgentRunRequest):
             request.investment_committee_instructions
             or session.investment_committee_instructions
         ),
-        "user_instructions": request.user_instructions or session.current_user_instructions,
-        "code": request.code or session.current_code,
+        "user_instructions": request.user_instructions,
+        "previous_user_instructions": session.previous_user_instructions,
+        "code": request.code if session.run_number == 1 else session.current_code,
+        "previous_codes": session.previous_codes,
         "stack_trace": request.stack_trace or session.stack_trace,
         "metrics": request.metrics or session.metrics,
-        "previous_codes": session.previous_codes,
-        "previous_user_instructions": session.previous_user_instructions,
     }
 
-    # Step 3: Call Agent Service internal API to run
+    # Step 4: Call Agent Service internal API to run
     try:
         response = requests.post(
             f"{AGENT_SERVICE_URL}/internal/run",
@@ -86,9 +93,9 @@ def run_agent(request: AgentRunRequest):
             timeout=300.0  # Long timeout for LLM processing
         )
         response.raise_for_status()
-        agent_result = response.json()
+        agent_run_result = response.json()
 
-        # Step 4: Extract results and update persistent session
+        # Step 5: Extract results and update persistent session
         session_manager.update_session(
             session.session_id,
             run_number=session.run_number,
@@ -96,28 +103,20 @@ def run_agent(request: AgentRunRequest):
                 session.previous_codes + [session.current_code]
                 if session.current_code else []
             ),
-            current_code=agent_result["final_code"],
-            current_user_instructions=request.user_instructions,
+            current_code=agent_run_result["final_code"],
             previous_user_instructions=(
-                session.previous_user_instructions + [session.current_user_instructions]
-                if session.current_user_instructions else session.previous_user_instructions
+                session.previous_user_instructions + [request.user_instructions]
+                if request.user_instructions else session.previous_user_instructions
             ),
-            status=agent_result["status"],
+            status=agent_run_result["status"],
         )
 
-        # Step 5: Store observability data
-        if agent_result.get("observability"):
-            observability = session.observability or {}
-            observability[session.run_number] = agent_result["observability"]
-            session_manager.update_session(
-                session.session_id,
-                observability=observability
-            )
-
-        # Step 6: Update run number for next run
+        # Step 6: Store observability data
+        observability = session.observability or {}
+        observability[session.run_number] = agent_run_result["observability"]
         session_manager.update_session(
             session.session_id,
-            run_number=session.run_number + 1
+            observability=observability
         )
 
         # Step 7: Return response to client
@@ -125,9 +124,9 @@ def run_agent(request: AgentRunRequest):
         return AgentRunResponse(
             session_id=session.session_id,
             run_number=session.run_number,
-            code=agent_result.get("final_code"),  # May be None if validation failed
-            status=agent_result["status"],
-            error_message=agent_result.get("error_message"),
+            code=agent_run_result.get("final_code"),  # May be None if validation failed
+            status=agent_run_result["status"],
+            error_message=agent_run_result.get("error_message"),
         )
 
     except requests.exceptions.RequestException as e:
@@ -164,7 +163,7 @@ def accept_agent_result(request: AgentAcceptRequest):
     if not session.current_code:
         raise HTTPException(status_code=400, detail="No code to accept")
 
-    # Call existing strategy insertion endpoint (internal to backend)
+    # Call strategy insertion endpoint (internal to backend)
     try:
         response = requests.post(
             "http://localhost:8000/api/strategies/",  # Internal call
@@ -173,16 +172,8 @@ def accept_agent_result(request: AgentAcceptRequest):
         )
         response.raise_for_status()
 
-        # We can extract strategy info from response if available
-        # TODO : verify this
-        result = response.json()
-        strategy_name = result.get("strategy_name")
-        strategy_version = result.get("strategy_version")
-
         return AgentAcceptResponse(
             status="accepted",
-            strategy_name=strategy_name,
-            strategy_version=strategy_version,
         )
 
     except requests.exceptions.RequestException as e:
