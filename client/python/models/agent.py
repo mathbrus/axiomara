@@ -186,6 +186,57 @@ class AgentObservabilityResponse(BaseModel):
     total_duration_seconds: float
     total_validation_attempts: int
 
+    @staticmethod
+    def _truncate_codebase_in_prompt(prompt: str) -> str:
+        """Replace verbose codebase context with a placeholder.
+        
+        The codebase section starts after "You have the following codebase context:"
+        and ends before "---" followed by "## Task Context".
+        
+        Args
+        ----
+            prompt: The full user prompt string
+            
+        Returns
+        -------
+            Prompt string with codebase section replaced by placeholder
+        """
+        if not prompt:
+            return prompt
+        
+        # Find the start marker
+        start_marker = "You have the following codebase context:"
+        start_idx = prompt.find(start_marker)
+        
+        if start_idx == -1:
+            # Marker not found, return original prompt
+            return prompt
+        
+        # Find the end marker (--- followed by ## Task Context)
+        # Look for "---" after the start marker
+        after_start = prompt[start_idx + len(start_marker):]
+        end_marker = "\n---\n\n## Task Context"
+        end_idx = after_start.find(end_marker)
+        
+        if end_idx == -1:
+            # Try alternative format without the extra newline
+            end_marker = "\n---\n## Task Context"
+            end_idx = after_start.find(end_marker)
+        
+        if end_idx == -1:
+            # End marker not found, return original prompt
+            return prompt
+        
+        # Calculate absolute positions
+        codebase_start = start_idx + len(start_marker)
+        codebase_end = start_idx + len(start_marker) + end_idx
+        
+        # Replace the codebase section with placeholder
+        before = prompt[:codebase_start]
+        after = prompt[codebase_end:]
+        
+        return before + "\n\nCODEBASE_CODE ...\n" + after
+
     def _repr_pretty_(self, p, cycle):
         """Custom IPython/Jupyter pretty printer for readable output."""
         if cycle:
@@ -287,13 +338,42 @@ class AgentObservabilityResponse(BaseModel):
                         input_tokens = call.get("input_tokens", 0)
                         output_tokens = call.get("output_tokens", 0)
                         total_tokens = call.get("total_tokens", 0)
+                        system_prompt = call.get("system_prompt")
+                        user_prompt = call.get("user_prompt")
                         
                         p.text(f"│     Call #{idx} ({call_id}):")
                         p.breakable()
                         p.text(f"│       Tokens: {input_tokens:,} in / {output_tokens:,} out (total: {total_tokens:,})")
                         p.breakable()
+                        
+                        # System prompt
+                        if system_prompt:
+                            p.text("│       System Prompt:")
+                            p.breakable()
+                            for line in system_prompt.split('\n'):
+                                # Indent prompt lines
+                                p.text(f"│         {line}")
+                                p.breakable()
+                        else:
+                            p.text("│       System Prompt: (not available)")
+                            p.breakable()
+                        
+                        # User prompt (with codebase truncated)
+                        if user_prompt:
+                            p.text("│       User Prompt:")
+                            p.breakable()
+                            # Truncate verbose codebase section
+                            truncated_user_prompt = self._truncate_codebase_in_prompt(user_prompt)
+                            for line in truncated_user_prompt.split('\n'):
+                                # Indent prompt lines
+                                p.text(f"│         {line}")
+                                p.breakable()
+                        else:
+                            p.text("│       User Prompt: (not available)")
+                            p.breakable()
+                        
+                        # Generated code
                         if generated_code:
-                            
                             p.text("│       Generated Code:")
                             p.breakable()
                             for line in generated_code.split('\n'):
