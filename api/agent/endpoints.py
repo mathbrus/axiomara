@@ -16,7 +16,12 @@ from api.agent.response_models import (
     AgentObservabilityResponse,
 )
 from api.agent.session_manager import SessionManager
-from api.agent.observability_utils import aggregate_session_metrics
+from api.agent.utils import (
+    aggregate_session_metrics,
+    get_strategy_code_from_trial_id,
+    get_stack_trace_from_trial_id,
+    get_metrics_from_trial_id,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -34,12 +39,13 @@ def run_agent(request: AgentRunRequest):
 
     State Flow:
     1. Load/create persistent AgentSession in backend
-    2. Update run number
-    3. Create ephemeral AgentState from session + request
-    4. Call Agent Service internal API to run
-    5. Extract results and update persistent session
-    6. Store observability data
-    7. Return response to client
+    2. Get trial-related information (only for existing_strategy scenario)
+    3. Update session with request inputs
+    4. Create ephemeral AgentState from session + request
+    5. Call Agent Service internal API to run
+    6. Extract results and update session
+    7. Store observability data
+    8. Return response to client
 
     Args
     ----
@@ -61,32 +67,47 @@ def run_agent(request: AgentRunRequest):
     else:
         session = session_manager.create_session()
 
+    # Step 2: Get trial-related information (only for existing_strategy scenario)
+    strategy_code = None
+    stack_trace = None
+    metrics = None
+    if request.scenario == "existing_strategy":
+        if request.trial_id:
+            strategy_code = get_strategy_code_from_trial_id(request.trial_id)
+            stack_trace = get_stack_trace_from_trial_id(request.trial_id)
+            metrics = get_metrics_from_trial_id(request.trial_id)
 
-    # Step 2: Update run number
+    # Step 3: Update session with request inputs
     session_manager.update_session(
         session.session_id,
-        run_number=session.run_number + 1
+        run_number=session.run_number + 1,
+        investment_committee_instructions=(
+            request.investment_committee_instructions
+            if request.investment_committee_instructions
+            else session.investment_committee_instructions
+        ),
+        current_code=strategy_code if strategy_code else session.current_code,
+        trial_id=request.trial_id if request.trial_id else session.trial_id,
+        stack_trace=stack_trace if stack_trace else session.stack_trace,
+        metrics=metrics if metrics else session.metrics,
     )
 
-    # Step 3: Create ephemeral AgentState from persistent session + request
+    # Step 4: Create ephemeral AgentState from persistent session + request
     # This state will be sent to agent service and discarded after run
     ephemeral_state = {
         "scenario": request.scenario,
         "session_id": session.session_id,
         "run_number": session.run_number,
-        "investment_committee_instructions": (
-            request.investment_committee_instructions
-            or session.investment_committee_instructions
-        ),
+        "investment_committee_instructions": session.investment_committee_instructions,
         "user_instructions": request.user_instructions,
         "previous_user_instructions": session.previous_user_instructions,
-        "code": request.code if session.run_number == 1 else session.current_code,
+        "code": session.current_code,
         "previous_codes": session.previous_codes,
-        "stack_trace": request.stack_trace or session.stack_trace,
-        "metrics": request.metrics or session.metrics,
+        "stack_trace": session.stack_trace,
+        "metrics": session.metrics,
     }
 
-    # Step 4: Call Agent Service internal API to run
+    # Step 5: Call Agent Service internal API to run
     try:
         response = requests.post(
             f"{AGENT_SERVICE_URL}/internal/run",
@@ -96,7 +117,7 @@ def run_agent(request: AgentRunRequest):
         response.raise_for_status()
         agent_run_result = response.json()
 
-        # Step 5: Extract results and update persistent session
+        # Step 6: Extract results and update persistent session
         session_manager.update_session(
             session.session_id,
             run_number=session.run_number,
@@ -112,7 +133,7 @@ def run_agent(request: AgentRunRequest):
             status=agent_run_result["status"],
         )
 
-        # Step 6: Store observability data
+        # Step 7: Store observability data
         observability = session.observability or {}
         observability[session.run_number] = agent_run_result["observability"]
         session_manager.update_session(
@@ -120,7 +141,7 @@ def run_agent(request: AgentRunRequest):
             observability=observability
         )
 
-        # Step 7: Return response to client
+        # Step 8: Return response to client
         # Note: code may be None if validation failed
         return AgentRunResponse(
             session_id=session.session_id,

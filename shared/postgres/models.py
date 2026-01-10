@@ -47,6 +47,7 @@ class ExperimentsModel(DBModel):
 
     id: str = Field(..., json_schema_extra={"sa": SQLAlchemyConfig(primary_key=True)})
     strategy_name: str = Field(...)
+    strategy_version: str = Field(...)
     num_trials: int = Field(...)
     created_at: datetime = Field(...)
     completed_at: Union[datetime, None] = Field(

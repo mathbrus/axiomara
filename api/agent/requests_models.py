@@ -19,9 +19,6 @@ class AgentRunRequest(BaseModel):
                     a new session is created.
         investment_committee_instructions: Investment committee guidance (new strategy scenario only)
         user_instructions: User instructions for strategy generation or modification
-        code: Strategy code (required for existing_strategy, optional for new_strategy refinement)
-        stack_trace: Python stacktrace from trial failure (existing_strategy scenario)
-        metrics: Trial execution metrics (existing_strategy scenario)
         trial_id: Trial ID (required for existing_strategy scenario)
     """
 
@@ -46,21 +43,6 @@ class AgentRunRequest(BaseModel):
         description="User instructions for strategy generation or modification"
     )
 
-    code: Optional[str] = Field(
-        None,
-        description="Strategy code (required for existing_strategy, optional for new_strategy refinement)"
-    )
-
-    stack_trace: Optional[str] = Field(
-        None,
-        description="Python stacktrace from trial failure (existing_strategy scenario)"
-    )
-
-    metrics: Optional[Dict[str, Any]] = Field(
-        None,
-        description="Trial execution metrics (existing_strategy scenario)"
-    )
-
     trial_id: Optional[str] = Field(
         None,
         description="Trial ID (required for existing_strategy scenario)"
@@ -72,41 +54,21 @@ class AgentRunRequest(BaseModel):
         errors = []
 
         if self.scenario == "new_strategy":
-            if self.code and self.session_id is None:
-                errors.append("Code in new_strategy scenario requires session_id (for refinement)")
-
-            if self.stack_trace or self.metrics:
-                errors.append(
-                    "new_strategy scenario cannot include stack_trace or metrics. "
-                    "Use existing_strategy scenario for that."
-                )
 
             if self.trial_id:
                 errors.append(
-                    "new_strategy scenario cannot include trial_id. "
+                    "New_strategy scenario cannot include trial_id. "
                     "Use existing_strategy scenario for that."
                 )
 
         elif self.scenario == "existing_strategy":
-            if not self.code:
-                errors.append("existing_strategy scenario requires code")
 
-            if not (self.stack_trace or self.metrics):
-                errors.append(
-                    "existing_strategy scenario requires either stack_trace or metrics"
-                )
-
-            if self.stack_trace and self.metrics:
-                errors.append(
-                    "existing_strategy scenario cannot have both stack_trace and metrics"
-                )
-
-            if not self.trial_id:
-                errors.append("existing_strategy scenario requires trial_id")
+            if not (self.trial_id or self.session_id):
+                errors.append("Existing_strategy scenario requires either trial_id or session_id")
 
             if self.investment_committee_instructions:
                 errors.append(
-                    "existing_strategy scenario cannot include investment_committee_instructions"
+                    "Existing_strategy scenario cannot include investment_committee_instructions"
                 )
 
         if errors:

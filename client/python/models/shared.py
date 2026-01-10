@@ -32,6 +32,7 @@ class ExperimentsModel(BaseModel):
 
     id: str = Field(...)
     strategy_name: str = Field(...)
+    strategy_version: str = Field(...)
     num_trials: int = Field(...)
     created_at: datetime = Field(...)
     completed_at: Optional[datetime] = Field(None)

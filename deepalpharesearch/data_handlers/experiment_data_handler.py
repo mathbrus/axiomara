@@ -62,6 +62,7 @@ class ExperimentDataHandler:
         self.metadata = get_database_metadata()
         self.experiment_id = experiment_id
         self.strategy_name = experiment_config["strategy_name"]
+        self.strategy_version = experiment_config["strategy_version"]
         self.num_trials = experiment_config["number_of_trials"]
         self.benchmark_market_data_id = benchmark_market_data_id
         self.required_market_data_ids = required_market_data_ids
@@ -83,6 +84,7 @@ class ExperimentDataHandler:
             values={
                 "id": self.experiment_id,
                 "strategy_name": self.strategy_name,
+                "strategy_version": self.strategy_version,
                 "num_trials": self.num_trials,
                 "created_at": int_timestamp_to_datetime(int(time.time() * 1000)),
                 "completed_at": None,
