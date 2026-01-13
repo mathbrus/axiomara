@@ -1,3 +1,4 @@
+import os
 import yaml
 from dataclasses import dataclass
 from pathlib import Path
@@ -18,7 +19,7 @@ class LLMConfig:
         vendor: LLM vendor to use
         model: Model name (e.g., "gpt-4", "claude-3-opus")
         temperature: Temperature setting (0.0 to 2.0)
-        api_key: Optional API key for the LLM service
+        api_key: API key for the LLM service (read from environment variables)
         base_url: Optional custom endpoint URL
         responses: Optional list of predefined responses 
             for mock LLM (randomly selected from).
@@ -108,12 +109,18 @@ class LLMConfigValidator:
                 f"Temperature must be between 0 and 2, got {temperature}"
             )
         
+        # Get API key from environment variable
+        api_key = None
+        if vendor == LLMVendor.OPENAI:
+            api_key = os.getenv("OPENAI_API_KEY")
+        # Mock vendor doesn't need an API key
+        
         # Create and return validated config
         return LLMConfig(
             vendor=vendor,
             model=model,
             temperature=temperature,
-            api_key=config.get("api_key"),
+            api_key=api_key,
             base_url=config.get("base_url"),
             responses=config.get("responses", []),
         )

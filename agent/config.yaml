@@ -8,7 +8,6 @@ llm:
   vendor: mock  # openai, anthropic, or mock
   model: mock-model
   temperature: 0.1
-  # api_key: ${OPENAI_API_KEY}  # Optional: can use environment variable substitution
   # base_url: null  # Optional: for custom endpoints
   responses:
     - "INVALID CODE\n"

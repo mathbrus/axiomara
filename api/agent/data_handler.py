@@ -54,7 +54,7 @@ class AgentSessionDataHandler:
             session_data: Dictionary containing session data. Should include:
                 - id: Session ID
                 - status: Session status
-                - run_number: Current run number
+                - number_of_runs: Total number of runs
                 - current_code: Current generated code (optional)
                 - previous_codes: List of previous code versions (will be converted to JSON)
                 - previous_user_instructions: List of previous user instructions (will be converted to JSON)

@@ -92,7 +92,7 @@ def run_agent(request: AgentRunRequest):
     # Step 3: Update session with request inputs
     session_manager.update_session(
         session.session_id,
-        run_number=session.run_number + 1,
+        number_of_runs=session.number_of_runs + 1,
         investment_committee_instructions=(
             request.investment_committee_instructions
             if request.investment_committee_instructions
@@ -109,7 +109,7 @@ def run_agent(request: AgentRunRequest):
     ephemeral_state = {
         "scenario": request.scenario,
         "session_id": session.session_id,
-        "run_number": session.run_number,
+        "run_number": session.number_of_runs,
         "investment_committee_instructions": session.investment_committee_instructions,
         "user_instructions": request.user_instructions,
         "previous_user_instructions": session.previous_user_instructions,
@@ -132,7 +132,7 @@ def run_agent(request: AgentRunRequest):
         # Step 6: Extract results and update persistent session
         session_manager.update_session(
             session.session_id,
-            run_number=session.run_number,
+            number_of_runs=session.number_of_runs,
             previous_codes=(
                 session.previous_codes + [session.current_code]
                 if session.current_code else []
@@ -147,7 +147,7 @@ def run_agent(request: AgentRunRequest):
 
         # Step 7: Store agent run metadata
         agent_metadata_by_run = session.agent_metadata_by_run or {}
-        agent_metadata_by_run[session.run_number] = agent_run_result["agent_run_metadata"]
+        agent_metadata_by_run[session.number_of_runs] = agent_run_result["agent_run_metadata"]
         session_manager.update_session(
             session.session_id,
             agent_metadata_by_run=agent_metadata_by_run
@@ -157,7 +157,7 @@ def run_agent(request: AgentRunRequest):
         # Note: code may be None if validation failed
         return AgentRunResponse(
             session_id=session.session_id,
-            run_number=session.run_number,
+            run_number=session.number_of_runs,
             code=agent_run_result.get("final_code"),  # May be None if validation failed
             status=agent_run_result["status"],
             error_message=agent_run_result.get("error_message"),

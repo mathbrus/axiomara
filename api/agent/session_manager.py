@@ -21,7 +21,7 @@ class AgentSession:
     Attributes
     ----------
         session_id: Unique session identifier
-        run_number: Current run number for this session
+        number_of_runs: Total number of runs in this session
         current_code: Current generated code
         previous_codes: List of previous code versions
         previous_user_instructions: List of previous user instructions
@@ -36,7 +36,7 @@ class AgentSession:
     """
 
     session_id: str
-    run_number: int = 0
+    number_of_runs: int = 0
     current_code: Optional[str] = None
     previous_codes: List[str] = field(default_factory=list)
     previous_user_instructions: List[str] = field(default_factory=list)
