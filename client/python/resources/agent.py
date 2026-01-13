@@ -2,6 +2,8 @@
 
 import requests
 
+from typing import List
+
 from ..models.agent import (
     AgentRunRequest,
     AgentRunResponse,
@@ -9,6 +11,7 @@ from ..models.agent import (
     AgentAcceptResponse,
     AgentObservabilityResponse,
 )
+from ..models.shared import AgentSessionsModel
 
 
 class AgentClient:
@@ -147,4 +150,40 @@ class AgentClient:
         """
         response = self._get(f"/api/agent/observability/{session_id}")
         return AgentObservabilityResponse(**response.json())
+
+    def list_sessions(self) -> List[AgentSessionsModel]:
+        """List all agent sessions.
+
+        Returns:
+        -------
+            A list of AgentSessionsModel instances representing all agent sessions.
+
+        Raises:
+        ------
+            requests.exceptions.RequestException: For network errors
+            requests.exceptions.HTTPError: For HTTP error status codes
+
+        """
+        response = self._get("/api/agent/sessions/")
+        return [AgentSessionsModel(**item) for item in response.json()]
+
+    def get_session(self, session_id: str) -> AgentSessionsModel:
+        """Get a specific agent session.
+
+        Args:
+        ----
+            session_id: The session ID to retrieve
+
+        Returns:
+        -------
+            AgentSessionsModel: The agent session data
+
+        Raises:
+        ------
+            requests.exceptions.RequestException: For network errors
+            requests.exceptions.HTTPError: For HTTP error status codes
+
+        """
+        response = self._get(f"/api/agent/sessions/{session_id}")
+        return AgentSessionsModel(**response.json())
 

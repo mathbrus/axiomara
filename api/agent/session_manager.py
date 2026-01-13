@@ -4,9 +4,11 @@ This module manages persistent agent sessions that survive across multiple runs.
 """
 
 from typing import Any, Dict, Optional, List
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, asdict
 from datetime import datetime, timezone
 import uuid
+
+from api.agent.data_handler import AgentSessionDataHandler
 
 
 @dataclass
@@ -65,6 +67,15 @@ class SessionManager:
             AgentSession: The newly created session.
         """
         session = AgentSession(session_id=str(uuid.uuid4()))
+        
+        # Persist to database
+        data_handler = AgentSessionDataHandler(session.session_id)
+        session_dict = asdict(session)
+        # Rename session_id to id for database
+        session_dict["id"] = session_dict.pop("session_id")
+        data_handler.insert_session(session_dict)
+        
+        # Store in memory cache
         self._sessions[session.session_id] = session
         return session
 
@@ -79,7 +90,25 @@ class SessionManager:
         -------
             Optional[AgentSession]: The session if found, None otherwise.
         """
-        return self._sessions.get(session_id)
+        # First check in-memory cache
+        if session_id in self._sessions:
+            return self._sessions[session_id]
+        
+        # If not in memory, try to load from database
+        data_handler = AgentSessionDataHandler(session_id)
+        session_dict = data_handler.get_session()
+        
+        if session_dict is None:
+            return None
+        
+        # Reconstruct AgentSession from dict
+        # Rename id back to session_id
+        session_dict["session_id"] = session_dict.pop("id")
+        session = AgentSession(**session_dict)
+        
+        # Store in memory cache
+        self._sessions[session_id] = session
+        return session
 
     def update_session(self, session_id: str, **kwargs):
         """Update persistent session fields.
@@ -93,6 +122,7 @@ class SessionManager:
         ------
             ValueError: If session is not found.
         """
+        # Update in-memory session
         session = self._sessions.get(session_id)
         if not session:
             raise ValueError(f"Session {session_id} not found")
@@ -102,4 +132,10 @@ class SessionManager:
                 setattr(session, key, value)
 
         session.updated_at = datetime.now(timezone.utc)
+        
+        # Update database
+        data_handler = AgentSessionDataHandler(session_id)
+        # Convert updated fields to dict format (data_handler will handle JSON conversion)
+        update_dict = kwargs.copy()
+        data_handler.update_session(update_dict)
 

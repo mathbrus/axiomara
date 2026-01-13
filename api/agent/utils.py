@@ -2,6 +2,7 @@
 
 import requests
 from typing import Dict, Any, Optional
+from datetime import datetime
 
 from fastapi import HTTPException
 from shared.postgres.operations import read_from_table
@@ -281,3 +282,18 @@ def get_metrics_from_trial_id(trial_id: str) -> Optional[Dict[str, Any]]:
         "performance": performance_data,
         "operations": operations_data,
     }
+
+
+def int_timestamp_to_datetime(timestamp: int) -> datetime:
+    """Convert a Unix timestamp in milliseconds to a datetime object.
+
+    Args:
+    ----
+        timestamp: Unix timestamp in milliseconds.
+
+    Returns:
+    -------
+        Datetime object in UTC timezone.
+
+    """
+    return datetime.fromtimestamp(timestamp / 1000)

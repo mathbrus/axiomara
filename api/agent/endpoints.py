@@ -3,11 +3,14 @@
 This module contains all endpoints related to agent operations.
 """
 
+import json
 import logging
 import os
+from typing import List
 
 import requests
 from fastapi import APIRouter, HTTPException
+from sqlalchemy.exc import OperationalError
 
 from api.agent.requests_models import AgentRunRequest, AgentAcceptRequest
 from api.agent.response_models import (
@@ -16,12 +19,17 @@ from api.agent.response_models import (
     AgentObservabilityResponse,
 )
 from api.agent.session_manager import SessionManager
+from dataclasses import asdict
 from api.agent.utils import (
     aggregate_session_metrics,
     get_strategy_code_from_trial_id,
     get_stack_trace_from_trial_id,
     get_metrics_from_trial_id,
 )
+from shared.postgres.models import AgentSessionsModel
+from shared.postgres.operations import read_from_table
+from shared.postgres.table_types import TableType
+from shared.postgres.utils import get_database_engine, get_database_metadata
 
 
 logger = logging.getLogger(__name__)
@@ -31,6 +39,10 @@ router = APIRouter(prefix="/api", tags=["agent"])
 # Initialize components
 session_manager = SessionManager()
 AGENT_SERVICE_URL = os.getenv("AGENT_SERVICE_URL")
+
+# Database connection
+engine = get_database_engine()
+metadata = get_database_metadata()
 
 
 @router.post("/agent/run", response_model=AgentRunResponse)
@@ -241,4 +253,74 @@ def get_agent_observability(session_id: str):
         total_duration_seconds=session_summary["total_duration_seconds"],
         total_validation_attempts=session_summary["total_validation_attempts"],
     )
+
+
+@router.get("/agent/sessions/", response_model=List[AgentSessionsModel])
+def list_sessions():
+    """List all agent sessions.
+
+    Returns
+    -------
+        List[AgentSessionsModel]: A list of all agent sessions.
+
+    Raises
+    ------
+        HTTPException: If an unexpected error occurs while retrieving the data.
+    """
+    try:
+        rows = read_from_table(
+            table_type=TableType.AGENT_SESSIONS,
+            engine=engine,
+            metadata=metadata,
+        )
+
+        sessions = []
+        for row in rows:
+            row_dict = dict(row._mapping)
+            sessions.append(AgentSessionsModel(**row_dict))
+
+        return sessions
+
+    except OperationalError as e:
+        logger.error(f"Database error while querying agent sessions: {str(e)}")
+        raise HTTPException(status_code=500, detail="Database error occurred")
+
+
+@router.get("/agent/sessions/{session_id}", response_model=AgentSessionsModel)
+def get_session(session_id: str):
+    """Get a specific agent session.
+
+    Args
+    ----
+        session_id: The session ID to retrieve.
+
+    Returns
+    -------
+        AgentSessionsModel: The agent session data.
+
+    Raises
+    ------
+        HTTPException: If session is not found.
+    """
+    session = session_manager.get_session(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    # Convert AgentSession to AgentSessionsModel format
+    # Note: AgentSession has parsed lists/dicts, but AgentSessionsModel expects JSON strings
+    # We need to convert back to the database format
+    session_dict = asdict(session)
+    
+    # Rename session_id to id
+    session_dict["id"] = session_dict.pop("session_id")
+    
+    # Convert list/dict fields to JSON strings
+    session_dict["previous_codes"] = json.dumps(session_dict["previous_codes"])
+    session_dict["previous_user_instructions"] = json.dumps(session_dict["previous_user_instructions"])
+    if session_dict["metrics"] is not None:
+        session_dict["metrics"] = json.dumps(session_dict["metrics"])
+    if session_dict["agent_metadata_by_run"] is not None:
+        session_dict["agent_metadata_by_run"] = json.dumps(session_dict["agent_metadata_by_run"])
+
+    return AgentSessionsModel(**session_dict)
 

@@ -98,6 +98,49 @@ class TrialsModel(DBModel):
         return f"{cls.__table_type__.value}"
 
 
+class AgentSessionsModel(DBModel):
+    """Model for the agent_sessions table."""
+
+    __table_type__ = TableType.AGENT_SESSIONS
+
+    id: str = Field(..., json_schema_extra={"sa": SQLAlchemyConfig(primary_key=True)})
+    status: str = Field(...)
+    run_number: int = Field(...)
+    current_code: Union[str, None] = Field(
+        None, json_schema_extra={"sa": SQLAlchemyConfig(nullable=True)}
+    )
+    previous_codes: str = Field(...)  # JSON string storing list of previous code versions
+    previous_user_instructions: str = Field(...)  # JSON string storing list of previous user instructions
+    investment_committee_instructions: Union[str, None] = Field(
+        None, json_schema_extra={"sa": SQLAlchemyConfig(nullable=True)}
+    )
+    stack_trace: Union[str, None] = Field(
+        None, json_schema_extra={"sa": SQLAlchemyConfig(nullable=True)}
+    )
+    metrics: Union[str, None] = Field(
+        None, json_schema_extra={"sa": SQLAlchemyConfig(nullable=True)}
+    )  # JSON string storing trial metrics
+    trial_id: Union[str, None] = Field(
+        None, json_schema_extra={"sa": SQLAlchemyConfig(nullable=True)}
+    )
+    agent_metadata_by_run: Union[str, None] = Field(
+        None, json_schema_extra={"sa": SQLAlchemyConfig(nullable=True)}
+    )  # JSON string storing agent metadata dictionary
+    created_at: datetime = Field(...)
+    updated_at: datetime = Field(...)
+
+    @classmethod
+    def get_table_name(cls) -> str:
+        """Generate AgentSessions table name.
+
+        Returns
+        -------
+            The table name for agent sessions.
+
+        """
+        return f"{cls.__table_type__.value}"
+
+
 class StrategiesModel(DBModel):
     """Model for the strategies table."""
 

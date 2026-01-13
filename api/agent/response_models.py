@@ -7,6 +7,8 @@ agent operations.
 from pydantic import BaseModel
 from typing import Optional, Dict, Any
 
+from shared.postgres.models import AgentSessionsModel  # noqa
+
 
 class AgentRunResponse(BaseModel):
     """Response model for agent run.
@@ -67,4 +69,3 @@ class AgentObservabilityResponse(BaseModel):
     total_nodes_executed: int
     total_duration_seconds: float
     total_validation_attempts: int
-

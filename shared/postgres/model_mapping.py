@@ -6,6 +6,7 @@ from shared.postgres.models import (
     TrialsModel,
     BenchmarkPerformanceModel,
     StrategiesModel,
+    AgentSessionsModel,
 )
 
 # Mapping from TableType to Pydantic model class
@@ -15,5 +16,6 @@ MODEL_MAP = {
     TableType.BENCHMARK_PERFORMANCE: BenchmarkPerformanceModel,
     TableType.EXPERIMENTS: ExperimentsModel,
     TableType.TRIALS: TrialsModel,
+    TableType.AGENT_SESSIONS: AgentSessionsModel,
     TableType.STRATEGIES: StrategiesModel,
 }

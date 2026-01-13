@@ -9,6 +9,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy agent code
 COPY agent ./agent
 
+# Make entrypoint executable
+RUN chmod +x /app/agent/entrypoint.sh
+
 # Copy required code from trading engine
 # Strategy module
 COPY deepalpharesearch/strategy/strategy.py /app/codebase/deepalpharesearch/strategy/strategy.py
@@ -31,4 +34,4 @@ ENV PYTHONPATH=/app:/app/codebase:$PYTHONPATH
 
 EXPOSE 8001
 
-CMD ["uvicorn", "agent.main:app", "--host", "0.0.0.0", "--port", "8001"]
+ENTRYPOINT ["/app/agent/entrypoint.sh"]
