@@ -13,7 +13,7 @@ from pydantic import BaseModel
 from agent.config_parser import AgentConfig
 from agent.enums import AgentScenario, AgentStatus
 from agent.graph import create_agent_graph
-from agent.observability.metrics import aggregate_run_metrics
+from agent.metrics import aggregate_run_metrics
 from agent.state import AgentState
 from shared.logging.setup import setup_logging
 
@@ -72,13 +72,13 @@ class InternalAgentRunResponse(BaseModel):
                     generation failed before producing any code.
         status: Status of run (pending, completed, failed)
         error_message: Error message if run failed
-        observability: Observability data for the run
+        agent_run_metadata: Agent run metadata for the run
     """
 
     final_code: Optional[str]
     status: Literal[AgentStatus.PENDING.value, AgentStatus.COMPLETED.value, AgentStatus.FAILED.value]
     error_message: Optional[str] = None
-    observability: Optional[Dict[str, Any]] = None
+    agent_run_metadata: Optional[Dict[str, Any]] = None
 
 
 @app.post("/internal/run", response_model=InternalAgentRunResponse)
@@ -137,8 +137,8 @@ def run_agent_request(request: InternalAgentRunRequest):
         run_metrics = aggregate_run_metrics(final_state)
         final_state["run_metrics"] = run_metrics
 
-        # Prepare observability data for persistence
-        observability_data = {
+        # Prepare agent run metadata for persistence
+        agent_run_metadata = {
             "run_number": final_state["run_number"],
             "started_at": final_state["run_started_at"],
             "completed_at": datetime.now(timezone.utc).isoformat(),
@@ -152,7 +152,7 @@ def run_agent_request(request: InternalAgentRunRequest):
             final_code=final_state["final_code"],
             status=final_state["status"],
             error_message=final_state.get("error_message"),
-            observability=observability_data
+            agent_run_metadata=agent_run_metadata
         )
 
     except Exception as e:

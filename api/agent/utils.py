@@ -12,17 +12,17 @@ engine = get_database_engine()
 metadata = get_database_metadata()
 
 
-def aggregate_session_metrics(observability: Dict[int, Dict[str, Any]]) -> Dict[str, Any]:
-    """Aggregate observability metrics across all runs in a session.
+def aggregate_session_metrics(agent_metadata_by_run: Dict[int, Dict[str, Any]]) -> Dict[str, Any]:
+    """Aggregate metrics across all runs in a session.
 
     This function sums up key metrics from all runs to provide a session-level
     summary. It handles missing or None values gracefully.
 
     Args
     ----
-        observability: Dictionary mapping run_number to observability data.
-                      Each run's data should contain an 'aggregate_metrics' key
-                      with per-run metrics.
+        agent_metadata_by_run: Dictionary mapping run_number to agent run metadata.
+                                  Each run's data should contain an 'aggregate_metrics' key
+                                  with per-run metrics.
 
     Returns
     -------
@@ -37,7 +37,7 @@ def aggregate_session_metrics(observability: Dict[int, Dict[str, Any]]) -> Dict[
         - total_validation_attempts: Sum of validation attempts across all runs
     """
 
-    total_runs = len(observability)
+    total_runs = len(agent_metadata_by_run)
     total_input_tokens = 0
     total_output_tokens = 0
     total_tokens = 0
@@ -46,7 +46,7 @@ def aggregate_session_metrics(observability: Dict[int, Dict[str, Any]]) -> Dict[
     total_duration_seconds = 0.0
     total_validation_attempts = 0
 
-    for run_data in observability.values():
+    for run_data in agent_metadata_by_run.values():
         # Extract aggregate_metrics from each run
         aggregate_metrics = run_data.get("aggregate_metrics", {})
         

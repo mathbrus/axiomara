@@ -46,7 +46,7 @@ class AgentObservabilityResponse(BaseModel):
     Attributes
     ----------
         session_id: Session ID
-        observability: Dictionary mapping run_number to observability data
+        agent_metadata_by_run: Dictionary mapping run_number to agent run metadata
         total_runs: Total number of runs in the session
         total_input_tokens: Sum of input tokens across all runs
         total_output_tokens: Sum of output tokens across all runs
@@ -58,7 +58,7 @@ class AgentObservabilityResponse(BaseModel):
     """
 
     session_id: str
-    observability: Dict[int, Dict[str, Any]]
+    agent_metadata_by_run: Dict[int, Dict[str, Any]]
     total_runs: int
     total_input_tokens: int
     total_output_tokens: int

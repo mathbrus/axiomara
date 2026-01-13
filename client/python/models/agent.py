@@ -164,7 +164,7 @@ class AgentObservabilityResponse(BaseModel):
     Attributes
     ----------
         session_id: Session ID
-        observability: Dictionary mapping run_number to observability data
+        agent_metadata_by_run: Dictionary mapping run_number to agent run metadata
         total_runs: Total number of runs in the session
         total_input_tokens: Sum of input tokens across all runs
         total_output_tokens: Sum of output tokens across all runs
@@ -176,7 +176,7 @@ class AgentObservabilityResponse(BaseModel):
     """
 
     session_id: str
-    observability: Dict[int, Dict[str, Any]]
+    agent_metadata_by_run: Dict[int, Dict[str, Any]]
     total_runs: int
     total_input_tokens: int
     total_output_tokens: int
@@ -248,8 +248,8 @@ class AgentObservabilityResponse(BaseModel):
         p.text(f"│ Session ID: {self.session_id:<47}")
         p.breakable()
         
-        if not self.observability:
-            p.text("│ No observability data available")
+        if not self.agent_metadata_by_run:
+            p.text("│ No agent run metadata available")
         else:
             # Display session summary
             p.text("├──────────────────────────────────────────────────────────┤")
@@ -280,7 +280,7 @@ class AgentObservabilityResponse(BaseModel):
             p.breakable()
             
             # Sort runs by run_number
-            sorted_runs = sorted(self.observability.items())
+            sorted_runs = sorted(self.agent_metadata_by_run.items())
             
             for run_num, data in sorted_runs:
                 p.text(f"│ Run #{run_num}")
@@ -333,7 +333,6 @@ class AgentObservabilityResponse(BaseModel):
                     p.text(f"│   LLM Calls Detail: {len(llm_calls_list)} calls")
                     p.breakable()
                     for idx, call in enumerate(llm_calls_list, 1):
-                        call_id = call.get("call_id", f"call_{idx}")
                         generated_code = call.get("generated_code", "")
                         input_tokens = call.get("input_tokens", 0)
                         output_tokens = call.get("output_tokens", 0)
@@ -341,7 +340,7 @@ class AgentObservabilityResponse(BaseModel):
                         system_prompt = call.get("system_prompt")
                         user_prompt = call.get("user_prompt")
                         
-                        p.text(f"│     Call #{idx} ({call_id}):")
+                        p.text(f"│     Call #{idx}:")
                         p.breakable()
                         p.text(f"│       Tokens: {input_tokens:,} in / {output_tokens:,} out (total: {total_tokens:,})")
                         p.breakable()

@@ -1,0 +1,190 @@
+# Implementation: Persist Agent Sessions to Database
+
+## Overview
+Implement database persistence for agent sessions, following the same pattern used for experiments and trials. Currently, agent sessions are stored only in memory and are lost on server restart. This implementation will store sessions in PostgreSQL.
+
+## Reference Pattern
+Study the following files to understand the pattern:
+- `shared/postgres/models.py` - See `ExperimentsModel` and `TrialsModel` for model structure
+- `shared/postgres/table_types.py` - See how `TableType` enum is defined
+- `shared/postgres/model_mapping.py` - See how models are mapped to table types
+- `deepalpharesearch/data_handlers/trial_data_handler.py` - See `TrialDataHandler` for data handler pattern
+- `shared/postgres/operations.py` - See `insert_into_table()` and `update_table()` functions
+
+## Implementation Steps
+
+### Step 1: Add TableType Enum Entry
+**File:** `shared/postgres/table_types.py`
+
+Add a new enum value:
+```python
+AGENT_SESSIONS = "agent_sessions"
+```
+
+### Step 2: Create Database Model
+**File:** `shared/postgres/models.py`
+
+Add a new `AgentSessionsModel` class following the pattern of `ExperimentsModel` and `TrialsModel`. The model should have:
+
+- `id: str` - Primary key (this is the session_id)
+- `status: str` - Session status (pending, completed, failed)
+- `run_number: int` - Current run number for this session
+- `current_code: Union[str, None]` - Current generated code (nullable)
+- `previous_codes: str` - JSON string storing list of previous code versions (stored as JSON string, like `required_market_data_ids` in ExperimentsModel)
+- `previous_user_instructions: str` - JSON string storing list of previous user instructions
+- `investment_committee_instructions: Union[str, None]` - Investment committee guidance (nullable)
+- `stack_trace: Union[str, None]` - Error stacktrace for existing_strategy scenario (nullable)
+- `metrics: Union[str, None]` - JSON string storing trial metrics for existing_strategy scenario (nullable)
+- `trial_id: Union[str, None]` - Trial ID for existing_strategy scenario (nullable)
+- `agent_metadata_by_run: Union[str, None]` - JSON string storing agent metadata dictionary mapping run_number to agent run metadata (nullable)
+- `created_at: datetime` - Session creation timestamp
+- `updated_at: datetime` - Session last update timestamp
+
+Include the `get_table_name()` classmethod that returns `f"{cls.__table_type__.value}"` (same pattern as ExperimentsModel and TrialsModel).
+
+### Step 3: Register Model in Model Mapping
+**File:** `shared/postgres/model_mapping.py`
+
+Add the mapping:
+```python
+TableType.AGENT_SESSIONS: AgentSessionsModel,
+```
+
+Also import `AgentSessionsModel` at the top of the file.
+
+### Step 4: Create Data Handler
+**File:** `api/agent/data_handler.py` (new file)
+
+Create a new `AgentSessionDataHandler` class following the pattern of `TrialDataHandler`. The class should:
+
+1. **Initialization:**
+   - Accept `session_id: str` in `__init__`
+   - Get database engine and metadata using `get_database_engine()` and `get_database_metadata()` from `shared.postgres.utils`
+
+2. **Methods:**
+   - `insert_session(session_data: dict) -> None` - Insert a new session record using `insert_into_table()` with `TableType.AGENT_SESSIONS`
+     - Convert list fields (`previous_codes`, `previous_user_instructions`) to JSON strings using `json.dumps()`
+     - Convert dict fields (`metrics`, `agent_metadata_by_run`) to JSON strings using `json.dumps()`
+     - Use `int_timestamp_to_datetime(int(time.time() * 1000))` for timestamps (import from `deepalpharesearch.utils`)
+   
+   - `update_session(updates: dict) -> None` - Update session fields using `update_table()` with `TableType.AGENT_SESSIONS`
+     - Filter by `{"id": self.session_id}`
+     - Convert list/dict fields to JSON strings before updating
+     - Update `updated_at` timestamp
+   
+   - `get_session() -> Optional[dict]` - Retrieve session by session_id using `read_from_table()` with `TableType.AGENT_SESSIONS`
+     - Filter by `{"id": self.session_id}`
+     - Parse JSON strings back to lists/dicts using `json.loads()`
+     - Return dict with all fields, or None if not found
+   
+   - Note: For listing all sessions, use `read_from_table()` directly in the endpoint (following the pattern in `api/experiments/endpoints.py`)
+
+### Step 5: Update Session Manager
+**File:** `api/agent/session_manager.py`
+
+Modify `SessionManager` to use the database:
+
+1. **Add import:**
+   - Import `AgentSessionDataHandler` from `api.agent.data_handler`
+   - Import `json` for parsing JSON fields
+
+2. **Modify `create_session()`:**
+   - Create the in-memory `AgentSession` object as before
+   - Create `AgentSessionDataHandler(session.session_id)`
+   - Convert `AgentSession` to dict format:
+     - Convert `previous_codes` list to JSON string
+     - Convert `previous_user_instructions` list to JSON string
+     - Convert `metrics` dict to JSON string (if not None)
+     - Convert `agent_metadata_by_run` dict to JSON string (if not None)
+   - Call `data_handler.insert_session()` with the dict
+   - Store in `self._sessions` as before
+   - Return the session
+
+3. **Modify `get_session()`:**
+   - First check `self._sessions` (in-memory cache)
+   - If not found, create `AgentSessionDataHandler(session_id)` and call `get_session()`
+   - If found in DB, reconstruct `AgentSession` object:
+     - Parse JSON strings back to lists/dicts
+     - Create `AgentSession` instance with all fields
+   - Store in `self._sessions` cache
+   - Return the session or None
+
+4. **Modify `update_session()`:**
+   - Update in-memory session as before
+   - Create `AgentSessionDataHandler(session_id)`
+   - Convert updated fields to dict format (convert lists/dicts to JSON strings)
+   - Call `data_handler.update_session()` with the updates dict
+   - Update `updated_at` in both in-memory and database
+
+### Step 6: Add Response Model for API
+**File:** `api/agent/response_models.py`
+
+Add a new `AgentSessionModel` class (similar to `ExperimentsModel` in the client models) for listing sessions:
+
+```python
+class AgentSessionModel(BaseModel):
+    """Response model for agent session listing."""
+    
+    id: str
+    status: str
+    run_number: int
+    current_code: Optional[str] = None
+    trial_id: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime
+```
+
+### Step 7: Add API Endpoints
+**File:** `api/agent/endpoints.py`
+
+Add new endpoints:
+
+1. **List Sessions Endpoint:**
+   ```python
+   @router.get("/agent/sessions/", response_model=List[AgentSessionModel])
+   def list_sessions():
+       """List all agent sessions."""
+   ```
+   - Use `read_from_table()` directly with `TableType.AGENT_SESSIONS` (following the pattern in `api/experiments/endpoints.py`)
+   - Get engine and metadata using `get_database_engine()` and `get_database_metadata()` from `shared.postgres.utils`
+   - Parse JSON strings for each session (previous_codes, previous_user_instructions, metrics, agent_metadata_by_run)
+   - Convert to `AgentSessionModel` instances
+   - Return list
+
+2. **Get Session Endpoint:**
+   ```python
+   @router.get("/agent/sessions/{session_id}", response_model=AgentSessionModel)
+   def get_session(session_id: str):
+       """Get a specific agent session."""
+   ```
+   - Use `session_manager.get_session(session_id)`
+   - If not found, raise `HTTPException(status_code=404)`
+   - Convert `AgentSession` to `AgentSessionModel` and return
+
+### Step 8: Update Imports
+Ensure all necessary imports are added:
+- `json` module in `session_manager.py` and `data_handler.py`
+- `time` module in `data_handler.py`
+- `int_timestamp_to_datetime` from `deepalpharesearch.utils` in `data_handler.py`
+- `AgentSessionModel` in `endpoints.py` and `response_models.py`
+- `List` from `typing` in `endpoints.py` for the list endpoint
+- `read_from_table` from `shared.postgres.operations` in `endpoints.py`
+- `TableType` from `shared.postgres.table_types` in `endpoints.py`
+- `get_database_engine` and `get_database_metadata` from `shared.postgres.utils` in `endpoints.py` (if not already imported)
+
+## Testing Checklist
+After implementation, verify:
+1. Creating a new session persists to database
+2. Retrieving a session loads from database if not in memory
+3. Updating a session updates both memory and database
+4. List sessions endpoint returns all sessions
+5. Get session endpoint returns correct session
+6. JSON fields (previous_codes, previous_user_instructions, metrics, agent_metadata_by_run) are properly serialized/deserialized
+7. Timestamps are correctly stored and retrieved
+
+## Notes
+- Follow the exact same patterns used in `TrialDataHandler` and `ExperimentDataHandler`
+- Use `json.dumps()` for converting Python objects to JSON strings before storing
+- Use `json.loads()` for converting JSON strings back to Python objects when reading
+- Handle None values appropriately (don't try to serialize None as JSON)
+- All timestamps should use `int_timestamp_to_datetime(int(time.time() * 1000))` for consistency

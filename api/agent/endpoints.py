@@ -133,12 +133,12 @@ def run_agent(request: AgentRunRequest):
             status=agent_run_result["status"],
         )
 
-        # Step 7: Store observability data
-        observability = session.observability or {}
-        observability[session.run_number] = agent_run_result["observability"]
+        # Step 7: Store agent run metadata
+        agent_metadata_by_run = session.agent_metadata_by_run or {}
+        agent_metadata_by_run[session.run_number] = agent_run_result["agent_run_metadata"]
         session_manager.update_session(
             session.session_id,
-            observability=observability
+            agent_metadata_by_run=agent_metadata_by_run
         )
 
         # Step 8: Return response to client
@@ -226,12 +226,12 @@ def get_agent_observability(session_id: str):
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
 
-    observability = session.observability or {}
-    session_summary = aggregate_session_metrics(observability)
+    agent_metadata_by_run = session.agent_metadata_by_run or {}
+    session_summary = aggregate_session_metrics(agent_metadata_by_run)
 
     return AgentObservabilityResponse(
         session_id=session_id,
-        observability=observability,
+        agent_metadata_by_run=agent_metadata_by_run,
         total_runs=session_summary["total_runs"],
         total_input_tokens=session_summary["total_input_tokens"],
         total_output_tokens=session_summary["total_output_tokens"],

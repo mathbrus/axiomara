@@ -13,7 +13,7 @@ class PolyStratLLMBase(ABC):
     
     Attributes
     ----------
-        _observability_data: Dictionary attached to response objects containing
+        _llm_call_metadata: Dictionary attached to response objects containing
             metrics about the LLM call (tokens, latency, etc.)
     """
     
@@ -30,7 +30,7 @@ class PolyStratLLMBase(ABC):
             
         Returns
         -------
-            Response object with `_observability_data` attribute containing:
+            Response object with `_llm_call_metadata` attribute containing:
             - model: Model name
             - input_tokens: Number of input tokens
             - output_tokens: Number of output tokens
@@ -124,10 +124,10 @@ class PolyStratLLMBase(ABC):
         }
     
     def _track_invoke(self, prompt: Any) -> Any:
-        """Invoke LLM and add observability data to response.
+        """Invoke LLM and add LLM call metadata to response.
         
         This method integrates with the observability system by attaching
-        `_observability_data` to the response, which can then be logged by
+        `_llm_call_metadata` to the response, which can then be logged by
         the observability module. It handles timing, token extraction, and
         metadata collection.
         
@@ -137,7 +137,7 @@ class PolyStratLLMBase(ABC):
             
         Returns
         -------
-            Response object with `_observability_data` attribute attached
+            Response object with `_llm_call_metadata` attribute attached
         """
         started_at = datetime.now(timezone.utc).isoformat()
         start_time = time.time()
@@ -153,8 +153,8 @@ class PolyStratLLMBase(ABC):
         # Extract prompt content for observability
         prompt_data = self._extract_prompts(prompt)
         
-        # Store observability data (for integration with observability system)
-        response._observability_data = {
+        # Store LLM call metadata (for integration with observability system)
+        response._llm_call_metadata = {
             "model": self.model_name,
             "input_tokens": token_usage.get("input_tokens", 0),
             "output_tokens": token_usage.get("output_tokens", 0),

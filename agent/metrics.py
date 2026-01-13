@@ -58,4 +58,3 @@ def aggregate_run_metrics(state: Dict[str, Any]) -> Dict[str, Any]:
         "nodes_executed": nodes_executed,
         "total_duration_seconds": round(total_duration, 3) if total_duration else None
     }
-

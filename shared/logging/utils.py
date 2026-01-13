@@ -22,9 +22,6 @@ def prepare_trial_logging(trial_id: str, logger: logging.Logger):
         or (None, None, None) if test trial.
 
     """
-    # If test trial, we don't want to log to files
-    if "TEST_TRIAL_ID" in trial_id:
-        return None, None, None
 
     os.makedirs(LOCAL_TRIAL_LOGS_DIR, exist_ok=True)
 
