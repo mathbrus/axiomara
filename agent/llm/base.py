@@ -78,19 +78,7 @@ class PolyStratLLMBase(ABC):
         try:
             # Case 1: ChatPromptTemplate (unformatted template)
             if hasattr(prompt, 'format_messages'):
-                # Format the template to get actual messages
-                # For templates without variables, format_messages() works with no args
-                # For templates with variables, this might fail, but we handle gracefully
-                try:
-                    messages = prompt.format_messages()
-                except Exception:
-                    # Template might require variables, try with empty dict
-                    try:
-                        messages = prompt.format_messages({})
-                    except Exception:
-                        # If both fail, we can't extract - return None values
-                        messages = []
-                
+                messages = prompt.format_messages()
                 for msg in messages:
                     msg_type = getattr(msg, 'type', None)
                     msg_content = getattr(msg, 'content', None)
@@ -141,9 +129,9 @@ class PolyStratLLMBase(ABC):
         """
         started_at = datetime.now(timezone.utc).isoformat()
         start_time = time.time()
-        
+                
         # Call the actual invoke (implemented by subclass)
-        response = self._do_invoke(prompt)
+        response = self._do_invoke(prompt.format_messages())
         
         latency = time.time() - start_time
         

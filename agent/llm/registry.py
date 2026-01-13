@@ -5,11 +5,7 @@ from agent.enums import LLMVendor
 # This is the single source of truth for which models are supported
 SUPPORTED_MODELS = {
     LLMVendor.OPENAI: [
-        "gpt-4",
-        "gpt-4-turbo",
-        "gpt-3.5-turbo",
-        "gpt-4o",
-        "gpt-4o-mini",
+        "gpt-5-nano",
     ],
     # LLMVendor.ANTHROPIC: [
     #     "claude-3-opus",
