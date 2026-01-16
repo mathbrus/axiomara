@@ -77,6 +77,5 @@ class AgentSessionsModel(BaseModel):
     stack_trace: Optional[str] = Field(None)
     metrics: Optional[str] = Field(None)  # JSON string storing trial metrics
     trial_id: Optional[str] = Field(None)
-    agent_metadata_by_run: Optional[str] = Field(None)  # JSON string storing agent metadata dictionary
     created_at: datetime = Field(...)
     updated_at: datetime = Field(...)

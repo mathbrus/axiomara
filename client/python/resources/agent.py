@@ -9,7 +9,9 @@ from ..models.agent import (
     AgentRunResponse,
     AgentAcceptRequest,
     AgentAcceptResponse,
-    AgentObservabilityResponse,
+    AgentLogsModel,
+    AgentNodeMetricsModel,
+    AgentSessionMetadataModel,
 )
 from ..models.shared import AgentSessionsModel
 
@@ -19,7 +21,7 @@ class AgentClient:
 
     This client provides methods to interact with the agent API,
     including running agents, accepting results, and retrieving
-    observability data.
+    logs, metrics, and metadata.
     """
 
     def __init__(self, session: requests.Session, base_url: str, timeout: int):
@@ -131,25 +133,75 @@ class AgentClient:
         response = self._post("/api/agent/accept", json=request.model_dump())
         return AgentAcceptResponse(**response.json())
 
-    def get_observability(self, session_id: str) -> AgentObservabilityResponse:
-        """Get observability data for an agent session.
-
+    def get_logs(self, session_id: str) -> AgentLogsModel:
+        """Get agent logs for a given session.
+        
         Args:
         ----
-            session_id: The session ID to retrieve observability for
-
+            session_id: The unique identifier of the agent session.
+        
         Returns:
         -------
-            AgentObservabilityResponse: Observability data for all runs in the session
-
+            AgentLogsModel: Logs for the specified session.
+        
         Raises:
         ------
             requests.exceptions.RequestException: For network errors
             requests.exceptions.HTTPError: For HTTP error status codes
-
         """
-        response = self._get(f"/api/agent/observability/{session_id}")
-        return AgentObservabilityResponse(**response.json())
+        response = self._get(f"/api/agent/logs/{session_id}")
+        return AgentLogsModel(**response.json())
+
+    def get_node_metrics(self, session_id: str) -> List[AgentNodeMetricsModel]:
+        """Get node execution metrics for an agent session.
+        
+        Args:
+        ----
+            session_id: The unique identifier of the agent session.
+        
+        Returns:
+        -------
+            List[AgentNodeMetricsModel]: Node execution metrics over time for the session.
+        
+        Raises:
+        ------
+            requests.exceptions.RequestException: For network errors
+            requests.exceptions.HTTPError: For HTTP error status codes
+        """
+        response = self._get(f"/api/agent/nodes/{session_id}")
+        return [AgentNodeMetricsModel(**item) for item in response.json()]
+
+    def get_metadata(self, session_id: str) -> AgentSessionMetadataModel:
+        """Get aggregated metadata for an agent session.
+        
+        This method parses session logs to extract run-level metadata,
+        then aggregates across all runs to provide session-level totals.
+        
+        Args:
+        ----
+            session_id: The unique identifier of the agent session.
+        
+        Returns:
+        -------
+            AgentSessionMetadataModel: Session-level aggregated metadata including:
+            - session_id: str
+            - total_runs: int (session-level: count of runs)
+            - total_input_tokens: int (session-level: sum across all runs)
+            - total_output_tokens: int (session-level: sum across all runs)
+            - total_tokens: int (session-level: sum across all runs)
+            - total_llm_calls: int (session-level: sum across all runs)
+            - total_nodes_executed: int (session-level: sum across all runs)
+            - total_duration_seconds: float (session-level: sum across all runs)
+            - total_validation_attempts: int (session-level: sum across all runs)
+            - runs: List[RunMetadataModel]  # Run-level: per-run breakdown
+        
+        Raises:
+        ------
+            requests.exceptions.RequestException: For network errors
+            requests.exceptions.HTTPError: For HTTP error status codes
+        """
+        response = self._get(f"/api/agent/metadata/{session_id}")
+        return AgentSessionMetadataModel(**response.json())
 
     def list_sessions(self) -> List[AgentSessionsModel]:
         """List all agent sessions.

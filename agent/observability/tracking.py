@@ -70,7 +70,12 @@ def track_node_execution(node_name: str):
             result["node_executions"].append(node_execution)
 
             # Structured logging
-            log_node_execution(node_name, node_execution, state.get("session_id"))
+            log_node_execution(
+                node_name, 
+                node_execution, 
+                state.get("session_id"),
+                state.get("run_number")
+            )
 
             return result
         return wrapper

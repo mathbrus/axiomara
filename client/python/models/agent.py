@@ -5,7 +5,7 @@ requests and responses.
 """
 
 from pydantic import BaseModel, Field
-from typing import Optional, Dict, Any, Literal
+from typing import Optional, Dict, Any, Literal, List
 
 
 class AgentRunRequest(BaseModel):
@@ -158,240 +158,54 @@ class AgentAcceptResponse(BaseModel):
     status: str
 
 
-class AgentObservabilityResponse(BaseModel):
-    """Response model for agent observability data.
-
-    Attributes
-    ----------
-        session_id: Session ID
-        agent_metadata_by_run: Dictionary mapping run_number to agent run metadata
-        total_runs: Total number of runs in the session
-        total_input_tokens: Sum of input tokens across all runs
-        total_output_tokens: Sum of output tokens across all runs
-        total_tokens: Sum of total tokens across all runs
-        total_llm_calls: Sum of LLM calls across all runs
-        total_nodes_executed: Sum of nodes executed across all runs
-        total_duration_seconds: Sum of durations across all runs
-        total_validation_attempts: Sum of validation attempts across all runs
+class AgentLogsModel(BaseModel):
+    """Model for agent session logs (session-level).
+    
+    Contains the complete log file for a session, which may include multiple runs.
     """
+    logs: str
 
+
+class AgentNodeMetricsModel(BaseModel):
+    """Model for node execution metrics over time (session-level aggregation).
+    
+    Metrics are aggregated across all runs in the session, showing cumulative progress.
+    """
+    timestamp: int  # Unix timestamp in milliseconds
+    nodes_executed: int  # Cumulative across all runs
+    total_duration_seconds: float  # Cumulative across all runs
+    validation_attempts: int  # Cumulative across all runs
+
+
+class RunMetadataModel(BaseModel):
+    """Model for a single run's metadata (run-level).
+    
+    Represents one execution within a session. Each session can have multiple runs.
+    """
+    run_number: int  # Run number within the session (1, 2, 3, ...)
+    started_at: str  # ISO timestamp
+    completed_at: str  # ISO timestamp
+    duration_seconds: float
+    aggregate_metrics: Dict[str, Any]  # Run-level metrics: nodes_executed, llm_calls, tokens, etc.
+    llm_calls: Optional[List[Dict[str, Any]]] = None  # Detailed LLM call data including prompts and generated code
+
+
+class AgentSessionMetadataModel(BaseModel):
+    """Model for aggregated agent session metadata (session-level with run-level breakdown).
+    
+    Provides both session-level aggregates (totals across all runs) and run-level details.
+    """
+    # Session-level: Aggregated totals
     session_id: str
-    agent_metadata_by_run: Dict[int, Dict[str, Any]]
-    total_runs: int
-    total_input_tokens: int
-    total_output_tokens: int
-    total_tokens: int
-    total_llm_calls: int
-    total_nodes_executed: int
-    total_duration_seconds: float
-    total_validation_attempts: int
-
-    @staticmethod
-    def _truncate_codebase_in_prompt(prompt: str) -> str:
-        """Replace verbose codebase context with a placeholder.
-        
-        The codebase section starts after "You have the following codebase context:"
-        and ends before "---" followed by "## Task Context".
-        
-        Args
-        ----
-            prompt: The full user prompt string
-            
-        Returns
-        -------
-            Prompt string with codebase section replaced by placeholder
-        """
-        if not prompt:
-            return prompt
-        
-        # Find the start marker
-        start_marker = "You have the following codebase context:"
-        start_idx = prompt.find(start_marker)
-        
-        if start_idx == -1:
-            # Marker not found, return original prompt
-            return prompt
-        
-        # Find the end marker (--- followed by ## Task Context)
-        # Look for "---" after the start marker
-        after_start = prompt[start_idx + len(start_marker):]
-        end_marker = "\n---\n\n## Task Context"
-        end_idx = after_start.find(end_marker)
-        
-        if end_idx == -1:
-            # Try alternative format without the extra newline
-            end_marker = "\n---\n## Task Context"
-            end_idx = after_start.find(end_marker)
-        
-        if end_idx == -1:
-            # End marker not found, return original prompt
-            return prompt
-        
-        # Calculate absolute positions
-        codebase_start = start_idx + len(start_marker)
-        codebase_end = start_idx + len(start_marker) + end_idx
-        
-        # Replace the codebase section with placeholder
-        before = prompt[:codebase_start]
-        after = prompt[codebase_end:]
-        
-        return before + "\n\nCODEBASE_CODE ...\n" + after
-
-    def _repr_pretty_(self, p, cycle):
-        """Custom IPython/Jupyter pretty printer for readable output."""
-        if cycle:
-            p.text("AgentObservabilityResponse(...)")
-            return
-
-        p.text("┌─ Agent Observability ──────────────────────────────────────┐")
-        p.breakable()
-        p.text(f"│ Session ID: {self.session_id:<47}")
-        p.breakable()
-        
-        if not self.agent_metadata_by_run:
-            p.text("│ No agent run metadata available")
-        else:
-            # Display session summary
-            p.text("├──────────────────────────────────────────────────────────┤")
-            p.breakable()
-            p.text("│ Session Summary:")
-            p.breakable()
-            p.text(f"│   Total Runs: {self.total_runs}")
-            p.breakable()
-            p.text(f"│   Total Tokens: {self.total_tokens:,} (in: {self.total_input_tokens:,}, out: {self.total_output_tokens:,})")
-            p.breakable()
-            p.text(f"│   Total LLM Calls: {self.total_llm_calls}")
-            p.breakable()
-            p.text(f"│   Total Nodes Executed: {self.total_nodes_executed}")
-            p.breakable()
-            if self.total_duration_seconds:
-                p.text(f"│   Total Duration: {self.total_duration_seconds:.2f}s")
-            else:
-                p.text("│   Total Duration: N/A")
-            p.breakable()
-            if self.total_validation_attempts:
-                p.text(f"│   Total Validation Attempts: {self.total_validation_attempts}")
-                p.breakable()
-            p.text("├──────────────────────────────────────────────────────────┤")
-            p.breakable()
-            p.text("│ Per-Run Details:")
-            p.breakable()
-            p.text("├──────────────────────────────────────────────────────────┤")
-            p.breakable()
-            
-            # Sort runs by run_number
-            sorted_runs = sorted(self.agent_metadata_by_run.items())
-            
-            for run_num, data in sorted_runs:
-                p.text(f"│ Run #{run_num}")
-                p.breakable()
-                
-                # Duration
-                duration = data.get("duration_seconds")
-                if duration:
-                    p.text(f"│   Duration: {duration:.2f}s")
-                else:
-                    p.text("│   Duration: N/A")
-                p.breakable()
-                
-                # Aggregate metrics
-                metrics = data.get("aggregate_metrics", {})
-                if metrics:
-                    p.text("│   Metrics:")
-                    p.breakable()
-                    
-                    llm_calls = metrics.get("total_llm_calls", 0)
-                    total_tokens = metrics.get("total_tokens", 0)
-                    input_tokens = metrics.get("total_input_tokens", 0)
-                    output_tokens = metrics.get("total_output_tokens", 0)
-                    llm_latency = metrics.get("total_llm_latency_seconds", 0)
-                    nodes_executed = metrics.get("nodes_executed", 0)
-                    validation_attempts = metrics.get("validation_attempts", 0)
-                    
-                    p.text(f"│     • LLM Calls: {llm_calls}")
-                    p.breakable()
-                    p.text(f"│     • Total Tokens: {total_tokens:,} (in: {input_tokens:,}, out: {output_tokens:,})")
-                    p.breakable()
-                    if llm_latency:
-                        p.text(f"│     • LLM Latency: {llm_latency:.2f}s")
-                        p.breakable()
-                    p.text(f"│     • Nodes Executed: {nodes_executed}")
-                    p.breakable()
-                    if validation_attempts:
-                        p.text(f"│     • Validation Attempts: {validation_attempts}")
-                        p.breakable()
-                
-                # Node executions summary
-                node_executions = data.get("node_executions", [])
-                if node_executions:
-                    p.text(f"│   Node Executions: {len(node_executions)}")
-                    p.breakable()
-                
-                # LLM calls detail
-                llm_calls_list = data.get("llm_calls", [])
-                if llm_calls_list:
-                    p.text(f"│   LLM Calls Detail: {len(llm_calls_list)} calls")
-                    p.breakable()
-                    for idx, call in enumerate(llm_calls_list, 1):
-                        generated_code = call.get("generated_code", "")
-                        input_tokens = call.get("input_tokens", 0)
-                        output_tokens = call.get("output_tokens", 0)
-                        total_tokens = call.get("total_tokens", 0)
-                        system_prompt = call.get("system_prompt")
-                        user_prompt = call.get("user_prompt")
-                        
-                        p.text(f"│     Call #{idx}:")
-                        p.breakable()
-                        p.text(f"│       Tokens: {input_tokens:,} in / {output_tokens:,} out (total: {total_tokens:,})")
-                        p.breakable()
-                        
-                        # System prompt
-                        if system_prompt:
-                            p.text("│       System Prompt:")
-                            p.breakable()
-                            for line in system_prompt.split('\n'):
-                                # Indent prompt lines
-                                p.text(f"│         {line}")
-                                p.breakable()
-                        else:
-                            p.text("│       System Prompt: (not available)")
-                            p.breakable()
-                        
-                        # User prompt (with codebase truncated)
-                        if user_prompt:
-                            p.text("│       User Prompt:")
-                            p.breakable()
-                            # Truncate verbose codebase section
-                            truncated_user_prompt = self._truncate_codebase_in_prompt(user_prompt)
-                            for line in truncated_user_prompt.split('\n'):
-                                # Indent prompt lines
-                                p.text(f"│         {line}")
-                                p.breakable()
-                        else:
-                            p.text("│       User Prompt: (not available)")
-                            p.breakable()
-                        
-                        # Generated code
-                        if generated_code:
-                            p.text("│       Generated Code:")
-                            p.breakable()
-                            for line in generated_code.split('\n'):
-                                # Indent code lines
-                                p.text(f"│         {line}")
-                                p.breakable()
-                        else:
-                            p.text("│       Generated Code: (empty)")
-                            p.breakable()
-                        
-                        # Add separator between calls (except last)
-                        if idx < len(llm_calls_list):
-                            p.text("│")
-                            p.breakable()
-                
-                # Add separator between runs (except last)
-                if run_num != sorted_runs[-1][0]:
-                    p.text("├──────────────────────────────────────────────────────────┤")
-                    p.breakable()
-        
-        p.text("└──────────────────────────────────────────────────────────┘")
+    total_runs: int  # Number of runs in this session
+    total_input_tokens: int  # Sum across all runs
+    total_output_tokens: int  # Sum across all runs
+    total_tokens: int  # Sum across all runs
+    total_llm_calls: int  # Sum across all runs
+    total_nodes_executed: int  # Sum across all runs
+    total_duration_seconds: float  # Sum across all runs
+    total_validation_attempts: int  # Sum across all runs
+    
+    # Run-level: Individual run breakdown
+    runs: List[RunMetadataModel]  # Ordered by run_number
 

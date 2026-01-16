@@ -26,7 +26,10 @@ from .agent import (
     AgentRunResponse,
     AgentAcceptRequest,
     AgentAcceptResponse,
-    AgentObservabilityResponse,
+    AgentLogsModel,
+    AgentNodeMetricsModel,
+    RunMetadataModel,
+    AgentSessionMetadataModel,
 )
 
 __all__ = [
@@ -54,5 +57,8 @@ __all__ = [
     "AgentRunResponse",
     "AgentAcceptRequest",
     "AgentAcceptResponse",
-    "AgentObservabilityResponse",
+    "AgentLogsModel",
+    "AgentNodeMetricsModel",
+    "RunMetadataModel",
+    "AgentSessionMetadataModel",
 ]

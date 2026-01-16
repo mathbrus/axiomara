@@ -15,7 +15,15 @@ from agent.enums import AgentScenario, AgentStatus
 from agent.graph import create_agent_graph
 from agent.metrics import aggregate_run_metrics
 from agent.state import AgentState
+from shared.logging.config import (
+    LOCAL_AGENT_LOGS_FILE_PATH,
+    OBJECT_STORE_AGENT_LOGS_FILE_PATH,
+)
+from shared.logging.event_logger import EventLogger
+from shared.logging.logs import LogKey
 from shared.logging.setup import setup_logging
+from shared.logging.utils import prepare_agent_logging
+from shared.minio.operations import upload_file
 
 # Load configuration
 config = AgentConfig()
@@ -102,6 +110,23 @@ def run_agent_request(request: InternalAgentRunRequest):
     ------
         HTTPException: If run fails unexpectedly.
     """
+    # Setup logging for this session
+    event_logger = EventLogger(logger)
+    logs_handler = prepare_agent_logging(request.session_id, logger)
+    
+    # Attach handler to observability logger (following trials pattern)
+    observability_logger = logging.getLogger("agent.observability")
+    observability_logger.addHandler(logs_handler)
+    
+    # Log run start
+    started_at_iso = datetime.now(timezone.utc).isoformat()
+    event_logger.log(
+        LogKey.AGENT_RUN_START,
+        session_id=request.session_id,
+        run_number=request.run_number,
+        started_at_iso=started_at_iso
+    )
+    
     # Create ephemeral AgentState from request
     ephemeral_state: AgentState = {
         "scenario": request.scenario,
@@ -126,7 +151,7 @@ def run_agent_request(request: InternalAgentRunRequest):
         "node_executions": [],
         "llm_calls": [],
         "run_metrics": {},
-        "run_started_at": datetime.now(timezone.utc).isoformat(),
+        "run_started_at": started_at_iso,
     }
 
     # Run through LangGraph
@@ -137,26 +162,66 @@ def run_agent_request(request: InternalAgentRunRequest):
         run_metrics = aggregate_run_metrics(final_state)
         final_state["run_metrics"] = run_metrics
 
-        # Prepare agent run metadata for persistence
+        # Log run complete with metrics
+        completed_at_iso = datetime.now(timezone.utc).isoformat()
+        event_logger.log(
+            LogKey.AGENT_RUN_COMPLETE,
+            session_id=final_state["session_id"],
+            run_number=final_state["run_number"],
+            started_at_iso=final_state["run_started_at"],
+            completed_at_iso=completed_at_iso,
+            duration_seconds=run_metrics.get("total_duration_seconds", 0),
+            nodes_executed=run_metrics.get("nodes_executed", 0),
+            llm_calls=run_metrics.get("total_llm_calls", 0),
+            input_tokens=run_metrics.get("total_input_tokens", 0),
+            output_tokens=run_metrics.get("total_output_tokens", 0),
+            total_tokens=run_metrics.get("total_tokens", 0),
+            validation_attempts=run_metrics.get("validation_attempts", 0)
+        )
+
+        # Persist logs to MinIO
+        try:
+            upload_file(
+                local_path=LOCAL_AGENT_LOGS_FILE_PATH.format(session_id=final_state["session_id"]),
+                destination_path=OBJECT_STORE_AGENT_LOGS_FILE_PATH.format(
+                    session_id=final_state["session_id"]
+                ),
+            )
+        except Exception as e:
+            logger.warning(f"Failed to persist agent logs for session {final_state['session_id']}: {e}")
+
         agent_run_metadata = {
             "run_number": final_state["run_number"],
             "started_at": final_state["run_started_at"],
-            "completed_at": datetime.now(timezone.utc).isoformat(),
+            "completed_at": completed_at_iso,
             "duration_seconds": run_metrics.get("total_duration_seconds"),
             "node_executions": final_state.get("node_executions", []),
             "llm_calls": final_state.get("llm_calls", []),
             "aggregate_metrics": run_metrics
         }
 
-        return InternalAgentRunResponse(
+        response = InternalAgentRunResponse(
             final_code=final_state["final_code"],
             status=final_state["status"],
             error_message=final_state.get("error_message"),
             agent_run_metadata=agent_run_metadata
         )
 
+        # Cleanup: Remove and close the log handler from all loggers
+        logger.removeHandler(logs_handler)
+        observability_logger.removeHandler(logs_handler)
+        logs_handler.close()
+
+        return response
+
     except Exception as e:
         logger.exception(f"Error running agent: {e}")
+        
+        # Cleanup: Remove and close the log handler from all loggers
+        logger.removeHandler(logs_handler)
+        observability_logger.removeHandler(logs_handler)
+        logs_handler.close()
+        
         return InternalAgentRunResponse(
             final_code=None,
             status=AgentStatus.FAILED,

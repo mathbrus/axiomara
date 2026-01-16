@@ -62,7 +62,6 @@ class AgentSessionDataHandler:
                 - stack_trace: Error stacktrace (optional)
                 - metrics: Trial metrics dict (optional, will be converted to JSON)
                 - trial_id: Trial ID (optional)
-                - agent_metadata_by_run: Agent metadata dict (optional, will be converted to JSON)
                 - created_at: Creation timestamp (will be set if not provided)
                 - updated_at: Update timestamp (will be set if not provided)
 
@@ -81,11 +80,6 @@ class AgentSessionDataHandler:
 
         if "metrics" in insert_data and insert_data["metrics"] is not None:
             insert_data["metrics"] = json.dumps(insert_data["metrics"])
-
-        if "agent_metadata_by_run" in insert_data and insert_data["agent_metadata_by_run"] is not None:
-            insert_data["agent_metadata_by_run"] = json.dumps(
-                insert_data["agent_metadata_by_run"]
-            )
 
         # Set timestamps if not provided
         if "created_at" not in insert_data:
@@ -128,11 +122,6 @@ class AgentSessionDataHandler:
 
         if "metrics" in update_data and update_data["metrics"] is not None:
             update_data["metrics"] = json.dumps(update_data["metrics"])
-
-        if "agent_metadata_by_run" in update_data and update_data["agent_metadata_by_run"] is not None:
-            update_data["agent_metadata_by_run"] = json.dumps(
-                update_data["agent_metadata_by_run"]
-            )
 
         # Always update the updated_at timestamp
         update_data["updated_at"] = int_timestamp_to_datetime(
@@ -180,10 +169,5 @@ class AgentSessionDataHandler:
 
         if session_dict.get("metrics"):
             session_dict["metrics"] = json.loads(session_dict["metrics"])
-
-        if session_dict.get("agent_metadata_by_run"):
-            session_dict["agent_metadata_by_run"] = json.loads(
-                session_dict["agent_metadata_by_run"]
-            )
 
         return session_dict

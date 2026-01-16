@@ -6,26 +6,36 @@ This module contains all endpoints related to agent operations.
 import json
 import logging
 import os
+from dataclasses import asdict
 from typing import List
 
 import requests
 from fastapi import APIRouter, HTTPException
+from minio.error import S3Error
 from sqlalchemy.exc import OperationalError
 
-from api.agent.requests_models import AgentRunRequest, AgentAcceptRequest
+from api.agent.requests_models import AgentAcceptRequest, AgentRunRequest
 from api.agent.response_models import (
-    AgentRunResponse,
     AgentAcceptResponse,
-    AgentObservabilityResponse,
+    AgentLogsModel,
+    AgentNodeMetricsModel,
+    AgentRunResponse,
+    AgentSessionMetadataModel,
+    RunMetadataModel,
 )
 from api.agent.session_manager import SessionManager
-from dataclasses import asdict
 from api.agent.utils import (
-    aggregate_session_metrics,
-    get_strategy_code_from_trial_id,
-    get_stack_trace_from_trial_id,
     get_metrics_from_trial_id,
+    get_stack_trace_from_trial_id,
+    get_strategy_code_from_trial_id,
 )
+from api.parsing_utils.agent import (
+    aggregate_session_metrics_from_runs,
+    parse_agent_llm_calls,
+    parse_agent_node_metrics,
+    parse_agent_runs,
+)
+from shared.minio.utils import read_agent_logs_from_object_store
 from shared.postgres.models import AgentSessionsModel
 from shared.postgres.operations import read_from_table
 from shared.postgres.table_types import TableType
@@ -36,7 +46,6 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api", tags=["agent"])
 
-# Initialize components
 session_manager = SessionManager()
 AGENT_SERVICE_URL = os.getenv("AGENT_SERVICE_URL")
 
@@ -145,15 +154,7 @@ def run_agent(request: AgentRunRequest):
             status=agent_run_result["status"],
         )
 
-        # Step 7: Store agent run metadata
-        agent_metadata_by_run = session.agent_metadata_by_run or {}
-        agent_metadata_by_run[session.number_of_runs] = agent_run_result["agent_run_metadata"]
-        session_manager.update_session(
-            session.session_id,
-            agent_metadata_by_run=agent_metadata_by_run
-        )
-
-        # Step 8: Return response to client
+        # Step 7: Return response to client
         # Note: code may be None if validation failed
         return AgentRunResponse(
             session_id=session.session_id,
@@ -218,41 +219,130 @@ def accept_agent_result(request: AgentAcceptRequest):
         )
 
 
-@router.get("/agent/observability/{session_id}", response_model=AgentObservabilityResponse)
-def get_agent_observability(session_id: str):
-    """Get observability data for an agent session.
-
-    Args
+@router.get("/agent/logs/{session_id}", response_model=AgentLogsModel)
+def get_agent_logs(session_id: str):
+    """Get agent logs for a given session.
+    
+    Args:
     ----
-        session_id: Session ID to retrieve observability for
-
-    Returns
+        session_id: The unique identifier of the agent session.
+    
+    Returns:
     -------
-        AgentObservabilityResponse: Observability data for all runs in the session
-
-    Raises
+        AgentLogsModel: Logs for the specified session.
+    
+    Raises:
     ------
-        HTTPException: If session is not found
+        HTTPException: If the logs are not found or an object store error occurs.
     """
-    session = session_manager.get_session(session_id)
-    if not session:
-        raise HTTPException(status_code=404, detail="Session not found")
+    try:
+        raw_logs = read_agent_logs_from_object_store(session_id)
+        return AgentLogsModel(logs=raw_logs)
+    except S3Error as e:
+        if e.code == "NoSuchKey":
+            message = f"Agent logs not found: {session_id}"
+            raise HTTPException(status_code=404, detail=message)
+        message = f"Failed to retrieve agent logs '{session_id}'"
+        raise HTTPException(status_code=500, detail=message)
 
-    agent_metadata_by_run = session.agent_metadata_by_run or {}
-    session_summary = aggregate_session_metrics(agent_metadata_by_run)
 
-    return AgentObservabilityResponse(
-        session_id=session_id,
-        agent_metadata_by_run=agent_metadata_by_run,
-        total_runs=session_summary["total_runs"],
-        total_input_tokens=session_summary["total_input_tokens"],
-        total_output_tokens=session_summary["total_output_tokens"],
-        total_tokens=session_summary["total_tokens"],
-        total_llm_calls=session_summary["total_llm_calls"],
-        total_nodes_executed=session_summary["total_nodes_executed"],
-        total_duration_seconds=session_summary["total_duration_seconds"],
-        total_validation_attempts=session_summary["total_validation_attempts"],
-    )
+@router.get(
+    "/agent/nodes/{session_id}", 
+    response_model=List[AgentNodeMetricsModel]
+)
+def get_agent_node_metrics(session_id: str):
+    """Get node execution metrics for an agent session.
+    
+    Args:
+    ----
+        session_id: The unique identifier of the agent session.
+    
+    Returns:
+    -------
+        List[AgentNodeMetricsModel]: Node execution metrics over time for the session.
+    """
+    try:
+        raw_logs = read_agent_logs_from_object_store(session_id)
+        parsed_metrics = parse_agent_node_metrics(raw_logs)
+        
+        metrics = []
+        for i in range(len(parsed_metrics["timestamp"])):
+            metric = AgentNodeMetricsModel(
+                timestamp=parsed_metrics["timestamp"][i],
+                nodes_executed=parsed_metrics["nodes_executed"][i],
+                total_duration_seconds=parsed_metrics["total_duration_seconds"][i],
+                validation_attempts=parsed_metrics["validation_attempts"][i],
+            )
+            metrics.append(metric)
+        
+        return metrics
+    except S3Error as e:
+        if e.code == "NoSuchKey":
+            message = f"Agent logs not found: {session_id}"
+            raise HTTPException(status_code=404, detail=message)
+        message = f"Failed to retrieve agent logs '{session_id}'"
+        raise HTTPException(status_code=500, detail=message)
+
+
+@router.get(
+    "/agent/metadata/{session_id}", 
+    response_model=AgentSessionMetadataModel
+)
+def get_agent_metadata(session_id: str):
+    """Get aggregated metadata for an agent session.
+    
+    This endpoint parses session logs to extract run-level metadata,
+    then aggregates across all runs to provide session-level totals.
+    
+    Session-level: Aggregates metrics across all runs in the session
+    Run-level: Individual run data available in the `runs` list
+    
+    Returns:
+    -------
+        AgentSessionMetadataModel: Session-level aggregated metadata including:
+        - session_id: str
+        - total_runs: int (session-level: count of runs)
+        - total_input_tokens: int (session-level: sum across all runs)
+        - total_output_tokens: int (session-level: sum across all runs)
+        - total_tokens: int (session-level: sum across all runs)
+        - total_llm_calls: int (session-level: sum across all runs)
+        - total_nodes_executed: int (session-level: sum across all runs)
+        - total_duration_seconds: float (session-level: sum across all runs)
+        - total_validation_attempts: int (session-level: sum across all runs)
+        - runs: List[RunMetadataModel]  # Run-level: per-run breakdown
+    """
+    try:
+        raw_logs = read_agent_logs_from_object_store(session_id)
+        runs = parse_agent_runs(raw_logs)  # Extract individual runs from session log
+        llm_calls_by_run = parse_agent_llm_calls(raw_logs)  # Extract LLM calls grouped by run_number
+        
+        # Aggregate across all runs using reusable function
+        aggregate_metrics = aggregate_session_metrics_from_runs(runs)
+        
+        # Convert runs to RunMetadataModel
+        run_models = [
+            RunMetadataModel(
+                run_number=r["run_number"],
+                started_at=r["started_at"],
+                completed_at=r["completed_at"],
+                duration_seconds=r["duration_seconds"],
+                aggregate_metrics=r["aggregate_metrics"],
+                llm_calls=llm_calls_by_run.get(r["run_number"]),  # Include LLM calls for this run
+            )
+            for r in runs
+        ]
+        
+        return AgentSessionMetadataModel(
+            session_id=session_id,
+            **aggregate_metrics,
+            runs=run_models
+        )
+    except S3Error as e:
+        if e.code == "NoSuchKey":
+            message = f"Agent logs not found: {session_id}"
+            raise HTTPException(status_code=404, detail=message)
+        message = f"Failed to retrieve agent logs '{session_id}'"
+        raise HTTPException(status_code=500, detail=message)
 
 
 @router.get("/agent/sessions/", response_model=List[AgentSessionsModel])
@@ -319,8 +409,6 @@ def get_session(session_id: str):
     session_dict["previous_user_instructions"] = json.dumps(session_dict["previous_user_instructions"])
     if session_dict["metrics"] is not None:
         session_dict["metrics"] = json.dumps(session_dict["metrics"])
-    if session_dict["agent_metadata_by_run"] is not None:
-        session_dict["agent_metadata_by_run"] = json.dumps(session_dict["agent_metadata_by_run"])
 
     return AgentSessionsModel(**session_dict)
 

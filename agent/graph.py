@@ -205,7 +205,7 @@ def generate_code_node(state: AgentState) -> AgentState:
     state["llm_calls"].append(llm_call_data)
 
     # Structured logging
-    log_llm_call(llm_call_data, state.get("session_id"))
+    log_llm_call(llm_call_data, state.get("session_id"), state.get("run_number"))
 
     # Remove markdown code blocks if present
     if generated_code.startswith("```python"):
@@ -292,7 +292,7 @@ def should_retry_validation(state: AgentState) -> str:
             "validation_errors": state["validation_errors"],
             "validation_attempts": state["validation_attempts"],
             "max_attempts": max_attempts
-        }, state.get("session_id"))
+        }, state.get("session_id"), state.get("run_number"))
         if state["validation_attempts"] < max_attempts:
             return ValidationDecision.RETRY
         else:

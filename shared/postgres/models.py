@@ -123,9 +123,6 @@ class AgentSessionsModel(DBModel):
     trial_id: Union[str, None] = Field(
         None, json_schema_extra={"sa": SQLAlchemyConfig(nullable=True)}
     )
-    agent_metadata_by_run: Union[str, None] = Field(
-        None, json_schema_extra={"sa": SQLAlchemyConfig(nullable=True)}
-    )  # JSON string storing agent metadata dictionary
     created_at: datetime = Field(...)
     updated_at: datetime = Field(...)
 

@@ -30,7 +30,6 @@ class AgentSession:
         metrics: Trial metrics (for existing_strategy scenario)
         status: Session status (pending, completed, failed)
         trial_id: Trial ID (for existing_strategy scenario)
-        agent_metadata_by_run: Dictionary mapping run_number to agent run metadata
         created_at: Session creation timestamp
         updated_at: Session last update timestamp
     """
@@ -45,7 +44,6 @@ class AgentSession:
     metrics: Optional[Dict] = None
     status: str = "pending"
     trial_id: Optional[str] = None
-    agent_metadata_by_run: Dict[int, Dict[str, Any]] = field(default_factory=dict)  # Dictionary mapping run_number to agent run metadata
     created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
