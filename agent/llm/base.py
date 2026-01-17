@@ -46,7 +46,7 @@ class PolyStratLLMBase(ABC):
     
     @property
     @abstractmethod
-    def model_name(self) -> str:
+    def model_used(self) -> str:
         """Return the model name.
         
         Returns
@@ -143,7 +143,7 @@ class PolyStratLLMBase(ABC):
         
         # Store LLM call metadata (for integration with observability system)
         response._llm_call_metadata = {
-            "model": self.model_name,
+            "model": self.model_used,
             "input_tokens": token_usage.get("input_tokens", 0),
             "output_tokens": token_usage.get("output_tokens", 0),
             "total_tokens": token_usage.get("total_tokens", 0),

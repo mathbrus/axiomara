@@ -47,7 +47,7 @@ class PolyStratMockLLM(PolyStratLLMBase):
         ]
     
     @property
-    def model_name(self) -> str:
+    def model_used(self) -> str:
         """Return the model name.
         
         Returns
