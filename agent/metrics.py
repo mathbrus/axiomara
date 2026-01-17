@@ -13,7 +13,7 @@ def aggregate_run_metrics(state: Dict[str, Any]) -> Dict[str, Any]:
 
     Args
     ----
-        state: AgentState with node_executions and llm_calls
+        state: AgentRunState with node_executions and llm_calls
 
     Returns
     -------

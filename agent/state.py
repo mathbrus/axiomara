@@ -1,7 +1,7 @@
-"""Agent state definitions.
+"""Agent run state definitions.
 
-This module defines the TypedDict for AgentState, which represents the
-ephemeral state for a single agent run.
+This module defines the TypedDict for AgentRunState, which represents the
+run state for a single agent execution.
 """
 
 from typing import TypedDict, List, Optional, Dict, Any, Literal
@@ -9,17 +9,19 @@ from typing import TypedDict, List, Optional, Dict, Any, Literal
 from agent.enums import AgentScenario, AgentStatus
 
 
-class AgentState(TypedDict):
-    """Ephemeral state for a single agent run.
+class AgentRunState(TypedDict):
+    """Run state for a single agent execution.
 
     This state is created from the backend's persistent AgentSession at the start
     of each run and discarded after the run completes. It contains:
-    - Input context from the persistent session
-    - Processing-specific fields (code validation attempts, code validation errors, intermediate results)
-    - Output results that will be persisted back to the session
+    - Session context (copied from AgentSession, read-only during run)
+    - Run processing state (temporary, not persisted)
+    - Run results (persisted back to AgentSession after run)
+    - Run observability (logged to files, not persisted to session)
 
-    Observability fields track execution metrics during the run and are persisted
-    to the session after completion.
+    Note: This is run-scoped state, not session-scoped. The session state
+    (AgentSession) persists across multiple runs, while this run state is
+    created fresh for each execution.
     """
 
     # Scenario

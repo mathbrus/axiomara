@@ -15,7 +15,7 @@ from agent.config_parser import AgentConfig
 from agent.enums import AgentScenario, AgentStatus
 from agent.graph import create_agent_graph
 from agent.metrics import aggregate_run_metrics
-from agent.state import AgentState
+from agent.state import AgentRunState
 from shared.logging.config import (
     LOCAL_AGENT_LOGS_FILE_PATH,
     OBJECT_STORE_AGENT_LOGS_FILE_PATH,
@@ -96,7 +96,7 @@ def run_agent_request(request: InternalAgentRunRequest):
     """Internal endpoint for running agent requests.
 
     This is called by the backend API. The agent service:
-    1. Creates ephemeral AgentState from request
+    1. Creates run state (AgentRunState) from request
     2. Runs through LangGraph
     3. Returns results (no session management)
 
@@ -131,8 +131,9 @@ def run_agent_request(request: InternalAgentRunRequest):
         llm_config_json=llm_config_json
     )
     
-    # Create ephemeral AgentState from request
-    ephemeral_state: AgentState = {
+    # Create run state from request
+    # This state is run-scoped: created at start of run, discarded after completion
+    run_state: AgentRunState = {
         "scenario": request.scenario,
         "session_id": request.session_id,
         "run_number": request.run_number,
@@ -144,15 +145,16 @@ def run_agent_request(request: InternalAgentRunRequest):
         "previous_codes": request.previous_codes,
         "previous_user_instructions": request.previous_user_instructions,
         "llm_config": request.llm_config,
-        # Initialize ephemeral run fields
+        # Initialize run processing fields (temporary, not persisted)
         "assembled_context": None,
         "generated_code": None,
         "code_validation_errors": [],
         "code_validation_attempts": 0,
+        # Initialize run result fields (will be persisted back to AgentSession)
         "final_code": None,
         "status": AgentStatus.PENDING,
         "error_message": None,
-        # Initialize observability fields
+        # Initialize observability fields (logged to files, not persisted to session)
         "node_executions": [],
         "llm_calls": [],
         "run_metrics": {},
@@ -161,19 +163,19 @@ def run_agent_request(request: InternalAgentRunRequest):
 
     # Run through LangGraph
     try:
-        final_state = agent_graph.invoke(ephemeral_state)
+        final_run_state = agent_graph.invoke(run_state)
 
         # Aggregate metrics
-        run_metrics = aggregate_run_metrics(final_state)
-        final_state["run_metrics"] = run_metrics
+        run_metrics = aggregate_run_metrics(final_run_state)
+        final_run_state["run_metrics"] = run_metrics
 
         # Log run complete with metrics
         completed_at_iso = datetime.now(timezone.utc).isoformat()
         event_logger.log(
             LogKey.AGENT_RUN_COMPLETE,
-            session_id=final_state["session_id"],
-            run_number=final_state["run_number"],
-            started_at_iso=final_state["run_started_at"],
+            session_id=final_run_state["session_id"],
+            run_number=final_run_state["run_number"],
+            started_at_iso=final_run_state["run_started_at"],
             completed_at_iso=completed_at_iso,
             duration_seconds=run_metrics.get("total_duration_seconds", 0),
             nodes_executed=run_metrics.get("nodes_executed", 0),
@@ -187,28 +189,28 @@ def run_agent_request(request: InternalAgentRunRequest):
         # Persist logs to MinIO
         try:
             upload_file(
-                local_path=LOCAL_AGENT_LOGS_FILE_PATH.format(session_id=final_state["session_id"]),
+                local_path=LOCAL_AGENT_LOGS_FILE_PATH.format(session_id=final_run_state["session_id"]),
                 destination_path=OBJECT_STORE_AGENT_LOGS_FILE_PATH.format(
-                    session_id=final_state["session_id"]
+                    session_id=final_run_state["session_id"]
                 ),
             )
         except Exception as e:
-            logger.warning(f"Failed to persist agent logs for session {final_state['session_id']}: {e}")
+            logger.warning(f"Failed to persist agent logs for session {final_run_state['session_id']}: {e}")
 
         agent_run_metadata = {
-            "run_number": final_state["run_number"],
-            "started_at": final_state["run_started_at"],
+            "run_number": final_run_state["run_number"],
+            "started_at": final_run_state["run_started_at"],
             "completed_at": completed_at_iso,
             "duration_seconds": run_metrics.get("total_duration_seconds"),
-            "node_executions": final_state.get("node_executions", []),
-            "llm_calls": final_state.get("llm_calls", []),
+            "node_executions": final_run_state.get("node_executions", []),
+            "llm_calls": final_run_state.get("llm_calls", []),
             "aggregate_metrics": run_metrics
         }
 
         response = InternalAgentRunResponse(
-            final_code=final_state["final_code"],
-            status=final_state["status"],
-            error_message=final_state.get("error_message"),
+            final_code=final_run_state["final_code"],
+            status=final_run_state["status"],
+            error_message=final_run_state.get("error_message"),
             agent_run_metadata=agent_run_metadata
         )
 

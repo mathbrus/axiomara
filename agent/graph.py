@@ -15,7 +15,7 @@ from agent.prompts.strategy_coding import (
     SCENARIO_INSTRUCTION_EXISTING_STRATEGY,
     CODE_VALIDATION_ERROR_TEMPLATE,
 )
-from agent.state import AgentState
+from agent.state import AgentRunState
 from agent.utils.codebase import load_codebase_context, _escape_code_for_template
 from agent.utils.formatting import format_metrics
 from agent.utils.validation import (
@@ -28,16 +28,16 @@ config = AgentConfig()
 
 # Keeping preprocessing nodes as part of the graph for observability
 @track_node_execution("validate_context")
-def validate_context_node(state: AgentState) -> AgentState:
+def validate_context_node(state: AgentRunState) -> AgentRunState:
     """Validate that the context combination is valid for the explicit scenario.
 
     Args:
     ----
-        state: AgentState with scenario and context fields
+        state: AgentRunState with scenario and context fields
 
     Returns:
     -------
-        AgentState with status="failed" and error_message if validation fails,
+        AgentRunState with status="failed" and error_message if validation fails,
         otherwise unchanged state
 
     """
@@ -99,16 +99,16 @@ def validate_context_node(state: AgentState) -> AgentState:
 
 # Keeping preprocessing nodes as part of the graph for observability
 @track_node_execution("assemble_context")
-def assemble_context_node(state: AgentState) -> AgentState:
+def assemble_context_node(state: AgentRunState) -> AgentRunState:
     """Assemble all context into a formatted prompt.
 
     Args:
     ----
-        state: AgentState with context fields
+        state: AgentRunState with context fields
 
     Returns:
     -------
-        AgentState with assembled_context field populated
+        AgentRunState with assembled_context field populated
 
     """
     context_parts = []
@@ -156,16 +156,16 @@ def assemble_context_node(state: AgentState) -> AgentState:
 
 
 @track_node_execution("generate_code")
-def generate_code_node(state: AgentState) -> AgentState:
+def generate_code_node(state: AgentRunState) -> AgentRunState:
     """Generate or modify strategy code.
 
     Args:
     ----
-        state: AgentState with assembled_context and scenario
+        state: AgentRunState with assembled_context and scenario
 
     Returns:
     -------
-        AgentState with generated_code populated
+        AgentRunState with generated_code populated
 
     """
     # Get LLM config from state
@@ -232,16 +232,16 @@ def generate_code_node(state: AgentState) -> AgentState:
 
 
 @track_node_execution("validate_code")
-def validate_code_node(state: AgentState) -> AgentState:
+def validate_code_node(state: AgentRunState) -> AgentRunState:
     """Validate the generated code.
 
     Args:
     ----
-        state: AgentState with generated_code
+        state: AgentRunState with generated_code
 
     Returns:
     -------
-        AgentState with code_validation_errors and code_validation_attempts updated,
+        AgentRunState with code_validation_errors and code_validation_attempts updated,
         and final_code/status set if validation passes
 
     """
@@ -282,12 +282,12 @@ def validate_code_node(state: AgentState) -> AgentState:
     return state
 
 
-def should_retry_code_validation(state: AgentState) -> str:
+def should_retry_code_validation(state: AgentRunState) -> str:
     """Determine if code validation should be retried.
 
     Args:
     ----
-        state: AgentState with code_validation_errors and code_validation_attempts
+        state: AgentRunState with code_validation_errors and code_validation_attempts
 
     Returns:
     -------
@@ -311,16 +311,16 @@ def should_retry_code_validation(state: AgentState) -> str:
 
 
 @track_node_execution("handle_code_validation_failure")
-def handle_code_validation_failure_node(state: AgentState) -> AgentState:
+def handle_code_validation_failure_node(state: AgentRunState) -> AgentRunState:
     """Handle code validation failures by updating context with errors.
 
     Args:
     ----
-        state: AgentState with code_validation_errors and code_validation_attempts
+        state: AgentRunState with code_validation_errors and code_validation_attempts
 
     Returns:
     -------
-        AgentState with assembled_context updated with error information
+        AgentRunState with assembled_context updated with error information
 
     """
     errors = state["code_validation_errors"]
@@ -337,16 +337,16 @@ def handle_code_validation_failure_node(state: AgentState) -> AgentState:
 
 
 @track_node_execution("handle_max_attempts")
-def handle_max_attempts_node(state: AgentState) -> AgentState:
+def handle_max_attempts_node(state: AgentRunState) -> AgentRunState:
     """Handle case when maximum code validation attempts have been reached.
 
     Args:
     ----
-        state: AgentState with code_validation_errors and code_validation_attempts
+        state: AgentRunState with code_validation_errors and code_validation_attempts
 
     Returns:
     -------
-        AgentState with status set to FAILED, error_message populated,
+        AgentRunState with status set to FAILED, error_message populated,
         and final_code set to the last generated code (for debugging)
 
     """
@@ -376,7 +376,7 @@ def create_agent_graph():
         Compiled LangGraph workflow
 
     """
-    workflow = StateGraph(AgentState)
+    workflow = StateGraph(AgentRunState)
 
     # Add nodes
     workflow.add_node("validate_context", validate_context_node)

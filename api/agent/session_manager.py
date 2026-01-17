@@ -13,10 +13,11 @@ from api.agent.data_handler import AgentSessionDataHandler
 
 @dataclass
 class AgentSession:
-    """Persistent session state - single source of truth.
+    """Agent session state - persistent across multiple runs.
 
-    This is stored in the backend and persists across multiple agent runs.
-    Ephemeral AgentState is created from this at the start of each run.
+    This is the persistent session state stored in the backend database.
+    It survives across multiple agent runs. At the start of each run,
+    a temporary AgentRunState is created from this session state.
 
     Attributes
     ----------
@@ -49,9 +50,11 @@ class AgentSession:
 
 
 class SessionManager:
-    """Manages persistent agent sessions in the backend.
+    """Manages persistent agent session state in the backend.
 
-    This is the single source of truth for session state.
+    This is the single source of truth for agent session state.
+    Session state persists across multiple runs, while run state
+    (AgentRunState) is temporary and created fresh for each execution.
     """
 
     def __init__(self):

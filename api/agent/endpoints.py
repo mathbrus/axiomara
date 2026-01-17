@@ -59,13 +59,13 @@ def run_agent(request: AgentRunRequest):
     """Run a single iteration of the agent.
 
     State Flow:
-    1. Load/create persistent AgentSession in backend
+    1. Load/create persistent AgentSession (session state) in backend
     2. Get trial-related information (only for existing_strategy scenario)
     3. Update session with request inputs
-    4. Create ephemeral AgentState from session + request
+    4. Create run state (AgentRunState) from session + request
     5. Call Agent Service internal API to run
     6. Extract results and update session
-    7. Store observability data
+    7. Store observability data (logged, not persisted to session)
     8. Return response to client
 
     Args
@@ -113,9 +113,10 @@ def run_agent(request: AgentRunRequest):
         metrics=metrics if metrics else session.metrics,
     )
 
-    # Step 4: Create ephemeral AgentState from persistent session + request
-    # This state will be sent to agent service and discarded after run
-    ephemeral_state = {
+    # Step 4: Create run state from persistent session + request
+    # This run state is temporary: created at start of run, discarded after completion
+    # It contains session context (copied), run processing state, and observability data
+    run_state = {
         "scenario": request.scenario,
         "session_id": session.session_id,
         "run_number": session.number_of_runs,
@@ -133,8 +134,8 @@ def run_agent(request: AgentRunRequest):
     try:
         response = requests.post(
             f"{AGENT_SERVICE_URL}/internal/run",
-            json=ephemeral_state,
-            timeout=300.0  # Long timeout for LLM processing
+            json=run_state,
+            timeout=300.0 
         )
         response.raise_for_status()
         agent_run_result = response.json()
@@ -156,11 +157,10 @@ def run_agent(request: AgentRunRequest):
         )
 
         # Step 7: Return response to client
-        # Note: code may be None if validation failed
         return AgentRunResponse(
             session_id=session.session_id,
             run_number=session.number_of_runs,
-            code=agent_run_result.get("final_code"),  # May be None if validation failed
+            code=agent_run_result.get("final_code"),
             status=agent_run_result["status"],
             error_message=agent_run_result.get("error_message"),
         )
@@ -199,10 +199,9 @@ def accept_agent_result(request: AgentAcceptRequest):
     if not session.current_code:
         raise HTTPException(status_code=400, detail="No code to accept")
 
-    # Call strategy insertion endpoint (internal to backend)
     try:
         response = requests.post(
-            "http://localhost:8000/api/strategies/",  # Internal call
+            "http://localhost:8000/api/strategies/",
             json={"raw_code": session.current_code},
             timeout=30.0
         )
