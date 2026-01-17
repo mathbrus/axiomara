@@ -40,11 +40,13 @@ class Client:
         self._session = requests.Session()
 
         # Initialize resource clients
+        from .resources.agent import AgentClient
         from .resources.experiments import ExperimentsClient
         from .resources.market_data import MarketDataClient
         from .resources.strategies import StrategiesClient
         from .resources.trials import TrialsClient
 
+        self.agent = AgentClient(self._session, self.base_url, self.timeout)
         self.experiments = ExperimentsClient(self._session, self.base_url, self.timeout)
         self.market_data = MarketDataClient(self._session, self.base_url, self.timeout)
         self.strategies = StrategiesClient(self._session, self.base_url, self.timeout)

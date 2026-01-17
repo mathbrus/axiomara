@@ -32,6 +32,7 @@ class ExperimentsModel(BaseModel):
 
     id: str = Field(...)
     strategy_name: str = Field(...)
+    strategy_version: str = Field(...)
     num_trials: int = Field(...)
     created_at: datetime = Field(...)
     completed_at: Optional[datetime] = Field(None)
@@ -61,3 +62,24 @@ class StrategiesModel(BaseModel):
     description: Optional[str] = Field(...)
     created_at: datetime = Field(...)
     parameters: str = Field(...)
+
+
+class AgentSessionsModel(BaseModel):
+    """Model for the agent_sessions table."""
+
+    id: str = Field(...)
+    status: str = Field(...)
+    number_of_runs: int = Field(...)
+    current_code: Optional[str] = Field(None)
+    previous_codes: str = Field(
+        ...
+    )  # JSON string storing list of previous code versions
+    previous_user_instructions: str = Field(
+        ...
+    )  # JSON string storing list of previous user instructions
+    investment_committee_instructions: Optional[str] = Field(None)
+    stack_trace: Optional[str] = Field(None)
+    metrics: Optional[str] = Field(None)  # JSON string storing trial metrics
+    trial_id: Optional[str] = Field(None)
+    created_at: datetime = Field(...)
+    updated_at: datetime = Field(...)

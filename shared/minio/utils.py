@@ -4,6 +4,7 @@ import tempfile
 from shared.logging.config import (
     OBJECT_STORE_TRIAL_LOGS_FILE_PATH,
     OBJECT_STORE_TRIAL_TRACEBACK_FILE_PATH,
+    OBJECT_STORE_AGENT_LOGS_FILE_PATH,
 )
 from shared.minio.operations import download_file
 
@@ -97,5 +98,25 @@ def read_trial_traceback_from_object_store(trial_id: str) -> str:
 
     with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=True) as temp_file:
         download_file(traceback_file_path, temp_file.name)
+        with open(temp_file.name, "r") as file:
+            return file.read()
+
+
+def read_agent_logs_from_object_store(session_id: str) -> str:
+    """Read agent logs from the object store.
+
+    Args:
+    ----
+        session_id: The unique identifier of the agent session.
+
+    Returns:
+    -------
+        The agent logs.
+
+    """
+    logs_file_path = OBJECT_STORE_AGENT_LOGS_FILE_PATH.format(session_id=session_id)
+
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=True) as temp_file:
+        download_file(logs_file_path, temp_file.name)
         with open(temp_file.name, "r") as file:
             return file.read()

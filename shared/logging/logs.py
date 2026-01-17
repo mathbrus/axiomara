@@ -89,6 +89,8 @@ class LogKey(Enum):
     REBALANCER_NEW_TRANSFER = "REBALANCER_NEW_TRANSFER"
     TRIAL_PERFORMANCE_METRICS = "TRIAL_PERFORMANCE_METRICS"
     TRIAL_OPERATIONS_METRICS = "TRIAL_OPERATIONS_METRICS"
+    AGENT_RUN_START = "AGENT_RUN_START"
+    AGENT_RUN_COMPLETE = "AGENT_RUN_COMPLETE"
 
 
 LOG_MESSAGES = {
@@ -337,5 +339,15 @@ LOG_MESSAGES = {
         "message": "{timestamp};{total_filled_orders};"
         "{total_completed_transfers};"
         "{total_fees_paid}",
+    },
+    LogKey.AGENT_RUN_START: {
+        "level": logging.INFO,
+        "message": "{session_id};{run_number};{started_at_iso};{llm_config_json}",
+    },
+    LogKey.AGENT_RUN_COMPLETE: {
+        "level": logging.INFO,
+        "message": "{session_id};{run_number};{started_at_iso};{completed_at_iso};"
+        "{duration_seconds};{nodes_executed};{llm_calls};{input_tokens};"
+        "{output_tokens};{total_tokens};{code_validation_attempts}",
     },
 }

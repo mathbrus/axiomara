@@ -21,6 +21,17 @@ from .trials import (
     TrialPerformanceModel,
     TrialTracebackModel,
 )
+from .agent import (
+    AgentRunRequest,
+    AgentRunResponse,
+    AgentAcceptRequest,
+    AgentAcceptResponse,
+    AgentLogsModel,
+    AgentNodeMetricsModel,
+    RunMetadataModel,
+    AgentSessionMetadataModel,
+    LLMRunConfig,
+)
 
 __all__ = [
     # Shared models
@@ -42,4 +53,14 @@ __all__ = [
     "TrialOperationsModel",
     "TrialLogsModel",
     "TrialTracebackModel",
+    # Agent
+    "AgentRunRequest",
+    "AgentRunResponse",
+    "AgentAcceptRequest",
+    "AgentAcceptResponse",
+    "AgentLogsModel",
+    "AgentNodeMetricsModel",
+    "RunMetadataModel",
+    "AgentSessionMetadataModel",
+    "LLMRunConfig",
 ]

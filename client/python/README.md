@@ -125,6 +125,18 @@ Access via `client.trials`:
 - **`get_logs(trial_id: str) -> TrialLogsModel`**: Get logs for a trial
 - **`get_traceback(trial_id: str) -> Optional[TrialTracebackModel]`**: Get traceback for a trial (returns `None` if no traceback exists)
 
+### Agent
+
+Access via `client.agent`:
+
+- **`run(request: AgentRunRequest, timeout: int = 300) -> AgentRunResponse`**: Run a single iteration of the agent
+- **`accept(request: AgentAcceptRequest) -> AgentAcceptResponse`**: Accept the agent's result and save it as a strategy
+- **`get_logs(session_id: str) -> AgentLogsModel`**: Get agent logs for a given session
+- **`get_node_metrics(session_id: str) -> List[AgentNodeMetricsModel]`**: Get node execution metrics for an agent session
+- **`get_metadata(session_id: str) -> AgentSessionMetadataModel`**: Get aggregated metadata for an agent session
+- **`list_sessions() -> List[AgentSessionsModel]`**: List all agent sessions
+- **`get_session(session_id: str) -> AgentSessionsModel`**: Get a specific agent session
+
 ## Models
 
 All Pydantic models are included in the package (self-contained). You can import commonly used models directly:
@@ -162,6 +174,11 @@ from deepalpharesearch_client.models import (
     TrialOperationsModel,
     TrialLogsModel,
     TrialTracebackModel,
+    # Agent
+    AgentLogsModel,
+    AgentNodeMetricsModel,
+    RunMetadataModel,
+    AgentSessionMetadataModel,
 )
 ```
 
@@ -229,6 +246,25 @@ trials = client.trials.list(experiment_id="exp_123")
 
 # Get trial performance metrics
 performance = client.trials.get_performance_metrics(trial_id="trial_456")
+
+# Agent operations
+# Run an agent
+from deepalpharesearch_client.models.agent import AgentRunRequest
+run_request = AgentRunRequest(
+    scenario="new_strategy",
+    user_instructions="Create a simple moving average strategy",
+    investment_committee_instructions="Focus on risk management"
+)
+run_result = client.agent.run(run_request)
+
+# Get agent logs
+logs = client.agent.get_logs(session_id=run_result.session_id)
+
+# Get node metrics
+node_metrics = client.agent.get_node_metrics(session_id=run_result.session_id)
+
+# Get session metadata
+metadata = client.agent.get_metadata(session_id=run_result.session_id)
 ```
 
 ## Requirements
