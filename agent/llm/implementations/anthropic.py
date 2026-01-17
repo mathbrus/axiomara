@@ -43,10 +43,10 @@ class PolyStratChatAnthropic(ChatAnthropic, PolyStratLLMBase):
             )
         
         # Initialize ChatAnthropic parent with config values
+        # API key is read from ANTHROPIC_API_KEY environment variable by LangChain
         super().__init__(
             model=config.model,
             temperature=config.temperature,
-            anthropic_api_key=config.api_key,
         )
         self._config = config
     

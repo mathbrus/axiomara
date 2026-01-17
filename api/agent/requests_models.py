@@ -5,7 +5,22 @@ requests related to agent operations.
 """
 
 from pydantic import BaseModel, Field, model_validator
-from typing import Optional, Dict, Any, Literal
+from typing import Optional, Dict, Any, Literal, List
+
+
+class LLMRunConfig(BaseModel):
+    """LLM configuration for a specific agent run.
+    
+    Attributes
+    ----------
+        model: Model name (e.g., 'gpt-5-nano', 'mock-model')
+        temperature: Temperature setting (0.0 to 2.0)
+        responses: Optional list of predefined responses for mock LLM
+    """
+    
+    model: str = Field(..., description="Model name (e.g., 'gpt-5-nano', 'mock-model')")
+    temperature: float = Field(0.2, ge=0.0, le=2.0, description="Temperature setting")
+    responses: Optional[List[str]] = Field(None, description="Mock LLM responses (for testing)")
 
 
 class AgentRunRequest(BaseModel):
@@ -46,6 +61,11 @@ class AgentRunRequest(BaseModel):
     trial_id: Optional[str] = Field(
         None,
         description="Trial ID (required for existing_strategy scenario)"
+    )
+
+    llm_config: LLMRunConfig = Field(
+        ...,
+        description="LLM configuration for this run (model, temperature, and optional responses)."
     )
 
     @model_validator(mode='after')

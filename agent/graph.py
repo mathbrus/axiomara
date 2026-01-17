@@ -3,7 +3,7 @@ import ast
 from langchain_core.prompts import ChatPromptTemplate
 from langgraph.graph import StateGraph, END
 
-from agent.config_parser import AgentConfig
+from agent.config_parser import AgentConfig, LLMConfigValidator
 from agent.enums import AgentScenario, AgentStatus, ValidationDecision
 from agent.llm.factory import create_llm_from_config
 from agent.observability.logging import log_llm_call, log_validation_error
@@ -168,7 +168,16 @@ def generate_code_node(state: AgentState) -> AgentState:
         AgentState with generated_code populated
 
     """
-    llm = create_llm_from_config(config.llm_config, config.llm_config.responses)
+    # Get LLM config from state
+    llm_config_dict = state.get("llm_config")
+    if not llm_config_dict:
+        raise ValueError("llm_config is required in state for agent run")
+    
+    # Validate and create LLMConfig
+    llm_config = LLMConfigValidator.validate(llm_config_dict)
+    
+    # Create LLM instance
+    llm = create_llm_from_config(llm_config, llm_config.responses)
 
     # Load codebase context (actual code files)
     codebase_context = load_codebase_context()

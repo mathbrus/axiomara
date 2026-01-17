@@ -37,6 +37,7 @@ class AgentState(TypedDict):
     metrics: Optional[Dict[str, Any]]
     previous_codes: List[str]
     previous_user_instructions: List[str]
+    llm_config: Optional[Dict[str, Any]]
 
     # Processing state
     assembled_context: Optional[str]

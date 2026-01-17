@@ -43,11 +43,10 @@ class PolyStratChatOpenAI(ChatOpenAI, PolyStratLLMBase):
             )
         
         # Initialize ChatOpenAI parent with config values
+        # API key is read from OPENAI_API_KEY environment variable by LangChain
         super().__init__(
             model=config.model,
             temperature=config.temperature,
-            openai_api_key=config.api_key,
-            base_url=config.base_url,
         )
         self._config = config
     

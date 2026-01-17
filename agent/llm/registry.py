@@ -33,3 +33,24 @@ def get_supported_models(vendor: LLMVendor) -> list[str]:
     """
     return SUPPORTED_MODELS.get(vendor, [])
 
+
+def get_vendor_from_model(model: str) -> LLMVendor:
+    """Get vendor for a given model name.
+    
+    Args
+    ----
+        model: Model name
+        
+    Returns
+    -------
+        LLMVendor for the model
+        
+    Raises
+    ------
+        ValueError: If model is not found in any vendor's supported models
+    """
+    for vendor, models in SUPPORTED_MODELS.items():
+        if model in models:
+            return vendor
+    raise ValueError(f"Model '{model}' not found in any vendor's supported models")
+

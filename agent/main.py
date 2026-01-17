@@ -68,6 +68,7 @@ class InternalAgentRunRequest(BaseModel):
     metrics: Optional[Dict[str, Any]] = None
     previous_codes: List[str] = []
     previous_user_instructions: List[str] = []
+    llm_config: Optional[Dict[str, Any]] = None
 
 
 class InternalAgentRunResponse(BaseModel):
@@ -139,6 +140,7 @@ def run_agent_request(request: InternalAgentRunRequest):
         "metrics": request.metrics,
         "previous_codes": request.previous_codes,
         "previous_user_instructions": request.previous_user_instructions,
+        "llm_config": request.llm_config,
         # Initialize ephemeral run fields
         "assembled_context": None,
         "generated_code": None,

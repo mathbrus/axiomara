@@ -30,6 +30,7 @@ from .agent import (
     AgentNodeMetricsModel,
     RunMetadataModel,
     AgentSessionMetadataModel,
+    LLMRunConfig,
 )
 
 __all__ = [
@@ -61,4 +62,5 @@ __all__ = [
     "AgentNodeMetricsModel",
     "RunMetadataModel",
     "AgentSessionMetadataModel",
+    "LLMRunConfig",
 ]

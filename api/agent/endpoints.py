@@ -126,6 +126,7 @@ def run_agent(request: AgentRunRequest):
         "previous_codes": session.previous_codes,
         "stack_trace": session.stack_trace,
         "metrics": session.metrics,
+        "llm_config": request.llm_config.model_dump(),
     }
 
     # Step 5: Call Agent Service internal API to run
