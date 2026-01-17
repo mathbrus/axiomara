@@ -14,6 +14,7 @@ def _escape_code_for_template(code: str) -> str:
     Returns:
     -------
         Code string with curly braces escaped (doubled)
+
     """
     return code.replace("{", "{{").replace("}", "}}")
 
@@ -32,27 +33,21 @@ def load_codebase_context() -> str:
     strategy_file = CODEBASE_DIR / "deepalpharesearch" / "strategy" / "strategy.py"
     strategy_content = _escape_code_for_template(strategy_file.read_text())
     context_parts.append(
-        f"## BaseStrategy and BaseStrategyParameters\n```python\n{strategy_content}\n```"
+        f"## BaseStrategy + BaseStrategyParameters\n```python\n{strategy_content}\n```"
     )
 
     # Trading modules
     order_file = CODEBASE_DIR / "deepalpharesearch" / "trading" / "order.py"
     order_content = _escape_code_for_template(order_file.read_text())
-    context_parts.append(
-        f"## Order Classes\n```python\n{order_content}\n```"
-    )
+    context_parts.append(f"## Order Classes\n```python\n{order_content}\n```")
 
     signal_file = CODEBASE_DIR / "deepalpharesearch" / "trading" / "signal.py"
     signal_content = _escape_code_for_template(signal_file.read_text())
-    context_parts.append(
-        f"## Signal Class\n```python\n{signal_content}\n```"
-    )
+    context_parts.append(f"## Signal Class\n```python\n{signal_content}\n```")
 
     enums_file = CODEBASE_DIR / "deepalpharesearch" / "trading" / "enums.py"
     enums_content = _escape_code_for_template(enums_file.read_text())
-    context_parts.append(
-        f"## Trading Enums\n```python\n{enums_content}\n```"
-    )
+    context_parts.append(f"## Trading Enums\n```python\n{enums_content}\n```")
 
     # Market data interface
     market_data_file = CODEBASE_DIR / "deepalpharesearch" / "data" / "market_data.py"
@@ -69,8 +64,8 @@ def load_codebase_context() -> str:
     simple_trend = examples_dir / "simple_trend_strategy" / "implementation.py"
     simple_trend_content = _escape_code_for_template(simple_trend.read_text())
     context_parts.append(
-        f"## Example Strategy: SimpleTrendStrategy\n```python\n{simple_trend_content}\n```"
+        "## Example Strategy: "
+        f"SimpleTrendStrategy\n```python\n{simple_trend_content}\n```"
     )
 
     return "\n\n".join(context_parts)
-

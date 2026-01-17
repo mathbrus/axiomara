@@ -41,7 +41,7 @@ def find_base_strategy_class(tree: ast.AST) -> ast.ClassDef | None:
     return None
 
 
-def validate_strategy_class(class_node: ast.ClassDef) -> list[str]:
+def validate_strategy_class(class_node: ast.ClassDef) -> list[str]:  # noqa: C901
     """Validate that a BaseStrategy class has all required elements.
 
     Args:
@@ -73,7 +73,7 @@ def validate_strategy_class(class_node: ast.ClassDef) -> list[str]:
                     elif target.id == "description":
                         has_description = True
 
-        # Check for version, description, and parameters_model (from AnnAssign statements)
+        # Check for version, description, and parameters_model
         if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name):
             if item.target.id == "parameters_model":
                 has_parameters_model = True
@@ -93,4 +93,3 @@ def validate_strategy_class(class_node: ast.ClassDef) -> list[str]:
         errors.append("Strategy class must define description attribute")
 
     return errors
-

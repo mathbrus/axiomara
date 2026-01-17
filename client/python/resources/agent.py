@@ -62,7 +62,9 @@ class AgentClient:
         response.raise_for_status()
         return response
 
-    def _post(self, path: str, json: dict | None = None, timeout: int | None = None, **kwargs) -> requests.Response:
+    def _post(
+        self, path: str, json: dict | None = None, timeout: int | None = None, **kwargs
+    ) -> requests.Response:
         """Perform a POST request.
 
         Args:
@@ -109,7 +111,7 @@ class AgentClient:
         response = self._post(
             "/api/agent/run",
             json=request.model_dump(exclude_none=True),
-            timeout=timeout
+            timeout=timeout,
         )
         return AgentRunResponse(**response.json())
 
@@ -135,52 +137,54 @@ class AgentClient:
 
     def get_logs(self, session_id: str) -> AgentLogsModel:
         """Get agent logs for a given session.
-        
+
         Args:
         ----
             session_id: The unique identifier of the agent session.
-        
+
         Returns:
         -------
             AgentLogsModel: Logs for the specified session.
-        
+
         Raises:
         ------
             requests.exceptions.RequestException: For network errors
             requests.exceptions.HTTPError: For HTTP error status codes
+
         """
         response = self._get(f"/api/agent/logs/{session_id}")
         return AgentLogsModel(**response.json())
 
     def get_node_metrics(self, session_id: str) -> List[AgentNodeMetricsModel]:
         """Get node execution metrics for an agent session.
-        
+
         Args:
         ----
             session_id: The unique identifier of the agent session.
-        
+
         Returns:
         -------
-            List[AgentNodeMetricsModel]: Node execution metrics over time for the session.
-        
+            List[AgentNodeMetricsModel]: Node execution metrics over time.
+
         Raises:
         ------
             requests.exceptions.RequestException: For network errors
             requests.exceptions.HTTPError: For HTTP error status codes
+
         """
         response = self._get(f"/api/agent/nodes/{session_id}")
         return [AgentNodeMetricsModel(**item) for item in response.json()]
 
     def get_metadata(self, session_id: str) -> AgentSessionMetadataModel:
         """Get aggregated metadata for an agent session.
-        
+
         This method parses session logs to extract run-level metadata,
         then aggregates across all runs to provide session-level totals.
-        
+
         Args:
         ----
             session_id: The unique identifier of the agent session.
-        
+
         Returns:
         -------
             AgentSessionMetadataModel: Session-level aggregated metadata including:
@@ -194,11 +198,12 @@ class AgentClient:
             - total_duration_seconds: float (session-level: sum across all runs)
             - total_code_validation_attempts: int (session-level: sum across all runs)
             - runs: List[RunMetadataModel]  # Run-level: per-run breakdown
-        
+
         Raises:
         ------
             requests.exceptions.RequestException: For network errors
             requests.exceptions.HTTPError: For HTTP error status codes
+
         """
         response = self._get(f"/api/agent/metadata/{session_id}")
         return AgentSessionMetadataModel(**response.json())
@@ -206,11 +211,11 @@ class AgentClient:
     def list_sessions(self) -> List[AgentSessionsModel]:
         """List all agent sessions.
 
-        Returns:
+        Returns
         -------
             A list of AgentSessionsModel instances representing all agent sessions.
 
-        Raises:
+        Raises
         ------
             requests.exceptions.RequestException: For network errors
             requests.exceptions.HTTPError: For HTTP error status codes
@@ -238,4 +243,3 @@ class AgentClient:
         """
         response = self._get(f"/api/agent/sessions/{session_id}")
         return AgentSessionsModel(**response.json())
-

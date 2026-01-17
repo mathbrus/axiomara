@@ -18,14 +18,16 @@ def track_node_execution(node_name: str):
     This decorator tracks execution metrics, stores them in the state,
     and logs them using structured logging.
 
-    Args
+    Args:
     ----
         node_name: Name of the node being tracked
 
-    Returns
+    Returns:
     -------
         Decorated function that tracks execution
+
     """
+
     def decorator(func: Callable) -> Callable:
         @wraps(func)
         def wrapper(state: Dict[str, Any]) -> Dict[str, Any]:
@@ -45,12 +47,12 @@ def track_node_execution(node_name: str):
                 result = state
                 raise
 
-            completed_at = datetime.now(timezone.utc).isoformat()
             duration = time.time() - start_time
 
             # Capture changed state keys (new or changed values)
             changed_keys = [
-                k for k, v in result.items()
+                k
+                for k, v in result.items()
                 if k not in state_before or state_before[k] != v
             ]
 
@@ -61,7 +63,7 @@ def track_node_execution(node_name: str):
                 "duration_seconds": round(duration, 3),
                 "changed_state_keys": changed_keys,
                 "success": success,
-                "error": error
+                "error": error,
             }
 
             # Append to state's node_executions list
@@ -71,13 +73,14 @@ def track_node_execution(node_name: str):
 
             # Structured logging
             log_node_execution(
-                node_name, 
-                node_execution, 
+                node_name,
+                node_execution,
                 state.get("session_id"),
-                state.get("run_number")
+                state.get("run_number"),
             )
 
             return result
-        return wrapper
-    return decorator
 
+        return wrapper
+
+    return decorator

@@ -56,9 +56,10 @@ class AgentSessionDataHandler:
                 - status: Session status
                 - number_of_runs: Total number of runs
                 - current_code: Current generated code (optional)
-                - previous_codes: List of previous code versions (will be converted to JSON)
-                - previous_user_instructions: List of previous user instructions (will be converted to JSON)
-                - investment_committee_instructions: Investment committee guidance (optional)
+                - previous_codes: List of previous code versions
+                - previous_user_instructions: List of previous user instructions
+                - investment_committee_instructions: Investment committee guidance
+                    (optional)
                 - stack_trace: Error stacktrace (optional)
                 - metrics: Trial metrics dict (optional, will be converted to JSON)
                 - trial_id: Trial ID (optional)
@@ -124,9 +125,7 @@ class AgentSessionDataHandler:
             update_data["metrics"] = json.dumps(update_data["metrics"])
 
         # Always update the updated_at timestamp
-        update_data["updated_at"] = int_timestamp_to_datetime(
-            int(time.time() * 1000)
-        )
+        update_data["updated_at"] = int_timestamp_to_datetime(int(time.time() * 1000))
 
         update_table(
             table_type=TableType.AGENT_SESSIONS,

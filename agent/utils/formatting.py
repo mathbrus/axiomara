@@ -35,4 +35,3 @@ def format_metrics(metrics: Dict[str, Any]) -> str:
             )
 
     return "\n".join(formatted_parts) if formatted_parts else str(metrics)
-

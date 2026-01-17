@@ -3,7 +3,7 @@
 This module manages persistent agent sessions that survive across multiple runs.
 """
 
-from typing import Any, Dict, Optional, List
+from typing import Dict, Optional, List
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timezone
 import uuid
@@ -33,6 +33,7 @@ class AgentSession:
         trial_id: Trial ID (for existing_strategy scenario)
         created_at: Session creation timestamp
         updated_at: Session last update timestamp
+
     """
 
     session_id: str
@@ -58,6 +59,7 @@ class SessionManager:
     """
 
     def __init__(self):
+        """Initialize the session manager."""
         self._sessions: Dict[str, AgentSession] = {}
 
     def create_session(self) -> AgentSession:
@@ -66,16 +68,17 @@ class SessionManager:
         Returns
         -------
             AgentSession: The newly created session.
+
         """
         session = AgentSession(session_id=str(uuid.uuid4()))
-        
+
         # Persist to database
         data_handler = AgentSessionDataHandler(session.session_id)
         session_dict = asdict(session)
         # Rename session_id to id for database
         session_dict["id"] = session_dict.pop("session_id")
         data_handler.insert_session(session_dict)
-        
+
         # Store in memory cache
         self._sessions[session.session_id] = session
         return session
@@ -83,30 +86,31 @@ class SessionManager:
     def get_session(self, session_id: str) -> Optional[AgentSession]:
         """Get an existing persistent session.
 
-        Args
+        Args:
         ----
             session_id: The session ID to retrieve.
 
-        Returns
+        Returns:
         -------
             Optional[AgentSession]: The session if found, None otherwise.
+
         """
         # First check in-memory cache
         if session_id in self._sessions:
             return self._sessions[session_id]
-        
+
         # If not in memory, try to load from database
         data_handler = AgentSessionDataHandler(session_id)
         session_dict = data_handler.get_session()
-        
+
         if session_dict is None:
             return None
-        
+
         # Reconstruct AgentSession from dict
         # Rename id back to session_id
         session_dict["session_id"] = session_dict.pop("id")
         session = AgentSession(**session_dict)
-        
+
         # Store in memory cache
         self._sessions[session_id] = session
         return session
@@ -114,14 +118,15 @@ class SessionManager:
     def update_session(self, session_id: str, **kwargs):
         """Update persistent session fields.
 
-        Args
+        Args:
         ----
             session_id: The session ID to update.
             **kwargs: Fields to update.
 
-        Raises
+        Raises:
         ------
             ValueError: If session is not found.
+
         """
         # Update in-memory session
         session = self._sessions.get(session_id)
@@ -133,10 +138,9 @@ class SessionManager:
                 setattr(session, key, value)
 
         session.updated_at = datetime.now(timezone.utc)
-        
+
         # Update database
         data_handler = AgentSessionDataHandler(session_id)
-        # Convert updated fields to dict format (data_handler will handle JSON conversion)
+        # Convert updated fields to dict format
         update_dict = kwargs.copy()
         data_handler.update_session(update_dict)
-

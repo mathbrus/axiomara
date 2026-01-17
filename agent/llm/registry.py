@@ -14,43 +14,42 @@ SUPPORTED_MODELS = {
     #     "claude-3-5-sonnet",
     #     "claude-3-5-haiku",
     # ],
-    LLMVendor.MOCK: [
-        "mock-model"
-        ],
+    LLMVendor.MOCK: ["mock-model"],
 }
 
 
 def get_supported_models(vendor: LLMVendor) -> list[str]:
     """Get list of supported models for a vendor.
-    
-    Args
+
+    Args:
     ----
         vendor: The LLM vendor
-        
-    Returns
+
+    Returns:
     -------
         List of supported model names for the vendor
+
     """
     return SUPPORTED_MODELS.get(vendor, [])
 
 
 def get_vendor_from_model(model: str) -> LLMVendor:
     """Get vendor for a given model name.
-    
-    Args
+
+    Args:
     ----
         model: Model name
-        
-    Returns
+
+    Returns:
     -------
         LLMVendor for the model
-        
-    Raises
+
+    Raises:
     ------
         ValueError: If model is not found in any vendor's supported models
+
     """
     for vendor, models in SUPPORTED_MODELS.items():
         if model in models:
             return vendor
     raise ValueError(f"Model '{model}' not found in any vendor's supported models")
-

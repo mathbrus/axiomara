@@ -15,18 +15,19 @@ metadata = get_database_metadata()
 
 def get_strategy_code_from_trial_id(trial_id: str) -> str:
     """Get strategy code from a trial_id.
-    
+
     Args:
     ----
         trial_id: The unique identifier of the trial.
-    
+
     Returns:
     -------
         The strategy code as a string.
-    
+
     Raises:
     ------
         HTTPException: If trial, experiment, or strategy is not found.
+
     """
     # Query trials table to get experiment_id
     try:
@@ -36,17 +37,17 @@ def get_strategy_code_from_trial_id(trial_id: str) -> str:
             metadata=metadata,
             filters={"id": trial_id},
         )
-        
+
         if not trial_rows:
             raise HTTPException(status_code=404, detail="Trial not found")
-        
+
         trial_row = dict(trial_rows[0]._mapping)
         experiment_id = trial_row["experiment_id"]
     except HTTPException:
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to query trial: {str(e)}")
-    
+
     # Query experiments table to get strategy_name and strategy_version
     try:
         experiment_rows = read_from_table(
@@ -55,23 +56,25 @@ def get_strategy_code_from_trial_id(trial_id: str) -> str:
             metadata=metadata,
             filters={"id": experiment_id},
         )
-        
+
         if not experiment_rows:
             raise HTTPException(status_code=404, detail="Experiment not found")
-        
+
         experiment_row = dict(experiment_rows[0]._mapping)
         strategy_name = experiment_row["strategy_name"]
         strategy_version = experiment_row["strategy_version"]
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to query experiment: {str(e)}")
-    
+        raise HTTPException(
+            status_code=500, detail=f"Failed to query experiment: {str(e)}"
+        )
+
     # Call the existing strategy retrieval endpoint
     try:
         response = requests.get(
             f"http://localhost:8000/api/strategies/{strategy_name}/{strategy_version}",
-            timeout=30.0
+            timeout=30.0,
         )
         response.raise_for_status()
         strategy_data = response.json()
@@ -80,35 +83,34 @@ def get_strategy_code_from_trial_id(trial_id: str) -> str:
         if e.response.status_code == 404:
             raise HTTPException(status_code=404, detail="Strategy not found")
         raise HTTPException(status_code=502, detail="Failed to retrieve strategy")
-    except requests.exceptions.RequestException as e:
+    except requests.exceptions.RequestException:
         raise HTTPException(status_code=502, detail="Failed to retrieve strategy")
 
 
 def get_stack_trace_from_trial_id(trial_id: str) -> Optional[str]:
     """Get stack trace from a trial_id.
-    
+
     Args:
     ----
         trial_id: The unique identifier of the trial.
-    
+
     Returns:
     -------
         The traceback string if it exists, None otherwise (e.g., for successful trials
         or when traceback is not yet persisted).
-    
+
     Raises:
     ------
         HTTPException: If there's an error retrieving the traceback from the backend.
+
     """
     try:
         response = requests.get(
-            f"http://localhost:8000/api/trials/traceback/{trial_id}",
-            timeout=30.0
+            f"http://localhost:8000/api/trials/traceback/{trial_id}", timeout=30.0
         )
-        
+
         if response.status_code == 200:
             response_data = response.json()
-            # The endpoint returns Optional[TrialTracebackModel] which has a traceback field
             if response_data and response_data.get("traceback"):
                 return response_data["traceback"]
             return None
@@ -116,28 +118,35 @@ def get_stack_trace_from_trial_id(trial_id: str) -> Optional[str]:
             # Traceback doesn't exist for successful trials or not yet persisted
             return None
         elif response.status_code == 500:
-            raise HTTPException(status_code=502, detail="Failed to retrieve trial traceback from backend")
+            raise HTTPException(
+                status_code=502,
+                detail="Failed to retrieve trial traceback from backend",
+            )
         else:
             response.raise_for_status()
     except requests.exceptions.HTTPError as e:
         if e.response.status_code == 404:
             return None
-        raise HTTPException(status_code=502, detail="Failed to retrieve trial traceback")
-    except requests.exceptions.RequestException as e:
-        raise HTTPException(status_code=502, detail="Failed to retrieve trial traceback")
+        raise HTTPException(
+            status_code=502, detail="Failed to retrieve trial traceback"
+        )
+    except requests.exceptions.RequestException:
+        raise HTTPException(
+            status_code=502, detail="Failed to retrieve trial traceback"
+        )
 
 
-def get_metrics_from_trial_id(trial_id: str) -> Optional[Dict[str, Any]]:
+def get_metrics_from_trial_id(trial_id: str) -> Optional[Dict[str, Any]]:  # noqa: C901
     """Get metrics from a trial_id.
-    
+
     Retrieves both performance and operations metrics from the trial by calling
     the respective backend endpoints. Returns None if metrics don't exist for
     the trial (e.g., if either endpoint returns 404).
-    
+
     Args:
     ----
         trial_id: The unique identifier of the trial.
-    
+
     Returns:
     -------
         Dictionary with the following structure if metrics exist:
@@ -165,55 +174,66 @@ def get_metrics_from_trial_id(trial_id: str) -> Optional[Dict[str, Any]]:
             ]
         }
         Returns None if metrics don't exist for this trial.
-    
+
     Raises:
     ------
         HTTPException: If there's an error retrieving the metrics from the backend.
+
     """
     # Call the performance metrics endpoint
     try:
         performance_response = requests.get(
             f"http://localhost:8000/api/trials/metrics/performance/{trial_id}",
-            timeout=30.0
+            timeout=30.0,
         )
-        
+
         if performance_response.status_code == 404:
             return None
         elif performance_response.status_code == 500:
-            raise HTTPException(status_code=502, detail="Failed to retrieve trial performance metrics from backend")
+            raise HTTPException(
+                status_code=502,
+                detail="Failed to retrieve trial performance metrics from backend",
+            )
         elif performance_response.status_code != 200:
             performance_response.raise_for_status()
-        
+
         performance_data = performance_response.json()
     except requests.exceptions.HTTPError as e:
         if e.response.status_code == 404:
             return None
-        raise HTTPException(status_code=502, detail="Failed to retrieve trial performance metrics")
-    except requests.exceptions.RequestException as e:
+        raise HTTPException(
+            status_code=502, detail="Failed to retrieve trial performance metrics"
+        )
+    except requests.exceptions.RequestException:
         raise HTTPException(status_code=502, detail="Failed to retrieve trial metrics")
-    
+
     # Call the operations metrics endpoint
     try:
         operations_response = requests.get(
             f"http://localhost:8000/api/trials/metrics/operations/{trial_id}",
-            timeout=30.0
+            timeout=30.0,
         )
-        
+
         if operations_response.status_code == 404:
             return None
         elif operations_response.status_code == 500:
-            raise HTTPException(status_code=502, detail="Failed to retrieve trial operations metrics from backend")
+            raise HTTPException(
+                status_code=502,
+                detail="Failed to retrieve trial operations metrics from backend",
+            )
         elif operations_response.status_code != 200:
             operations_response.raise_for_status()
-        
+
         operations_data = operations_response.json()
     except requests.exceptions.HTTPError as e:
         if e.response.status_code == 404:
             return None
-        raise HTTPException(status_code=502, detail="Failed to retrieve trial operations metrics")
-    except requests.exceptions.RequestException as e:
+        raise HTTPException(
+            status_code=502, detail="Failed to retrieve trial operations metrics"
+        )
+    except requests.exceptions.RequestException:
         raise HTTPException(status_code=502, detail="Failed to retrieve trial metrics")
-    
+
     # Build and return the combined metrics dictionary
     return {
         "performance": performance_data,

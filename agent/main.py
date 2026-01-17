@@ -3,6 +3,7 @@
 This module creates and configures the FastAPI application for the internal
 agent service API.
 """
+
 import json
 import logging
 from datetime import datetime, timezone
@@ -57,9 +58,12 @@ class InternalAgentRunRequest(BaseModel):
         metrics: Trial metrics
         previous_codes: Previous code versions
         previous_user_instructions: Previous user instructions
+
     """
 
-    scenario: Literal[AgentScenario.NEW_STRATEGY.value, AgentScenario.EXISTING_STRATEGY.value]
+    scenario: Literal[
+        AgentScenario.NEW_STRATEGY.value, AgentScenario.EXISTING_STRATEGY.value
+    ]
     session_id: str
     run_number: int
     investment_committee_instructions: Optional[str] = None
@@ -83,10 +87,13 @@ class InternalAgentRunResponse(BaseModel):
         status: Status of run (pending, completed, failed)
         error_message: Error message if run failed
         agent_run_metadata: Agent run metadata for the run
+
     """
 
     final_code: Optional[str]
-    status: Literal[AgentStatus.PENDING.value, AgentStatus.COMPLETED.value, AgentStatus.FAILED.value]
+    status: Literal[
+        AgentStatus.PENDING.value, AgentStatus.COMPLETED.value, AgentStatus.FAILED.value
+    ]
     error_message: Optional[str] = None
     agent_run_metadata: Optional[Dict[str, Any]] = None
 
@@ -100,26 +107,27 @@ def run_agent_request(request: InternalAgentRunRequest):
     2. Runs through LangGraph
     3. Returns results (no session management)
 
-    Args
+    Args:
     ----
         request: The run request from the backend.
 
-    Returns
+    Returns:
     -------
         InternalAgentRunResponse: The run result with generated code.
 
-    Raises
+    Raises:
     ------
         HTTPException: If run fails unexpectedly.
+
     """
     # Setup logging for this session
     event_logger = EventLogger(logger)
     logs_handler = prepare_agent_logging(request.session_id, logger)
-    
+
     # Attach handler to observability logger (following trials pattern)
     observability_logger = logging.getLogger("agent.observability")
     observability_logger.addHandler(logs_handler)
-    
+
     # Log run start
     started_at_iso = datetime.now(timezone.utc).isoformat()
     llm_config_json = json.dumps(request.llm_config)
@@ -128,9 +136,9 @@ def run_agent_request(request: InternalAgentRunRequest):
         session_id=request.session_id,
         run_number=request.run_number,
         started_at_iso=started_at_iso,
-        llm_config_json=llm_config_json
+        llm_config_json=llm_config_json,
     )
-    
+
     # Create run state from request
     # This state is run-scoped: created at start of run, discarded after completion
     run_state: AgentRunState = {
@@ -183,19 +191,23 @@ def run_agent_request(request: InternalAgentRunRequest):
             input_tokens=run_metrics.get("total_input_tokens", 0),
             output_tokens=run_metrics.get("total_output_tokens", 0),
             total_tokens=run_metrics.get("total_tokens", 0),
-            code_validation_attempts=run_metrics.get("code_validation_attempts", 0)
+            code_validation_attempts=run_metrics.get("code_validation_attempts", 0),
         )
 
         # Persist logs to MinIO
         try:
             upload_file(
-                local_path=LOCAL_AGENT_LOGS_FILE_PATH.format(session_id=final_run_state["session_id"]),
+                local_path=LOCAL_AGENT_LOGS_FILE_PATH.format(
+                    session_id=final_run_state["session_id"]
+                ),
                 destination_path=OBJECT_STORE_AGENT_LOGS_FILE_PATH.format(
                     session_id=final_run_state["session_id"]
                 ),
             )
         except Exception as e:
-            logger.warning(f"Failed to persist agent logs for session {final_run_state['session_id']}: {e}")
+            logger.warning(
+                f"Error persisting logs for session {final_run_state['session_id']}:{e}"
+            )
 
         agent_run_metadata = {
             "run_number": final_run_state["run_number"],
@@ -204,14 +216,14 @@ def run_agent_request(request: InternalAgentRunRequest):
             "duration_seconds": run_metrics.get("total_duration_seconds"),
             "node_executions": final_run_state.get("node_executions", []),
             "llm_calls": final_run_state.get("llm_calls", []),
-            "aggregate_metrics": run_metrics
+            "aggregate_metrics": run_metrics,
         }
 
         response = InternalAgentRunResponse(
             final_code=final_run_state["final_code"],
             status=final_run_state["status"],
             error_message=final_run_state.get("error_message"),
-            agent_run_metadata=agent_run_metadata
+            agent_run_metadata=agent_run_metadata,
         )
 
         # Cleanup: Remove and close the log handler from all loggers
@@ -223,12 +235,12 @@ def run_agent_request(request: InternalAgentRunRequest):
 
     except Exception as e:
         logger.exception(f"Error running agent: {e}")
-        
+
         # Cleanup: Remove and close the log handler from all loggers
         logger.removeHandler(logs_handler)
         observability_logger.removeHandler(logs_handler)
         logs_handler.close()
-        
+
         return InternalAgentRunResponse(
             final_code=None,
             status=AgentStatus.FAILED,

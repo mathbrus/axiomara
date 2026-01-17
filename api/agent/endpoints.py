@@ -68,17 +68,19 @@ def run_agent(request: AgentRunRequest):
     7. Store observability data (logged, not persisted to session)
     8. Return response to client
 
-    Args
+    Args:
     ----
         request: The request containing scenario and context information.
 
-    Returns
+    Returns:
     -------
         AgentRunResponse: The generated code and session information.
 
-    Raises
+    Raises:
     ------
-        HTTPException: If session is not found, agent service error occurs, or run fails.
+        HTTPException:
+            If session is not found, agent service error occurs, or run fails.
+
     """
     # Step 1: Load or create persistent session (backend is source of truth)
     if request.session_id:
@@ -133,9 +135,7 @@ def run_agent(request: AgentRunRequest):
     # Step 5: Call Agent Service internal API to run
     try:
         response = requests.post(
-            f"{AGENT_SERVICE_URL}/internal/run",
-            json=run_state,
-            timeout=300.0 
+            f"{AGENT_SERVICE_URL}/internal/run", json=run_state, timeout=300.0
         )
         response.raise_for_status()
         agent_run_result = response.json()
@@ -146,12 +146,14 @@ def run_agent(request: AgentRunRequest):
             number_of_runs=session.number_of_runs,
             previous_codes=(
                 session.previous_codes + [session.current_code]
-                if session.current_code else []
+                if session.current_code
+                else []
             ),
             current_code=agent_run_result["final_code"],
             previous_user_instructions=(
                 session.previous_user_instructions + [request.user_instructions]
-                if request.user_instructions else session.previous_user_instructions
+                if request.user_instructions
+                else session.previous_user_instructions
             ),
             status=agent_run_result["status"],
         )
@@ -167,10 +169,7 @@ def run_agent(request: AgentRunRequest):
 
     except requests.exceptions.RequestException as e:
         logger.error(f"Agent service error: {str(e)}")
-        raise HTTPException(
-            status_code=502,
-            detail=f"Agent service error: {str(e)}"
-        )
+        raise HTTPException(status_code=502, detail=f"Agent service error: {str(e)}")
     except Exception as e:
         logger.error(f"Unexpected error in agent run: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -180,17 +179,19 @@ def run_agent(request: AgentRunRequest):
 def accept_agent_result(request: AgentAcceptRequest):
     """Accept the agent's result and save it as a strategy.
 
-    Args
+    Args:
     ----
         request: The request containing the session ID to accept.
 
-    Returns
+    Returns:
     -------
         AgentAcceptResponse: The status and strategy information.
 
-    Raises
+    Raises:
     ------
-        HTTPException: If session is not found, no code to accept, or strategy insertion fails.
+        HTTPException:
+            If session is not found, no code to accept, or strategy insertion fails.
+
     """
     session = session_manager.get_session(request.session_id)
     if not session:
@@ -203,7 +204,7 @@ def accept_agent_result(request: AgentAcceptRequest):
         response = requests.post(
             "http://localhost:8000/api/strategies/",
             json={"raw_code": session.current_code},
-            timeout=30.0
+            timeout=30.0,
         )
         response.raise_for_status()
 
@@ -214,26 +215,26 @@ def accept_agent_result(request: AgentAcceptRequest):
     except requests.exceptions.RequestException as e:
         logger.error(f"Failed to insert strategy: {str(e)}")
         raise HTTPException(
-            status_code=502,
-            detail=f"Failed to insert strategy: {str(e)}"
+            status_code=502, detail=f"Failed to insert strategy: {str(e)}"
         )
 
 
 @router.get("/agent/logs/{session_id}", response_model=AgentLogsModel)
 def get_agent_logs(session_id: str):
     """Get agent logs for a given session.
-    
+
     Args:
     ----
         session_id: The unique identifier of the agent session.
-    
+
     Returns:
     -------
         AgentLogsModel: Logs for the specified session.
-    
+
     Raises:
     ------
         HTTPException: If the logs are not found or an object store error occurs.
+
     """
     try:
         raw_logs = read_agent_logs_from_object_store(session_id)
@@ -246,25 +247,23 @@ def get_agent_logs(session_id: str):
         raise HTTPException(status_code=500, detail=message)
 
 
-@router.get(
-    "/agent/nodes/{session_id}", 
-    response_model=List[AgentNodeMetricsModel]
-)
+@router.get("/agent/nodes/{session_id}", response_model=List[AgentNodeMetricsModel])
 def get_agent_node_metrics(session_id: str):
     """Get node execution metrics for an agent session.
-    
+
     Args:
     ----
         session_id: The unique identifier of the agent session.
-    
+
     Returns:
     -------
         List[AgentNodeMetricsModel]: Node execution metrics over time for the session.
+
     """
     try:
         raw_logs = read_agent_logs_from_object_store(session_id)
         parsed_metrics = parse_agent_node_metrics(raw_logs)
-        
+
         metrics = []
         for i in range(len(parsed_metrics["timestamp"])):
             metric = AgentNodeMetricsModel(
@@ -274,7 +273,7 @@ def get_agent_node_metrics(session_id: str):
                 code_validation_attempts=parsed_metrics["code_validation_attempts"][i],
             )
             metrics.append(metric)
-        
+
         return metrics
     except S3Error as e:
         if e.code == "NoSuchKey":
@@ -284,20 +283,17 @@ def get_agent_node_metrics(session_id: str):
         raise HTTPException(status_code=500, detail=message)
 
 
-@router.get(
-    "/agent/metadata/{session_id}", 
-    response_model=AgentSessionMetadataModel
-)
+@router.get("/agent/metadata/{session_id}", response_model=AgentSessionMetadataModel)
 def get_agent_metadata(session_id: str):
     """Get aggregated metadata for an agent session.
-    
+
     This endpoint parses session logs to extract run-level metadata,
     then aggregates across all runs to provide session-level totals.
-    
+
     Session-level: Aggregates metrics across all runs in the session
     Run-level: Individual run data available in the `runs` list
-    
-    Returns:
+
+    Returns
     -------
         AgentSessionMetadataModel: Session-level aggregated metadata including:
         - session_id: str
@@ -310,15 +306,18 @@ def get_agent_metadata(session_id: str):
         - total_duration_seconds: float (session-level: sum across all runs)
         - total_code_validation_attempts: int (session-level: sum across all runs)
         - runs: List[RunMetadataModel]  # Run-level: per-run breakdown
+
     """
     try:
         raw_logs = read_agent_logs_from_object_store(session_id)
         runs = parse_agent_runs(raw_logs)  # Extract individual runs from session log
-        llm_calls_by_run = parse_agent_llm_calls(raw_logs)  # Extract LLM calls grouped by run_number
-        
+        llm_calls_by_run = parse_agent_llm_calls(
+            raw_logs
+        )  # Extract LLM calls grouped by run_number
+
         # Aggregate across all runs using reusable function
         aggregate_metrics = aggregate_session_metrics_from_runs(runs)
-        
+
         # Convert runs to RunMetadataModel
         run_models = [
             RunMetadataModel(
@@ -327,16 +326,16 @@ def get_agent_metadata(session_id: str):
                 completed_at=r["completed_at"],
                 duration_seconds=r["duration_seconds"],
                 aggregate_metrics=r["aggregate_metrics"],
-                llm_calls=llm_calls_by_run.get(r["run_number"]),  # Include LLM calls for this run
+                llm_calls=llm_calls_by_run.get(
+                    r["run_number"]
+                ),  # Include LLM calls for this run
                 llm_config=r["llm_config"],  # Include LLM config used for this run
             )
             for r in runs
         ]
-        
+
         return AgentSessionMetadataModel(
-            session_id=session_id,
-            **aggregate_metrics,
-            runs=run_models
+            session_id=session_id, **aggregate_metrics, runs=run_models
         )
     except S3Error as e:
         if e.code == "NoSuchKey":
@@ -357,6 +356,7 @@ def list_sessions():
     Raises
     ------
         HTTPException: If an unexpected error occurs while retrieving the data.
+
     """
     try:
         rows = read_from_table(
@@ -381,35 +381,38 @@ def list_sessions():
 def get_session(session_id: str):
     """Get a specific agent session.
 
-    Args
+    Args:
     ----
         session_id: The session ID to retrieve.
 
-    Returns
+    Returns:
     -------
         AgentSessionsModel: The agent session data.
 
-    Raises
+    Raises:
     ------
         HTTPException: If session is not found.
+
     """
     session = session_manager.get_session(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
 
     # Convert AgentSession to AgentSessionsModel format
-    # Note: AgentSession has parsed lists/dicts, but AgentSessionsModel expects JSON strings
+    # Note: AgentSession has parsed lists/dicts,
+    # but AgentSessionsModel expects JSON strings
     # We need to convert back to the database format
     session_dict = asdict(session)
-    
+
     # Rename session_id to id
     session_dict["id"] = session_dict.pop("session_id")
-    
+
     # Convert list/dict fields to JSON strings
     session_dict["previous_codes"] = json.dumps(session_dict["previous_codes"])
-    session_dict["previous_user_instructions"] = json.dumps(session_dict["previous_user_instructions"])
+    session_dict["previous_user_instructions"] = json.dumps(
+        session_dict["previous_user_instructions"]
+    )
     if session_dict["metrics"] is not None:
         session_dict["metrics"] = json.dumps(session_dict["metrics"])
 
     return AgentSessionsModel(**session_dict)
-

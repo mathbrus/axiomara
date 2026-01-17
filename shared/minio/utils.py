@@ -104,17 +104,18 @@ def read_trial_traceback_from_object_store(trial_id: str) -> str:
 
 def read_agent_logs_from_object_store(session_id: str) -> str:
     """Read agent logs from the object store.
-    
+
     Args:
     ----
         session_id: The unique identifier of the agent session.
-    
+
     Returns:
     -------
         The agent logs.
+
     """
     logs_file_path = OBJECT_STORE_AGENT_LOGS_FILE_PATH.format(session_id=session_id)
-    
+
     with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=True) as temp_file:
         download_file(logs_file_path, temp_file.name)
         with open(temp_file.name, "r") as file:

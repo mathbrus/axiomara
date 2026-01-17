@@ -22,6 +22,7 @@ class AgentRunResponse(BaseModel):
               before producing any code.
         status: Status of the run (pending, completed, failed)
         error_message: Error message if the run failed
+
     """
 
     session_id: str
@@ -37,6 +38,7 @@ class AgentAcceptResponse(BaseModel):
     Attributes
     ----------
         status: Status of the acceptance
+
     """
 
     status: str
@@ -44,17 +46,19 @@ class AgentAcceptResponse(BaseModel):
 
 class AgentLogsModel(BaseModel):
     """Model for agent session logs (session-level).
-    
+
     Contains the complete log file for a session, which may include multiple runs.
     """
+
     logs: str
 
 
 class AgentNodeMetricsModel(BaseModel):
     """Model for node execution metrics over time (session-level aggregation).
-    
+
     Metrics are aggregated across all runs in the session, showing cumulative progress.
     """
+
     timestamp: int  # Unix timestamp in milliseconds
     nodes_executed: int  # Cumulative across all runs
     total_duration_seconds: float  # Cumulative across all runs
@@ -63,23 +67,31 @@ class AgentNodeMetricsModel(BaseModel):
 
 class RunMetadataModel(BaseModel):
     """Model for a single run's metadata (run-level).
-    
+
     Represents one execution within a session. Each session can have multiple runs.
     """
+
     run_number: int  # Run number within the session (1, 2, 3, ...)
     started_at: str  # ISO timestamp
     completed_at: str  # ISO timestamp
     duration_seconds: float
-    aggregate_metrics: Dict[str, Any]  # Run-level metrics: nodes_executed, llm_calls, tokens, etc.
-    llm_calls: Optional[List[Dict[str, Any]]] = None  # Detailed LLM call data including prompts and generated code
-    llm_config: Dict[str, Any]  # LLM configuration used for this run (model, temperature, etc.)
+    aggregate_metrics: Dict[
+        str, Any
+    ]  # Run-level metrics: nodes_executed, llm_calls, tokens, etc.
+    llm_calls: Optional[List[Dict[str, Any]]] = (
+        None  # Detailed LLM call data including prompts and generated code
+    )
+    llm_config: Dict[
+        str, Any
+    ]  # LLM configuration used for this run (model, temperature, etc.)
 
 
 class AgentSessionMetadataModel(BaseModel):
-    """Model for aggregated agent session metadata (session-level with run-level breakdown).
-    
-    Provides both session-level aggregates (totals across all runs) and run-level details.
+    """Model for aggregated agent session metadata (with run-level breakdown).
+
+    Provides both session-level aggregates and run-level details.
     """
+
     # Session-level: Aggregated totals
     session_id: str
     total_runs: int  # Number of runs in this session
@@ -90,6 +102,6 @@ class AgentSessionMetadataModel(BaseModel):
     total_nodes_executed: int  # Sum across all runs
     total_duration_seconds: float  # Sum across all runs
     total_code_validation_attempts: int  # Sum across all runs
-    
+
     # Run-level: Individual run breakdown
     runs: List[RunMetadataModel]  # Ordered by run_number

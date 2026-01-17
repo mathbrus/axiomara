@@ -71,8 +71,12 @@ class AgentSessionsModel(BaseModel):
     status: str = Field(...)
     number_of_runs: int = Field(...)
     current_code: Optional[str] = Field(None)
-    previous_codes: str = Field(...)  # JSON string storing list of previous code versions
-    previous_user_instructions: str = Field(...)  # JSON string storing list of previous user instructions
+    previous_codes: str = Field(
+        ...
+    )  # JSON string storing list of previous code versions
+    previous_user_instructions: str = Field(
+        ...
+    )  # JSON string storing list of previous user instructions
     investment_committee_instructions: Optional[str] = Field(None)
     stack_trace: Optional[str] = Field(None)
     metrics: Optional[str] = Field(None)  # JSON string storing trial metrics

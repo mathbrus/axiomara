@@ -109,8 +109,12 @@ class AgentSessionsModel(DBModel):
     current_code: Union[str, None] = Field(
         None, json_schema_extra={"sa": SQLAlchemyConfig(nullable=True)}
     )
-    previous_codes: str = Field(...)  # JSON string storing list of previous code versions
-    previous_user_instructions: str = Field(...)  # JSON string storing list of previous user instructions
+    previous_codes: str = Field(
+        ...
+    )  # JSON string storing list of previous code versions
+    previous_user_instructions: str = Field(
+        ...
+    )  # JSON string storing list of previous user instructions
     investment_committee_instructions: Union[str, None] = Field(
         None, json_schema_extra={"sa": SQLAlchemyConfig(nullable=True)}
     )

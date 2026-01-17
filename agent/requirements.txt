@@ -9,4 +9,3 @@ psycopg2-binary==2.9.10
 pyyaml>=6.0.3
 SQLAlchemy==2.0.37
 uvicorn>=0.40.0
-

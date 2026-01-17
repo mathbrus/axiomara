@@ -25,7 +25,9 @@ class AgentRunState(TypedDict):
     """
 
     # Scenario
-    scenario: Literal[AgentScenario.NEW_STRATEGY.value, AgentScenario.EXISTING_STRATEGY.value]
+    scenario: Literal[
+        AgentScenario.NEW_STRATEGY.value, AgentScenario.EXISTING_STRATEGY.value
+    ]
 
     # Session information (copied from persistent session)
     session_id: str
@@ -49,7 +51,9 @@ class AgentRunState(TypedDict):
 
     # Output (will be persisted back to AgentSession)
     final_code: Optional[str]
-    status: Literal[AgentStatus.PENDING.value, AgentStatus.COMPLETED.value, AgentStatus.FAILED.value]
+    status: Literal[
+        AgentStatus.PENDING.value, AgentStatus.COMPLETED.value, AgentStatus.FAILED.value
+    ]
     error_message: Optional[str]
 
     # Observability

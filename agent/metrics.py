@@ -11,11 +11,11 @@ from typing import Dict, Any
 def aggregate_run_metrics(state: Dict[str, Any]) -> Dict[str, Any]:
     """Aggregate observability metrics for an agent run.
 
-    Args
+    Args:
     ----
         state: AgentRunState with node_executions and llm_calls
 
-    Returns
+    Returns:
     -------
         Dictionary with aggregate metrics:
         - total_llm_calls: Total number of LLM calls
@@ -26,6 +26,7 @@ def aggregate_run_metrics(state: Dict[str, Any]) -> Dict[str, Any]:
         - code_validation_attempts: Number of code validation attempts
         - nodes_executed: Number of nodes executed
         - total_duration_seconds: Total run duration
+
     """
     node_executions = state.get("node_executions", [])
     llm_calls = state.get("llm_calls", [])
@@ -56,5 +57,5 @@ def aggregate_run_metrics(state: Dict[str, Any]) -> Dict[str, Any]:
         "total_llm_latency_seconds": round(total_llm_latency, 3),
         "code_validation_attempts": code_validation_attempts,
         "nodes_executed": nodes_executed,
-        "total_duration_seconds": round(total_duration, 3) if total_duration else None
+        "total_duration_seconds": round(total_duration, 3) if total_duration else None,
     }

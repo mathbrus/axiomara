@@ -26,9 +26,10 @@ from agent.utils.validation import (
 
 config = AgentConfig()
 
+
 # Keeping preprocessing nodes as part of the graph for observability
 @track_node_execution("validate_context")
-def validate_context_node(state: AgentRunState) -> AgentRunState:
+def validate_context_node(state: AgentRunState) -> AgentRunState:  # noqa: C901
     """Validate that the context combination is valid for the explicit scenario.
 
     Args:
@@ -54,23 +55,23 @@ def validate_context_node(state: AgentRunState) -> AgentRunState:
     errors = []
 
     if scenario == AgentScenario.NEW_STRATEGY:
-        if run_number == 1:
-            # First run must have instructions or investment committee guidance
-            if not (has_investment_committee or has_instructions):
-                errors.append(
-                    "New strategy scenario requires either investment_committee_instructions "
-                    "or user_instructions on first run"
-                )
+        # First run must have instructions or investment committee guidance
+        if run_number == 1 and not (has_investment_committee or has_instructions):
+            errors.append(
+                "New strategy scenario requires either "
+                + "investment_committee_instructions or "
+                + "user_instructions on first run"
+            )
 
-            # First run cannot have code
-            if has_code:
-                errors.append("New strategy scenario cannot have code on first run")
-        if run_number > 1:
-            # Subsequent runs must have user instructions
-            if not has_instructions:
-                errors.append(
-                    "New strategy scenario requires user_instructions on runs > 1"
-                )
+        # First run cannot have code
+        if run_number == 1 and has_code:
+            errors.append("New strategy scenario cannot have code on first run")
+
+        # Subsequent runs must have user instructions
+        if run_number > 1 and not has_instructions:
+            errors.append(
+                "New strategy scenario requires user_instructions on runs > 1"
+            )
 
     elif scenario == AgentScenario.EXISTING_STRATEGY:
         # Existing strategy scenario must always have code
@@ -78,15 +79,18 @@ def validate_context_node(state: AgentRunState) -> AgentRunState:
             errors.append("Existing strategy scenario requires code")
         # Existing strategy scenario must have either stacktrace or metrics but not both
         if has_stacktrace and has_metrics:
-            errors.append("Existing strategy scenario cannot have both stacktrace and metrics")
+            errors.append(
+                "Existing strategy scenario cannot have both stacktrace and metrics"
+            )
         if not has_stacktrace and not has_metrics:
-            errors.append("Existing strategy scenario requires either stacktrace or metrics")
-        if run_number > 1:
-            # Subsequent runs must have user instructions
-            if not has_instructions:
-                errors.append(
-                    "Existing strategy scenario requires user_instructions on runs > 1"
-                )
+            errors.append(
+                "Existing strategy scenario requires either stacktrace or metrics"
+            )
+        # Subsequent runs must have user instructions
+        if run_number > 1 and not has_instructions:
+            errors.append(
+                "Existing strategy scenario requires user_instructions on runs > 1"
+            )
     else:
         errors.append("Invalid scenario")
 
@@ -96,6 +100,7 @@ def validate_context_node(state: AgentRunState) -> AgentRunState:
         return state
 
     return state
+
 
 # Keeping preprocessing nodes as part of the graph for observability
 @track_node_execution("assemble_context")
@@ -116,7 +121,8 @@ def assemble_context_node(state: AgentRunState) -> AgentRunState:
     # Investment Committee guidance
     if state.get("investment_committee_instructions"):
         context_parts.append(
-            f"## Investment Committee Guidance\n{state['investment_committee_instructions']}"
+            "## Investment Committee "
+            f"Guidance\n{state['investment_committee_instructions']}"
         )
 
     # User instructions
@@ -143,7 +149,8 @@ def assemble_context_node(state: AgentRunState) -> AgentRunState:
         if state.get("run_number", 1) > 1:
             context_parts.append(
                 "**Note**: This stacktrace is from a previous version of the code, "
-                "before the agent's modifications. Use it as reference for what to avoid."
+                "before the agent's modifications. "
+                "Use it as reference for what to avoid."
             )
 
     # Metrics
@@ -172,10 +179,10 @@ def generate_code_node(state: AgentRunState) -> AgentRunState:
     llm_config_dict = state.get("llm_config")
     if not llm_config_dict:
         raise ValueError("llm_config is required in state for agent run")
-    
+
     # Validate and create LLMConfig
     llm_config = LLMConfigValidator.validate(llm_config_dict)
-    
+
     # Create LLM instance
     llm = create_llm_from_config(llm_config, llm_config.responses)
 
@@ -297,11 +304,15 @@ def should_retry_code_validation(state: AgentRunState) -> str:
     max_attempts = config.max_code_validation_attempts
 
     if state["code_validation_errors"]:
-        log_code_validation_error({
-            "code_validation_errors": state["code_validation_errors"],
-            "code_validation_attempts": state["code_validation_attempts"],
-            "max_attempts": max_attempts
-        }, state.get("session_id"), state.get("run_number"))
+        log_code_validation_error(
+            {
+                "code_validation_errors": state["code_validation_errors"],
+                "code_validation_attempts": state["code_validation_attempts"],
+                "max_attempts": max_attempts,
+            },
+            state.get("session_id"),
+            state.get("run_number"),
+        )
         if state["code_validation_attempts"] < max_attempts:
             return CodeValidationDecision.RETRY
         else:
@@ -356,13 +367,13 @@ def handle_max_attempts_node(state: AgentRunState) -> AgentRunState:
 
     errors_list = "; ".join(errors)
     error_message = (
-        f"Failed to generate valid code after {attempts} attempts (max: {max_attempts}). "
-        f"Validation errors: {errors_list}"
+        f"Failed to generate valid code after {attempts} attempts "
+        f"(max: {max_attempts}). Validation errors: {errors_list}"
     )
 
     state["status"] = AgentStatus.FAILED
     state["error_message"] = error_message
-    # Return the last generated code for debugging purposes, even though it failed validation
+    # Return the last generated code for debugging purposes
     state["final_code"] = state.get("generated_code")
 
     return state
@@ -383,7 +394,9 @@ def create_agent_graph():
     workflow.add_node("assemble_context", assemble_context_node)
     workflow.add_node("generate_code", generate_code_node)
     workflow.add_node("validate_code", validate_code_node)
-    workflow.add_node("handle_code_validation_failure", handle_code_validation_failure_node)
+    workflow.add_node(
+        "handle_code_validation_failure", handle_code_validation_failure_node
+    )
     workflow.add_node("handle_max_attempts", handle_max_attempts_node)
 
     # Define edges
