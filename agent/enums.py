@@ -31,13 +31,13 @@ class AgentScenario(str, Enum):
     EXISTING_STRATEGY = "existing_strategy"
 
 
-class ValidationDecision(str, Enum):
-    """Decision result from validation retry logic.
+class CodeValidationDecision(str, Enum):
+    """Decision result from code validation retry logic.
 
     Attributes
     ----------
-        RETRY: Validation failed, should retry
-        SUCCESS: Validation passed
+        RETRY: Code validation failed, should retry
+        SUCCESS: Code validation passed
         MAX_ATTEMPTS: Maximum code validation attempts reached
     """
 
@@ -53,11 +53,12 @@ class EventType(str, Enum):
     ----------
         NODE_EXECUTION: Node execution events
         LLM_CALL: LLM call events
+        CODE_VALIDATION_ERROR: Code validation error events
     """
 
     NODE_EXECUTION = "node_execution"
     LLM_CALL = "llm_call"
-    VALIDATION_ERROR = "validation_error"
+    CODE_VALIDATION_ERROR = "code_validation_error"
 
 
 class LLMVendor(str, Enum):

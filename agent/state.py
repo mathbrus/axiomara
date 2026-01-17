@@ -15,7 +15,7 @@ class AgentState(TypedDict):
     This state is created from the backend's persistent AgentSession at the start
     of each run and discarded after the run completes. It contains:
     - Input context from the persistent session
-    - Processing-specific fields (code validation attempts, intermediate results)
+    - Processing-specific fields (code validation attempts, code validation errors, intermediate results)
     - Output results that will be persisted back to the session
 
     Observability fields track execution metrics during the run and are persisted
@@ -42,7 +42,7 @@ class AgentState(TypedDict):
     # Processing state
     assembled_context: Optional[str]
     generated_code: Optional[str]
-    validation_errors: List[str]
+    code_validation_errors: List[str]
     code_validation_attempts: int
 
     # Output (will be persisted back to AgentSession)

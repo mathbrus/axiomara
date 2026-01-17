@@ -211,8 +211,8 @@ def parse_agent_node_metrics(raw_logs: str) -> dict:
                 metrics["total_duration_seconds"].append(round(cumulative_duration, 3))
                 metrics["code_validation_attempts"].append(cumulative_code_validation_attempts)
             
-            # Process validation error events
-            elif event_type == "validation_error":
+            # Process code validation error events
+            elif event_type == "code_validation_error":
                 cumulative_code_validation_attempts += 1
                 
                 # Require started_at field

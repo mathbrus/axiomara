@@ -147,7 +147,7 @@ def run_agent_request(request: InternalAgentRunRequest):
         # Initialize ephemeral run fields
         "assembled_context": None,
         "generated_code": None,
-        "validation_errors": [],
+        "code_validation_errors": [],
         "code_validation_attempts": 0,
         "final_code": None,
         "status": AgentStatus.PENDING,

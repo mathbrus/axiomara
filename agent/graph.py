@@ -4,16 +4,16 @@ from langchain_core.prompts import ChatPromptTemplate
 from langgraph.graph import StateGraph, END
 
 from agent.config_parser import AgentConfig, LLMConfigValidator
-from agent.enums import AgentScenario, AgentStatus, ValidationDecision
+from agent.enums import AgentScenario, AgentStatus, CodeValidationDecision
 from agent.llm.factory import create_llm_from_config
-from agent.observability.logging import log_llm_call, log_validation_error
+from agent.observability.logging import log_llm_call, log_code_validation_error
 from agent.observability.tracking import track_node_execution
 from agent.prompts.strategy_coding import (
     SYSTEM_PROMPT_TEMPLATE,
     USER_PROMPT_TEMPLATE,
     SCENARIO_INSTRUCTION_NEW_STRATEGY,
     SCENARIO_INSTRUCTION_EXISTING_STRATEGY,
-    VALIDATION_ERROR_TEMPLATE,
+    CODE_VALIDATION_ERROR_TEMPLATE,
 )
 from agent.state import AgentState
 from agent.utils.codebase import load_codebase_context, _escape_code_for_template
@@ -226,7 +226,7 @@ def generate_code_node(state: AgentState) -> AgentState:
     generated_code = generated_code.strip()
 
     state["generated_code"] = generated_code
-    state["validation_errors"] = []
+    state["code_validation_errors"] = []
 
     return state
 
@@ -241,7 +241,7 @@ def validate_code_node(state: AgentState) -> AgentState:
 
     Returns:
     -------
-        AgentState with validation_errors and code_validation_attempts updated,
+        AgentState with code_validation_errors and code_validation_attempts updated,
         and final_code/status set if validation passes
 
     """
@@ -252,7 +252,7 @@ def validate_code_node(state: AgentState) -> AgentState:
     syntax_errors = validate_syntax(code)
     errors.extend(syntax_errors)
     if syntax_errors:
-        state["validation_errors"] = errors
+        state["code_validation_errors"] = errors
         state["code_validation_attempts"] = state.get("code_validation_attempts") + 1
         return state
 
@@ -270,7 +270,7 @@ def validate_code_node(state: AgentState) -> AgentState:
     except Exception as e:
         errors.append(f"Structure validation error: {str(e)}")
 
-    state["validation_errors"] = errors
+    state["code_validation_errors"] = errors
     state["code_validation_attempts"] = state.get("code_validation_attempts") + 1
 
     if errors:
@@ -282,52 +282,52 @@ def validate_code_node(state: AgentState) -> AgentState:
     return state
 
 
-def should_retry_validation(state: AgentState) -> str:
-    """Determine if validation should be retried.
+def should_retry_code_validation(state: AgentState) -> str:
+    """Determine if code validation should be retried.
 
     Args:
     ----
-        state: AgentState with validation_errors and code_validation_attempts
+        state: AgentState with code_validation_errors and code_validation_attempts
 
     Returns:
     -------
-        str: One of ValidationDecision enum values
+        str: One of CodeValidationDecision enum values
 
     """
     max_attempts = config.max_code_validation_attempts
 
-    if state["validation_errors"]:
-        log_validation_error({
-            "validation_errors": state["validation_errors"],
+    if state["code_validation_errors"]:
+        log_code_validation_error({
+            "code_validation_errors": state["code_validation_errors"],
             "code_validation_attempts": state["code_validation_attempts"],
             "max_attempts": max_attempts
         }, state.get("session_id"), state.get("run_number"))
         if state["code_validation_attempts"] < max_attempts:
-            return ValidationDecision.RETRY
+            return CodeValidationDecision.RETRY
         else:
-            return ValidationDecision.MAX_ATTEMPTS
+            return CodeValidationDecision.MAX_ATTEMPTS
     else:
-        return ValidationDecision.SUCCESS
+        return CodeValidationDecision.SUCCESS
 
 
-@track_node_execution("handle_validation_failure")
-def handle_validation_failure_node(state: AgentState) -> AgentState:
-    """Handle validation failures by updating context with errors.
+@track_node_execution("handle_code_validation_failure")
+def handle_code_validation_failure_node(state: AgentState) -> AgentState:
+    """Handle code validation failures by updating context with errors.
 
     Args:
     ----
-        state: AgentState with validation_errors and code_validation_attempts
+        state: AgentState with code_validation_errors and code_validation_attempts
 
     Returns:
     -------
         AgentState with assembled_context updated with error information
 
     """
-    errors = state["validation_errors"]
+    errors = state["code_validation_errors"]
     attempts = state["code_validation_attempts"]
 
     errors_list = "\n".join(f"- {error}" for error in errors)
-    error_context = VALIDATION_ERROR_TEMPLATE.format(
+    error_context = CODE_VALIDATION_ERROR_TEMPLATE.format(
         attempts=attempts, errors_list=errors_list
     )
 
@@ -342,7 +342,7 @@ def handle_max_attempts_node(state: AgentState) -> AgentState:
 
     Args:
     ----
-        state: AgentState with validation_errors and code_validation_attempts
+        state: AgentState with code_validation_errors and code_validation_attempts
 
     Returns:
     -------
@@ -350,7 +350,7 @@ def handle_max_attempts_node(state: AgentState) -> AgentState:
         and final_code set to the last generated code (for debugging)
 
     """
-    errors = state["validation_errors"]
+    errors = state["code_validation_errors"]
     attempts = state["code_validation_attempts"]
     max_attempts = config.max_code_validation_attempts
 
@@ -383,7 +383,7 @@ def create_agent_graph():
     workflow.add_node("assemble_context", assemble_context_node)
     workflow.add_node("generate_code", generate_code_node)
     workflow.add_node("validate_code", validate_code_node)
-    workflow.add_node("handle_validation_failure", handle_validation_failure_node)
+    workflow.add_node("handle_code_validation_failure", handle_code_validation_failure_node)
     workflow.add_node("handle_max_attempts", handle_max_attempts_node)
 
     # Define edges
@@ -393,20 +393,20 @@ def create_agent_graph():
     workflow.add_edge("assemble_context", "generate_code")
     workflow.add_edge("generate_code", "validate_code")
 
-    # Conditional edge from validation
+    # Conditional edge from code validation
     workflow.add_conditional_edges(
         "validate_code",
-        should_retry_validation,
+        should_retry_code_validation,
         {
-            ValidationDecision.RETRY: "handle_validation_failure",
-            ValidationDecision.SUCCESS: END,
-            ValidationDecision.MAX_ATTEMPTS: "handle_max_attempts",
+            CodeValidationDecision.RETRY: "handle_code_validation_failure",
+            CodeValidationDecision.SUCCESS: END,
+            CodeValidationDecision.MAX_ATTEMPTS: "handle_max_attempts",
         },
     )
 
     # After handling max attempts, end the graph
     workflow.add_edge("handle_max_attempts", END)
 
-    workflow.add_edge("handle_validation_failure", "generate_code")
+    workflow.add_edge("handle_code_validation_failure", "generate_code")
 
     return workflow.compile()

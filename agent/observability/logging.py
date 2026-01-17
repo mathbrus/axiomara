@@ -101,21 +101,21 @@ def log_llm_call(
     }
     logger.info(json.dumps(log_entry))
 
-def log_validation_error(
+def log_code_validation_error(
     error_data: Dict[str, Any],
     session_id: Optional[str],
     run_number: Optional[int] = None
 ) -> None:
-    """Log validation error as structured JSON.
+    """Log code validation error as structured JSON.
 
     Args
     ----
-        error_data: Validation error tracking data (from validate_code_node)
+        error_data: Code validation error tracking data (from validate_code_node)
         session_id: Optional session identifier
         run_number: Optional run number within the session
     """
     log_entry = {
-        "event_type": EventType.VALIDATION_ERROR,
+        "event_type": EventType.CODE_VALIDATION_ERROR,
         "session_id": session_id,
         "run_number": run_number,
         **error_data

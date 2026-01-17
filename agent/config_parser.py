@@ -111,6 +111,6 @@ class AgentConfig:
         self.main_logging_level = logging.get("main_logging_level")
         self.third_party_logging_level = logging.get("third_party_logging_level")
 
-        validation = config.get("validation")
-        self.max_code_validation_attempts = validation.get("max_attempts")
+        code_validation = config.get("code_validation")
+        self.max_code_validation_attempts = code_validation.get("max_attempts")
 
