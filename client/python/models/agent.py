@@ -208,6 +208,7 @@ class RunMetadataModel(BaseModel):
     duration_seconds: float
     aggregate_metrics: Dict[str, Any]  # Run-level metrics: nodes_executed, llm_calls, tokens, etc.
     llm_calls: Optional[List[Dict[str, Any]]] = None  # Detailed LLM call data including prompts and generated code
+    llm_config: Dict[str, Any]  # LLM configuration used for this run (model, temperature, etc.)
 
 
 class AgentSessionMetadataModel(BaseModel):

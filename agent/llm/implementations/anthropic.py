@@ -56,10 +56,9 @@ class PolyStratChatAnthropic(ChatAnthropic, PolyStratLLMBase):
         
         Returns
         -------
-            Model name from ChatAnthropic's model attribute or config
+            Model name from config
         """
-        # ChatAnthropic stores model name in self.model attribute
-        return getattr(self, 'model', None) or self._config.model
+        return self._config.model
     
     def invoke(self, prompt: Any) -> Any:
         """Invoke with observability tracking.

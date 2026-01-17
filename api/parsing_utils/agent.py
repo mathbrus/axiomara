@@ -46,10 +46,13 @@ def parse_agent_runs(raw_logs: str) -> List[dict]:
             )
             data_part = line[data_start:].strip()
             
-            # Split semicolon-separated values: session_id;run_number;started_at_iso
+            # Split semicolon-separated values: session_id;run_number;started_at_iso;llm_config_json
             parts = data_part.split(";")
-            session_id, run_number_str, started_at = parts[0].strip(), parts[1].strip(), parts[2].strip()
+            session_id, run_number_str, started_at, llm_config_json = [p.strip() for p in parts]
             run_number = int(run_number_str)
+            
+            # Parse llm_config from JSON
+            llm_config = json.loads(llm_config_json)
             
             # Fail on duplicate run_number
             if run_number in runs_dict:
@@ -60,7 +63,8 @@ def parse_agent_runs(raw_logs: str) -> List[dict]:
                 "started_at": started_at,
                 "completed_at": None,
                 "duration_seconds": 0.0,
-                "aggregate_metrics": {}
+                "aggregate_metrics": {},
+                "llm_config": llm_config
             }
         
         # Parse AGENT_RUN_COMPLETE markers

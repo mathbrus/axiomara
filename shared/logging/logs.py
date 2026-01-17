@@ -342,7 +342,7 @@ LOG_MESSAGES = {
     },
     LogKey.AGENT_RUN_START: {
         "level": logging.INFO,
-        "message": "{session_id};{run_number};{started_at_iso}",
+        "message": "{session_id};{run_number};{started_at_iso};{llm_config_json}",
     },
     LogKey.AGENT_RUN_COMPLETE: {
         "level": logging.INFO,

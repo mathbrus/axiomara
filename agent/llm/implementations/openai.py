@@ -56,10 +56,9 @@ class PolyStratChatOpenAI(ChatOpenAI, PolyStratLLMBase):
         
         Returns
         -------
-            Model name from ChatOpenAI's model attribute or config
+            Model name from config
         """
-        # ChatOpenAI stores model name in self.model attribute
-        return getattr(self, 'model', None) or self._config.model
+        return self._config.model
     
     def invoke(self, prompt: Any) -> Any:
         """Invoke with observability tracking.

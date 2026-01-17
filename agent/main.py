@@ -3,6 +3,7 @@
 This module creates and configures the FastAPI application for the internal
 agent service API.
 """
+import json
 import logging
 from datetime import datetime, timezone
 from typing import Optional, Dict, Any, List, Literal
@@ -68,7 +69,7 @@ class InternalAgentRunRequest(BaseModel):
     metrics: Optional[Dict[str, Any]] = None
     previous_codes: List[str] = []
     previous_user_instructions: List[str] = []
-    llm_config: Optional[Dict[str, Any]] = None
+    llm_config: Dict[str, Any]
 
 
 class InternalAgentRunResponse(BaseModel):
@@ -121,11 +122,13 @@ def run_agent_request(request: InternalAgentRunRequest):
     
     # Log run start
     started_at_iso = datetime.now(timezone.utc).isoformat()
+    llm_config_json = json.dumps(request.llm_config)
     event_logger.log(
         LogKey.AGENT_RUN_START,
         session_id=request.session_id,
         run_number=request.run_number,
-        started_at_iso=started_at_iso
+        started_at_iso=started_at_iso,
+        llm_config_json=llm_config_json
     )
     
     # Create ephemeral AgentState from request

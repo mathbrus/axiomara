@@ -329,6 +329,7 @@ def get_agent_metadata(session_id: str):
                 duration_seconds=r["duration_seconds"],
                 aggregate_metrics=r["aggregate_metrics"],
                 llm_calls=llm_calls_by_run.get(r["run_number"]),  # Include LLM calls for this run
+                llm_config=r["llm_config"],  # Include LLM config used for this run
             )
             for r in runs
         ]
