@@ -4,69 +4,80 @@ This module contains all endpoints related to strategy management.
 """
 
 import logging
-import os
 from typing import List
 
 from fastapi import APIRouter, HTTPException
 from minio.error import S3Error
+from sqlalchemy.exc import OperationalError
 
-from api.strategies.response_models import StrategyModel, StrategyParameter
-from shared.minio import (
-    get_minio_client,
-    list_available_strategies,
-    get_strategy_metadata,
-)
+from api.strategies.requests_models import StrategyConfig
+from api.strategies.response_models import StrategiesModel, StrategyCodeModel
+from shared.minio.utils import read_strategy_from_object_store_as_text
+from shared.postgres.operations import read_from_table
+from shared.postgres.table_types import TableType
+from shared.postgres.utils import get_database_engine, get_database_metadata
+from shared.redis.operations import publish_command
+
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api", tags=["strategies"])
 
-MINIO_BUCKET = os.environ["MINIO_STRATEGIES_BUCKET"]
+engine = get_database_engine()
+metadata = get_database_metadata()
 
 
-@router.get("/strategies/", response_model=List[str])
-def get_strategy_names():
-    """Get all available strategy names.
-
-    Returns a list of strategy names available without downloading
-    the full metadata files.
+@router.get("/strategies/", response_model=List[StrategiesModel])
+def list_strategies():
+    """List all available strategies.
 
     Returns
     -------
-        List[str]: A list of strategy names.
+        List[StrategyModel]: A list of strategies.
 
     Raises
     ------
-        HTTPException: If there's an error connecting to the bucket..
+        HTTPException: If the requested data is not found or a database error occurs.
 
     """
     try:
-        client = get_minio_client()
-        strategy_names = list_available_strategies(client, MINIO_BUCKET)
-        logger.info(f"Returning {len(strategy_names)} strategy names")
-        return strategy_names
-    except S3Error as e:
-        logger.error(f"MinIO error listing strategies: {e}")
-        raise HTTPException(status_code=500, detail="Failed to list strategies")
-    except Exception as e:
-        logger.error(f"Unexpected error listing strategies: {e}")
-        raise HTTPException(status_code=500, detail="Internal server error")
+        rows = read_from_table(
+            table_type=TableType.STRATEGIES,
+            engine=engine,
+            metadata=metadata,
+        )
+
+        # Convert raw rows to Pydantic models
+        strategies = []
+        for row in rows:
+            # Convert SQLAlchemy Row to dict and create Pydantic model
+            row_dict = dict(row._mapping)
+            strategies.append(StrategiesModel(**row_dict))
+
+        return strategies
+
+    except OperationalError as e:
+        logger.error(f"Database error while querying strategies table: {str(e)}")
+        raise HTTPException(status_code=500, detail="Database error occurred")
 
 
-@router.get("/strategies/{strategy_name}/parameters", response_model=StrategyModel)
-def get_strategy_parameters(strategy_name: str):
-    """Get parameters for a specific strategy.
-
-    Downloads and parses the metadata file for the specified strategy
-    and returns the strategy information with parameters.
+@router.get(
+    "/strategies/{strategy_name}/{strategy_version}", response_model=StrategyCodeModel
+)
+def get_strategy(
+    strategy_name: str,
+    strategy_version: str,
+):
+    """Get raw code for a specific strategy.
 
     Args:
     ----
-        strategy_name: Name of the strategy to retrieve parameters for.
+        strategy_name: Name of the strategy to retrieve raw code for.
+        strategy_version: Version of the strategy to retrieve raw code for.
 
     Returns:
     -------
-        StrategyModel: Strategy metadata with parameters
+        Raw code for the strategy.
 
     Raises:
     ------
@@ -74,32 +85,37 @@ def get_strategy_parameters(strategy_name: str):
 
     """
     try:
-        client = get_minio_client()
-        metadata = get_strategy_metadata(client, MINIO_BUCKET, strategy_name)
-
-        # Convert parameters to StrategyParameter objects
-        parameters = []
-        for param_data in metadata.get("parameters", []):
-            param = StrategyParameter(**param_data)
-            parameters.append(param)
-
-        # Create StrategyModel
-        strategy_model = StrategyModel(
-            name=metadata["strategy_name"], parameters=parameters
+        raw_code = read_strategy_from_object_store_as_text(
+            strategy_name,
+            strategy_version,
         )
-
-        logger.info(f"Returning parameters for strategy: {strategy_name}")
-        return strategy_model
+        return StrategyCodeModel(code=raw_code)
 
     except S3Error as e:
         if e.code == "NoSuchKey":
-            logger.warning(f"Strategy not found: {strategy_name}")
-            raise HTTPException(status_code=404, detail="Strategy not found")
-        logger.error(f"MinIO error retrieving strategy '{strategy_name}': {e}")
-        raise HTTPException(status_code=500, detail="Failed to retrieve strategy")
-    except ValueError as e:
-        logger.error(f"Error parsing metadata for strategy '{strategy_name}': {e}")
-        raise HTTPException(status_code=500, detail="Invalid strategy metadata")
+            message = f"Strategy not found: {strategy_name} version: {strategy_version}"
+            raise HTTPException(status_code=404, detail=message)
+        message = f"Failed to retrieve strategy '{strategy_name} "
+        f"version: {strategy_version}'"
+        raise HTTPException(status_code=500, detail=message)
     except Exception as e:
         logger.error(f"Unexpected error retrieving strategy '{strategy_name}': {e}")
         raise HTTPException(status_code=500, detail="Internal server error")
+
+
+@router.post("/strategies/")
+def insert_strategy(request: StrategyConfig):
+    """Insert a new strategy based on its raw code.
+
+    Args:
+    ----
+        request: The request containing the raw code of the strategy.
+
+    Returns:
+    -------
+        dict: A status message indicating the strategy insertion was submitted.
+
+    """
+    strategy = request.model_dump()
+    publish_command("insert_strategy", strategy)
+    return {"status": "strategy_insertion_submitted"}

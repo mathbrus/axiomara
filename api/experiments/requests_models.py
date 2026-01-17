@@ -1,7 +1,7 @@
 """Request models for the experiments API endpoints.
 
 This module defines Pydantic models for validating and structuring incoming API
-requests related to experiment management.
+requests related to experiments management.
 """
 
 from typing import List, Dict, Union
@@ -9,108 +9,70 @@ from typing import List, Dict, Union
 from pydantic import BaseModel, Field
 
 
-class StrategyConfig(BaseModel):
-    """Configuration model for trading strategy parameters.
+class ExperimentConfig(BaseModel):
+    """Configuration model for experiments creation.
 
     Attributes
     ----------
-        module: The Python module path containing the strategy implementation.
-        name: The name of the strategy class to use.
-        parameters: Dictionary of strategy parameters and their possible values.
+        number_of_trials: Number of trials to run for this experiment
+        strategy_name: The name of the strategy class to use
+        strategy_parameters: Dictionary of strategy parameters and their possible values
+        trading_eac: Exchange-asset combinations that are relevant for trading
+        benchmark_eac: Exchange-asset combination that is used as benchmark
+        portfolio_currency: Portfolio currency
+        initial_investment: Initial investment per exchange in the portfolio currency
+        since: Start time in ISO8601 format
+        until: End time in ISO8601 format
+        candle_interval: Candle interval for OHLCV data
+        backtesting_cycle_window: Backtesting cycle window in milliseconds
+        max_backtesting_cycles: Maximum number of backtesting cycles to run
+        test_market_data_objects_ids: [Test Mode] List of market data objects ids
+            to use for testing. Optional.
+        test_benchmark_market_data_id: [Test Mode] Market data object id
+            to use for testing. Optional.
+
 
     """
 
-    name: str = Field(..., description="Strategy class name")
-    parameters: Dict[str, List[Union[str, int, bool]]] = Field(
+    # Experiment metadata
+    number_of_trials: int = Field(..., description="Number of trials to run")
+
+    # Strategy configuration
+    strategy_name: str = Field(..., description="Strategy class name")
+    strategy_version: str = Field(..., description="Strategy version")
+    strategy_parameters: Dict[str, List[Union[str, int, float, bool, list]]] = Field(
         ..., description="Strategy parameters"
     )
 
+    # Data configuration
+    trading_eac: List[tuple[str, str]] = Field(
+        ..., description="Exchange-asset combinations that are relevant for trading"
+    )
+    benchmark_eac: tuple[str, str] = Field(
+        ..., description="Exchange-asset combination that is used as benchmark"
+    )
+    since: str = Field(..., description="Start time in ISO8601 format")
+    until: str = Field(..., description="End time in ISO8601 format")
+    candle_interval: str = Field(..., description="Candle interval (e.g., '1m', '1h')")
 
-class TradingConfig(BaseModel):
-    """Configuration model for trading parameters.
-
-    Attributes
-    ----------
-        exchanges: List of exchanges to use for trading.
-        pairs: List of trading pairs to trade.
-        initial_investment: Initial investment configuration per exchange.
-
-    """
-
-    exchanges: List[str] = Field(..., description="List of exchanges to use")
-    pairs: List[str] = Field(..., description="List of trading pairs")
-    initial_investment: Dict[str, Dict[str, float]] = Field(
-        ..., description="Initial investment per exchange"
+    # Investment configuration
+    portfolio_currency: str = Field(..., description="Portfolio currency")
+    initial_investment: Dict[str, float] = Field(
+        ..., description="Initial investment per exchange in the portfolio currency"
     )
 
-
-class TimeConfig(BaseModel):
-    """Configuration model for time-related parameters.
-
-    Attributes
-    ----------
-        start: Start time in ISO8601 format.
-        end: End time in ISO8601 format.
-        candle_interval: Candle interval for OHLCV data.
-        backtesting_cycle_window: Backtesting cycle window in milliseconds.
-
-    """
-
-    start: str = Field(..., description="Start time in ISO8601 format")
-    end: str = Field(..., description="End time in ISO8601 format")
-    candle_interval: str = Field(..., description="Candle interval (e.g., '1m', '1h')")
+    # Backtesting configuration
     backtesting_cycle_window: int = Field(
         ..., description="Backtesting cycle window in milliseconds"
     )
-
-
-class SystemConfig(BaseModel):
-    """Configuration model for system parameters.
-
-    Attributes
-    ----------
-        max_backtesting_cycles: Maximum number of backtesting cycles to run.
-
-    """
-
     max_backtesting_cycles: int = Field(
         ..., description="Maximum number of backtesting cycles"
     )
 
-
-class DataConfig(BaseModel):
-    """Configuration model for data parameters.
-
-    Attributes
-    ----------
-        data_consistency_margin: Acceptable percentage of missing data.
-
-    """
-
-    data_consistency_margin: float = Field(
-        ..., description="Acceptable percentage of missing data"
+    # Test mode configuration
+    test_market_data_objects_ids: Union[List[str], None] = Field(
+        None, description="List of market data objects ids to use for testing."
     )
-
-
-class ExperimentConfig(BaseModel):
-    """Configuration model for experiment parameters.
-
-    Attributes
-    ----------
-        experiment: General experiment configuration.
-        strategy: Strategy configuration.
-        trading: Trading configuration.
-        time: Time configuration.
-        system: System configuration.
-        data: Data configuration.
-
-    """
-
-    experiment: Dict[str, str | int] = Field(
-        ..., description="Experiment configuration"
+    test_benchmark_market_data_id: Union[str, None] = Field(
+        None, description="Market data object id to use for testing."
     )
-    strategy: StrategyConfig = Field(..., description="Strategy configuration")
-    trading: TradingConfig = Field(..., description="Trading configuration")
-    time: TimeConfig = Field(..., description="Time configuration")
-    system: SystemConfig = Field(..., description="System configuration")
-    data: DataConfig = Field(..., description="Data configuration")

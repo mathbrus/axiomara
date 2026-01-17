@@ -1,48 +1,53 @@
-from typing import Dict, Any
-
 import numpy as np
 import pandas as pd
 
 from deepalpharesearch.utils import int_timestamp_to_datetime
 
 
-class Performance:
-    """Tracks and analyzes trading performance metrics.
+class BenchmarkPerformance:
+    """Util class to generate the benchmark performance metrics.
 
-    This class handles the collection and analysis of various performance
-    metrics during trading operations, including ROI, net profit, and
-    portfolio value over time.
+    Benchmark performance is persisted to the database as a table.
 
     Attributes
     ----------
         initial_investment: The initial investment amount.
         roi: List of return on investment values over time.
-        net_profit: List of net profit values over time.
-        portfolio_value: List of portfolio values over time.
+        net_profit: List of net profit values over time,
+            only relevant if not benchmark.
+        portfolio_value: List of portfolio values over time,
+            only relevant if not benchmark.
         timestamps: List of timestamps in milliseconds for each measurement.
 
     """
 
-    def __init__(self, initial_investment: float, initial_timestamp: int = 0):
+    def __init__(
+        self,
+        initial_investment: float,
+        initial_timestamp: int,
+    ):
         """Initialize the performance tracker.
 
         Args:
         ----
             initial_investment: The initial investment amount.
             initial_timestamp: The initial timestamp in milliseconds.
-                Defaults to 0.
 
         Note:
         ----
             All performance metrics are initialized with their starting values
             based on the initial investment.
 
+            In the case of benchmark performances,
+            only ROI is relevant and initial investment is set to 1.0.
+
+
         """
         self.initial_investment = initial_investment
         self.roi = [0.0]
+        self.timestamps = [initial_timestamp]
         self.net_profit = [0.0]
         self.portfolio_value = [initial_investment]
-        self.timestamps = [initial_timestamp]
 
     def add_snapshot(self, portfolio_value: float, timestamp: int) -> None:
         """Add a snapshot of the performance at a given timestamp.
@@ -67,25 +72,6 @@ class Performance:
         )
         self.net_profit.append(portfolio_value - self.initial_investment)
         self.timestamps.append(timestamp)
-
-    def summary(self) -> Dict[str, Any]:
-        """Get a summary of the trading performance.
-
-        Returns
-        -------
-            Dictionary containing performance metrics including:
-                - initial_investment: The starting investment amount
-                - portfolio_value: The final portfolio value
-                - roi: The final return on investment as a percentage string
-                - net_profit: The final net profit amount
-
-        """
-        return {
-            "initial_investment": float(self.initial_investment),
-            "portfolio_value": float(self.portfolio_value[-1]),
-            "roi": f"{round(float(self.roi[-1]), 6) * 100}%",
-            "net_profit": float(self.net_profit[-1]),
-        }
 
     def to_dataframe(self) -> pd.DataFrame:
         """Convert the performance data to a pandas DataFrame.
@@ -121,3 +107,56 @@ class Performance:
         )
 
         return df
+
+
+class TrialPerformance:
+    """Util class to generate the trial performance metrics.
+
+    Trial performance is persisted to the logs of the trial.
+
+    Attributes
+    ----------
+        initial_investment: The initial investment amount.
+
+    """
+
+    def __init__(
+        self,
+        initial_investment: float,
+    ):
+        """Initializes the performance util function.
+
+        Args:
+        ----
+            initial_investment: The initial investment amount.
+
+        """
+        self.initial_investment = initial_investment
+
+    def get_roi(self, portfolio_value: float) -> float:
+        """Calculates the return on investment.
+
+        Args:
+        ----
+            portfolio_value: The current portfolio value.
+
+        Returns:
+        -------
+            The return on investment.
+
+        """
+        return (portfolio_value - self.initial_investment) / self.initial_investment
+
+    def get_net_profit(self, portfolio_value: float) -> float:
+        """Calculates the net profit.
+
+        Args:
+        ----
+            portfolio_value: The current portfolio value.
+
+        Returns:
+        -------
+            The net profit.
+
+        """
+        return portfolio_value - self.initial_investment

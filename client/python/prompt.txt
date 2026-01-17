@@ -1,0 +1,500 @@
+# Python Client Library Implementation Instructions
+
+## Overview
+Create a Python client library in this folder (`client/python/`) that allows interaction with the DeepAlpha Research API. The client should be installable as a package and provide a clean, Pythonic interface for all API endpoints.
+
+## Key Requirements
+- Use the `requests` library for HTTP communication
+- Mirror existing Pydantic models from the API (create copies in the client package for self-containment)
+- Use standard Python exceptions (requests.exceptions, etc.) - no custom error classes
+- Make the package installable via pip
+- Follow the existing code style (Google docstrings, type hints, 88 char line length)
+
+## Project Structure
+Create the following structure in `client/python/`:
+```
+client/python/
+├── __init__.py              # Main exports
+├── client.py                 # Core Client class
+├── config.py                 # Configuration (base URL, timeouts)
+├── models/
+│   ├── __init__.py           # Model exports
+│   ├── experiments.py        # Experiment-related models
+│   ├── market_data.py        # Market data models
+│   ├── strategies.py         # Strategy models
+│   ├── trials.py             # Trial models
+│   └── shared.py             # Shared models (ExperimentsModel, StrategiesModel, etc.)
+├── resources/
+│   ├── __init__.py
+│   ├── experiments.py        # Experiments resource client
+│   ├── market_data.py        # Market data resource client
+│   ├── strategies.py         # Strategies resource client
+│   └── trials.py             # Trials resource client
+├── requirements.txt          # Dependencies
+├── setup.py                  # Package setup for installation
+└── README.md                 # Usage documentation
+```
+
+---
+
+## Step 1: Setup Package Structure and Dependencies
+
+### 1.1 Create `requirements.txt`
+Create a `requirements.txt` file with:
+- `requests` (for HTTP client)
+- `pydantic` (for model validation)
+
+### 1.2 Create `setup.py`
+Create a `setup.py` file to make the package installable:
+- Package name: `deepalpharesearch-client`
+- Include all Python files in the package
+- List dependencies from `requirements.txt`
+- Set up entry points if needed
+
+### 1.3 Create Directory Structure
+Create the `models/` and `resources/` directories and all `__init__.py` files:
+- `client/python/__init__.py`
+- `client/python/models/__init__.py`
+- `client/python/resources/__init__.py`
+
+---
+
+## Step 2: Mirror Pydantic Models
+
+### 2.1 Create `models/shared.py`
+Create models that mirror the ones from `shared/postgres/models.py`. These models should be simplified to use `BaseModel` instead of `DBModel` (remove SQLAlchemy-specific code):
+
+**Models to create:**
+1. **`ExperimentsModel`**
+   - Copy from `shared/postgres/models.py` but use `BaseModel` instead of `DBModel`
+   - Remove `__table_type__` and `get_table_name()` method
+   - Keep all fields: `id`, `strategy_name`, `num_trials`, `created_at`, `completed_at`, `status`, `benchmark_market_data_id`, `required_market_data_ids`, `since`, `until`
+   - Use `Optional[datetime]` for `completed_at`
+
+2. **`StrategiesModel`**
+   - Copy from `shared/postgres/models.py` but use `BaseModel` instead of `DBModel`
+   - Remove `__table_type__` and `get_table_name()` method
+   - Keep all fields: `id`, `name`, `version`, `description`, `created_at`, `parameters`
+   - Use `Optional[str]` for `description`
+
+3. **`TrialsModel`**
+   - Copy from `shared/postgres/models.py` but use `BaseModel` instead of `DBModel`
+   - Remove `__table_type__` and `get_table_name()` method
+   - Keep all fields: `id`, `experiment_id`, `status`, `created_at`, `completed_at`
+   - Use `Optional[datetime]` for `completed_at`
+
+4. **`MasterMarketDataModel`**
+   - Copy from `shared/postgres/models.py` but use `BaseModel` instead of `DBModel`
+   - Remove `__table_type__` and `get_table_name()` method
+   - Keep all fields: `id`, `table_id`, `exchange`, `pair`, `candle_interval`, `since`, `until`, `market_data_type`, `status`, `created_at`, `rows_count_theoretical`, `is_consistent`
+   - Use `Optional[int]` for `rows_count_theoretical` and `Optional[bool]` for `is_consistent`
+
+**Note:** Import `BaseModel` from `pydantic`, `datetime` from `datetime`, and `Optional` from `typing`. Remove any SQLAlchemy-specific imports and configurations.
+
+### 2.2 Create `models/experiments.py`
+Create models that mirror the ones from `api/experiments/`:
+
+1. **`ExperimentConfig`** (from `api/experiments/requests_models.py`)
+   - Copy exactly as-is - it's already a `BaseModel`
+   - All fields: `number_of_trials`, `strategy_name`, `strategy_version`, `strategy_parameters`, `trading_eac`, `benchmark_eac`, `since`, `until`, `candle_interval`, `portfolio_currency`, `initial_investment`, `backtesting_cycle_window`, `max_backtesting_cycles`, `test_market_data_objects_ids`, `test_benchmark_market_data_id`
+
+2. **`BenchmarkPerformanceResponseModel`** (from `api/experiments/response_models.py`)
+   - Copy exactly as-is - it's already a `BaseModel`
+   - Fields: `timestamp` (int), `portfolio_value` (float), `roi` (float), `net_profit` (float)
+
+### 2.3 Create `models/market_data.py`
+Create models that mirror the ones from `api/market_data/`:
+
+1. **`CreateMarketDataObjectRequest`** (from `api/market_data/requests_models.py`)
+   - Copy exactly as-is - it's already a `BaseModel`
+   - Fields: `exchange`, `pair`, `since`, `until`, `candle_interval`
+
+2. **`MarketDataResponseModel`** (from `api/market_data/response_models.py`)
+   - Copy exactly as-is - it's already a `BaseModel`
+   - Fields: `timestamp` (int), `open` (float), `high` (float), `low` (float), `close` (float), `volume` (float)
+
+### 2.4 Create `models/strategies.py`
+Create models that mirror the ones from `api/strategies/`:
+
+1. **`StrategyConfig`** (from `api/strategies/requests_models.py`)
+   - Copy exactly as-is - it's already a `BaseModel`
+   - Fields: `raw_code` (str)
+
+2. **`StrategyCodeModel`** (from `api/strategies/response_models.py`)
+   - Copy exactly as-is - it's already a `BaseModel`
+   - Fields: `code` (str)
+
+### 2.5 Create `models/trials.py`
+Create models that mirror the ones from `api/trials/response_models.py`:
+
+1. **`TrialPerformanceModel`**
+   - Copy exactly as-is - it's already a `BaseModel`
+   - Fields: `timestamp` (int), `roi` (float), `net_profit` (float), `portfolio_value` (float)
+
+2. **`TrialOperationsModel`**
+   - Copy exactly as-is - it's already a `BaseModel`
+   - Fields: `timestamp` (int), `total_filled_orders` (int), `total_completed_transfers` (int), `total_fees_paid` (float), `total_risk_management_pnl_guardrail_orders` (int), `total_risk_management_exposure_guardrail_orders` (int), `total_rebalancing_transfers` (int)
+
+3. **`TrialLogsModel`**
+   - Copy exactly as-is - it's already a `BaseModel`
+   - Fields: `logs` (str)
+
+4. **`TrialTracebackModel`**
+   - Copy exactly as-is - it's already a `BaseModel`
+   - Fields: `traceback` (str)
+
+### 2.6 Update `models/__init__.py`
+Export all models for convenient importing:
+```python
+from .shared import ExperimentsModel, StrategiesModel, TrialsModel, MasterMarketDataModel
+from .experiments import ExperimentConfig, BenchmarkPerformanceResponseModel
+from .market_data import CreateMarketDataObjectRequest, MarketDataResponseModel
+from .strategies import StrategyConfig, StrategyCodeModel
+from .trials import TrialPerformanceModel, TrialOperationsModel, TrialLogsModel, TrialTracebackModel
+
+__all__ = [
+    # Shared models
+    "ExperimentsModel",
+    "StrategiesModel",
+    "TrialsModel",
+    "MasterMarketDataModel",
+    # Experiments
+    "ExperimentConfig",
+    "BenchmarkPerformanceResponseModel",
+    # Market Data
+    "CreateMarketDataObjectRequest",
+    "MarketDataResponseModel",
+    # Strategies
+    "StrategyConfig",
+    "StrategyCodeModel",
+    # Trials
+    "TrialPerformanceModel",
+    "TrialOperationsModel",
+    "TrialLogsModel",
+    "TrialTracebackModel",
+]
+```
+
+---
+
+## Step 3: Create Configuration Module
+
+### 2.1 Create `config.py`
+Create a configuration module with:
+- `DEFAULT_BASE_URL`: Default API base URL (e.g., "http://localhost:8000")
+- `DEFAULT_TIMEOUT`: Default request timeout in seconds (e.g., 30)
+- Configuration class or constants that can be overridden when instantiating the client
+
+---
+
+## Step 4: Create Core Client Class
+
+### 4.1 Create `client.py`
+Implement the main `Client` class with:
+
+**Class Structure:**
+- `__init__(self, base_url: str = None, timeout: int = None)`:
+  - Accept optional base_url (defaults to config default)
+  - Accept optional timeout (defaults to config default)
+  - Initialize a `requests.Session()` for connection pooling
+  - Store base_url and timeout as instance variables
+  - Initialize resource clients (experiments, market_data, strategies, trials)
+
+**Resource Access:**
+- Properties for each resource:
+  - `self.experiments` -> `ExperimentsClient` instance
+  - `self.market_data` -> `MarketDataClient` instance
+  - `self.strategies` -> `StrategiesClient` instance
+  - `self.trials` -> `TrialsClient` instance
+
+**HTTP Method Helpers (private methods):**
+- `_get(self, path: str, **kwargs)` -> calls `session.get(base_url + path, **kwargs)`
+- `_post(self, path: str, json: dict = None, **kwargs)` -> calls `session.post(base_url + path, json=json, **kwargs)`
+- Both methods should:
+  - Raise `requests.exceptions.RequestException` on errors (let requests handle it)
+  - Call `response.raise_for_status()` to raise HTTPError for bad status codes
+  - Return the response object
+
+**Import Note:**
+- Import requests: `import requests`
+- The resource clients will be imported from the resources module
+
+---
+
+## Step 5: Implement Experiments Resource Client
+
+### 5.1 Create `resources/experiments.py`
+Create `ExperimentsClient` class that takes the core client's session and base_url in `__init__`.
+
+**Methods to implement:**
+
+1. **`list(self) -> List[ExperimentsModel]`**
+   - Endpoint: `GET /api/experiments/`
+   - Use `_get("/api/experiments/")`
+   - Parse JSON response and return list of `ExperimentsModel` instances
+   - Import: `from ..models.shared import ExperimentsModel`
+   - Parse response: `[ExperimentsModel(**item) for item in response.json()]`
+
+2. **`create(self, config: ExperimentConfig) -> dict`**
+   - Endpoint: `POST /api/experiments/`
+   - Use `_post("/api/experiments/", json=config.model_dump())`
+   - Return the JSON response (should be `{"status": "experiment_creation_submitted"}`)
+   - Import: `from ..models.experiments import ExperimentConfig`
+   - Return: `response.json()`
+
+3. **`get_benchmark_metrics(self, experiment_id: str) -> List[BenchmarkPerformanceResponseModel]`**
+   - Endpoint: `GET /api/experiments/metrics/benchmark/{experiment_id}`
+   - Use `_get(f"/api/experiments/metrics/benchmark/{experiment_id}")`
+   - Parse JSON response and return list of `BenchmarkPerformanceResponseModel` instances
+   - Import: `from ..models.experiments import BenchmarkPerformanceResponseModel`
+   - Parse response: `[BenchmarkPerformanceResponseModel(**item) for item in response.json()]`
+
+---
+
+## Step 6: Implement Market Data Resource Client
+
+### 6.1 Create `resources/market_data.py`
+Create `MarketDataClient` class similar to ExperimentsClient.
+
+**Methods to implement:**
+
+1. **`list(self) -> List[MasterMarketDataModel]`**
+   - Endpoint: `GET /api/market_data/`
+   - Import: `from ..models.shared import MasterMarketDataModel`
+   - Parse response: `[MasterMarketDataModel(**item) for item in response.json()]`
+
+2. **`get(self, market_data_object_id: str) -> List[MarketDataResponseModel]`**
+   - Endpoint: `GET /api/market_data/{market_data_object_id}`
+   - Import: `from ..models.market_data import MarketDataResponseModel`
+   - Parse response: `[MarketDataResponseModel(**item) for item in response.json()]`
+
+3. **`create(self, request: CreateMarketDataObjectRequest) -> dict`**
+   - Endpoint: `POST /api/market_data/`
+   - Import: `from ..models.market_data import CreateMarketDataObjectRequest`
+   - Return: `response.json()`
+
+---
+
+## Step 7: Implement Strategies Resource Client
+
+### 7.1 Create `resources/strategies.py`
+Create `StrategiesClient` class.
+
+**Methods to implement:**
+
+1. **`list(self) -> List[StrategiesModel]`**
+   - Endpoint: `GET /api/strategies/`
+   - Import: `from ..models.shared import StrategiesModel`
+   - Parse response: `[StrategiesModel(**item) for item in response.json()]`
+
+2. **`get(self, strategy_name: str, strategy_version: str) -> StrategyCodeModel`**
+   - Endpoint: `GET /api/strategies/{strategy_name}/{strategy_version}`
+   - Import: `from ..models.strategies import StrategyCodeModel`
+   - Parse response: `StrategyCodeModel(**response.json())`
+
+3. **`create(self, config: StrategyConfig) -> dict`**
+   - Endpoint: `POST /api/strategies/`
+   - Import: `from ..models.strategies import StrategyConfig`
+   - Return: `response.json()`
+
+---
+
+## Step 8: Implement Trials Resource Client
+
+### 8.1 Create `resources/trials.py`
+Create `TrialsClient` class.
+
+**Methods to implement:**
+
+1. **`list(self, experiment_id: str) -> List[TrialsModel]`**
+   - Endpoint: `GET /api/trials/{experiment_id}`
+   - Import: `from ..models.shared import TrialsModel`
+   - Parse response: `[TrialsModel(**item) for item in response.json()]`
+
+2. **`get_performance_metrics(self, trial_id: str) -> List[TrialPerformanceModel]`**
+   - Endpoint: `GET /api/trials/metrics/performance/{trial_id}`
+   - Import: `from ..models.trials import TrialPerformanceModel`
+   - Parse response: `[TrialPerformanceModel(**item) for item in response.json()]`
+
+3. **`get_operations_metrics(self, trial_id: str) -> List[TrialOperationsModel]`**
+   - Endpoint: `GET /api/trials/metrics/operations/{trial_id}`
+   - Import: `from ..models.trials import TrialOperationsModel`
+   - Parse response: `[TrialOperationsModel(**item) for item in response.json()]`
+
+4. **`get_logs(self, trial_id: str) -> TrialLogsModel`**
+   - Endpoint: `GET /api/trials/logs/{trial_id}`
+   - Import: `from ..models.trials import TrialLogsModel`
+   - Parse response: `TrialLogsModel(**response.json())`
+
+5. **`get_traceback(self, trial_id: str) -> Optional[TrialTracebackModel]`**
+   - Endpoint: `GET /api/trials/traceback/{trial_id}`
+   - Note: This endpoint can return None (404 becomes None, not an error)
+   - Import: `from ..models.trials import TrialTracebackModel`
+   - Import: `from typing import Optional`
+   - Handle 404 specially: catch `requests.exceptions.HTTPError` with status 404 and return `None`
+   - Otherwise parse: `TrialTracebackModel(**response.json())`
+
+---
+
+## Step 9: Wire Up Resource Clients in Main Client
+
+### 9.1 Update `client.py`
+In the `Client.__init__` method:
+- Import all resource client classes
+- Initialize each resource client, passing `self._session` (or the session) and `self.base_url`
+- Store them as instance attributes
+
+**Design Decision:**
+- Pass the session and base_url to each resource client
+---
+
+## Step 10: Create Package Exports
+
+### 10.1 Update `__init__.py`
+In the main `__init__.py`:
+- Export the main `Client` class
+- Optionally export commonly used models for convenience
+- Example:
+  ```python
+  from .client import Client
+  from .models import (
+      ExperimentConfig,
+      ExperimentsModel,
+      StrategiesModel,
+      TrialsModel,
+  )
+
+  __all__ = [
+      "Client",
+      "ExperimentConfig",
+      "ExperimentsModel",
+      "StrategiesModel",
+      "TrialsModel",
+  ]
+  ```
+
+---
+
+## Step 11: Create Documentation
+
+### 11.1 Create `README.md`
+Create a README with:
+- Package description
+- Installation instructions (pip install -e .)
+- Basic usage examples:
+  ```python
+  from deepalpharesearch_client import Client, ExperimentConfig
+
+  client = Client(base_url="http://localhost:8000")
+
+  # List experiments
+  experiments = client.experiments.list()
+
+  # Create an experiment
+  config = ExperimentConfig(...)
+  result = client.experiments.create(config)
+
+  # Get benchmark metrics
+  metrics = client.experiments.get_benchmark_metrics(experiment_id="...")
+  ```
+- List all available methods for each resource
+- Note that all models are included in the package (self-contained)
+- Show how to import models: `from deepalpharesearch_client.models import ...`
+
+---
+
+## Implementation Notes
+
+### Model Mirroring
+- All models are copied/mirrored from the API into the client package
+- Models in `models/shared.py` should use `BaseModel` instead of `DBModel` (remove SQLAlchemy dependencies)
+- Remove any SQLAlchemy-specific code (`__table_type__`, `get_table_name()`, `json_schema_extra` with SQLAlchemy config)
+- Keep all field definitions and types exactly as they are in the original models
+- For datetime fields, keep them as `datetime` type (Pydantic handles serialization)
+- For Optional fields, use `Optional[Type]` from typing
+
+### Error Handling
+- Let `requests` handle network errors (ConnectionError, Timeout, etc.)
+- Use `response.raise_for_status()` to raise `requests.exceptions.HTTPError` for HTTP errors
+- Don't create custom exception classes - use standard requests exceptions
+
+### Type Hints
+- Use proper type hints for all methods
+- Import types from `typing` module where needed (List, Optional, etc.)
+
+### Code Style
+- Follow Google-style docstrings
+- Use 88 character line length (matching project style)
+- Add type hints to all methods
+- Use descriptive variable names
+
+### Testing
+- No tests required for now (as per requirements)
+
+---
+
+## Final Checklist
+
+Before considering this complete:
+- [ ] All files created with proper structure
+- [ ] `setup.py` allows package installation
+- [ ] `requirements.txt` has all dependencies
+- [ ] Core `Client` class works with configurable base_url
+- [ ] All 4 resource clients implemented with all methods
+- [ ] All methods use proper type hints
+- [ ] All methods have docstrings
+- [ ] All models are mirrored in the `models/` directory (self-contained)
+- [ ] Models use `BaseModel` instead of `DBModel` (no SQLAlchemy dependencies)
+- [ ] README.md has usage examples
+- [ ] Package can be installed with `pip install -e .`
+- [ ] Code follows project style (Google docstrings, 88 char lines)
+
+---
+
+## Example Usage After Implementation
+
+```python
+from deepalpharesearch_client import Client, ExperimentConfig
+# Or import models individually:
+# from deepalpharesearch_client.models import ExperimentConfig, ExperimentsModel
+
+# Initialize client
+client = Client(base_url="http://localhost:8000")
+
+# List all experiments
+experiments = client.experiments.list()
+print(f"Found {len(experiments)} experiments")
+
+# Create a new experiment
+config = ExperimentConfig(
+    number_of_trials=10,
+    strategy_name="MyStrategy",
+    strategy_version="1.0.0",
+    strategy_parameters={...},
+    trading_eac=[("binance", "BTC/USDT")],
+    benchmark_eac=("binance", "BTC/USDT"),
+    since="2024-01-01T00:00:00Z",
+    until="2024-01-31T23:59:59Z",
+    candle_interval="1h",
+    portfolio_currency="USDT",
+    initial_investment={"binance": 1000.0},
+    backtesting_cycle_window=3600000,
+    max_backtesting_cycles=1000
+)
+result = client.experiments.create(config)
+
+# Get benchmark metrics
+metrics = client.experiments.get_benchmark_metrics(experiment_id="exp_123")
+
+# List strategies
+strategies = client.strategies.list()
+
+# Get strategy code
+code = client.strategies.get("MyStrategy", "1.0.0")
+
+# List trials for an experiment
+trials = client.trials.list(experiment_id="exp_123")
+
+# Get trial performance metrics
+performance = client.trials.get_performance_metrics(trial_id="trial_456")
+```

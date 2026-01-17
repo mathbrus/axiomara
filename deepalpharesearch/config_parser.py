@@ -4,10 +4,11 @@ CONFIG_PATH = "./deepalpharesearch/config.yaml"
 
 
 class Config:
-    """Config class that parses and transforms the config.yaml file.
+    """Parses and transforms configuration settings from YAML files.
 
     This class handles loading and accessing configuration settings from a YAML file.
-    It provides methods to access different sections of the configuration.
+    It provides methods to access different sections of the configuration and
+    ensures proper configuration validation and error handling.
 
     Attributes
     ----------
@@ -58,3 +59,13 @@ class Config:
 
         """
         return self.config["logging"]
+
+    def get_data_download_config(self) -> dict:
+        """Get the data download configuration from the config file.
+
+        Returns
+        -------
+            The data download configuration settings.
+
+        """
+        return self.config["data_download"]

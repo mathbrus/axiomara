@@ -2,24 +2,20 @@
 // REQUEST TYPES - Used for API requests and form submissions
 // =============================================================================
 
-export interface OHLCVRequest {
-  exchange: string;
-  pair: string;
-  start: number;
-  end: number;
-}
-
-export interface OHLCVTimeRangeRequest {
-  exchange: string;
-  pair: string;
-}
-
 export interface PerformanceRequest {
   trial_id: string;
 }
 
 export interface TrialsRequest {
   experiment_id: string;
+}
+
+export interface CreateMarketDataObjectRequest {
+  exchange: string;
+  pair: string;
+  since: string;
+  until: string;
+  candle_interval: string;
 }
 
 // =============================================================================
@@ -69,27 +65,14 @@ export interface ExperimentConfig {
 // RESPONSE TYPES - Used for API responses and data display
 // =============================================================================
 
-export interface OHLCVModel {
-  timestamp: string;
-  open: number;
-  high: number;
-  low: number;
-  close: number;
-  volume: number;
-}
-
-export interface PerformanceModel {
-  timestamp: string;
-  roi: number;
-  net_profit: number;
-  portfolio_value: number;
-}
 
 export interface ExperimentsModel {
   id: string;
   strategy_name: string;
   num_trials: number;
   created_at: string;
+  completed_at: string | null;
+  status: string;
 }
 
 export interface TrialsModel {
@@ -98,16 +81,56 @@ export interface TrialsModel {
   status: string;
   created_at: string;
   completed_at: string | null;
+  num_iterations?: number; // Optional, future implementation from API
 }
 
-export interface OHLCVAvailability {
-  exchanges: string[];
-  pairs_by_exchange: Record<string, string[]>;
+export interface TrialPerformanceModel {
+  timestamp: number; // milliseconds since epoch
+  roi: number;
+  net_profit: number;
+  portfolio_value: number;
 }
 
-export interface OHLCVTimeRange {
-  min_timestamp: number;
-  max_timestamp: number;
+export interface TrialOperationsModel {
+  timestamp: number; // milliseconds since epoch
+  total_filled_orders: number;
+  total_completed_transfers: number;
+  total_fees_paid: number;
+  total_risk_management_pnl_guardrail_orders: number;
+  total_risk_management_exposure_guardrail_orders: number;
+  total_rebalancing_transfers: number;
+}
+
+export interface TrialLogsModel {
+  logs: string;
+}
+
+export interface TrialTracebackModel {
+  traceback: string;
+}
+
+export interface MasterMarketDataModel {
+  id: string;
+  table_id: string;
+  exchange: string;
+  pair: string;
+  candle_interval: string;
+  since: string;
+  until: string;
+  market_data_type: string;
+  status: string;
+  created_at: string;
+  rows_count_theoretical: number | null;
+  is_consistent: boolean | null;
+}
+
+export interface MarketDataObjectModel {
+  timestamp: number; // milliseconds since epoch
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
 }
 
 // =============================================================================

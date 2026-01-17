@@ -1,3 +1,7 @@
 logging:
   main_logging_level: DEBUG
   third_party_logging_level: WARNING
+
+data_download:
+  batch_size: 1000
+  sleep_between_batches: 2

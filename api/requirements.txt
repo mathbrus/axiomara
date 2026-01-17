@@ -1,14 +1,10 @@
 fastapi==0.115.12
 minio==7.2.15
-psycopg[binary]==3.2.9
+pandas==2.2.3
+psycopg2-binary==2.9.10
 pydantic==2.11.3
 pyyaml==6.0.2
 redis==6.1.0
+requests>=2.31.0
 SQLAlchemy==2.0.37
 uvicorn==0.34.2
-
-# Dev dependencies
-black==25.1.0
-ruff==0.11.7
-pytest==8.3.5
-pytest-cov==6.1.1

@@ -5,7 +5,6 @@ FROM node:24-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
-
 # Stage 2: Builder
 FROM node:24-alpine AS builder
 WORKDIR /app

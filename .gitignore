@@ -31,6 +31,7 @@ next-env.d.ts
 .vercel
 
 # Environment Variables
+.env
 .env*.local
 .env.development.local
 .env.test.local
@@ -60,3 +61,6 @@ persisted_data/
 # Dependencies Lock Files (recommended to keep)
 # package-lock.json
 # yarn.lock
+
+# Prompts specifications
+prompts/
