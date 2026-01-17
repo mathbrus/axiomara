@@ -174,7 +174,7 @@ class AgentNodeMetricsModel(BaseModel):
     timestamp: int  # Unix timestamp in milliseconds
     nodes_executed: int  # Cumulative across all runs
     total_duration_seconds: float  # Cumulative across all runs
-    validation_attempts: int  # Cumulative across all runs
+    code_validation_attempts: int  # Cumulative across all runs
 
 
 class RunMetadataModel(BaseModel):
@@ -204,7 +204,7 @@ class AgentSessionMetadataModel(BaseModel):
     total_llm_calls: int  # Sum across all runs
     total_nodes_executed: int  # Sum across all runs
     total_duration_seconds: float  # Sum across all runs
-    total_validation_attempts: int  # Sum across all runs
+    total_code_validation_attempts: int  # Sum across all runs
     
     # Run-level: Individual run breakdown
     runs: List[RunMetadataModel]  # Ordered by run_number

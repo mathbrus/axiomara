@@ -143,7 +143,7 @@ def run_agent_request(request: InternalAgentRunRequest):
         "assembled_context": None,
         "generated_code": None,
         "validation_errors": [],
-        "validation_attempts": 0,
+        "code_validation_attempts": 0,
         "final_code": None,
         "status": AgentStatus.PENDING,
         "error_message": None,
@@ -176,7 +176,7 @@ def run_agent_request(request: InternalAgentRunRequest):
             input_tokens=run_metrics.get("total_input_tokens", 0),
             output_tokens=run_metrics.get("total_output_tokens", 0),
             total_tokens=run_metrics.get("total_tokens", 0),
-            validation_attempts=run_metrics.get("validation_attempts", 0)
+            code_validation_attempts=run_metrics.get("code_validation_attempts", 0)
         )
 
         # Persist logs to MinIO

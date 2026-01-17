@@ -75,7 +75,7 @@ def parse_agent_runs(raw_logs: str) -> List[dict]:
             
             # Split semicolon-separated values:
             # session_id;run_number;started_at_iso;completed_at_iso;duration_seconds;
-            # nodes_executed;llm_calls;input_tokens;output_tokens;total_tokens;validation_attempts
+            # nodes_executed;llm_calls;input_tokens;output_tokens;total_tokens;code_validation_attempts
             parts = data_part.split(";")
             (
                 session_id,
@@ -88,7 +88,7 @@ def parse_agent_runs(raw_logs: str) -> List[dict]:
                 input_tokens_str,
                 output_tokens_str,
                 total_tokens_str,
-                validation_attempts_str,
+                code_validation_attempts_str,
             ) = [p.strip() for p in parts]
             
             run_number = int(run_number_str)
@@ -109,7 +109,7 @@ def parse_agent_runs(raw_logs: str) -> List[dict]:
                 "input_tokens": int(input_tokens_str),
                 "output_tokens": int(output_tokens_str),
                 "total_tokens": int(total_tokens_str),
-                "validation_attempts": int(validation_attempts_str),
+                "code_validation_attempts": int(code_validation_attempts_str),
             }
     
     # Convert to list, ordered by run_number
@@ -137,7 +137,7 @@ def parse_agent_node_metrics(raw_logs: str) -> dict:
         - timestamp: List of timestamps (Unix timestamps in milliseconds)
         - nodes_executed: List of cumulative node counts
         - total_duration_seconds: List of cumulative durations
-        - validation_attempts: List of cumulative validation attempts
+        - code_validation_attempts: List of cumulative code validation attempts
     
     Raises:
     ------
@@ -151,13 +151,13 @@ def parse_agent_node_metrics(raw_logs: str) -> dict:
         "timestamp": [],
         "nodes_executed": [],
         "total_duration_seconds": [],
-        "validation_attempts": [],
+        "code_validation_attempts": [],
     }
     
     # Track cumulative metrics
     cumulative_nodes = 0
     cumulative_duration = 0.0
-    cumulative_validation_attempts = 0
+    cumulative_code_validation_attempts = 0
     
     # Track current run boundaries to filter events
     in_run = False
@@ -205,11 +205,11 @@ def parse_agent_node_metrics(raw_logs: str) -> dict:
                 metrics["timestamp"].append(timestamp_ms)
                 metrics["nodes_executed"].append(cumulative_nodes)
                 metrics["total_duration_seconds"].append(round(cumulative_duration, 3))
-                metrics["validation_attempts"].append(cumulative_validation_attempts)
+                metrics["code_validation_attempts"].append(cumulative_code_validation_attempts)
             
             # Process validation error events
             elif event_type == "validation_error":
-                cumulative_validation_attempts += 1
+                cumulative_code_validation_attempts += 1
                 
                 # Require started_at field
                 timestamp_str = event["started_at"]  # Will raise KeyError if missing
@@ -226,7 +226,7 @@ def parse_agent_node_metrics(raw_logs: str) -> dict:
                 metrics["timestamp"].append(timestamp_ms)
                 metrics["nodes_executed"].append(cumulative_nodes)
                 metrics["total_duration_seconds"].append(round(cumulative_duration, 3))
-                metrics["validation_attempts"].append(cumulative_validation_attempts)
+                metrics["code_validation_attempts"].append(cumulative_code_validation_attempts)
         
         # Fail if events occur outside run boundaries
         elif re.search(r'\{.*"event_type".*\}', line):
@@ -348,7 +348,7 @@ def aggregate_session_metrics_from_runs(runs: List[dict]) -> dict:
         - total_llm_calls: int
         - total_nodes_executed: int
         - total_duration_seconds: float
-        - total_validation_attempts: int
+        - total_code_validation_attempts: int
     
     Returns:
     -------
@@ -360,7 +360,7 @@ def aggregate_session_metrics_from_runs(runs: List[dict]) -> dict:
         - total_llm_calls: int
         - total_nodes_executed: int
         - total_duration_seconds: float
-        - total_validation_attempts: int
+        - total_code_validation_attempts: int
     """
     if not runs:
         return {
@@ -371,7 +371,7 @@ def aggregate_session_metrics_from_runs(runs: List[dict]) -> dict:
             "total_llm_calls": 0,
             "total_nodes_executed": 0,
             "total_duration_seconds": 0.0,
-            "total_validation_attempts": 0,
+            "total_code_validation_attempts": 0,
         }
     
     return {
@@ -394,7 +394,7 @@ def aggregate_session_metrics_from_runs(runs: List[dict]) -> dict:
         "total_duration_seconds": round(
             sum(r["duration_seconds"] for r in runs), 3
         ),
-        "total_validation_attempts": sum(
-            r["aggregate_metrics"]["validation_attempts"] for r in runs
+        "total_code_validation_attempts": sum(
+            r["aggregate_metrics"]["code_validation_attempts"] for r in runs
         ),
     }

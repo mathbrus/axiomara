@@ -346,6 +346,6 @@ LOG_MESSAGES = {
     },
     LogKey.AGENT_RUN_COMPLETE: {
         "level": logging.INFO,
-        "message": "{session_id};{run_number};{started_at_iso};{completed_at_iso};{duration_seconds};{nodes_executed};{llm_calls};{input_tokens};{output_tokens};{total_tokens};{validation_attempts}",
+        "message": "{session_id};{run_number};{started_at_iso};{completed_at_iso};{duration_seconds};{nodes_executed};{llm_calls};{input_tokens};{output_tokens};{total_tokens};{code_validation_attempts}",
     },
 }

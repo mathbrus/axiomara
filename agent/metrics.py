@@ -23,7 +23,7 @@ def aggregate_run_metrics(state: Dict[str, Any]) -> Dict[str, Any]:
         - total_output_tokens: Sum of output tokens across all calls
         - total_tokens: Sum of total tokens across all calls
         - total_llm_latency_seconds: Sum of LLM call latencies
-        - validation_attempts: Number of validation attempts
+        - code_validation_attempts: Number of code validation attempts
         - nodes_executed: Number of nodes executed
         - total_duration_seconds: Total run duration
     """
@@ -36,7 +36,7 @@ def aggregate_run_metrics(state: Dict[str, Any]) -> Dict[str, Any]:
     total_tokens = sum(call.get("total_tokens", 0) for call in llm_calls)
     total_llm_latency = sum(call.get("latency_seconds", 0) for call in llm_calls)
 
-    validation_attempts = state.get("validation_attempts", 0)
+    code_validation_attempts = state.get("code_validation_attempts", 0)
     nodes_executed = len(node_executions)
 
     run_started = state.get("run_started_at")
@@ -54,7 +54,7 @@ def aggregate_run_metrics(state: Dict[str, Any]) -> Dict[str, Any]:
         "total_output_tokens": total_output_tokens,
         "total_tokens": total_tokens,
         "total_llm_latency_seconds": round(total_llm_latency, 3),
-        "validation_attempts": validation_attempts,
+        "code_validation_attempts": code_validation_attempts,
         "nodes_executed": nodes_executed,
         "total_duration_seconds": round(total_duration, 3) if total_duration else None
     }

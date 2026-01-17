@@ -232,7 +232,7 @@ def validate_code_node(state: AgentState) -> AgentState:
 
     Returns:
     -------
-        AgentState with validation_errors and validation_attempts updated,
+        AgentState with validation_errors and code_validation_attempts updated,
         and final_code/status set if validation passes
 
     """
@@ -244,7 +244,7 @@ def validate_code_node(state: AgentState) -> AgentState:
     errors.extend(syntax_errors)
     if syntax_errors:
         state["validation_errors"] = errors
-        state["validation_attempts"] = state.get("validation_attempts") + 1
+        state["code_validation_attempts"] = state.get("code_validation_attempts") + 1
         return state
 
     # 2. Strategy structure validation (AST-based)
@@ -262,7 +262,7 @@ def validate_code_node(state: AgentState) -> AgentState:
         errors.append(f"Structure validation error: {str(e)}")
 
     state["validation_errors"] = errors
-    state["validation_attempts"] = state.get("validation_attempts") + 1
+    state["code_validation_attempts"] = state.get("code_validation_attempts") + 1
 
     if errors:
         return state
@@ -278,22 +278,22 @@ def should_retry_validation(state: AgentState) -> str:
 
     Args:
     ----
-        state: AgentState with validation_errors and validation_attempts
+        state: AgentState with validation_errors and code_validation_attempts
 
     Returns:
     -------
         str: One of ValidationDecision enum values
 
     """
-    max_attempts = config.max_validation_attempts
+    max_attempts = config.max_code_validation_attempts
 
     if state["validation_errors"]:
         log_validation_error({
             "validation_errors": state["validation_errors"],
-            "validation_attempts": state["validation_attempts"],
+            "code_validation_attempts": state["code_validation_attempts"],
             "max_attempts": max_attempts
         }, state.get("session_id"), state.get("run_number"))
-        if state["validation_attempts"] < max_attempts:
+        if state["code_validation_attempts"] < max_attempts:
             return ValidationDecision.RETRY
         else:
             return ValidationDecision.MAX_ATTEMPTS
@@ -307,7 +307,7 @@ def handle_validation_failure_node(state: AgentState) -> AgentState:
 
     Args:
     ----
-        state: AgentState with validation_errors and validation_attempts
+        state: AgentState with validation_errors and code_validation_attempts
 
     Returns:
     -------
@@ -315,7 +315,7 @@ def handle_validation_failure_node(state: AgentState) -> AgentState:
 
     """
     errors = state["validation_errors"]
-    attempts = state["validation_attempts"]
+    attempts = state["code_validation_attempts"]
 
     errors_list = "\n".join(f"- {error}" for error in errors)
     error_context = VALIDATION_ERROR_TEMPLATE.format(
@@ -329,11 +329,11 @@ def handle_validation_failure_node(state: AgentState) -> AgentState:
 
 @track_node_execution("handle_max_attempts")
 def handle_max_attempts_node(state: AgentState) -> AgentState:
-    """Handle case when maximum validation attempts have been reached.
+    """Handle case when maximum code validation attempts have been reached.
 
     Args:
     ----
-        state: AgentState with validation_errors and validation_attempts
+        state: AgentState with validation_errors and code_validation_attempts
 
     Returns:
     -------
@@ -342,8 +342,8 @@ def handle_max_attempts_node(state: AgentState) -> AgentState:
 
     """
     errors = state["validation_errors"]
-    attempts = state["validation_attempts"]
-    max_attempts = config.max_validation_attempts
+    attempts = state["code_validation_attempts"]
+    max_attempts = config.max_code_validation_attempts
 
     errors_list = "; ".join(errors)
     error_message = (

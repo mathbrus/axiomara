@@ -271,7 +271,7 @@ def get_agent_node_metrics(session_id: str):
                 timestamp=parsed_metrics["timestamp"][i],
                 nodes_executed=parsed_metrics["nodes_executed"][i],
                 total_duration_seconds=parsed_metrics["total_duration_seconds"][i],
-                validation_attempts=parsed_metrics["validation_attempts"][i],
+                code_validation_attempts=parsed_metrics["code_validation_attempts"][i],
             )
             metrics.append(metric)
         
@@ -308,7 +308,7 @@ def get_agent_metadata(session_id: str):
         - total_llm_calls: int (session-level: sum across all runs)
         - total_nodes_executed: int (session-level: sum across all runs)
         - total_duration_seconds: float (session-level: sum across all runs)
-        - total_validation_attempts: int (session-level: sum across all runs)
+        - total_code_validation_attempts: int (session-level: sum across all runs)
         - runs: List[RunMetadataModel]  # Run-level: per-run breakdown
     """
     try:

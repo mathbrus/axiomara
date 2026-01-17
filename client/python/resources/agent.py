@@ -192,7 +192,7 @@ class AgentClient:
             - total_llm_calls: int (session-level: sum across all runs)
             - total_nodes_executed: int (session-level: sum across all runs)
             - total_duration_seconds: float (session-level: sum across all runs)
-            - total_validation_attempts: int (session-level: sum across all runs)
+            - total_code_validation_attempts: int (session-level: sum across all runs)
             - runs: List[RunMetadataModel]  # Run-level: per-run breakdown
         
         Raises:

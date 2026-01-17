@@ -38,7 +38,7 @@ class ValidationDecision(str, Enum):
     ----------
         RETRY: Validation failed, should retry
         SUCCESS: Validation passed
-        MAX_ATTEMPTS: Maximum validation attempts reached
+        MAX_ATTEMPTS: Maximum code validation attempts reached
     """
 
     RETRY = "retry"

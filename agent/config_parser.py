@@ -137,7 +137,7 @@ class AgentConfig:
         main_logging_level: Logging level for the main application
         third_party_logging_level: Logging level for third-party libraries
         llm_config: Validated LLMConfig object
-        max_validation_attempts: Maximum number of validation retry attempts
+        max_code_validation_attempts: Maximum number of code validation retry attempts
 
     """
 
@@ -158,5 +158,5 @@ class AgentConfig:
     
 
         validation = config.get("validation")
-        self.max_validation_attempts = validation.get("max_attempts")
+        self.max_code_validation_attempts = validation.get("max_attempts")
 
