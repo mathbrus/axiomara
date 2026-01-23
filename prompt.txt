@@ -1,0 +1,232 @@
+# Scenario Parameter Validation - Implementation Prompt
+
+## General Context
+
+The agent run endpoint (`/api/agent/run`) currently requires the `scenario` parameter for every request, regardless of whether it's a new session or an existing session. We need to enforce that:
+
+1. **New sessions** (`session_id` is `None`): `scenario` is **mandatory**
+2. **Existing sessions** (`session_id` is provided): `scenario` is **forbidden** (must not be provided)
+
+The scenario should be stored in the session when it's created and retrieved from the session for subsequent runs. This ensures scenario consistency across all runs in a session.
+
+### Key Architecture Points
+
+1. **Session State**: The `AgentSession` dataclass in `api/agent/session_manager.py` is the persistent session state stored in the database. It survives across multiple runs.
+
+2. **Request Models**: Both server-side (`api/agent/requests_models.py`) and client-side (`client/python/models/agent.py`) have `AgentRunRequest` models that need to be updated.
+
+3. **Database Model**: The `AgentSessionsModel` in `shared/postgres/models.py` represents the database schema and needs a `scenario` column.
+
+4. **Session Manager**: The `SessionManager` class handles creating and retrieving sessions. It needs to accept and store scenario when creating sessions.
+
+5. **Endpoint Handler**: The `/api/agent/run` endpoint in `api/agent/endpoints.py` orchestrates the flow and needs to use the session's scenario instead of the request's scenario for existing sessions.
+
+---
+
+## Implementation Steps
+
+### Step 1: Add Scenario Field to AgentSession Dataclass
+
+**Location**: `api/agent/session_manager.py`
+
+**Actions**:
+1. Add `scenario` field to the `AgentSession` dataclass (around line 39, after `session_id`):
+   ```python
+   scenario: Literal["new_strategy", "existing_strategy"]
+   ```
+   - This field should be required (not Optional) since all sessions must have a scenario
+2. Update the class docstring to document the `scenario` field in the Attributes section (around line 22-35)
+
+**Expected Result**: The `AgentSession` dataclass now includes `scenario` as a required field.
+
+---
+
+### Step 2: Update SessionManager.create_session() to Accept Scenario
+
+**Location**: `api/agent/session_manager.py`
+
+**Actions**:
+1. Modify the `create_session()` method signature (around line 65):
+   - Change from: `def create_session(self) -> AgentSession:`
+   - Change to: `def create_session(self, scenario: Literal["new_strategy", "existing_strategy"]) -> AgentSession:`
+2. Update the method docstring to document the `scenario` parameter
+3. Update the `AgentSession` instantiation (around line 73):
+   - Change from: `session = AgentSession(session_id=str(uuid.uuid4()))`
+   - Change to: `session = AgentSession(session_id=str(uuid.uuid4()), scenario=scenario)`
+
+**Expected Result**: New sessions are created with the scenario parameter stored.
+
+---
+
+### Step 3: Add Scenario Field to Database Model
+
+**Location**: `shared/postgres/models.py`
+
+**Actions**:
+1. Find the `AgentSessionsModel` class (around line 101)
+2. Add the `scenario` field after the `id` field (around line 107):
+   ```python
+   scenario: str = Field(
+       ...,
+       json_schema_extra={"sa": SQLAlchemyConfig(nullable=False)}
+   )
+   ```
+   - The field should be required (not nullable) since all sessions must have a scenario
+
+**Expected Result**: The database model includes `scenario` as a required string field.
+
+---
+
+### Step 4: Update Server-Side Request Model Validation
+
+**Location**: `api/agent/requests_models.py`
+
+**Actions**:
+1. Modify the `scenario` field definition in `AgentRunRequest` (around line 44):
+   - Change from: `scenario: Literal["new_strategy", "existing_strategy"] = Field(..., ...)`
+   - Change to: `scenario: Optional[Literal["new_strategy", "existing_strategy"]] = Field(None, ...)`
+   - Import `Optional` from `typing` if not already imported
+2. Update the `validate_scenario_fields()` method (around line 74) to add the new validation logic:
+   - At the beginning of the method, add validation for the scenario/session_id relationship:
+     ```python
+     # Validate scenario based on session_id presence
+     if self.session_id is None:
+         # New session: scenario is required
+         if self.scenario is None:
+             raise ValueError("scenario is required when session_id is not provided")
+     else:
+         # Existing session: scenario must not be provided
+         if self.scenario is not None:
+             raise ValueError("scenario must not be provided when session_id is provided")
+     ```
+   - Keep all existing scenario-specific validations (trial_id, investment_committee_instructions, etc.) after this new validation
+   - Note: For existing sessions, we won't have `self.scenario`, so the existing validations that check `self.scenario == "existing_strategy"` need to be handled differently
+3. Update the existing scenario-specific validations to handle the case where `self.scenario` might be `None`:
+   - Wrap the `if self.scenario == "new_strategy":` block with a check: `if self.scenario == "new_strategy":`
+   - Wrap the `elif self.scenario == "existing_strategy":` block with a check: `elif self.scenario == "existing_strategy":`
+   - These blocks will only execute for new sessions (when scenario is provided)
+
+**Expected Result**: The request model validates that scenario is provided for new sessions and forbidden for existing sessions.
+
+---
+
+### Step 5: Update Endpoint Handler to Use Session Scenario
+
+**Location**: `api/agent/endpoints.py`
+
+**Actions**:
+1. Update session creation (around line 91):
+   - Change from: `session = session_manager.create_session()`
+   - Change to: `session = session_manager.create_session(request.scenario)`
+   - This assumes `request.scenario` is not None (validation ensures this)
+2. Determine the scenario to use for the run:
+   - After loading/creating the session (around line 91), add logic to determine the scenario:
+     ```python
+     # Determine scenario: use request.scenario for new sessions, session.scenario for existing
+     run_scenario = request.scenario if request.session_id is None else session.scenario
+     ```
+3. Update the scenario check for trial information (around line 97):
+   - Change from: `if request.scenario == "existing_strategy":`
+   - Change to: `if run_scenario == "existing_strategy":`
+4. Update the run_state creation (around line 122):
+   - Change from: `"scenario": request.scenario,`
+   - Change to: `"scenario": run_scenario,`
+
+**Expected Result**: The endpoint uses the scenario from the request for new sessions and from the session for existing sessions.
+
+---
+
+### Step 6: Update Client-Side Request Model
+
+**Location**: `client/python/models/agent.py`
+
+**Actions**:
+1. Find the `AgentRunRequest` class (around line 29)
+2. Modify the `scenario` field definition (around line 50):
+   - Change from: `scenario: Literal["new_strategy", "existing_strategy"] = Field(..., ...)`
+   - Change to: `scenario: Optional[Literal["new_strategy", "existing_strategy"]] = Field(None, ...)`
+   - Import `Optional` from `typing` if not already imported
+3. Check if there's a `validate_scenario_fields()` method or similar validation:
+   - If it exists, update it with the same validation logic as the server-side model (from Step 4)
+   - If it doesn't exist, add a `@model_validator(mode="after")` method with the same validation logic
+   - Import `model_validator` from `pydantic` if needed
+4. Update the class docstring to reflect that scenario is conditionally required
+
+**Expected Result**: The client-side request model matches the server-side validation logic.
+
+---
+
+### Step 7: Add Scenario Field to Client-Side Session Model
+
+**Location**: `client/python/models/shared.py`
+
+**Actions**:
+1. Find the `AgentSessionsModel` class (around line 67)
+2. Add the `scenario` field after the `id` field (around line 70):
+   ```python
+   scenario: str = Field(...)
+   ```
+
+**Expected Result**: The client-side session model can read the scenario field from API responses.
+
+---
+
+### Step 8: Update Endpoint Response Conversion
+
+**Location**: `api/agent/endpoints.py`
+
+**Actions**:
+1. Find the `get_session()` endpoint function (around line 380)
+2. Verify that when converting `AgentSession` to `AgentSessionsModel` (around line 405), the `scenario` field is included:
+   - The `asdict(session)` call should automatically include `scenario` since it's in the dataclass
+   - Verify the conversion includes all fields including `scenario`
+   - The scenario field should be passed through as-is (it's already a string, no JSON conversion needed)
+
+**Expected Result**: The session endpoint returns the scenario field in the response.
+
+---
+
+### Step 9: Update Data Handler Documentation
+
+**Location**: `api/agent/data_handler.py`
+
+**Actions**:
+1. Find the `insert_session()` method (around line 49)
+2. Update the docstring to mention the `scenario` field in the session_data dictionary documentation (around line 54-67)
+3. No code changes needed - the scenario field will be handled automatically as a regular string field
+
+**Expected Result**: Documentation reflects that scenario is stored in sessions.
+
+---
+
+## Validation Summary
+
+After implementation, the following should be true:
+
+1. **New Session Request** (no `session_id`):
+   - ✅ Must include `scenario` parameter
+   - ✅ Validation error if `scenario` is missing
+   - ✅ Scenario is stored in the created session
+
+2. **Existing Session Request** (with `session_id`):
+   - ✅ Must NOT include `scenario` parameter
+   - ✅ Validation error if `scenario` is provided
+   - ✅ Scenario is retrieved from the existing session
+   - ✅ Session's scenario is used for the run
+
+3. **Session Persistence**:
+   - ✅ Scenario is stored in database when session is created
+   - ✅ Scenario is retrieved from database when session is loaded
+   - ✅ Scenario is included in session API responses
+
+---
+
+## Important Notes
+
+1. **No Backwards Compatibility**: This implementation assumes all sessions will have a scenario. Existing sessions in the database will be deleted at before running (ignore it).
+
+2. **Validation Order**: The scenario/session_id validation should happen first in `validate_scenario_fields()`, before scenario-specific validations.
+
+3. **Type Consistency**: Ensure `Literal["new_strategy", "existing_strategy"]` is used consistently across all models (server-side request, client-side request, AgentSession dataclass).
+
+4. **Error Messages**: Validation error messages should be clear and indicate whether scenario is required or forbidden based on session_id presence.
