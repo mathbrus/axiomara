@@ -83,18 +83,21 @@ def run_agent(request: AgentRunRequest):
 
     """
     # Step 1: Load or create persistent session (backend is source of truth)
-    if request.session_id:
+    if request.session_id is not None:
         session = session_manager.get_session(request.session_id)
         if not session:
             raise HTTPException(status_code=404, detail="Session not found")
     else:
-        session = session_manager.create_session()
+        session = session_manager.create_session(request.scenario)
+
+    # Determine scenario
+    run_scenario = request.scenario if request.session_id is None else session.scenario
 
     # Step 2: Get trial-related information (only for existing_strategy scenario)
     strategy_code = None
     stack_trace = None
     metrics = None
-    if request.scenario == "existing_strategy":
+    if run_scenario == "existing_strategy":
         if request.trial_id:
             strategy_code = get_strategy_code_from_trial_id(request.trial_id)
             stack_trace = get_stack_trace_from_trial_id(request.trial_id)
@@ -119,7 +122,7 @@ def run_agent(request: AgentRunRequest):
     # This run state is temporary: created at start of run, discarded after completion
     # It contains session context (copied), run processing state, and observability data
     run_state = {
-        "scenario": request.scenario,
+        "scenario": run_scenario,
         "session_id": session.session_id,
         "run_number": session.number_of_runs,
         "investment_committee_instructions": session.investment_committee_instructions,

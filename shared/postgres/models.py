@@ -104,6 +104,9 @@ class AgentSessionsModel(DBModel):
     __table_type__ = TableType.AGENT_SESSIONS
 
     id: str = Field(..., json_schema_extra={"sa": SQLAlchemyConfig(primary_key=True)})
+    scenario: str = Field(
+        ..., json_schema_extra={"sa": SQLAlchemyConfig(nullable=False)}
+    )
     status: str = Field(...)
     number_of_runs: int = Field(...)
     current_code: Union[str, None] = Field(

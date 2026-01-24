@@ -3,7 +3,7 @@
 This module manages persistent agent sessions that survive across multiple runs.
 """
 
-from typing import Dict, Optional, List
+from typing import Dict, Optional, List, Literal
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timezone
 import uuid
@@ -22,6 +22,7 @@ class AgentSession:
     Attributes
     ----------
         session_id: Unique session identifier
+        scenario: Session scenario (new_strategy or existing_strategy)
         number_of_runs: Total number of runs in this session
         current_code: Current generated code
         previous_codes: List of previous code versions
@@ -37,6 +38,7 @@ class AgentSession:
     """
 
     session_id: str
+    scenario: Literal["new_strategy", "existing_strategy"]
     number_of_runs: int = 0
     current_code: Optional[str] = None
     previous_codes: List[str] = field(default_factory=list)
@@ -62,15 +64,21 @@ class SessionManager:
         """Initialize the session manager."""
         self._sessions: Dict[str, AgentSession] = {}
 
-    def create_session(self) -> AgentSession:
+    def create_session(
+        self, scenario: Literal["new_strategy", "existing_strategy"]
+    ) -> AgentSession:
         """Create a new persistent agent session.
 
-        Returns
+        Args:
+        ----
+            scenario: Session scenario to persist for this session.
+
+        Returns:
         -------
             AgentSession: The newly created session.
 
         """
-        session = AgentSession(session_id=str(uuid.uuid4()))
+        session = AgentSession(session_id=str(uuid.uuid4()), scenario=scenario)
 
         # Persist to database
         data_handler = AgentSessionDataHandler(session.session_id)

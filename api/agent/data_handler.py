@@ -53,6 +53,7 @@ class AgentSessionDataHandler:
         ----
             session_data: Dictionary containing session data. Should include:
                 - id: Session ID
+                - scenario: Session scenario (new_strategy or existing_strategy)
                 - status: Session status
                 - number_of_runs: Total number of runs
                 - current_code: Current generated code (optional)

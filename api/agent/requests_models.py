@@ -41,8 +41,8 @@ class AgentRunRequest(BaseModel):
 
     """
 
-    scenario: Literal["new_strategy", "existing_strategy"] = Field(
-        ...,
+    scenario: Optional[Literal["new_strategy", "existing_strategy"]] = Field(
+        None,
         description="The scenario type: 'new_strategy' for generating new strategies, "
         "'existing_strategy' for modifying existing strategies",
     )
@@ -75,6 +75,18 @@ class AgentRunRequest(BaseModel):
     def validate_scenario_fields(self):
         """Validate that required fields are present based on scenario."""
         errors = []
+
+        # Validate scenario based on session_id presence
+        if self.session_id is None:
+            # New session: scenario is required
+            if self.scenario is None:
+                raise ValueError("scenario is required when session_id is not provided")
+        else:
+            # Existing session: scenario must not be provided
+            if self.scenario is not None:
+                raise ValueError(
+                    "scenario must not be provided when session_id is provided"
+                )
 
         if self.scenario == "new_strategy":
 
