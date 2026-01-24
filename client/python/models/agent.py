@@ -4,7 +4,7 @@ This module defines Pydantic models for agent operations including
 requests and responses.
 """
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from typing import Optional, Dict, Any, Literal, List
 
 
@@ -32,7 +32,9 @@ class AgentRunRequest(BaseModel):
     Attributes
     ----------
         scenario: The scenario type: 'new_strategy' for generating new strategies,
-                  'existing_strategy' for modifying existing strategies
+                  'existing_strategy' for modifying existing strategies.
+                  Required for new sessions (no session_id) and forbidden for
+                  existing sessions (session_id provided).
         session_id: Session ID for continuing an existing session. If not provided,
                     a new session is created.
         investment_committee_instructions: Investment committee guidance
@@ -47,8 +49,8 @@ class AgentRunRequest(BaseModel):
 
     """
 
-    scenario: Literal["new_strategy", "existing_strategy"] = Field(
-        ...,
+    scenario: Optional[Literal["new_strategy", "existing_strategy"]] = Field(
+        None,
         description="The scenario type: 'new_strategy' for generating new strategies, "
         "'existing_strategy' for modifying existing strategies",
     )
@@ -95,6 +97,20 @@ class AgentRunRequest(BaseModel):
         description="LLM configuration for this run "
         "(model, temperature, and optional responses).",
     )
+
+    @model_validator(mode="after")
+    def validate_scenario_fields(self):
+        """Validate that scenario is present/absent based on session_id."""
+        if self.session_id is None:
+            if self.scenario is None:
+                raise ValueError("scenario is required when session_id is not provided")
+        else:
+            if self.scenario is not None:
+                raise ValueError(
+                    "scenario must not be provided when session_id is provided"
+                )
+
+        return self
 
 
 class AgentRunResponse(BaseModel):
