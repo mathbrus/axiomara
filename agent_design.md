@@ -46,10 +46,10 @@ Displays a table or list of all agent sessions from the database. Each session r
     - **Style**: Icon button or text button (to match experiments page style)
     - **Behavior**: Navigates to Agent Page to add a new run to this existing session
     - **Context**: Passes the existing `session_id`
-  - **"Metadata" Button**:
+  - **"Details" Button**:
     - **Position**: In the actions column of each session row
     - **Style**: Button with red color styling
-    - **Label**: "Metadata"
+    - **Label**: "Details"
     - **Behavior**: Currently no action (placeholder for future functionality)
   - May include additional action buttons (view, edit, delete, etc.)
 
@@ -63,6 +63,7 @@ Displays a table or list of all agent sessions from the database. Each session r
 - **API Endpoint**: `/api/agent/sessions/` (GET request)
 - **Data Model**: `AgentSessionsModel` containing:
   - `id`: Session identifier
+  - `scenario`: Session scenario (`new_strategy` or `existing_strategy`)
   - `status`: Session status
   - `number_of_runs`: Count of runs in session
   - `current_code`: Current generated code (if any)
@@ -94,12 +95,12 @@ The session context is displayed below the scenario banner to make it clear to t
 - **Scenario Type**: `existing_strategy`
 - **Session Context**: New session (will be created on run)
 - **Purpose**: Improve or fix an existing strategy based on trial results
-- **Context**: The page receives information about the trial (success/failure status, strategy name, version)
+- **Context**: The page receives information about the trial (success/failure status, trial ID)
 - **Session Display**: Shows "New Session" or similar indicator below the banner
 
 #### Scenario 3: Add Run to Existing Session
 - **Entry Point**: Agent Sessions List Page → "AI" button on a session row
-- **Scenario Type**: Determined by the existing session's context (could be `new_strategy` or `existing_strategy`)
+- **Scenario Type**: Determined by the existing session (`session.scenario`)
 - **Session Context**: Existing session (identified by `session_id`)
 - **Purpose**: Add an additional run to an existing agent session
 - **Context**: The page receives the existing `session_id`
@@ -116,7 +117,7 @@ The banner appears at the top of the page and displays contextual information ba
 - **Position**: Top of page, full width
 
 #### Existing Strategy Banner
-- **Text**: Displays strategy name and version (format: "Strategy Name v{version}")
+- **Text**: "Existing Strategy" (optionally include the trial ID, e.g. "Existing Strategy — Trial <trial_id>")
 - **Color**:
   - **Red**: If the trial that led to this page was failed
   - **Green**: If the trial that led to this page was successful
@@ -188,6 +189,15 @@ The main content area is divided into three sections:
     - Should show loading state during execution
     - Navigates to results/status page or shows results inline (to be determined)
 
+#### Results Display (Agent Run Output)
+When displaying the returned strategy code after an agent run:
+- **Presentation**: Render the code in a reusable “terminal/IDE-style” viewer (dark background, monospace, scrollable, similar UX to how trial logs are rendered on the dashboard).
+- **Reusability**: This viewer must be implemented as a reusable UI component so it can also be used later on the Strategy page and an Agent details subpage.
+- **Behavior**:
+  - Supports long content with vertical scrolling (fixed min/max height).
+  - Preserves whitespace and line breaks (pre-wrap).
+  - Optional: provide a “Copy” action.
+
 ## Data Requirements
 
 ### Agent Sessions List Page
@@ -207,8 +217,6 @@ When creating a new session (from "Create New Strategy" button or experiments pa
 - **Session ID**: Will be generated when the agent is run (not provided)
 - **Run Number**: Will be 1 (first run in new session)
 - **Additional Data** (for existing strategy scenario only):
-  - Strategy name
-  - Strategy version
   - Trial status (success/failure)
   - Trial ID (for reference)
 
@@ -223,7 +231,9 @@ The form collects the following data:
 - `temperature`: Numeric value (0-2)
 - `investment_committee_instructions`: Optional text
 - `user_instructions`: Optional text
-- `scenario`: Either "new_strategy" or "existing_strategy"
+- `scenario`:
+  - **New Session**: Required; either `"new_strategy"` or `"existing_strategy"`
+  - **Existing Session**: Must NOT be provided; scenario is retrieved from the session
 - `session_id`:
   - **New Session**: `null` or omitted (will be generated on run)
   - **Existing Session**: Provided session identifier
@@ -239,3 +249,6 @@ The form collects the following data:
    - For existing strategy: `user_instructions` is mandatory
    - For subsequent runs (adding to existing session): `user_instructions` is mandatory
 4. **Scenario**: Must be either "new_strategy" or "existing_strategy"
+5. **Scenario vs Session**:
+   - If `session_id` is **not provided** (new session): `scenario` is **required**
+   - If `session_id` **is provided** (existing session): `scenario` is **forbidden** (scenario comes from the session)
