@@ -68,6 +68,7 @@ class AgentSessionsModel(BaseModel):
     """Model for the agent_sessions table."""
 
     id: str = Field(...)
+    scenario: str = Field(...)
     status: str = Field(...)
     number_of_runs: int = Field(...)
     current_code: Optional[str] = Field(None)
