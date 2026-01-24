@@ -19,6 +19,31 @@ export interface CreateMarketDataObjectRequest {
 }
 
 // =============================================================================
+// AGENT TYPES - Used for agent run requests and responses
+// =============================================================================
+
+export type AgentScenario = 'new_strategy' | 'existing_strategy';
+
+export interface LLMRunConfig {
+  model: string;
+  temperature: number;
+  responses?: string[] | null;
+}
+
+export interface AgentRunRequest {
+  scenario?: AgentScenario;
+  session_id?: string;
+  investment_committee_instructions?: string | null;
+  user_instructions?: string | null;
+  trial_id?: string | null;
+  llm_config: LLMRunConfig;
+}
+
+export interface AgentAcceptRequest {
+  session_id: string;
+}
+
+// =============================================================================
 // CONFIGURATION TYPES - Used for experiment setup and execution
 // =============================================================================
 
@@ -131,6 +156,34 @@ export interface MarketDataObjectModel {
   low: number;
   close: number;
   volume: number;
+}
+
+export interface AgentSessionsModel {
+  id: string;
+  scenario: string;
+  status: string;
+  number_of_runs: number;
+  current_code: string | null;
+  previous_codes: string;
+  previous_user_instructions: string;
+  investment_committee_instructions: string | null;
+  stack_trace: string | null;
+  metrics: string | null;
+  trial_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AgentRunResponse {
+  session_id: string;
+  run_number: number;
+  code: string | null;
+  status: string;
+  error_message?: string | null;
+}
+
+export interface AgentAcceptResponse {
+  status: string;
 }
 
 // =============================================================================

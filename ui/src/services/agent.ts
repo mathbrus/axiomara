@@ -1,0 +1,27 @@
+import apiClient from '@/services/api';
+import {
+  AgentSessionsModel,
+  AgentRunRequest,
+  AgentRunResponse,
+  AgentAcceptResponse,
+} from '@/types/api-types';
+
+export const getAgentSessions = async (): Promise<AgentSessionsModel[]> => {
+  const response = await apiClient.get('/api/agent/sessions/');
+  return response.data;
+};
+
+export const getAgentSession = async (sessionId: string): Promise<AgentSessionsModel> => {
+  const response = await apiClient.get(`/api/agent/sessions/${sessionId}`);
+  return response.data;
+};
+
+export const runAgent = async (request: AgentRunRequest): Promise<AgentRunResponse> => {
+  const response = await apiClient.post('/api/agent/run', request);
+  return response.data;
+};
+
+export const acceptAgentResult = async (sessionId: string): Promise<AgentAcceptResponse> => {
+  const response = await apiClient.post('/api/agent/accept', { session_id: sessionId });
+  return response.data;
+};

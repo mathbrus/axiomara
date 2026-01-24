@@ -147,6 +147,8 @@ const TrialRow: React.FC<TrialRowProps> = ({
   formatCurrency,
   onTrialClick,
 }) => {
+  const router = useRouter();
+
   const {
     data: performanceMetrics,
     isLoading: metricsLoading,
@@ -207,10 +209,14 @@ const TrialRow: React.FC<TrialRowProps> = ({
         <button
           onClick={(e) => {
             e.stopPropagation();
-            // Placeholder for AI button - no action for now
+            router.push(
+              `/agent/run?scenario=existing_strategy&trial_id=${encodeURIComponent(
+                trial.id
+              )}&trial_status=${encodeURIComponent(trial.status)}`
+            );
           }}
           className="px-3 py-1 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-md transition-colors"
-          title="AI Analysis (Coming soon)"
+          title="Open Agent Run"
         >
           AI
         </button>
