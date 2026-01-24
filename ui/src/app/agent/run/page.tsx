@@ -3,11 +3,10 @@
 import React, { Suspense, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { acceptAgentResult, getAgentSession, runAgent } from '@/services/agent';
+import { useQuery } from '@tanstack/react-query';
+import { getAgentSession, runAgent } from '@/services/agent';
 import { Button, Input, Loading } from '@/components/ui';
 import { AgentRunRequest } from '@/types/api-types';
-import { TerminalOutput } from '@/components/shared/TerminalOutput';
 
 type AgentScenario = 'new_strategy' | 'existing_strategy';
 
@@ -30,8 +29,6 @@ function AgentRunContent() {
   const [investmentCommitteeInstructions, setInvestmentCommitteeInstructions] = useState<string>('');
   const [userInstructions, setUserInstructions] = useState<string>('');
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
-  const [copySuccess, setCopySuccess] = useState<string | null>(null);
-  const [acceptSuccess, setAcceptSuccess] = useState<string | null>(null);
 
   const {
     data: session,
@@ -51,23 +48,7 @@ function AgentRunContent() {
     return session.number_of_runs + 1;
   }, [sessionId, session]);
 
-  const runMutation = useMutation({
-    mutationFn: (request: AgentRunRequest) => runAgent(request),
-    onSuccess: () => {
-      setCopySuccess(null);
-      setAcceptSuccess(null);
-      setValidationErrors([]);
-    },
-  });
-
-  const acceptMutation = useMutation({
-    mutationFn: (runSessionId: string) => acceptAgentResult(runSessionId),
-    onSuccess: () => {
-      setAcceptSuccess('Strategy saved successfully.');
-    },
-  });
-
-  const handleRun = async () => {
+  const handleRun = () => {
     const errors: string[] = [];
 
     // Validation rules
@@ -133,13 +114,10 @@ function AgentRunContent() {
       }
     }
 
-    await runMutation.mutateAsync(request);
-  };
-
-  const handleAccept = async (runSessionId: string) => {
-    setAcceptSuccess(null);
-    await acceptMutation.mutateAsync(runSessionId);
-    router.push('/strategy');
+    void runAgent(request).catch(() => {
+      // Fire-and-forget: this page redirects immediately, so don't surface errors here.
+    });
+    router.push('/agent');
   };
 
   // Banner styling
@@ -322,11 +300,10 @@ function AgentRunContent() {
           </div>
         </div>
 
-        {/* Action */}
-        <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-6">
-          <h2 className="text-lg font-medium text-gray-900 mb-4">Action</h2>
+        {/* Bottom actions */}
+        <div className="space-y-4">
           {validationErrors.length > 0 && (
-            <div className="mb-4 bg-red-50 border border-red-200 rounded-md p-4">
+            <div className="bg-red-50 border border-red-200 rounded-md p-4">
               <p className="text-red-800 font-medium mb-2">Please fix the following:</p>
               <ul className="list-disc pl-5 text-red-800 text-sm space-y-1">
                 {validationErrors.map((err) => (
@@ -335,83 +312,15 @@ function AgentRunContent() {
               </ul>
             </div>
           )}
-          <div className="flex items-center gap-3">
-            <Button onClick={handleRun} variant="primary" disabled={runMutation.isPending}>
-              {runMutation.isPending ? 'Running...' : 'Run Agent'}
+
+          <div className="flex justify-end">
+            <Button onClick={handleRun} variant="primary">
+              Run Agent
             </Button>
           </div>
         </div>
       </div>
 
-      {/* Results */}
-      {(runMutation.data || runMutation.isError) && (
-        <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-6 space-y-4">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h2 className="text-lg font-medium text-gray-900">Results</h2>
-              {runMutation.data ? (
-                <p className="text-sm text-gray-600 mt-1">
-                  Status: <span className="font-medium text-gray-900">{runMutation.data.status}</span> • Session:{' '}
-                  <span className="font-medium text-gray-900">{runMutation.data.session_id}</span> • Run:{' '}
-                  <span className="font-medium text-gray-900">{runMutation.data.run_number}</span>
-                </p>
-              ) : null}
-            </div>
-          </div>
-
-          {runMutation.isError && (
-            <div className="bg-red-50 border border-red-200 rounded-md p-4">
-              <p className="text-red-800">Error running agent: {runMutation.error?.message || 'Unknown error'}</p>
-            </div>
-          )}
-
-          {runMutation.data?.error_message && (
-            <div className="bg-red-50 border border-red-200 rounded-md p-4">
-              <p className="text-red-800">{runMutation.data.error_message}</p>
-            </div>
-          )}
-
-          {acceptMutation.isError && (
-            <div className="bg-red-50 border border-red-200 rounded-md p-4">
-              <p className="text-red-800">Error saving strategy: {acceptMutation.error?.message || 'Unknown error'}</p>
-            </div>
-          )}
-
-          {acceptSuccess && (
-            <div className="bg-green-50 border border-green-200 rounded-md p-4">
-              <p className="text-green-800">{acceptSuccess}</p>
-            </div>
-          )}
-
-          {copySuccess && (
-            <div className="bg-green-50 border border-green-200 rounded-md p-4">
-              <p className="text-green-800">{copySuccess}</p>
-            </div>
-          )}
-
-          {runMutation.data?.code ? (
-            <div className="space-y-3">
-              <TerminalOutput
-                title="Generated code"
-                content={runMutation.data.code}
-                variant="code"
-                showCopy
-                onCopy={() => setCopySuccess('Copied to clipboard.')}
-              />
-
-              <div className="flex items-center gap-3">
-                <Button
-                  variant="primary"
-                  onClick={() => handleAccept(runMutation.data!.session_id)}
-                  disabled={acceptMutation.isPending}
-                >
-                  {acceptMutation.isPending ? 'Saving...' : 'Accept & Save Strategy'}
-                </Button>
-              </div>
-            </div>
-          ) : null}
-        </div>
-      )}
     </div>
   );
 }

@@ -157,6 +157,16 @@ export const AgentSessionsList: React.FC = () => {
                           Rerun
                         </button>
                         <button
+                          onClick={(e) => {
+                            // Step 6: no-op for now
+                            e.stopPropagation();
+                          }}
+                          className="px-3 py-1 text-xs font-medium text-green-700 bg-green-50 hover:bg-green-100 rounded-md transition-colors"
+                          title="Accept (coming soon)"
+                        >
+                          Accept
+                        </button>
+                        <button
                           disabled
                           className="px-3 py-1 text-xs font-medium text-red-600 bg-red-50 rounded-md transition-colors opacity-50 cursor-not-allowed"
                           title="Details (coming soon)"
