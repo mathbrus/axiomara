@@ -211,18 +211,6 @@ class AgentLogsModel(BaseModel):
     logs: str
 
 
-class AgentNodeMetricsModel(BaseModel):
-    """Model for node execution metrics over time (session-level aggregation).
-
-    Metrics are aggregated across all runs in the session, showing cumulative progress.
-    """
-
-    timestamp: int  # Unix timestamp in milliseconds
-    nodes_executed: int  # Cumulative across all runs
-    total_duration_seconds: float  # Cumulative across all runs
-    code_validation_attempts: int  # Cumulative across all runs
-
-
 class RunMetadataModel(BaseModel):
     """Model for a single run's metadata (run-level).
 

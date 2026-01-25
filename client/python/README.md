@@ -132,7 +132,6 @@ Access via `client.agent`:
 - **`run(request: AgentRunRequest, timeout: int = 300) -> AgentRunResponse`**: Run a single iteration of the agent
 - **`accept(request: AgentAcceptRequest) -> AgentAcceptResponse`**: Accept the agent's result and save it as a strategy
 - **`get_logs(session_id: str) -> AgentLogsModel`**: Get agent logs for a given session
-- **`get_node_metrics(session_id: str) -> List[AgentNodeMetricsModel]`**: Get node execution metrics for an agent session
 - **`get_metadata(session_id: str) -> AgentSessionMetadataModel`**: Get aggregated metadata for an agent session
 - **`list_sessions() -> List[AgentSessionsModel]`**: List all agent sessions
 - **`get_session(session_id: str) -> AgentSessionsModel`**: Get a specific agent session
@@ -176,7 +175,6 @@ from deepalpharesearch_client.models import (
     TrialTracebackModel,
     # Agent
     AgentLogsModel,
-    AgentNodeMetricsModel,
     RunMetadataModel,
     AgentSessionMetadataModel,
 )
@@ -259,9 +257,6 @@ run_result = client.agent.run(run_request)
 
 # Get agent logs
 logs = client.agent.get_logs(session_id=run_result.session_id)
-
-# Get node metrics
-node_metrics = client.agent.get_node_metrics(session_id=run_result.session_id)
 
 # Get session metadata
 metadata = client.agent.get_metadata(session_id=run_result.session_id)

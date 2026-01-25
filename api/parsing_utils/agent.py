@@ -2,7 +2,6 @@ from typing import List, Dict, Any, Optional
 from shared.logging.logs import LogKey
 import json
 import re
-from datetime import datetime, timezone
 
 
 def parse_agent_runs(raw_logs: str) -> List[dict]:
@@ -138,128 +137,6 @@ def parse_agent_runs(raw_logs: str) -> List[dict]:
             )
 
     return runs
-
-
-def parse_agent_node_metrics(raw_logs: str) -> dict:  # noqa: C901
-    """Parse node execution metrics from agent logs.
-
-    Uses both LogKey markers (for run boundaries)
-    and JSON events (for detailed metrics).
-
-    Returns
-    -------
-        Dictionary with:
-        - timestamp: List of timestamps (Unix timestamps in milliseconds)
-        - nodes_executed: List of cumulative node counts
-        - total_duration_seconds: List of cumulative durations
-        - code_validation_attempts: List of cumulative code validation attempts
-
-    Raises
-    ------
-        ValueError: If log format is invalid, events occur outside run boundaries,
-            or required fields are missing
-        json.JSONDecodeError: If JSON parsing fails
-
-    """
-    start_logkey = LogKey.AGENT_RUN_START.value
-    complete_logkey = LogKey.AGENT_RUN_COMPLETE.value
-
-    metrics = {
-        "timestamp": [],
-        "nodes_executed": [],
-        "total_duration_seconds": [],
-        "code_validation_attempts": [],
-    }
-
-    # Track cumulative metrics
-    cumulative_nodes = 0
-    cumulative_duration = 0.0
-    cumulative_code_validation_attempts = 0
-
-    # Track current run boundaries to filter events
-    in_run = False
-
-    for line in raw_logs.split("\n"):
-        # Check for run start marker
-        if f"[{start_logkey}]" in line:
-            in_run = True
-
-        # Check for run complete marker
-        elif f"[{complete_logkey}]" in line:
-            in_run = False
-
-        # Parse JSON log entries for node execution and validation error events
-        elif in_run:
-            # Extract JSON from the line (assume valid JSON format)
-            json_match = re.search(r"\{.*\}", line)
-            if not json_match:
-                continue
-
-            json_str = json_match.group(0)
-            event = json.loads(json_str)  # Will raise JSONDecodeError if invalid
-
-            event_type = event["event_type"]  # Will raise KeyError if missing
-
-            # Process node execution events
-            if event_type == "node_execution":
-                # Require started_at field
-                timestamp_str = event["started_at"]  # Will raise KeyError if missing
-
-                # Parse ISO format timestamp (assume proper format with timezone)
-                if timestamp_str.endswith("Z"):
-                    timestamp_str = timestamp_str[:-1] + "+00:00"
-                dt = datetime.fromisoformat(
-                    timestamp_str
-                )  # Will raise ValueError if invalid
-                if dt.tzinfo is None:
-                    dt = dt.replace(tzinfo=timezone.utc)
-                timestamp_ms = int(dt.timestamp() * 1000)
-
-                # Extract duration (assume numeric)
-                duration = float(
-                    event["duration_seconds"]
-                )  # Will raise KeyError/ValueError if missing/invalid
-
-                cumulative_nodes += 1
-                cumulative_duration += duration
-
-                metrics["timestamp"].append(timestamp_ms)
-                metrics["nodes_executed"].append(cumulative_nodes)
-                metrics["total_duration_seconds"].append(round(cumulative_duration, 3))
-                metrics["code_validation_attempts"].append(
-                    cumulative_code_validation_attempts
-                )
-
-            # Process code validation error events
-            elif event_type == "code_validation_error":
-                cumulative_code_validation_attempts += 1
-
-                # Require started_at field
-                timestamp_str = event["started_at"]  # Will raise KeyError if missing
-
-                # Parse ISO format timestamp (assume proper format with timezone)
-                if timestamp_str.endswith("Z"):
-                    timestamp_str = timestamp_str[:-1] + "+00:00"
-                dt = datetime.fromisoformat(
-                    timestamp_str
-                )  # Will raise ValueError if invalid
-                if dt.tzinfo is None:
-                    dt = dt.replace(tzinfo=timezone.utc)
-                timestamp_ms = int(dt.timestamp() * 1000)
-
-                # Create new entry for validation error
-                metrics["timestamp"].append(timestamp_ms)
-                metrics["nodes_executed"].append(cumulative_nodes)
-                metrics["total_duration_seconds"].append(round(cumulative_duration, 3))
-                metrics["code_validation_attempts"].append(
-                    cumulative_code_validation_attempts
-                )
-
-        # Fail if events occur outside run boundaries
-        elif re.search(r'\{.*"event_type".*\}', line):
-            raise ValueError(f"Found JSON event outside run boundaries: {line[:100]}")
-
-    return metrics
 
 
 def parse_agent_llm_calls(raw_logs: str) -> Dict[int, List[Dict[str, Any]]]:

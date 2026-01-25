@@ -18,7 +18,6 @@ from api.agent.requests_models import AgentAcceptRequest, AgentRunRequest
 from api.agent.response_models import (
     AgentAcceptResponse,
     AgentLogsModel,
-    AgentNodeMetricsModel,
     AgentRunResponse,
     AgentSessionMetadataModel,
     RunMetadataModel,
@@ -32,7 +31,6 @@ from api.agent.utils import (
 from api.parsing_utils.agent import (
     aggregate_session_metrics_from_runs,
     parse_agent_llm_calls,
-    parse_agent_node_metrics,
     parse_agent_runs,
 )
 from shared.minio.utils import read_agent_logs_from_object_store
@@ -265,42 +263,6 @@ def get_agent_logs(session_id: str):
     try:
         raw_logs = read_agent_logs_from_object_store(session_id)
         return AgentLogsModel(logs=raw_logs)
-    except S3Error as e:
-        if e.code == "NoSuchKey":
-            message = f"Agent logs not found: {session_id}"
-            raise HTTPException(status_code=404, detail=message)
-        message = f"Failed to retrieve agent logs '{session_id}'"
-        raise HTTPException(status_code=500, detail=message)
-
-
-@router.get("/agent/nodes/{session_id}", response_model=List[AgentNodeMetricsModel])
-def get_agent_node_metrics(session_id: str):
-    """Get node execution metrics for an agent session.
-
-    Args:
-    ----
-        session_id: The unique identifier of the agent session.
-
-    Returns:
-    -------
-        List[AgentNodeMetricsModel]: Node execution metrics over time for the session.
-
-    """
-    try:
-        raw_logs = read_agent_logs_from_object_store(session_id)
-        parsed_metrics = parse_agent_node_metrics(raw_logs)
-
-        metrics = []
-        for i in range(len(parsed_metrics["timestamp"])):
-            metric = AgentNodeMetricsModel(
-                timestamp=parsed_metrics["timestamp"][i],
-                nodes_executed=parsed_metrics["nodes_executed"][i],
-                total_duration_seconds=parsed_metrics["total_duration_seconds"][i],
-                code_validation_attempts=parsed_metrics["code_validation_attempts"][i],
-            )
-            metrics.append(metric)
-
-        return metrics
     except S3Error as e:
         if e.code == "NoSuchKey":
             message = f"Agent logs not found: {session_id}"
