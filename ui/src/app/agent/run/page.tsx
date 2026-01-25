@@ -1,11 +1,10 @@
 'use client';
 
-import React, { Suspense, useMemo, useState } from 'react';
-import Link from 'next/link';
+import React, { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { getAgentSession, runAgent } from '@/services/agent';
-import { Button, Input, Loading } from '@/components/ui';
+import { Button, Input } from '@/components/ui';
 import { AgentRunRequest } from '@/types/api-types';
 
 type AgentScenario = 'new_strategy' | 'existing_strategy';
@@ -32,8 +31,6 @@ function AgentRunContent() {
 
   const {
     data: session,
-    isLoading: sessionLoading,
-    error: sessionError,
   } = useQuery({
     queryKey: ['agent-session', sessionId],
     queryFn: () => getAgentSession(sessionId as string),
@@ -43,10 +40,9 @@ function AgentRunContent() {
   // If `session_id` is provided, we must use the session's scenario.
   const scenario = sessionId ? normalizeScenario(session?.scenario) : scenarioParam;
 
-  const nextRunNumber = useMemo(() => {
-    if (!sessionId || !session) return null;
-    return session.number_of_runs + 1;
-  }, [sessionId, session]);
+  const handleBack = () => {
+    router.push('/agent');
+  };
 
   const handleRun = () => {
     const errors: string[] = [];
@@ -170,13 +166,28 @@ function AgentRunContent() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link
-          href="/agent"
-          className="text-sm text-blue-600 hover:text-blue-800"
+      {/* Header with Back button */}
+      <div className="flex items-center gap-4">
+        <button
+          onClick={handleBack}
+          className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors duration-150"
         >
-          ← Back to Agent Sessions
-        </Link>
+          <svg
+            className="w-4 h-4"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M15 19l-7-7 7-7"
+            />
+          </svg>
+          Back
+        </button>
       </div>
 
       {/* Banner */}
@@ -192,45 +203,6 @@ function AgentRunContent() {
             </span>
           )}
         </div>
-      </div>
-
-      {/* Session */}
-      <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-6">
-        <h2 className="text-lg font-medium text-gray-900 mb-2">Session</h2>
-
-        {!sessionId ? (
-          <div className="text-sm text-gray-700">
-            <p className="font-medium text-gray-900">New Session</p>
-            <p className="text-gray-600">Creating new session.</p>
-          </div>
-        ) : sessionLoading ? (
-          <Loading text="Loading session..." />
-        ) : sessionError ? (
-          <div className="bg-red-50 border border-red-200 rounded-md p-4">
-            <p className="text-red-800">Error loading session: {sessionError?.message || 'Unknown error'}</p>
-          </div>
-        ) : session ? (
-          <dl className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-            <div className="flex gap-2">
-              <dt className="font-medium text-gray-700 w-36">Session ID</dt>
-              <dd className="text-gray-900">{session.id}</dd>
-            </div>
-            <div className="flex gap-2">
-              <dt className="font-medium text-gray-700 w-36">Scenario</dt>
-              <dd className="text-gray-900">{session.scenario}</dd>
-            </div>
-            <div className="flex gap-2">
-              <dt className="font-medium text-gray-700 w-36">Next run</dt>
-              <dd className="text-gray-900">{nextRunNumber !== null ? `Run #${nextRunNumber}` : 'N/A'}</dd>
-            </div>
-            <div className="flex gap-2">
-              <dt className="font-medium text-gray-700 w-36">Total runs</dt>
-              <dd className="text-gray-900">{session.number_of_runs}</dd>
-            </div>
-          </dl>
-        ) : (
-          <p className="text-sm text-gray-600">Session not found.</p>
-        )}
       </div>
 
       {/* Run form */}
