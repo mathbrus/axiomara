@@ -233,6 +233,10 @@ export interface AgentSessionMetadataModel {
   runs: RunMetadataModel[];
 }
 
+export interface AgentLogsModel {
+  logs: string;
+}
+
 // =============================================================================
 // STRATEGY TYPES - Used for strategy discovery and metadata
 // =============================================================================

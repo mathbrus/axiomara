@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { getAgentSessionMetadata } from '@/services/agent';
 import { Loading } from '@/components/ui/Loading';
@@ -10,6 +11,7 @@ interface RunsListProps {
 }
 
 export const RunsList: React.FC<RunsListProps> = ({ sessionId }) => {
+  const router = useRouter();
   const {
     data: metadata,
     isLoading: loading,
@@ -19,6 +21,14 @@ export const RunsList: React.FC<RunsListProps> = ({ sessionId }) => {
     queryFn: () => getAgentSessionMetadata(sessionId),
     enabled: !!sessionId,
   });
+
+  const handleRowClick = (runNumber: number, completedAt: string | null) => {
+    // Prevent navigation for incomplete runs
+    if (!completedAt) {
+      return;
+    }
+    router.push(`/agent/run/${sessionId}/${runNumber}`);
+  };
 
   const formatDate = (dateString: string) => {
     try {
@@ -92,8 +102,16 @@ export const RunsList: React.FC<RunsListProps> = ({ sessionId }) => {
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
             {metadata.runs.map((run) => {
+              const isCompleted = !!run.completed_at;
               return (
-                <tr key={run.run_number} className="transition-colors duration-150 hover:bg-gray-50">
+                <tr
+                  key={run.run_number}
+                  onClick={() => handleRowClick(run.run_number, run.completed_at)}
+                  className={`
+                    transition-colors duration-150
+                    ${isCompleted ? 'cursor-pointer hover:bg-gray-50' : 'cursor-not-allowed opacity-75'}
+                  `}
+                >
                   <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
                     {run.run_number}
                   </td>
