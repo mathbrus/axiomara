@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 import uuid
 
 from api.agent.data_handler import AgentSessionDataHandler
+from shared.types.data import AgentStatus
 
 
 @dataclass
@@ -30,7 +31,7 @@ class AgentSession:
         investment_committee_instructions: Investment committee guidance
         stack_trace: Error stacktrace (for existing_strategy scenario)
         metrics: Trial metrics (for existing_strategy scenario)
-        status: Session status (pending, completed, failed)
+        status: Session status (running, success, failed)
         trial_id: Trial ID (for existing_strategy scenario)
         created_at: Session creation timestamp
         updated_at: Session last update timestamp
@@ -46,7 +47,7 @@ class AgentSession:
     investment_committee_instructions: Optional[str] = None
     stack_trace: Optional[str] = None
     metrics: Optional[Dict] = None
-    status: str = "pending"
+    status: str = AgentStatus.RUNNING.value
     trial_id: Optional[str] = None
     created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))

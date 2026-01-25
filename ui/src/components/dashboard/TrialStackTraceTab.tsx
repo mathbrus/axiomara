@@ -4,6 +4,7 @@ import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getTrialTraceback } from '@/services/trials';
 import { Loading } from '@/components/ui/Loading';
+import { TerminalOutput } from '@/components/shared/TerminalOutput';
 
 interface TrialStackTraceTabProps {
   trialId: string;
@@ -68,18 +69,6 @@ export const TrialStackTraceTab: React.FC<TrialStackTraceTabProps> = ({
   }
 
   return (
-    <div className="bg-gray-900 rounded-lg border border-gray-700 overflow-hidden">
-      <div
-        className="p-4 font-mono text-sm overflow-auto text-red-400"
-        style={{
-          maxHeight: '600px',
-          minHeight: '400px',
-          whiteSpace: 'pre-wrap',
-          wordBreak: 'break-word',
-        }}
-      >
-        {tracebackData.traceback}
-      </div>
-    </div>
+    <TerminalOutput content={tracebackData.traceback} variant="error" />
   );
 };

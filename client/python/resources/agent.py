@@ -10,7 +10,6 @@ from ..models.agent import (
     AgentAcceptRequest,
     AgentAcceptResponse,
     AgentLogsModel,
-    AgentNodeMetricsModel,
     AgentSessionMetadataModel,
 )
 from ..models.shared import AgentSessionsModel
@@ -154,26 +153,6 @@ class AgentClient:
         """
         response = self._get(f"/api/agent/logs/{session_id}")
         return AgentLogsModel(**response.json())
-
-    def get_node_metrics(self, session_id: str) -> List[AgentNodeMetricsModel]:
-        """Get node execution metrics for an agent session.
-
-        Args:
-        ----
-            session_id: The unique identifier of the agent session.
-
-        Returns:
-        -------
-            List[AgentNodeMetricsModel]: Node execution metrics over time.
-
-        Raises:
-        ------
-            requests.exceptions.RequestException: For network errors
-            requests.exceptions.HTTPError: For HTTP error status codes
-
-        """
-        response = self._get(f"/api/agent/nodes/{session_id}")
-        return [AgentNodeMetricsModel(**item) for item in response.json()]
 
     def get_metadata(self, session_id: str) -> AgentSessionMetadataModel:
         """Get aggregated metadata for an agent session.

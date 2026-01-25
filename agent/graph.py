@@ -4,7 +4,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from langgraph.graph import StateGraph, END
 
 from agent.config_parser import AgentConfig, LLMConfigValidator
-from agent.enums import AgentScenario, AgentStatus, CodeValidationDecision
+from agent.enums import AgentScenario, CodeValidationDecision
 from agent.llm.factory import create_llm_from_config
 from agent.observability.logging import log_llm_call, log_code_validation_error
 from agent.observability.tracking import track_node_execution
@@ -23,6 +23,7 @@ from agent.utils.validation import (
     validate_strategy_class,
     validate_syntax,
 )
+from shared.types.data import AgentStatus
 
 config = AgentConfig()
 
@@ -95,7 +96,7 @@ def validate_context_node(state: AgentRunState) -> AgentRunState:  # noqa: C901
         errors.append("Invalid scenario")
 
     if errors:
-        state["status"] = AgentStatus.FAILED
+        state["status"] = AgentStatus.FAILED.value
         state["error_message"] = "; ".join(errors)
         return state
 
@@ -285,7 +286,7 @@ def validate_code_node(state: AgentRunState) -> AgentRunState:
 
     # Validation passed
     state["final_code"] = code
-    state["status"] = AgentStatus.COMPLETED
+    state["status"] = AgentStatus.SUCCESS.value
     return state
 
 
@@ -371,7 +372,7 @@ def handle_max_attempts_node(state: AgentRunState) -> AgentRunState:
         f"(max: {max_attempts}). Validation errors: {errors_list}"
     )
 
-    state["status"] = AgentStatus.FAILED
+    state["status"] = AgentStatus.FAILED.value
     state["error_message"] = error_message
     # Return the last generated code for debugging purposes
     state["final_code"] = state.get("generated_code")

@@ -8,6 +8,7 @@ const navigation = [
   { name: 'Dashboard', href: '/dashboard', icon: '📊' },
   { name: 'Strategy', href: '/strategy', icon: '📈' },
   { name: 'Market Data', href: '/market_data', icon: '📊' },
+  { name: 'Agent', href: '/agent', icon: '🤖' },
 ];
 
 export const Sidebar: React.FC = () => {

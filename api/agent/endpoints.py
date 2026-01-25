@@ -18,7 +18,6 @@ from api.agent.requests_models import AgentAcceptRequest, AgentRunRequest
 from api.agent.response_models import (
     AgentAcceptResponse,
     AgentLogsModel,
-    AgentNodeMetricsModel,
     AgentRunResponse,
     AgentSessionMetadataModel,
     RunMetadataModel,
@@ -32,7 +31,6 @@ from api.agent.utils import (
 from api.parsing_utils.agent import (
     aggregate_session_metrics_from_runs,
     parse_agent_llm_calls,
-    parse_agent_node_metrics,
     parse_agent_runs,
 )
 from shared.minio.utils import read_agent_logs_from_object_store
@@ -40,6 +38,7 @@ from shared.postgres.models import AgentSessionsModel
 from shared.postgres.operations import read_from_table
 from shared.postgres.table_types import TableType
 from shared.postgres.utils import get_database_engine, get_database_metadata
+from shared.types.data import AgentStatus
 
 
 logger = logging.getLogger(__name__)
@@ -118,6 +117,12 @@ def run_agent(request: AgentRunRequest):
         metrics=metrics if metrics else session.metrics,
     )
 
+    # Set session status to RUNNING when run starts
+    session_manager.update_session(
+        session.session_id,
+        status=AgentStatus.RUNNING.value,
+    )
+
     # Step 4: Create run state from persistent session + request
     # This run state is temporary: created at start of run, discarded after completion
     # It contains session context (copied), run processing state, and observability data
@@ -172,9 +177,25 @@ def run_agent(request: AgentRunRequest):
 
     except requests.exceptions.RequestException as e:
         logger.error(f"Agent service error: {str(e)}")
+        # Set session status to FAILED when agent service call fails
+        try:
+            session_manager.update_session(
+                session.session_id,
+                status=AgentStatus.FAILED.value,
+            )
+        except Exception as update_error:
+            logger.warning(f"Failed to update session status on error: {update_error}")
         raise HTTPException(status_code=502, detail=f"Agent service error: {str(e)}")
     except Exception as e:
         logger.error(f"Unexpected error in agent run: {str(e)}")
+        # Set session status to FAILED when unexpected error occurs
+        try:
+            session_manager.update_session(
+                session.session_id,
+                status=AgentStatus.FAILED.value,
+            )
+        except Exception as update_error:
+            logger.warning(f"Failed to update session status on error: {update_error}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -242,42 +263,6 @@ def get_agent_logs(session_id: str):
     try:
         raw_logs = read_agent_logs_from_object_store(session_id)
         return AgentLogsModel(logs=raw_logs)
-    except S3Error as e:
-        if e.code == "NoSuchKey":
-            message = f"Agent logs not found: {session_id}"
-            raise HTTPException(status_code=404, detail=message)
-        message = f"Failed to retrieve agent logs '{session_id}'"
-        raise HTTPException(status_code=500, detail=message)
-
-
-@router.get("/agent/nodes/{session_id}", response_model=List[AgentNodeMetricsModel])
-def get_agent_node_metrics(session_id: str):
-    """Get node execution metrics for an agent session.
-
-    Args:
-    ----
-        session_id: The unique identifier of the agent session.
-
-    Returns:
-    -------
-        List[AgentNodeMetricsModel]: Node execution metrics over time for the session.
-
-    """
-    try:
-        raw_logs = read_agent_logs_from_object_store(session_id)
-        parsed_metrics = parse_agent_node_metrics(raw_logs)
-
-        metrics = []
-        for i in range(len(parsed_metrics["timestamp"])):
-            metric = AgentNodeMetricsModel(
-                timestamp=parsed_metrics["timestamp"][i],
-                nodes_executed=parsed_metrics["nodes_executed"][i],
-                total_duration_seconds=parsed_metrics["total_duration_seconds"][i],
-                code_validation_attempts=parsed_metrics["code_validation_attempts"][i],
-            )
-            metrics.append(metric)
-
-        return metrics
     except S3Error as e:
         if e.code == "NoSuchKey":
             message = f"Agent logs not found: {session_id}"

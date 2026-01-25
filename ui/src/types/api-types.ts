@@ -19,6 +19,31 @@ export interface CreateMarketDataObjectRequest {
 }
 
 // =============================================================================
+// AGENT TYPES - Used for agent run requests and responses
+// =============================================================================
+
+export type AgentScenario = 'new_strategy' | 'existing_strategy';
+
+export interface LLMRunConfig {
+  model: string;
+  temperature: number;
+  responses?: string[] | null;
+}
+
+export interface AgentRunRequest {
+  scenario?: AgentScenario;
+  session_id?: string;
+  investment_committee_instructions?: string | null;
+  user_instructions?: string | null;
+  trial_id?: string | null;
+  llm_config: LLMRunConfig;
+}
+
+export interface AgentAcceptRequest {
+  session_id: string;
+}
+
+// =============================================================================
 // CONFIGURATION TYPES - Used for experiment setup and execution
 // =============================================================================
 
@@ -131,6 +156,85 @@ export interface MarketDataObjectModel {
   low: number;
   close: number;
   volume: number;
+}
+
+export interface AgentSessionsModel {
+  id: string;
+  scenario: string;
+  status: string;
+  number_of_runs: number;
+  current_code: string | null;
+  previous_codes: string;
+  previous_user_instructions: string;
+  investment_committee_instructions: string | null;
+  stack_trace: string | null;
+  metrics: string | null;
+  trial_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AgentRunResponse {
+  session_id: string;
+  run_number: number;
+  code: string | null;
+  status: string;
+  error_message?: string | null;
+}
+
+export interface AgentAcceptResponse {
+  status: string;
+}
+
+export interface RunAggregateMetrics {
+  nodes_executed: number;
+  llm_calls: number;
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  code_validation_attempts: number;
+}
+
+export interface RunLLMCall {
+  model?: string;
+  input_tokens?: number;
+  output_tokens?: number;
+  total_tokens?: number;
+  latency_seconds?: number;
+  timestamp?: string;
+  prompt_length?: number;
+  response_length?: number;
+  system_prompt?: string;
+  user_prompt?: string;
+  generated_code?: string;
+  [key: string]: unknown;
+}
+
+export interface RunMetadataModel {
+  run_number: number;
+  started_at: string;
+  completed_at: string | null;
+  duration_seconds: number;
+  aggregate_metrics: RunAggregateMetrics;
+  llm_calls?: Array<RunLLMCall> | null;
+  llm_config: LLMRunConfig;
+}
+
+export interface AgentSessionMetadataModel {
+  session_id: string;
+  total_runs: number;
+  total_input_tokens: number;
+  total_output_tokens: number;
+  total_tokens: number;
+  total_llm_calls: number;
+  total_nodes_executed: number;
+  total_duration_seconds: number;
+  total_code_validation_attempts: number;
+  runs: RunMetadataModel[];
+}
+
+export interface AgentLogsModel {
+  logs: string;
 }
 
 // =============================================================================

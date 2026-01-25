@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getTrialLogs } from '@/services/trials';
 import { Loading } from '@/components/ui/Loading';
+import { TerminalOutput } from '@/components/shared/TerminalOutput';
 
 interface TrialLogsTabProps {
   trialId: string;
@@ -82,6 +83,13 @@ export const TrialLogsTab: React.FC<TrialLogsTabProps> = ({ trialId }) => {
     }
   };
 
+  const terminalLines = useMemo(() => {
+    return logLines.map((line) => ({
+      text: line.text,
+      className: getLineColorClass(line.level),
+    }));
+  }, [logLines]);
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
@@ -109,25 +117,6 @@ export const TrialLogsTab: React.FC<TrialLogsTabProps> = ({ trialId }) => {
   }
 
   return (
-    <div className="bg-gray-900 rounded-lg border border-gray-700 overflow-hidden">
-      <div
-        className="p-4 font-mono text-sm overflow-auto"
-        style={{
-          maxHeight: '600px',
-          minHeight: '400px',
-          whiteSpace: 'pre-wrap',
-          wordBreak: 'break-word',
-        }}
-      >
-        {logLines.map((line, index) => (
-          <div
-            key={index}
-            className={getLineColorClass(line.level)}
-          >
-            {line.text || ' '}
-          </div>
-        ))}
-      </div>
-    </div>
+    <TerminalOutput lines={terminalLines} variant="logs" />
   );
 };

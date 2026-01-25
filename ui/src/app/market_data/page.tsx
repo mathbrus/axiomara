@@ -31,7 +31,11 @@ export default function MarketDataPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-end">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="text-gray-600">Analyse market data objects</p>
+        </div>
+
         <Button
           onClick={() => router.push('/market_data/create')}
           variant="primary"

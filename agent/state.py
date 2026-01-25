@@ -6,7 +6,8 @@ run state for a single agent execution.
 
 from typing import TypedDict, List, Optional, Dict, Any, Literal
 
-from agent.enums import AgentScenario, AgentStatus
+from agent.enums import AgentScenario
+from shared.types.data import AgentStatus
 
 
 class AgentRunState(TypedDict):
@@ -52,7 +53,7 @@ class AgentRunState(TypedDict):
     # Output (will be persisted back to AgentSession)
     final_code: Optional[str]
     status: Literal[
-        AgentStatus.PENDING.value, AgentStatus.COMPLETED.value, AgentStatus.FAILED.value
+        AgentStatus.RUNNING.value, AgentStatus.SUCCESS.value, AgentStatus.FAILED.value
     ]
     error_message: Optional[str]
 
