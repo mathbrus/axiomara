@@ -76,38 +76,32 @@ export const RunLogsTab: React.FC<RunLogsTabProps> = ({ sessionId, run }) => {
 
     const lines = runLogs.split('\n');
     return lines.map((line: string): LogLine => {
-      const upperLine = line.toUpperCase();
-
-      // Check for error patterns (case-insensitive)
-      if (
-        upperLine.includes('ERROR') ||
-        upperLine.includes('EXCEPTION') ||
-        upperLine.includes('FAILED') ||
-        upperLine.includes('FAILURE') ||
-        /^ERROR/i.test(line.trim()) ||
-        /^\[ERROR\]/i.test(line.trim())
-      ) {
+      // Check for log level prefix first (e.g., [ERROR], [WARNING], [INFO])
+      if (/\[ERROR\]/i.test(line)) {
         return { text: line, level: 'error' };
       }
-
-      // Check for warning patterns
-      if (
-        upperLine.includes('WARNING') ||
-        upperLine.includes('WARN') ||
-        /^WARNING/i.test(line.trim()) ||
-        /^\[WARNING\]/i.test(line.trim()) ||
-        /^\[WARN\]/i.test(line.trim())
-      ) {
+      if (/\[WARNING\]/i.test(line) || /\[WARN\]/i.test(line)) {
         return { text: line, level: 'warning' };
       }
-
-      // Check for info patterns
-      if (
-        upperLine.includes('INFO') ||
-        /^INFO/i.test(line.trim()) ||
-        /^\[INFO\]/i.test(line.trim())
-      ) {
+      if (/\[INFO\]/i.test(line)) {
         return { text: line, level: 'info' };
+      }
+
+      // For lines without log level prefix, check if they contain JSON with actual errors
+      const jsonMatch = line.match(/\{[^}]*\}/);
+      if (jsonMatch) {
+        try {
+          const jsonData = JSON.parse(jsonMatch[0]);
+          // Check for actual error values in JSON
+          if (jsonData.error && jsonData.error !== null && jsonData.error !== '') {
+            return { text: line, level: 'error' };
+          }
+          if (jsonData.success === false || jsonData.status === 'failed') {
+            return { text: line, level: 'error' };
+          }
+        } catch {
+          // Not valid JSON, continue
+        }
       }
 
       // Default
