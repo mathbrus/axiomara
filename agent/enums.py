@@ -3,22 +3,6 @@
 from enum import Enum
 
 
-class AgentStatus(str, Enum):
-    """Status of agent processing.
-
-    Attributes
-    ----------
-        PENDING: Processing has not completed yet
-        COMPLETED: Processing completed successfully
-        FAILED: Processing failed with errors
-
-    """
-
-    PENDING = "pending"
-    COMPLETED = "completed"
-    FAILED = "failed"
-
-
 class AgentScenario(str, Enum):
     """Scenario type for agent workflow.
 

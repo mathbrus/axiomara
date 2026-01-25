@@ -13,7 +13,7 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 
 from agent.config_parser import AgentConfig
-from agent.enums import AgentScenario, AgentStatus
+from agent.enums import AgentScenario
 from agent.graph import create_agent_graph
 from agent.metrics import aggregate_run_metrics
 from agent.state import AgentRunState
@@ -26,6 +26,7 @@ from shared.logging.logs import LogKey
 from shared.logging.setup import setup_logging
 from shared.logging.utils import prepare_agent_logging
 from shared.minio.operations import upload_file
+from shared.types.data import AgentStatus
 
 # Load configuration
 config = AgentConfig()
@@ -84,7 +85,7 @@ class InternalAgentRunResponse(BaseModel):
         final_code: Generated strategy code. If validation failed, contains the
                     last generated code for debugging purposes. None only if
                     generation failed before producing any code.
-        status: Status of run (pending, completed, failed)
+        status: Status of run (running, success, failed)
         error_message: Error message if run failed
         agent_run_metadata: Agent run metadata for the run
 
@@ -92,7 +93,7 @@ class InternalAgentRunResponse(BaseModel):
 
     final_code: Optional[str]
     status: Literal[
-        AgentStatus.PENDING.value, AgentStatus.COMPLETED.value, AgentStatus.FAILED.value
+        AgentStatus.RUNNING.value, AgentStatus.SUCCESS.value, AgentStatus.FAILED.value
     ]
     error_message: Optional[str] = None
     agent_run_metadata: Optional[Dict[str, Any]] = None
@@ -160,7 +161,7 @@ def run_agent_request(request: InternalAgentRunRequest):
         "code_validation_attempts": 0,
         # Initialize run result fields (will be persisted back to AgentSession)
         "final_code": None,
-        "status": AgentStatus.PENDING,
+        "status": AgentStatus.RUNNING.value,
         "error_message": None,
         # Initialize observability fields (logged to files, not persisted to session)
         "node_executions": [],
@@ -243,6 +244,6 @@ def run_agent_request(request: InternalAgentRunRequest):
 
         return InternalAgentRunResponse(
             final_code=None,
-            status=AgentStatus.FAILED,
+            status=AgentStatus.FAILED.value,
             error_message=str(e),
         )

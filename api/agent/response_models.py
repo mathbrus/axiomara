@@ -20,7 +20,7 @@ class AgentRunResponse(BaseModel):
         code: Generated strategy code. If validation failed, contains the last
               generated code for debugging purposes. None only if generation failed
               before producing any code.
-        status: Status of the run (pending, completed, failed)
+        status: Status of the run (running, success, failed)
         error_message: Error message if the run failed
 
     """

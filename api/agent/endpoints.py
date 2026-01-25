@@ -40,6 +40,7 @@ from shared.postgres.models import AgentSessionsModel
 from shared.postgres.operations import read_from_table
 from shared.postgres.table_types import TableType
 from shared.postgres.utils import get_database_engine, get_database_metadata
+from shared.types.data import AgentStatus
 
 
 logger = logging.getLogger(__name__)
@@ -118,6 +119,12 @@ def run_agent(request: AgentRunRequest):
         metrics=metrics if metrics else session.metrics,
     )
 
+    # Set session status to RUNNING when run starts
+    session_manager.update_session(
+        session.session_id,
+        status=AgentStatus.RUNNING.value,
+    )
+
     # Step 4: Create run state from persistent session + request
     # This run state is temporary: created at start of run, discarded after completion
     # It contains session context (copied), run processing state, and observability data
@@ -172,9 +179,25 @@ def run_agent(request: AgentRunRequest):
 
     except requests.exceptions.RequestException as e:
         logger.error(f"Agent service error: {str(e)}")
+        # Set session status to FAILED when agent service call fails
+        try:
+            session_manager.update_session(
+                session.session_id,
+                status=AgentStatus.FAILED.value,
+            )
+        except Exception as update_error:
+            logger.warning(f"Failed to update session status on error: {update_error}")
         raise HTTPException(status_code=502, detail=f"Agent service error: {str(e)}")
     except Exception as e:
         logger.error(f"Unexpected error in agent run: {str(e)}")
+        # Set session status to FAILED when unexpected error occurs
+        try:
+            session_manager.update_session(
+                session.session_id,
+                status=AgentStatus.FAILED.value,
+            )
+        except Exception as update_error:
+            logger.warning(f"Failed to update session status on error: {update_error}")
         raise HTTPException(status_code=500, detail=str(e))
 
 

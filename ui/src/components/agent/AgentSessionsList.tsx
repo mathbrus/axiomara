@@ -31,15 +31,16 @@ export const AgentSessionsList: React.FC = () => {
 
   const getStatusBadgeClass = (status: string) => {
     const lowerStatus = status.toLowerCase();
-    if (lowerStatus === 'success' || lowerStatus === 'completed') {
+    if (lowerStatus === 'success') {
       return 'bg-green-100 text-green-800';
     }
-    if (lowerStatus === 'pending' || lowerStatus === 'running') {
+    if (lowerStatus === 'running') {
       return 'bg-yellow-100 text-yellow-800';
     }
     if (lowerStatus === 'failed') {
       return 'bg-red-100 text-red-800';
     }
+    // Fallback for unknown statuses (including legacy values like 'pending', 'completed')
     return 'bg-gray-100 text-gray-800';
   };
 
@@ -127,7 +128,7 @@ export const AgentSessionsList: React.FC = () => {
                       <span
                         className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusBadgeClass(
                           session.status
-                        )}`}
+                        )} ${session.status.toLowerCase() === 'running' ? 'shimmer' : ''}`}
                       >
                         {session.status}
                       </span>

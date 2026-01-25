@@ -92,3 +92,22 @@ class StrategyInsertionStatus(Enum):
 
     def __str__(self):
         return f"{self.name.lower()}"
+
+
+class AgentStatus(Enum):
+    """Status of agent processing.
+
+    Attributes
+    ----------
+        RUNNING (str): Running agent session or run.
+        SUCCESS (str): Success agent session or run.
+        FAILED (str): Failed agent session or run.
+
+    """
+
+    RUNNING = "running"
+    SUCCESS = "success"
+    FAILED = "failed"
+
+    def __str__(self):
+        return f"{self.name.lower()}"
