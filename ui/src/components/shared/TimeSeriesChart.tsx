@@ -67,6 +67,14 @@ const DEFAULT_COLORS = [
   '#06b6d4', // teal
 ];
 
+// Default margin for charts
+const DEFAULT_MARGIN = {
+  top: 20,
+  right: 20,
+  bottom: 60,
+  left: 80,
+};
+
 // Accessor functions
 const getTimestamp = (d: TimeSeriesDataPoint) => d.timestamp;
 const getValue = (d: TimeSeriesDataPoint) => d.value;
@@ -97,13 +105,7 @@ export const TimeSeriesChart: React.FC<TimeSeriesChartProps> = ({
   formatValue = defaultFormatValue,
   onTooltipData,
 }) => {
-  const defaultMargin = {
-    top: 20,
-    right: 20,
-    bottom: 60,
-    left: 80,
-  };
-  const margin = useMemo(() => ({ ...defaultMargin, ...marginProp }), [marginProp]);
+  const margin = useMemo(() => ({ ...DEFAULT_MARGIN, ...marginProp }), [marginProp]);
 
   const {
     tooltipData,

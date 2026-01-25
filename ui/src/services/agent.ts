@@ -4,6 +4,7 @@ import {
   AgentRunRequest,
   AgentRunResponse,
   AgentAcceptResponse,
+  AgentSessionMetadataModel,
 } from '@/types/api-types';
 
 export const getAgentSessions = async (): Promise<AgentSessionsModel[]> => {
@@ -23,5 +24,12 @@ export const runAgent = async (request: AgentRunRequest): Promise<AgentRunRespon
 
 export const acceptAgentResult = async (sessionId: string): Promise<AgentAcceptResponse> => {
   const response = await apiClient.post('/api/agent/accept', { session_id: sessionId });
+  return response.data;
+};
+
+export const getAgentSessionMetadata = async (
+  sessionId: string
+): Promise<AgentSessionMetadataModel> => {
+  const response = await apiClient.get(`/api/agent/metadata/${sessionId}`);
   return response.data;
 };

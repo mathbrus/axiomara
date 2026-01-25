@@ -186,6 +186,53 @@ export interface AgentAcceptResponse {
   status: string;
 }
 
+export interface RunAggregateMetrics {
+  nodes_executed: number;
+  llm_calls: number;
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  code_validation_attempts: number;
+}
+
+export interface RunLLMCall {
+  model?: string;
+  input_tokens?: number;
+  output_tokens?: number;
+  total_tokens?: number;
+  latency_seconds?: number;
+  timestamp?: string;
+  prompt_length?: number;
+  response_length?: number;
+  system_prompt?: string;
+  user_prompt?: string;
+  generated_code?: string;
+  [key: string]: unknown;
+}
+
+export interface RunMetadataModel {
+  run_number: number;
+  started_at: string;
+  completed_at: string | null;
+  duration_seconds: number;
+  aggregate_metrics: RunAggregateMetrics;
+  llm_calls?: Array<RunLLMCall> | null;
+  llm_config: LLMRunConfig;
+}
+
+export interface AgentSessionMetadataModel {
+  session_id: string;
+  total_runs: number;
+  total_input_tokens: number;
+  total_output_tokens: number;
+  total_tokens: number;
+  total_llm_calls: number;
+  total_nodes_executed: number;
+  total_duration_seconds: number;
+  total_code_validation_attempts: number;
+  runs: RunMetadataModel[];
+}
+
 // =============================================================================
 // STRATEGY TYPES - Used for strategy discovery and metadata
 // =============================================================================

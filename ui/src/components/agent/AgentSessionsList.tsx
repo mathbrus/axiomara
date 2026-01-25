@@ -1,14 +1,128 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { getAgentSessions } from '@/services/agent';
+import { getAgentSessions, getAgentSessionMetadata } from '@/services/agent';
 import { AgentSessionsModel } from '@/types/api-types';
 import { Loading } from '@/components/ui/Loading';
+import { RunsList } from './RunsList';
+
+interface SessionMetadataAndRunsProps {
+  sessionId: string;
+}
+
+const SessionMetadataAndRuns: React.FC<SessionMetadataAndRunsProps> = ({ sessionId }) => {
+  const {
+    data: metadata,
+    isLoading: loading,
+    error,
+  } = useQuery({
+    queryKey: ['agent-session-metadata', sessionId],
+    queryFn: () => getAgentSessionMetadata(sessionId),
+    enabled: !!sessionId,
+  });
+
+  const formatNumber = (num: number): string => {
+    return new Intl.NumberFormat('en-US').format(num);
+  };
+
+  const formatDuration = (seconds: number): string => {
+    if (seconds < 60) {
+      return `${seconds.toFixed(1)}s`;
+    }
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = seconds % 60;
+    if (minutes < 60) {
+      return `${minutes}m ${remainingSeconds.toFixed(0)}s`;
+    }
+    const hours = Math.floor(minutes / 60);
+    const remainingMinutes = minutes % 60;
+    return `${hours}h ${remainingMinutes}m ${remainingSeconds.toFixed(0)}s`;
+  };
+
+  if (loading) {
+    return (
+      <div className="pl-8 pr-6 py-4">
+        <Loading text="Loading session metadata..." size="small" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="pl-8 pr-6 py-4">
+        <div className="bg-red-50 border border-red-200 rounded-md p-3">
+          <p className="text-red-800 text-sm">
+            Error loading session metadata: {error?.message || 'Unknown error'}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!metadata) {
+    return (
+      <div className="pl-8 pr-6 py-4">
+        <p className="text-sm text-gray-600">No metadata available for this session.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="pl-8 pr-6 py-4">
+      {/* Session Metadata Section */}
+      <div className="mb-6 bg-white border border-gray-200 rounded-lg p-4">
+        <h3 className="text-md font-semibold text-gray-900 mb-4">Session Metadata</h3>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div>
+            <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Total Runs</p>
+            <p className="text-lg font-medium text-gray-900">{metadata.total_runs}</p>
+          </div>
+          <div>
+            <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Total Tokens</p>
+            <p className="text-lg font-medium text-gray-900">{formatNumber(metadata.total_tokens)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Input Tokens</p>
+            <p className="text-lg font-medium text-gray-900">{formatNumber(metadata.total_input_tokens)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Output Tokens</p>
+            <p className="text-lg font-medium text-gray-900">{formatNumber(metadata.total_output_tokens)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">LLM Calls</p>
+            <p className="text-lg font-medium text-gray-900">{formatNumber(metadata.total_llm_calls)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Nodes Executed</p>
+            <p className="text-lg font-medium text-gray-900">{formatNumber(metadata.total_nodes_executed)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Total Duration</p>
+            <p className="text-lg font-medium text-gray-900">{formatDuration(metadata.total_duration_seconds)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Validation Attempts</p>
+            <p className="text-lg font-medium text-gray-900">{formatNumber(metadata.total_code_validation_attempts)}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Runs List Section */}
+      <div>
+        <h3 className="text-md font-semibold text-gray-900 mb-3">Runs</h3>
+        <RunsList sessionId={sessionId} />
+      </div>
+    </div>
+  );
+};
 
 export const AgentSessionsList: React.FC = () => {
   const router = useRouter();
+  const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
+  const [warningSessionId, setWarningSessionId] = useState<string | null>(null);
 
   const {
     data: sessions,
@@ -20,6 +134,20 @@ export const AgentSessionsList: React.FC = () => {
     queryKey: ['agent-sessions'],
     queryFn: getAgentSessions,
   });
+
+  const handleRowClick = (sessionId: string, status: string) => {
+    // Prevent expansion for running sessions - metadata is not available until first run completes
+    if (status.toLowerCase() === 'running') {
+      setWarningSessionId(warningSessionId === sessionId ? null : sessionId);
+      // Clear warning after 5 seconds
+      setTimeout(() => {
+        setWarningSessionId((current) => (current === sessionId ? null : current));
+      }, 5000);
+      return;
+    }
+    setWarningSessionId(null);
+    setExpandedSessionId(expandedSessionId === sessionId ? null : sessionId);
+  };
 
   const formatDate = (dateString: string) => {
     try {
@@ -119,65 +247,89 @@ export const AgentSessionsList: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {sessions.map((session: AgentSessionsModel) => (
-                  <tr key={session.id} className="transition-colors duration-150 hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {session.id}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      <span
-                        className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusBadgeClass(
-                          session.status
-                        )} ${session.status.toLowerCase() === 'running' ? 'shimmer' : ''}`}
+                {sessions.map((session: AgentSessionsModel) => {
+                  const isExpanded = expandedSessionId === session.id;
+                  return (
+                    <React.Fragment key={session.id}>
+                      <tr
+                        onClick={() => handleRowClick(session.id, session.status)}
+                        className={`
+                          transition-colors duration-150
+                          ${session.status.toLowerCase() === 'running' ? 'cursor-not-allowed opacity-75' : 'cursor-pointer'}
+                          ${isExpanded ? 'bg-blue-50 hover:bg-blue-100' : 'hover:bg-gray-50'}
+                        `}
                       >
-                        {session.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {session.number_of_runs}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {formatDate(session.created_at)}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {formatDate(session.updated_at)}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {session.trial_id || 'N/A'}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            router.push(`/agent/run?session_id=${encodeURIComponent(session.id)}`);
-                          }}
-                          className="px-3 py-1 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-md transition-colors"
-                          title="Rerun agent for this session"
-                        >
-                          Rerun
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            // Step 6: no-op for now
-                            e.stopPropagation();
-                          }}
-                          className="px-3 py-1 text-xs font-medium text-green-700 bg-green-50 hover:bg-green-100 rounded-md transition-colors"
-                          title="Accept (coming soon)"
-                        >
-                          Accept
-                        </button>
-                        <button
-                          disabled
-                          className="px-3 py-1 text-xs font-medium text-red-600 bg-red-50 rounded-md transition-colors opacity-50 cursor-not-allowed"
-                          title="Details (coming soon)"
-                        >
-                          Details
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          {session.id}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          <span
+                            className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusBadgeClass(
+                              session.status
+                            )}`}
+                          >
+                            {session.status}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          {session.number_of_runs}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          {formatDate(session.created_at)}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          {formatDate(session.updated_at)}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          {session.trial_id || 'N/A'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                router.push(`/agent/run?session_id=${encodeURIComponent(session.id)}`);
+                              }}
+                              className="px-3 py-1 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-md transition-colors"
+                              title="Rerun agent for this session"
+                            >
+                              Rerun
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                              }}
+                              className="px-3 py-1 text-xs font-medium text-green-700 bg-green-50 hover:bg-green-100 rounded-md transition-colors"
+                              title="Accept (coming soon)"
+                            >
+                              Accept
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                      {/* Expanded metadata and runs sublist */}
+                      {isExpanded && session.status.toLowerCase() !== 'running' && (
+                        <tr>
+                          <td colSpan={7} className="px-0 py-0 bg-gray-50">
+                            <SessionMetadataAndRuns sessionId={session.id} />
+                          </td>
+                        </tr>
+                      )}
+                      {/* Warning message for running sessions */}
+                      {warningSessionId === session.id && session.status.toLowerCase() === 'running' && (
+                        <tr>
+                          <td colSpan={7} className="px-6 py-4 bg-yellow-50">
+                            <div className="bg-yellow-100 border border-yellow-300 rounded-md p-4">
+                              <p className="text-yellow-800 text-sm">
+                                <strong>Session is still running.</strong> Please refresh the sessions list and wait for the session to reach a success status before viewing metadata and runs.
+                              </p>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
               </tbody>
             </table>
           </div>
