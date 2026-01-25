@@ -2,8 +2,8 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { getAgentSessions, getAgentSessionMetadata } from '@/services/agent';
+import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
+import { getAgentSessions, getAgentSessionMetadata, acceptAgentResult } from '@/services/agent';
 import { AgentSessionsModel } from '@/types/api-types';
 import { Loading } from '@/components/ui/Loading';
 import { RunsList } from './RunsList';
@@ -122,6 +122,7 @@ export const AgentSessionsList: React.FC = () => {
   const queryClient = useQueryClient();
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
   const [warningSessionId, setWarningSessionId] = useState<string | null>(null);
+  const [acceptMessage, setAcceptMessage] = useState<{ sessionId: string; type: 'success' | 'error'; message: string } | null>(null);
 
   const {
     data: sessions,
@@ -132,6 +133,47 @@ export const AgentSessionsList: React.FC = () => {
   } = useQuery({
     queryKey: ['agent-sessions'],
     queryFn: getAgentSessions,
+  });
+
+  const acceptMutation = useMutation({
+    mutationFn: acceptAgentResult,
+    onSuccess: (_, sessionId) => {
+      setAcceptMessage({
+        sessionId,
+        type: 'success',
+        message: 'Strategy code accepted and inserted successfully!',
+      });
+      // Clear message after 5 seconds
+      setTimeout(() => {
+        setAcceptMessage(null);
+      }, 5000);
+      // Optionally refresh the sessions list
+      queryClient.invalidateQueries({ queryKey: ['agent-sessions'] });
+    },
+    onError: (error: unknown, sessionId) => {
+      let errorMessage = 'Failed to accept strategy code';
+
+      // Handle AxiosError structure
+      if (error && typeof error === 'object') {
+        const axiosError = error as { response?: { data?: { detail?: string } }; message?: string };
+        errorMessage =
+          axiosError?.response?.data?.detail ||
+          axiosError?.message ||
+          errorMessage;
+      } else if (error instanceof Error) {
+        errorMessage = error.message;
+      }
+
+      setAcceptMessage({
+        sessionId,
+        type: 'error',
+        message: errorMessage,
+      });
+      // Clear message after 5 seconds
+      setTimeout(() => {
+        setAcceptMessage(null);
+      }, 5000);
+    },
   });
 
   const handleRefresh = async () => {
@@ -306,11 +348,33 @@ export const AgentSessionsList: React.FC = () => {
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
+                                acceptMutation.mutate(session.id);
                               }}
-                              className="px-3 py-1 text-xs font-medium text-green-700 bg-green-50 hover:bg-green-100 rounded-md transition-colors"
-                              title="Accept (coming soon)"
+                              disabled={acceptMutation.isPending}
+                              className="px-3 py-1 text-xs font-medium text-green-700 bg-green-50 hover:bg-green-100 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
+                              title="Accept generated code as strategy"
                             >
-                              Accept
+                              {acceptMutation.isPending ? (
+                                <>
+                                  <svg
+                                    className="w-3 h-3 animate-spin"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                    xmlns="http://www.w3.org/2000/svg"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      strokeWidth={2}
+                                      d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                                    />
+                                  </svg>
+                                  Accepting...
+                                </>
+                              ) : (
+                                'Accept'
+                              )}
                             </button>
                           </div>
                         </td>
@@ -330,6 +394,30 @@ export const AgentSessionsList: React.FC = () => {
                             <div className="bg-yellow-100 border border-yellow-300 rounded-md p-4">
                               <p className="text-yellow-800 text-sm">
                                 <strong>Session is still running.</strong> Please refresh the sessions list and wait for the session to reach a success status before viewing metadata and runs.
+                              </p>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                      {/* Accept message (success or error) */}
+                      {acceptMessage && acceptMessage.sessionId === session.id && (
+                        <tr>
+                          <td colSpan={7} className="px-6 py-4">
+                            <div
+                              className={`border rounded-md p-4 ${
+                                acceptMessage.type === 'success'
+                                  ? 'bg-green-50 border-green-200'
+                                  : 'bg-red-50 border-red-200'
+                              }`}
+                            >
+                              <p
+                                className={`text-sm ${
+                                  acceptMessage.type === 'success'
+                                    ? 'text-green-800'
+                                    : 'text-red-800'
+                                }`}
+                              >
+                                {acceptMessage.message}
                               </p>
                             </div>
                           </td>
