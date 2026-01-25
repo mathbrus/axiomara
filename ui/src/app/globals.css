@@ -37,15 +37,16 @@ body {
 .shimmer {
   background-image: linear-gradient(
     90deg,
-    #92400e 0%,
-    #92400e 40%,
+    #78350f 0%,
+    #78350f 40%,
     #fbbf24 50%,
-    #92400e 60%,
-    #92400e 100%
+    #78350f 60%,
+    #78350f 100%
   );
   background-size: 200% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
+  color: transparent;
   animation: shimmer 2s infinite;
 }

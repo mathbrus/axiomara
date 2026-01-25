@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getAgentSessions, getAgentSessionMetadata } from '@/services/agent';
 import { AgentSessionsModel } from '@/types/api-types';
 import { Loading } from '@/components/ui/Loading';
@@ -72,47 +72,45 @@ const SessionMetadataAndRuns: React.FC<SessionMetadataAndRunsProps> = ({ session
   return (
     <div className="pl-8 pr-6 py-4">
       {/* Session Metadata Section */}
-      <div className="mb-6 bg-white border border-gray-200 rounded-lg p-4">
-        <h3 className="text-md font-semibold text-gray-900 mb-4">Session Metadata</h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="mb-6 bg-green-50 border border-green-200 rounded-lg p-3">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div>
-            <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Total Runs</p>
-            <p className="text-lg font-medium text-gray-900">{metadata.total_runs}</p>
+            <p className="text-xs text-gray-600 uppercase tracking-wider mb-1">Total Runs</p>
+            <p className="text-sm font-medium text-gray-900">{metadata.total_runs}</p>
           </div>
           <div>
-            <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Total Tokens</p>
-            <p className="text-lg font-medium text-gray-900">{formatNumber(metadata.total_tokens)}</p>
+            <p className="text-xs text-gray-600 uppercase tracking-wider mb-1">Total Tokens</p>
+            <p className="text-sm font-medium text-gray-900">{formatNumber(metadata.total_tokens)}</p>
           </div>
           <div>
-            <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Input Tokens</p>
-            <p className="text-lg font-medium text-gray-900">{formatNumber(metadata.total_input_tokens)}</p>
+            <p className="text-xs text-gray-600 uppercase tracking-wider mb-1">Input Tokens</p>
+            <p className="text-sm font-medium text-gray-900">{formatNumber(metadata.total_input_tokens)}</p>
           </div>
           <div>
-            <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Output Tokens</p>
-            <p className="text-lg font-medium text-gray-900">{formatNumber(metadata.total_output_tokens)}</p>
+            <p className="text-xs text-gray-600 uppercase tracking-wider mb-1">Output Tokens</p>
+            <p className="text-sm font-medium text-gray-900">{formatNumber(metadata.total_output_tokens)}</p>
           </div>
           <div>
-            <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">LLM Calls</p>
-            <p className="text-lg font-medium text-gray-900">{formatNumber(metadata.total_llm_calls)}</p>
+            <p className="text-xs text-gray-600 uppercase tracking-wider mb-1">LLM Calls</p>
+            <p className="text-sm font-medium text-gray-900">{formatNumber(metadata.total_llm_calls)}</p>
           </div>
           <div>
-            <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Nodes Executed</p>
-            <p className="text-lg font-medium text-gray-900">{formatNumber(metadata.total_nodes_executed)}</p>
+            <p className="text-xs text-gray-600 uppercase tracking-wider mb-1">Nodes Executed</p>
+            <p className="text-sm font-medium text-gray-900">{formatNumber(metadata.total_nodes_executed)}</p>
           </div>
           <div>
-            <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Total Duration</p>
-            <p className="text-lg font-medium text-gray-900">{formatDuration(metadata.total_duration_seconds)}</p>
+            <p className="text-xs text-gray-600 uppercase tracking-wider mb-1">Total Duration</p>
+            <p className="text-sm font-medium text-gray-900">{formatDuration(metadata.total_duration_seconds)}</p>
           </div>
           <div>
-            <p className="text-xs text-gray-500 uppercase tracking-wider mb-1">Validation Attempts</p>
-            <p className="text-lg font-medium text-gray-900">{formatNumber(metadata.total_code_validation_attempts)}</p>
+            <p className="text-xs text-gray-600 uppercase tracking-wider mb-1">Validation Attempts</p>
+            <p className="text-sm font-medium text-gray-900">{formatNumber(metadata.total_code_validation_attempts)}</p>
           </div>
         </div>
       </div>
 
       {/* Runs List Section */}
       <div>
-        <h3 className="text-md font-semibold text-gray-900 mb-3">Runs</h3>
         <RunsList sessionId={sessionId} />
       </div>
     </div>
@@ -121,6 +119,7 @@ const SessionMetadataAndRuns: React.FC<SessionMetadataAndRunsProps> = ({ session
 
 export const AgentSessionsList: React.FC = () => {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
   const [warningSessionId, setWarningSessionId] = useState<string | null>(null);
 
@@ -134,6 +133,13 @@ export const AgentSessionsList: React.FC = () => {
     queryKey: ['agent-sessions'],
     queryFn: getAgentSessions,
   });
+
+  const handleRefresh = async () => {
+    // Refetch the sessions list
+    await refetch();
+    // Invalidate all session metadata queries so they refetch when needed
+    queryClient.invalidateQueries({ queryKey: ['agent-session-metadata'] });
+  };
 
   const handleRowClick = (sessionId: string, status: string) => {
     // Prevent expansion for running sessions - metadata is not available until first run completes
@@ -181,7 +187,7 @@ export const AgentSessionsList: React.FC = () => {
             <h2 className="text-lg font-medium text-gray-900">Sessions</h2>
           </div>
           <button
-            onClick={() => refetch()}
+            onClick={handleRefresh}
             disabled={isFetching}
             className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             title="Refresh agent sessions"
@@ -264,9 +270,11 @@ export const AgentSessionsList: React.FC = () => {
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                           <span
-                            className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusBadgeClass(
-                              session.status
-                            )}`}
+                            className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                              session.status.toLowerCase() === 'running'
+                                ? 'bg-yellow-100 shimmer'
+                                : getStatusBadgeClass(session.status)
+                            }`}
                           >
                             {session.status}
                           </span>

@@ -12,7 +12,6 @@ export default function AgentPage() {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Agent Sessions</h1>
           <p className="text-gray-600">Review sessions and launch new agent runs</p>
         </div>
 
