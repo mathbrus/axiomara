@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { runExperiment } from '@/services/experiments';
-import { getStrategyParameters } from '@/services/strategies';
+import { getStrategies } from '@/services/strategies';
 import { ExperimentConfig, StrategyParameter, InitialInvestmentConfig } from '@/types/api-types';
 
 // Type for parameter values - all parameters are now arrays
@@ -115,10 +115,21 @@ export const useExperimentForm = (onSuccess?: () => void) => {
     createInitialFormState(strategyNameFromUrl || undefined)
   );
 
-  // Fetch strategy parameters if strategy name is provided
+  // Fetch strategies and parse parameters for the selected strategy by name
   const { data: strategyData, isLoading: strategyLoading } = useQuery({
-    queryKey: ['strategy-parameters', strategyNameFromUrl],
-    queryFn: () => strategyNameFromUrl ? getStrategyParameters(strategyNameFromUrl) : null,
+    queryKey: ['strategies', strategyNameFromUrl],
+    queryFn: async () => {
+      if (!strategyNameFromUrl) return null;
+      const strategies = await getStrategies();
+      const strategy = strategies.find((s) => s.name === strategyNameFromUrl);
+      if (!strategy?.parameters) return { parameters: [] as StrategyParameter[] };
+      try {
+        const parameters = JSON.parse(strategy.parameters) as StrategyParameter[];
+        return { parameters: Array.isArray(parameters) ? parameters : [] };
+      } catch {
+        return { parameters: [] as StrategyParameter[] };
+      }
+    },
     enabled: !!strategyNameFromUrl,
   });
 

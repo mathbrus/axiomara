@@ -238,20 +238,27 @@ export interface AgentLogsModel {
 }
 
 // =============================================================================
-// STRATEGY TYPES - Used for strategy discovery and metadata
+// STRATEGY TYPES - Used for strategy browsing and details
 // =============================================================================
 
-export type StrategyName = string;
+export interface StrategiesModel {
+  id: string;
+  name: string;
+  version: string;
+  description: string;
+  created_at: string;
+  parameters: string;
+}
 
+export interface StrategyCodeModel {
+  code: string;
+}
+
+// Used by experiment form and StrategyParameterInput (parsed from StrategiesModel.parameters JSON)
 export interface StrategyParameter {
   name: string;
   param_type: string;
   description: string;
   default_value: string | number | boolean | null;
   required: boolean;
-}
-
-export interface StrategyMetadata {
-  name: StrategyName;
-  parameters: StrategyParameter[];
 }

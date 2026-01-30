@@ -1,17 +1,16 @@
 'use client';
 
 import React from 'react';
-import { StrategyList } from '@/components/strategy/StrategyList';
+import { StrategiesList } from '@/components/strategy/StrategiesList';
 
 export default function StrategyPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Strategy</h1>
-        <p className="text-gray-600">Explore available trading strategies</p>
+        <p className="text-gray-600">Browse and inspect available trading strategies</p>
       </div>
 
-      <StrategyList />
+      <StrategiesList />
     </div>
   );
 }
