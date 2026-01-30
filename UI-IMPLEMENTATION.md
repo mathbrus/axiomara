@@ -113,8 +113,6 @@ Update any shared types or props that exposed `getStatusBadgeClass` (e.g. in Tri
 
 - **Input** (`ui/src/components/ui/Input.tsx`): Replace `border-gray-300`, `focus:ring-blue-500`, `focus:border-blue-500` with theme tokens: border use `border-surface-border` (or equivalent), focus ring and focus border use **accent** (crimson). Label/text can use `text-text` and `text-text-muted`; keep red for required `*`.
 - **Loading** (`ui/src/components/ui/Loading.tsx`): Replace spinner color (e.g. `border-t-blue-600`) with theme **accent** (or secondary); keep border base as a neutral. Text use theme muted.
-- **StrategyParameterInput** (`ui/src/components/ui/StrategyParameterInput.tsx`): Any raw blue/gray focus or border on inputs/selects → theme border and accent focus ring; keep any semantic red for validation.
-- **ArrayInput** (`ui/src/components/ui/ArrayInput.tsx`): Same as Input for borders and focus ring if it contains inputs.
 
 **Follow current:** Same props and structure; only color classes updated to theme.
 
@@ -178,7 +176,7 @@ Update any shared types or props that exposed `getStatusBadgeClass` (e.g. in Tri
 - **ExperimentForm** (and any other inline spinner): Use theme accent for the spinning part (e.g. `border-t-accent`), matching Loading component.
 - **Shimmer:** Already handled in Step 1.1 (keep or retune to navy). Ensure AgentSessionsList “running” row still uses Badge with `shimmer={true}` and that `.shimmer` is still defined in `globals.css`.
 
-### Step 4.4 — Typography and density (optional)
+### Step 4.4 — Typography and density
 
 - **Follow current** unless you add one small enhancement: consider **monospace** for data-like content (IDs, code snippets, terminal output) in a few key places to reinforce CLI feel; use the existing Geist mono or a system mono. Not mandatory; spec says “consider.”
 - **Layout density:** Slightly tighter spacing in lists/tables is acceptable if it improves “terminal” feel; avoid cramming. No large layout refactor.
@@ -217,3 +215,38 @@ After implementation:
 4. **Badge/Button:** New status or button style is added in one place (Badge.tsx, Button.tsx) and reflected everywhere they’re used.
 
 Use this prompt as a single, sequential checklist; complete Phase 1 before Phase 2, and so on, so that theme tokens exist before components and pages are migrated.
+
+---
+
+## Verification report (post-implementation)
+
+### Summary table — status
+
+| Area | Status |
+|------|--------|
+| Tailwind v4, `@theme inline`, no tailwind.config | ✓ Done. Theme in `globals.css` only. |
+| Theme palette | ✓ `:root` has base, surface, surface-border, accent, secondary, text, text-muted; `@theme inline` maps them; no dark media query. |
+| Root layout | ✓ Shell and main use `bg-surface`. |
+| Sidebar | ✓ `bg-base`; active `bg-secondary`; blinking cursor (`.cursor-blink`) on active item; logo and icons unchanged. |
+| Badge | ✓ Single `Badge.tsx` with status/type/consistent + shimmer; all lists use it; no `getStatusBadgeClass` etc. |
+| Button | ✓ Primary accent, secondary navy, danger red, ghost; theme focus rings; raw buttons migrated. |
+| Input/Loading | ✓ Theme border and `focus:ring-accent`; Loading spinner `border-t-accent`. |
+| Cards/tables | ✓ Theme borders/backgrounds (`border-surface-border`, `bg-surface`, `text-text`, `text-text-muted`); StrategyParametersTab aligned. |
+| Tabs | ✓ Theme tab bar and active/inactive (accent, text-muted); Button ghost for tab triggers. |
+| TerminalOutput | ✓ `bg-base`, `border-secondary`, Copy → Button. |
+| Links and back | ✓ In-content links (strategy/trial/run IDs) use `text-accent hover:underline`; back uses Button ghost. |
+| Alerts | ✓ Semantic colors kept; borders muted to `*-100`. |
+| Icons | ✓ Lucide icons unchanged. |
+| Shimmer | ✓ `.shimmer` in globals.css; Badge `shimmer={true}` for running in AgentSessionsList. |
+
+### Verification checklist
+
+1. **Visual** — Sidebar uses base (dark) and navy (active); content area is light (`bg-surface`); tabs and primary actions use accent/secondary; badges unchanged visually, sourced from `Badge.tsx`.
+2. **No regressions** — Navigation, forms, lists, strategy/trial/run/agent pages unchanged in behaviour; only styling and component source (Badge/Button/theme) changed.
+3. **Theme single source** — `--color-accent` and `--color-secondary` in `globals.css` drive buttons, links, focus rings, and sidebar; no hardcoded blue/gray for those.
+4. **Badge/Button** — New status or button style is added in `Badge.tsx` or `Button.tsx` and used everywhere via shared component.
+
+### Optional / polish applied
+
+- **Step 4.4:** Monospace (`font-mono`) on IDs and data-like content; slightly tighter table spacing (e.g. `px-5 py-3`, `py-2` headers).
+- **StrategyParametersTab:** Theme tokens and density aligned with other panels (was missed in Step 3.1).

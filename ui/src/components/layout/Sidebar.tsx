@@ -18,7 +18,7 @@ export const Sidebar: React.FC = () => {
   const pathname = usePathname();
 
   return (
-    <div className="w-52 min-w-[12rem] bg-gray-800 min-h-screen p-3">
+    <div className="w-52 min-w-[12rem] bg-base min-h-screen p-3">
       <div className="mb-6 flex justify-center">
         <img
           src="/logo.svg"
@@ -37,12 +37,17 @@ export const Sidebar: React.FC = () => {
               href={item.href}
               className={`flex items-center px-3 py-2 text-xs font-medium rounded-md transition-colors ${
                 isActive
-                  ? 'bg-gray-900 text-white'
-                  : 'text-gray-300 hover:bg-gray-700 hover:text-white'
+                  ? 'bg-secondary text-white'
+                  : 'text-white/70 hover:bg-white/10 hover:text-white'
               }`}
             >
               <Icon size={18} className="mr-2 shrink-0 text-current" />
               {item.name}
+              {isActive && (
+                <span className="cursor-blink ml-0.5 inline-block flex-shrink-0" aria-hidden>
+                  |
+                </span>
+              )}
             </Link>
           );
         })}

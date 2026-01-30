@@ -139,7 +139,7 @@ export const RunLogsTab: React.FC<RunLogsTabProps> = ({ sessionId, run }) => {
 
   if (error) {
     return (
-      <div className="bg-red-50 border border-red-200 rounded-md p-4">
+      <div className="bg-red-50 border border-red-100 rounded-md p-4">
         <p className="text-red-800">
           Error loading logs: {error?.message || 'Unknown error'}
         </p>
@@ -150,7 +150,7 @@ export const RunLogsTab: React.FC<RunLogsTabProps> = ({ sessionId, run }) => {
   if (!runLogs || logLines.length === 0) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <p className="text-gray-600">No logs available for this run.</p>
+        <p className="text-text-muted">No logs available for this run.</p>
       </div>
     );
   }

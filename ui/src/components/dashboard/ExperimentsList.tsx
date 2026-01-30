@@ -4,6 +4,8 @@ import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getExperiments } from '@/services/experiments';
 import { ExperimentsModel } from '@/types/api-types';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/ui/Loading';
 import { TrialsList } from '@/components/dashboard/TrialsList';
 
@@ -81,20 +83,6 @@ export const ExperimentsList: React.FC<ExperimentsListProps> = ({
     }
   };
 
-  const getStatusBadgeClass = (status: string) => {
-    const lowerStatus = status.toLowerCase();
-    if (lowerStatus === 'success') {
-      return 'bg-green-100 text-green-800';
-    }
-    if (lowerStatus === 'running') {
-      return 'bg-yellow-100 text-yellow-800';
-    }
-    if (lowerStatus === 'failed') {
-      return 'bg-red-100 text-red-800';
-    }
-    return 'bg-gray-100 text-gray-800';
-  };
-
   // Filter experiments by status
   const filteredExperiments = useMemo(() => {
     if (!experiments) return [];
@@ -112,20 +100,20 @@ export const ExperimentsList: React.FC<ExperimentsListProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
+      <div className="bg-white border border-surface-border rounded-lg shadow-sm overflow-hidden">
         {/* Header with filter and refresh button */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+        <div className="flex items-center justify-between px-5 py-3 border-b border-surface-border">
           <div className="flex items-center gap-4">
-            <h2 className="text-lg font-medium text-gray-900">Experiments</h2>
+            <h2 className="text-lg font-medium text-text">Experiments</h2>
             <div className="flex items-center gap-2">
-              <label htmlFor="status-filter" className="text-sm text-gray-700">
+              <label htmlFor="status-filter" className="text-sm text-text">
                 Status:
               </label>
               <select
                 id="status-filter"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-                className="px-3 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="px-3 py-1.5 text-sm border border-surface-border rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent"
               >
                 <option value="all">All</option>
                 <option value="success">Successful</option>
@@ -134,10 +122,11 @@ export const ExperimentsList: React.FC<ExperimentsListProps> = ({
               </select>
             </div>
           </div>
-          <button
+          <Button
             onClick={() => refetch()}
             disabled={isFetching}
-            className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            variant="ghost"
+            className="p-2"
             title="Refresh experiments"
           >
             <svg
@@ -154,7 +143,7 @@ export const ExperimentsList: React.FC<ExperimentsListProps> = ({
                 d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
               />
             </svg>
-          </button>
+          </Button>
         </div>
 
         {/* Content area */}
@@ -164,7 +153,7 @@ export const ExperimentsList: React.FC<ExperimentsListProps> = ({
           </div>
         ) : error ? (
           <div className="p-4">
-            <div className="bg-red-50 border border-red-200 rounded-md p-4">
+            <div className="bg-red-50 border border-red-100 rounded-md p-4">
               <p className="text-red-800">
                 Error loading experiments: {error?.message || 'Unknown error'}
               </p>
@@ -172,7 +161,7 @@ export const ExperimentsList: React.FC<ExperimentsListProps> = ({
           </div>
         ) : !filteredExperiments || filteredExperiments.length === 0 ? (
           <div className="p-8 text-center">
-            <p className="text-gray-600">
+            <p className="text-text-muted">
               {statusFilter === 'all'
                 ? 'No experiments found.'
                 : `No ${statusFilter} experiments found.`}
@@ -180,27 +169,27 @@ export const ExperimentsList: React.FC<ExperimentsListProps> = ({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-surface-border">
+              <thead className="bg-surface">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     ID
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     Status
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     Created At
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     Execution Time
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     Number of Trials
                   </th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="bg-white divide-y divide-surface-border">
                 {filteredExperiments.map((experiment: ExperimentsModel) => {
                   const isExpanded = expandedExperimentId === experiment.id;
                   return (
@@ -211,36 +200,30 @@ export const ExperimentsList: React.FC<ExperimentsListProps> = ({
                           cursor-pointer transition-colors duration-150
                           ${isExpanded
                             ? 'bg-blue-50 hover:bg-blue-100'
-                            : 'hover:bg-gray-50'
+                            : 'hover:bg-surface'
                           }
                         `}
                       >
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        <td className="px-5 py-3 whitespace-nowrap text-sm text-text font-mono">
                           {experiment.id}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          <span
-                            className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusBadgeClass(
-                              experiment.status
-                            )}`}
-                          >
-                            {experiment.status}
-                          </span>
+                        <td className="px-5 py-3 whitespace-nowrap text-sm text-text">
+                          <Badge variant="status" status={experiment.status} />
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        <td className="px-5 py-3 whitespace-nowrap text-sm text-text">
                           {formatDate(experiment.created_at)}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        <td className="px-5 py-3 whitespace-nowrap text-sm text-text">
                           {calculateExecutionTime(experiment.created_at, experiment.completed_at)}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        <td className="px-5 py-3 whitespace-nowrap text-sm text-text">
                           {experiment.num_trials}
                         </td>
                       </tr>
                       {/* Expanded trials sublist */}
                       {isExpanded && (
                         <tr>
-                          <td colSpan={5} className="px-0 py-0 bg-gray-50">
+                          <td colSpan={5} className="px-0 py-0 bg-surface">
                             <TrialsList experimentId={experiment.id} />
                           </td>
                         </tr>

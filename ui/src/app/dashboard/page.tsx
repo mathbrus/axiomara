@@ -7,7 +7,7 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-gray-600">Monitor experiments and trials</p>
+        <p className="text-text-muted">Monitor experiments and trials</p>
       </div>
 
       <ExperimentsList />

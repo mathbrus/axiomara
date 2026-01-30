@@ -7,7 +7,7 @@ export default function StrategyPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-gray-600">Browse and inspect available trading strategies</p>
+        <p className="text-text-muted">Browse and inspect available trading strategies</p>
       </div>
 
       <StrategiesList />

@@ -16,10 +16,10 @@ export const Loading: React.FC<LoadingDisplayProps> = ({
   return (
     <div className="flex flex-col items-center justify-center">
       <div
-        className={`${sizeClasses[size]} border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin`}
+        className={`${sizeClasses[size]} border-2 border-surface-border border-t-accent rounded-full animate-spin`}
       />
       {text && (
-        <p className="mt-2 text-sm text-gray-600">{text}</p>
+        <p className="mt-2 text-sm text-text-muted">{text}</p>
       )}
     </div>
   );

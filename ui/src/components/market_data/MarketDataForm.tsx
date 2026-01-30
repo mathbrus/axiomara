@@ -69,8 +69,8 @@ export const MarketDataForm: React.FC<MarketDataFormProps> = ({ onSuccess }) => 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
       {/* Market Data Details Section */}
-      <div className="bg-white border border-gray-200 rounded-lg p-6">
-        <h3 className="text-lg font-medium text-gray-900 mb-4">Market Data Details</h3>
+      <div className="bg-white border border-surface-border rounded-lg p-6">
+        <h3 className="text-lg font-medium text-text mb-4">Market Data Details</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Input
             label="Exchange"
@@ -90,8 +90,8 @@ export const MarketDataForm: React.FC<MarketDataFormProps> = ({ onSuccess }) => 
       </div>
 
       {/* Time Range Section */}
-      <div className="bg-white border border-gray-200 rounded-lg p-6">
-        <h3 className="text-lg font-medium text-gray-900 mb-4">Time Range</h3>
+      <div className="bg-white border border-surface-border rounded-lg p-6">
+        <h3 className="text-lg font-medium text-text mb-4">Time Range</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Input
             label="Start Time (Since)"
@@ -111,8 +111,8 @@ export const MarketDataForm: React.FC<MarketDataFormProps> = ({ onSuccess }) => 
       </div>
 
       {/* Candle Interval Section */}
-      <div className="bg-white border border-gray-200 rounded-lg p-6">
-        <h3 className="text-lg font-medium text-gray-900 mb-4">Candle Configuration</h3>
+      <div className="bg-white border border-surface-border rounded-lg p-6">
+        <h3 className="text-lg font-medium text-text mb-4">Candle Configuration</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Input
             label="Candle Interval"
@@ -125,7 +125,7 @@ export const MarketDataForm: React.FC<MarketDataFormProps> = ({ onSuccess }) => 
       </div>
 
       {/* Submit Section */}
-      <div className="bg-white border border-gray-200 rounded-lg p-6">
+      <div className="bg-white border border-surface-border rounded-lg p-6">
         <div className="flex items-center justify-between">
           <div className="space-y-2">
             {validationError && (

@@ -28,7 +28,7 @@ export const TrialStackTraceTab: React.FC<TrialStackTraceTabProps> = ({
   // If trial is successful, show message
   if (trialStatus.toLowerCase() === 'success') {
     return (
-      <div className="bg-blue-50 border border-blue-200 rounded-md p-4">
+      <div className="bg-blue-50 border border-blue-100 rounded-md p-4">
         <p className="text-blue-800">
           This trial completed successfully. No stack trace is available.
         </p>
@@ -46,7 +46,7 @@ export const TrialStackTraceTab: React.FC<TrialStackTraceTabProps> = ({
 
   if (error) {
     return (
-      <div className="bg-red-50 border border-red-200 rounded-md p-4">
+      <div className="bg-red-50 border border-red-100 rounded-md p-4">
         <p className="text-red-800">
           Error loading stack trace: {error?.message || 'Unknown error'}
         </p>

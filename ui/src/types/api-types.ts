@@ -254,7 +254,7 @@ export interface StrategyCodeModel {
   code: string;
 }
 
-// Used by experiment form and StrategyParameterInput (parsed from StrategiesModel.parameters JSON)
+// Parsed from StrategiesModel.parameters JSON
 export interface StrategyParameter {
   name: string;
   param_type: string;
