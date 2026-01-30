@@ -3,6 +3,7 @@
 import React from 'react';
 import { useExperimentForm } from '@/hooks/useExperimentForm';
 import { Button, Input, StrategyParameterInput } from '@/components/ui';
+import { StrategyParameter } from '@/types/api-types';
 
 interface ExperimentFormProps {
   onSuccess?: () => void;
@@ -94,7 +95,7 @@ export const ExperimentForm: React.FC<ExperimentFormProps> = ({ onSuccess }) => 
           <div className="mt-6">
             <h4 className="text-md font-medium text-gray-900 mb-3">Strategy Parameters</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {strategyData.parameters.map((parameter) => (
+              {strategyData.parameters.map((parameter: StrategyParameter) => (
                 <StrategyParameterInput
                   key={parameter.name}
                   parameter={parameter}
