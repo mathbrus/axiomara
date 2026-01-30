@@ -17,9 +17,14 @@ const navigation: { name: string; href: string; icon: LucideIcon }[] = [
 
 export const Sidebar: React.FC = () => {
   const pathname = usePathname();
+  const isSubpage = !navigation.some((item) => pathname === item.href);
 
   return (
-    <div className="w-52 min-w-[12rem] bg-base min-h-screen p-3">
+    <div
+      className={`w-52 min-w-[12rem] bg-base min-h-screen p-3 transition-[filter,opacity] duration-200 ${
+        isSubpage ? 'blur-sm opacity-70' : ''
+      }`}
+    >
       <div className="mb-6 flex justify-center">
         <Image
           src="/logo.svg"
