@@ -21,6 +21,7 @@
     "@visx/visx": "4.0.1-alpha.0",
     "axios": "^1.6.0",
     "date-fns": "^2.30.0",
+    "lucide-react": "^0.563.0",
     "next": "15.3.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

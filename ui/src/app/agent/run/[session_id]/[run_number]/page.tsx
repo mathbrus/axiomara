@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { getAgentSessionMetadata } from '@/services/agent';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/ui/Loading';
 import { RunFinalStrategyTab } from '@/components/agent/RunFinalStrategyTab';
 import { RunLogsTab } from '@/components/agent/RunLogsTab';
@@ -46,10 +48,7 @@ export default function AgentRunDetailPage() {
     <div className="space-y-6">
       {/* Header with Back button */}
       <div className="flex items-center gap-4">
-        <button
-          onClick={handleBack}
-          className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors duration-150"
-        >
+        <Button onClick={handleBack} variant="ghost" className="flex items-center gap-2">
           <svg
             className="w-4 h-4"
             fill="none"
@@ -65,15 +64,15 @@ export default function AgentRunDetailPage() {
             />
           </svg>
           Back
-        </button>
+        </Button>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Agent Run Details</h1>
-          <p className="text-sm text-gray-600 mt-1">
-            Session ID: {sessionId}
+          <h1 className="text-2xl font-bold text-text">Agent Run Details</h1>
+          <p className="text-sm text-text-muted mt-1">
+            Session ID: <span className="font-mono">{sessionId}</span>
             {run && (
               <>
                 {' '}
-                • Run Number: <span className="font-medium">{run.run_number}</span>
+                • Run Number: <span className="font-medium font-mono">{run.run_number}</span>
               </>
             )}
           </p>
@@ -82,47 +81,45 @@ export default function AgentRunDetailPage() {
 
       {/* Loading state */}
       {isLoading ? (
-        <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-8">
+        <Card padding="large">
           <Loading text="Loading run information..." />
-        </div>
+        </Card>
       ) : error ? (
-        <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-8">
-          <div className="bg-red-50 border border-red-200 rounded-md p-4">
+        <Card padding="large">
+          <div className="bg-red-50 border border-red-100 rounded-md p-4">
             <p className="text-red-800">
               Error loading run information: {error?.message || 'Unknown error'}
             </p>
           </div>
-        </div>
+        </Card>
       ) : !run ? (
-        <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-8">
-          <div className="bg-red-50 border border-red-200 rounded-md p-4">
+        <Card padding="large">
+          <div className="bg-red-50 border border-red-100 rounded-md p-4">
             <p className="text-red-800">Run not found</p>
           </div>
-        </div>
+        </Card>
       ) : (
         <>
           {/* Tabs */}
-          <div className="bg-white border border-gray-200 rounded-lg shadow-sm">
-            <div className="border-b border-gray-200">
+          <Card padding="none">
+            <div className="border-b border-surface-border">
               <nav className="flex -mb-px" aria-label="Tabs">
                 {tabs.map((tab) => (
-                  <button
+                  <Button
                     key={tab.id}
+                    variant="ghost"
                     onClick={() => !tab.disabled && setActiveTab(tab.id)}
                     disabled={tab.disabled}
-                    className={`
-                      px-6 py-4 text-sm font-medium border-b-2 transition-colors duration-150
-                      ${
-                        activeTab === tab.id
-                          ? 'border-blue-500 text-blue-600'
-                          : tab.disabled
-                          ? 'border-transparent text-gray-400 cursor-not-allowed'
-                          : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                      }
-                    `}
+                    className={`px-6 py-4 text-sm font-medium border-b-2 -mb-px rounded-none ${
+                      activeTab === tab.id
+                        ? 'border-accent text-accent'
+                        : tab.disabled
+                        ? 'border-transparent text-text-muted cursor-not-allowed'
+                        : 'border-transparent text-text-muted hover:text-accent hover:border-surface-border'
+                    }`}
                   >
                     {tab.label}
-                  </button>
+                  </Button>
                 ))}
               </nav>
             </div>
@@ -133,7 +130,7 @@ export default function AgentRunDetailPage() {
               {activeTab === 'logs' && <RunLogsTab sessionId={sessionId} run={run} />}
               {activeTab === 'metadata' && <RunMetadataTab run={run} />}
             </div>
-          </div>
+          </Card>
         </>
       )}
     </div>

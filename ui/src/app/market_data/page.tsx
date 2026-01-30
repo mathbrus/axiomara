@@ -33,7 +33,7 @@ export default function MarketDataPage() {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-gray-600">Analyse market data objects</p>
+          <p className="text-text-muted">Analyse market data objects</p>
         </div>
 
         <Button

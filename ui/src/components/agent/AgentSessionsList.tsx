@@ -1,10 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { getAgentSessions, getAgentSessionMetadata, acceptAgentResult } from '@/services/agent';
 import { AgentSessionsModel } from '@/types/api-types';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/ui/Loading';
 import { RunsList } from './RunsList';
 
@@ -52,7 +56,7 @@ const SessionMetadataAndRuns: React.FC<SessionMetadataAndRunsProps> = ({ session
   if (error) {
     return (
       <div className="pl-8 pr-6 py-4">
-        <div className="bg-red-50 border border-red-200 rounded-md p-3">
+        <div className="bg-red-50 border border-red-100 rounded-md p-3">
           <p className="text-red-800 text-sm">
             Error loading session metadata: {error?.message || 'Unknown error'}
           </p>
@@ -64,7 +68,7 @@ const SessionMetadataAndRuns: React.FC<SessionMetadataAndRunsProps> = ({ session
   if (!metadata) {
     return (
       <div className="pl-8 pr-6 py-4">
-        <p className="text-sm text-gray-600">No metadata available for this session.</p>
+        <p className="text-sm text-text-muted">No metadata available for this session.</p>
       </div>
     );
   }
@@ -72,39 +76,39 @@ const SessionMetadataAndRuns: React.FC<SessionMetadataAndRunsProps> = ({ session
   return (
     <div className="pl-8 pr-6 py-4">
       {/* Session Metadata Section */}
-      <div className="mb-6 bg-green-50 border border-green-200 rounded-lg p-3">
+      <div className="mb-6 bg-green-50 border border-green-100 rounded-lg p-3">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div>
-            <p className="text-xs text-gray-600 uppercase tracking-wider mb-1">Total Runs</p>
-            <p className="text-sm font-medium text-gray-900">{metadata.total_runs}</p>
+            <p className="text-xs text-text-muted uppercase tracking-wider mb-1">Total Runs</p>
+            <p className="text-sm font-medium text-text">{metadata.total_runs}</p>
           </div>
           <div>
-            <p className="text-xs text-gray-600 uppercase tracking-wider mb-1">Total Tokens</p>
-            <p className="text-sm font-medium text-gray-900">{formatNumber(metadata.total_tokens)}</p>
+            <p className="text-xs text-text-muted uppercase tracking-wider mb-1">Total Tokens</p>
+            <p className="text-sm font-medium text-text">{formatNumber(metadata.total_tokens)}</p>
           </div>
           <div>
-            <p className="text-xs text-gray-600 uppercase tracking-wider mb-1">Input Tokens</p>
-            <p className="text-sm font-medium text-gray-900">{formatNumber(metadata.total_input_tokens)}</p>
+            <p className="text-xs text-text-muted uppercase tracking-wider mb-1">Input Tokens</p>
+            <p className="text-sm font-medium text-text">{formatNumber(metadata.total_input_tokens)}</p>
           </div>
           <div>
-            <p className="text-xs text-gray-600 uppercase tracking-wider mb-1">Output Tokens</p>
-            <p className="text-sm font-medium text-gray-900">{formatNumber(metadata.total_output_tokens)}</p>
+            <p className="text-xs text-text-muted uppercase tracking-wider mb-1">Output Tokens</p>
+            <p className="text-sm font-medium text-text">{formatNumber(metadata.total_output_tokens)}</p>
           </div>
           <div>
-            <p className="text-xs text-gray-600 uppercase tracking-wider mb-1">LLM Calls</p>
-            <p className="text-sm font-medium text-gray-900">{formatNumber(metadata.total_llm_calls)}</p>
+            <p className="text-xs text-text-muted uppercase tracking-wider mb-1">LLM Calls</p>
+            <p className="text-sm font-medium text-text">{formatNumber(metadata.total_llm_calls)}</p>
           </div>
           <div>
-            <p className="text-xs text-gray-600 uppercase tracking-wider mb-1">Nodes Executed</p>
-            <p className="text-sm font-medium text-gray-900">{formatNumber(metadata.total_nodes_executed)}</p>
+            <p className="text-xs text-text-muted uppercase tracking-wider mb-1">Nodes Executed</p>
+            <p className="text-sm font-medium text-text">{formatNumber(metadata.total_nodes_executed)}</p>
           </div>
           <div>
-            <p className="text-xs text-gray-600 uppercase tracking-wider mb-1">Total Duration</p>
-            <p className="text-sm font-medium text-gray-900">{formatDuration(metadata.total_duration_seconds)}</p>
+            <p className="text-xs text-text-muted uppercase tracking-wider mb-1">Total Duration</p>
+            <p className="text-sm font-medium text-text">{formatDuration(metadata.total_duration_seconds)}</p>
           </div>
           <div>
-            <p className="text-xs text-gray-600 uppercase tracking-wider mb-1">Validation Attempts</p>
-            <p className="text-sm font-medium text-gray-900">{formatNumber(metadata.total_code_validation_attempts)}</p>
+            <p className="text-xs text-text-muted uppercase tracking-wider mb-1">Validation Attempts</p>
+            <p className="text-sm font-medium text-text">{formatNumber(metadata.total_code_validation_attempts)}</p>
           </div>
         </div>
       </div>
@@ -205,33 +209,18 @@ export const AgentSessionsList: React.FC = () => {
     }
   };
 
-  const getStatusBadgeClass = (status: string) => {
-    const lowerStatus = status.toLowerCase();
-    if (lowerStatus === 'success') {
-      return 'bg-green-100 text-green-800';
-    }
-    if (lowerStatus === 'running') {
-      return 'bg-yellow-100 text-yellow-800';
-    }
-    if (lowerStatus === 'failed') {
-      return 'bg-red-100 text-red-800';
-    }
-    // Fallback for unknown statuses (including legacy values like 'pending', 'completed')
-    return 'bg-gray-100 text-gray-800';
-  };
-
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
-        {/* Header with refresh button - always visible */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+      <Card overflowHidden padding="none">
+        <Card.Header>
           <div className="flex items-center gap-3">
-            <h2 className="text-lg font-medium text-gray-900">Sessions</h2>
+            <Card.Header.Title>Sessions</Card.Header.Title>
           </div>
-          <button
+          <Button
             onClick={handleRefresh}
             disabled={isFetching}
-            className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            variant="ghost"
+            className="p-2"
             title="Refresh agent sessions"
           >
             <svg
@@ -248,8 +237,8 @@ export const AgentSessionsList: React.FC = () => {
                 d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
               />
             </svg>
-          </button>
-        </div>
+          </Button>
+        </Card.Header>
 
         {/* Content area */}
         {loading ? (
@@ -258,43 +247,43 @@ export const AgentSessionsList: React.FC = () => {
           </div>
         ) : error ? (
           <div className="p-4">
-            <div className="bg-red-50 border border-red-200 rounded-md p-4">
+            <div className="bg-red-50 border border-red-100 rounded-md p-4">
               <p className="text-red-800">Error loading agent sessions: {error?.message || 'Unknown error'}</p>
             </div>
           </div>
         ) : !sessions || sessions.length === 0 ? (
           <div className="p-8 text-center">
-            <p className="text-gray-600">No agent sessions found.</p>
+            <p className="text-text-muted">No agent sessions found.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-surface-border">
+              <thead className="bg-card-header">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     Session ID
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     Status
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     Number of Runs
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     Created At
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     Updated At
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     Trial ID
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     Actions
                   </th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="bg-card divide-y divide-surface-border">
                 {sessions.map((session: AgentSessionsModel) => {
                   const isExpanded = expandedSessionId === session.id;
                   return (
@@ -304,54 +293,61 @@ export const AgentSessionsList: React.FC = () => {
                         className={`
                           transition-colors duration-150
                           ${session.status.toLowerCase() === 'running' ? 'cursor-not-allowed opacity-75' : 'cursor-pointer'}
-                          ${isExpanded ? 'bg-blue-50 hover:bg-blue-100' : 'hover:bg-gray-50'}
+                          ${isExpanded ? 'bg-blue-50 hover:bg-blue-100' : 'hover:bg-surface'}
                         `}
                       >
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        <td className="px-5 py-3 whitespace-nowrap text-sm text-text font-mono">
                           {session.id}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          <span
-                            className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                              session.status.toLowerCase() === 'running'
-                                ? 'bg-yellow-100 shimmer'
-                                : getStatusBadgeClass(session.status)
-                            }`}
-                          >
-                            {session.status}
-                          </span>
+                        <td className="px-5 py-3 whitespace-nowrap text-sm text-text">
+                          <Badge
+                            variant="status"
+                            status={session.status}
+                            shimmer={session.status.toLowerCase() === 'running'}
+                          />
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        <td className="px-5 py-3 whitespace-nowrap text-sm text-text">
                           {session.number_of_runs}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        <td className="px-5 py-3 whitespace-nowrap text-sm text-text">
                           {formatDate(session.created_at)}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        <td className="px-5 py-3 whitespace-nowrap text-sm text-text">
                           {formatDate(session.updated_at)}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {session.trial_id || 'N/A'}
+                        <td className="px-5 py-3 whitespace-nowrap text-sm text-text" onClick={(e) => e.stopPropagation()}>
+                          {session.trial_id ? (
+                            <Link
+                              href={`/dashboard/trial/${session.trial_id}`}
+                              className="text-accent hover:underline font-mono"
+                            >
+                              {session.trial_id}
+                            </Link>
+                          ) : (
+                            'N/A'
+                          )}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        <td className="px-5 py-3 whitespace-nowrap text-sm text-text">
                           <div className="flex items-center gap-2">
-                            <button
-                              onClick={(e) => {
+                            <Button
+                              onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
                                 e.stopPropagation();
                                 router.push(`/agent/run?session_id=${encodeURIComponent(session.id)}`);
                               }}
-                              className="px-3 py-1 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-md transition-colors"
+                              variant="secondary"
+                              className="px-3 py-1 text-xs"
                               title="Rerun agent for this session"
                             >
                               Rerun
-                            </button>
-                            <button
-                              onClick={(e) => {
+                            </Button>
+                            <Button
+                              onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
                                 e.stopPropagation();
                                 acceptMutation.mutate(session.id);
                               }}
                               disabled={acceptMutation.isPending}
-                              className="px-3 py-1 text-xs font-medium text-green-700 bg-green-50 hover:bg-green-100 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
+                              variant="primary"
+                              className="px-3 py-1 text-xs flex items-center gap-1"
                               title="Accept generated code as strategy"
                             >
                               {acceptMutation.isPending ? (
@@ -375,14 +371,14 @@ export const AgentSessionsList: React.FC = () => {
                               ) : (
                                 'Accept'
                               )}
-                            </button>
+                            </Button>
                           </div>
                         </td>
                       </tr>
                       {/* Expanded metadata and runs sublist */}
                       {isExpanded && session.status.toLowerCase() !== 'running' && (
                         <tr>
-                          <td colSpan={7} className="px-0 py-0 bg-gray-50">
+                          <td colSpan={7} className="px-0 py-0 bg-card">
                             <SessionMetadataAndRuns sessionId={session.id} />
                           </td>
                         </tr>
@@ -390,8 +386,8 @@ export const AgentSessionsList: React.FC = () => {
                       {/* Warning message for running sessions */}
                       {warningSessionId === session.id && session.status.toLowerCase() === 'running' && (
                         <tr>
-                          <td colSpan={7} className="px-6 py-4 bg-yellow-50">
-                            <div className="bg-yellow-100 border border-yellow-300 rounded-md p-4">
+                          <td colSpan={7} className="px-5 py-3 bg-yellow-50">
+                            <div className="bg-yellow-100 border border-yellow-100 rounded-md p-4">
                               <p className="text-yellow-800 text-sm">
                                 <strong>Session is still running.</strong> Please refresh the sessions list and wait for the session to reach a success status before viewing metadata and runs.
                               </p>
@@ -402,12 +398,12 @@ export const AgentSessionsList: React.FC = () => {
                       {/* Accept message (success or error) */}
                       {acceptMessage && acceptMessage.sessionId === session.id && (
                         <tr>
-                          <td colSpan={7} className="px-6 py-4">
+                          <td colSpan={7} className="px-5 py-3">
                             <div
                               className={`border rounded-md p-4 ${
                                 acceptMessage.type === 'success'
-                                  ? 'bg-green-50 border-green-200'
-                                  : 'bg-red-50 border-red-200'
+                                  ? 'bg-green-50 border border-green-100'
+                                  : 'bg-red-50 border border-red-100'
                               }`}
                             >
                               <p
@@ -430,7 +426,7 @@ export const AgentSessionsList: React.FC = () => {
             </table>
           </div>
         )}
-      </div>
+      </Card>
     </div>
   );
 };

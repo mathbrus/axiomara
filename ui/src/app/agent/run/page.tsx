@@ -4,7 +4,7 @@ import React, { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { getAgentSession, runAgent } from '@/services/agent';
-import { Button, Input } from '@/components/ui';
+import { Badge, Button, Card, Input } from '@/components/ui';
 import { AgentRunRequest } from '@/types/api-types';
 
 type AgentScenario = 'new_strategy' | 'existing_strategy';
@@ -123,17 +123,17 @@ function AgentRunContent() {
       return {
         title: 'New Strategy',
         subtitle: sessionId ? `Existing session: ${sessionId}` : 'Start a new agent session to generate a new strategy.',
-        className: 'bg-blue-50 border border-blue-200 text-blue-900',
+        className: 'bg-blue-50 border border-blue-100 text-blue-900',
       };
     }
 
     if (scenario === 'existing_strategy') {
       const colorClass =
         trialStatusLower === 'success'
-          ? 'bg-green-50 border border-green-200 text-green-900'
+          ? 'bg-green-50 border border-green-100 text-green-900'
           : trialStatusLower === 'failed'
-            ? 'bg-red-50 border border-red-200 text-red-900'
-            : 'bg-gray-50 border border-gray-200 text-gray-900';
+            ? 'bg-red-50 border border-red-100 text-red-900'
+            : 'bg-surface border border-surface-border text-text';
 
       const subtitleParts = [
         trialId ? `Trial: ${trialId}` : null,
@@ -153,7 +153,7 @@ function AgentRunContent() {
     return {
       title: 'Agent Run',
       subtitle: sessionId ? `Existing session: ${sessionId}` : 'Choose a scenario to begin.',
-      className: 'bg-gray-50 border border-gray-200 text-gray-900',
+      className: 'bg-surface border border-surface-border text-text',
     };
   })();
 
@@ -168,10 +168,7 @@ function AgentRunContent() {
     <div className="space-y-6">
       {/* Header with Back button */}
       <div className="flex items-center gap-4">
-        <button
-          onClick={handleBack}
-          className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors duration-150"
-        >
+        <Button onClick={handleBack} variant="ghost" className="flex items-center gap-2">
           <svg
             className="w-4 h-4"
             fill="none"
@@ -187,7 +184,7 @@ function AgentRunContent() {
             />
           </svg>
           Back
-        </button>
+        </Button>
       </div>
 
       {/* Banner */}
@@ -198,9 +195,9 @@ function AgentRunContent() {
             <p className="mt-1 opacity-90">{banner.subtitle}</p>
           </div>
           {sessionId && (
-            <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-white/60">
+            <Badge variant="type" type="existing_session">
               Existing Session
-            </span>
+            </Badge>
           )}
         </div>
       </div>
@@ -208,17 +205,17 @@ function AgentRunContent() {
       {/* Run form */}
       <div className="space-y-6">
         {/* LLM Configuration */}
-        <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-6">
-          <h2 className="text-lg font-medium text-gray-900 mb-4">LLM Configuration</h2>
+        <Card padding="medium">
+          <h2 className="text-lg font-medium text-text mb-4">LLM Configuration</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-text mb-1">
                 Model <span className="text-red-500 ml-1">*</span>
               </label>
               <select
                 value={model}
                 onChange={(e) => setModel(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full px-3 py-2 border border-surface-border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent"
               >
                 <option value="gpt-5-nano">gpt-5-nano</option>
                 <option value="mock-model">mock-model</option>
@@ -235,16 +232,16 @@ function AgentRunContent() {
               step={0.1}
             />
           </div>
-        </div>
+        </Card>
 
         {/* Instructions */}
-        <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-6">
-          <h2 className="text-lg font-medium text-gray-900 mb-4">Instructions</h2>
+        <Card padding="medium">
+          <h2 className="text-lg font-medium text-text mb-4">Instructions</h2>
 
           <div className="space-y-4">
             {scenario === 'new_strategy' && !sessionId && (
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-text mb-1">
                   Investment committee instructions
                 </label>
                 <textarea
@@ -252,13 +249,13 @@ function AgentRunContent() {
                   onChange={(e) => setInvestmentCommitteeInstructions(e.target.value)}
                   rows={5}
                   placeholder="Optional high-level constraints, objectives, and guardrails..."
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full px-3 py-2 border border-surface-border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent"
                 />
               </div>
             )}
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-text mb-1">
                 User instructions
               </label>
               <textarea
@@ -266,16 +263,16 @@ function AgentRunContent() {
                 onChange={(e) => setUserInstructions(e.target.value)}
                 rows={6}
                 placeholder="Describe what you want the agent to do..."
-                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full px-3 py-2 border border-surface-border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent"
               />
             </div>
           </div>
-        </div>
+        </Card>
 
         {/* Bottom actions */}
         <div className="space-y-4">
           {validationErrors.length > 0 && (
-            <div className="bg-red-50 border border-red-200 rounded-md p-4">
+            <div className="bg-red-50 border border-red-100 rounded-md p-4">
               <p className="text-red-800 font-medium mb-2">Please fix the following:</p>
               <ul className="list-disc pl-5 text-red-800 text-sm space-y-1">
                 {validationErrors.map((err) => (
@@ -303,17 +300,17 @@ export default function AgentRunPage() {
       fallback={
         <div className="space-y-6">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Agent Run</h1>
-            <p className="text-gray-600">Loading agent run...</p>
+            <h1 className="text-2xl font-bold text-text">Agent Run</h1>
+            <p className="text-text-muted">Loading agent run...</p>
           </div>
           <div className="animate-pulse">
-            <div className="bg-white border border-gray-200 rounded-lg p-6">
-              <div className="h-4 bg-gray-200 rounded w-1/4 mb-4"></div>
+            <Card padding="medium">
+              <div className="h-4 bg-surface-border rounded w-1/4 mb-4"></div>
               <div className="space-y-3">
-                <div className="h-4 bg-gray-200 rounded"></div>
-                <div className="h-4 bg-gray-200 rounded w-5/6"></div>
+                <div className="h-4 bg-surface-border rounded"></div>
+                <div className="h-4 bg-surface-border rounded w-5/6"></div>
               </div>
-            </div>
+            </Card>
           </div>
         </div>
       }

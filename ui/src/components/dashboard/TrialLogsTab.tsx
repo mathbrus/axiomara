@@ -100,7 +100,7 @@ export const TrialLogsTab: React.FC<TrialLogsTabProps> = ({ trialId }) => {
 
   if (error) {
     return (
-      <div className="bg-red-50 border border-red-200 rounded-md p-4">
+      <div className="bg-red-50 border border-red-100 rounded-md p-4">
         <p className="text-red-800">
           Error loading logs: {error?.message || 'Unknown error'}
         </p>

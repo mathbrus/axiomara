@@ -27,8 +27,11 @@
 
 import React, { useMemo } from 'react';
 import { useQueries } from '@tanstack/react-query';
+import { BarChart3 } from 'lucide-react';
 import { MasterMarketDataModel, MarketDataObjectModel } from '@/types/api-types';
 import { getMarketDataOHLCV } from '@/services/market-data';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/ui/Loading';
 import { TimeSeriesChart, TimeSeries } from '@/components/shared/TimeSeriesChart';
 
@@ -125,49 +128,12 @@ export const MarketDataChart: React.FC<MarketDataChartProps> = ({ selectedMarket
   // Empty state when no market data is selected
   if (selectedMarketData.length === 0) {
     return (
-      <div className="bg-white border border-gray-200 rounded-lg shadow-sm min-h-[400px] transition-all duration-300">
-        <div className="p-12 flex flex-col items-center justify-center min-h-[400px]">
-          {/* Chart Icon */}
-          <svg
-            className="w-16 h-16 text-gray-400 mb-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={1.5}
-              d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
-            />
-          </svg>
-
-          {/* Title */}
-          <h2 className="text-lg font-semibold text-gray-900 mb-2">Market Data Visualization</h2>
-
-          {/* Description */}
-          <p className="text-sm text-gray-600 text-center max-w-md mb-6">
-            Select market data objects from the list below to visualize price trends and compare datasets.
-          </p>
-
-          {/* Helpful Tips */}
-          <div className="text-xs text-gray-500 space-y-1">
-            <div className="flex items-center gap-2">
-              <span>•</span>
-              <span>Click any row to select</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span>•</span>
-              <span>Select multiple for comparison</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span>•</span>
-              <span>Hover for detailed values</span>
-            </div>
-          </div>
+      <Card padding="none" className="transition-all duration-300">
+        <div className="py-8 px-6 flex flex-col items-center justify-center gap-3">
+          <BarChart3 className="h-8 w-8 text-text-muted shrink-0" aria-hidden />
+          <p className="text-sm text-text-muted">Select items below to display the chart.</p>
         </div>
-      </div>
+      </Card>
     );
   }
 
@@ -188,23 +154,20 @@ export const MarketDataChart: React.FC<MarketDataChartProps> = ({ selectedMarket
         }
       `}</style>
 
-      <div className="bg-white border border-gray-200 rounded-lg shadow-sm min-h-[400px] transition-all duration-300">
+      <Card padding="none" className="min-h-[400px] transition-all duration-300">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-gray-200">
+        <div className="px-6 py-4 border-b border-surface-border">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-lg font-semibold text-gray-900">Market Data Analysis</h2>
-            <p className="text-sm text-gray-600 mt-1">
+            <p className="text-sm text-text-muted mt-1">
               Analysing {selectedMarketData.length} dataset{selectedMarketData.length !== 1 ? 's' : ''}
             </p>
           </div>
           {onClearAll && (
-            <button
-              onClick={onClearAll}
-              className="px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors duration-150"
-            >
+            <Button onClick={onClearAll} variant="secondary" className="px-3 py-1.5 text-sm">
               Clear all
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -217,7 +180,7 @@ export const MarketDataChart: React.FC<MarketDataChartProps> = ({ selectedMarket
           </div>
         ) : hasError && !hasData ? (
           <div className="min-h-[400px] flex items-center justify-center">
-            <div className="bg-red-50 border border-red-200 rounded-md p-4 max-w-md">
+            <div className="bg-red-50 border border-red-100 rounded-md p-4 max-w-md">
               <p className="text-red-800">
                 {dataWithMetadata
                   .filter((item) => item.error)
@@ -228,9 +191,9 @@ export const MarketDataChart: React.FC<MarketDataChartProps> = ({ selectedMarket
           </div>
         ) : timeSeries.length === 0 || timeSeries.every((s) => s.data.length === 0) ? (
           <div className="min-h-[400px] flex flex-col items-center justify-center">
-            <p className="text-gray-600 mb-2">No data available for selected market data objects.</p>
+            <p className="text-text-muted mb-2">No data available for selected market data objects.</p>
             {dataWithMetadata.some((item) => item.data.length === 0 && !item.isLoading && !item.error) && (
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-text-muted">
                 Some datasets may be empty or still processing.
               </p>
             )}
@@ -267,19 +230,19 @@ export const MarketDataChart: React.FC<MarketDataChartProps> = ({ selectedMarket
                           item.hasError
                             ? 'text-red-600'
                             : item.hasData
-                            ? 'text-gray-700 group-hover:text-gray-900'
-                            : 'text-gray-400'
+                            ? 'text-text group-hover:text-text'
+                            : 'text-text-muted'
                         }`}
                       >
                         {item.label}
                         {item.isLoading && (
-                          <span className="ml-1.5 text-xs text-gray-500">(loading...)</span>
+                          <span className="ml-1.5 text-xs text-text-muted">(loading...)</span>
                         )}
                         {item.hasError && (
                           <span className="ml-1.5 text-xs text-red-500">(error)</span>
                         )}
                         {!item.hasData && !item.isLoading && !item.hasError && (
-                          <span className="ml-1.5 text-xs text-gray-400">(no data)</span>
+                          <span className="ml-1.5 text-xs text-text-muted">(no data)</span>
                         )}
                       </span>
                     </div>
@@ -296,7 +259,7 @@ export const MarketDataChart: React.FC<MarketDataChartProps> = ({ selectedMarket
                   .map((item) => (
                     <div
                       key={item.marketData.id}
-                      className="bg-red-50 border border-red-200 rounded-md p-3"
+                      className="bg-red-50 border border-red-100 rounded-md p-3"
                     >
                       <p className="text-sm text-red-800">
                         Failed to load {item.marketData.exchange}/{item.marketData.pair}:{' '}
@@ -313,7 +276,7 @@ export const MarketDataChart: React.FC<MarketDataChartProps> = ({ selectedMarket
                 {dataWithMetadata
                   .filter((item) => item.isLoading && item.data.length === 0)
                   .map((item) => (
-                    <div key={item.marketData.id} className="flex items-center gap-2 text-sm text-gray-600">
+                    <div key={item.marketData.id} className="flex items-center gap-2 text-sm text-text-muted">
                       <Loading size="small" />
                       <span>
                         Loading {item.marketData.exchange}/{item.marketData.pair} data...
@@ -326,7 +289,7 @@ export const MarketDataChart: React.FC<MarketDataChartProps> = ({ selectedMarket
           </>
         )}
       </div>
-    </div>
+    </Card>
     </>
   );
 };

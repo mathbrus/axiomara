@@ -12,7 +12,7 @@ export default function AgentPage() {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-gray-600">Review sessions and launch new agent runs</p>
+          <p className="text-text-muted">Review sessions and launch new agent runs</p>
         </div>
 
         <Button onClick={() => router.push('/agent/run?scenario=new_strategy')} variant="primary">

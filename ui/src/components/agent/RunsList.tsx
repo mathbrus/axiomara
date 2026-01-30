@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { getAgentSessionMetadata } from '@/services/agent';
@@ -63,7 +64,7 @@ export const RunsList: React.FC<RunsListProps> = ({ sessionId }) => {
   if (error) {
     return (
       <div className="pl-8 pr-6 py-4">
-        <div className="bg-red-50 border border-red-200 rounded-md p-3">
+        <div className="bg-red-50 border border-red-100 rounded-md p-3">
           <p className="text-red-800 text-sm">
             Error loading runs: {error?.message || 'Unknown error'}
           </p>
@@ -75,7 +76,7 @@ export const RunsList: React.FC<RunsListProps> = ({ sessionId }) => {
   if (!metadata || !metadata.runs || metadata.runs.length === 0) {
     return (
       <div className="pl-8 pr-6 py-4">
-        <p className="text-sm text-gray-600">No runs found for this session.</p>
+        <p className="text-sm text-text-muted">No runs found for this session.</p>
       </div>
     );
   }
@@ -83,24 +84,24 @@ export const RunsList: React.FC<RunsListProps> = ({ sessionId }) => {
   return (
     <div className="pl-8 pr-6 py-4">
       <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-100">
+        <table className="min-w-full divide-y divide-surface-border">
+          <thead className="bg-card-header">
             <tr>
-              <th className="px-4 py-2 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+              <th className="px-4 py-1.5 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                 Run Number
               </th>
-              <th className="px-4 py-2 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+              <th className="px-4 py-1.5 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                 LLM Model
               </th>
-              <th className="px-4 py-2 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+              <th className="px-4 py-1.5 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                 Start Date
               </th>
-              <th className="px-4 py-2 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+              <th className="px-4 py-1.5 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                 Duration
               </th>
             </tr>
           </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
+          <tbody className="bg-card divide-y divide-surface-border">
             {metadata.runs.map((run) => {
               const isCompleted = !!run.completed_at;
               return (
@@ -109,19 +110,28 @@ export const RunsList: React.FC<RunsListProps> = ({ sessionId }) => {
                   onClick={() => handleRowClick(run.run_number, run.completed_at)}
                   className={`
                     transition-colors duration-150
-                    ${isCompleted ? 'cursor-pointer hover:bg-gray-50' : 'cursor-not-allowed opacity-75'}
+                    ${isCompleted ? 'cursor-pointer hover:bg-surface-border/20' : 'cursor-not-allowed opacity-75'}
                   `}
                 >
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
-                    {run.run_number}
+                  <td className="px-4 py-1.5.5 whitespace-nowrap text-sm text-text" onClick={(e) => e.stopPropagation()}>
+                    {isCompleted ? (
+                      <Link
+                        href={`/agent/run/${sessionId}/${run.run_number}`}
+                        className="text-accent hover:underline font-mono"
+                      >
+                        {run.run_number}
+                      </Link>
+                    ) : (
+                      <span className="font-mono">{run.run_number}</span>
+                    )}
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
+                  <td className="px-4 py-1.5.5 whitespace-nowrap text-sm text-text">
                     {run.llm_config.model}
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
+                  <td className="px-4 py-1.5.5 whitespace-nowrap text-sm text-text">
                     {formatDate(run.started_at)}
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
+                  <td className="px-4 py-1.5.5 whitespace-nowrap text-sm text-text">
                     {formatDuration(run.duration_seconds)}
                   </td>
                 </tr>

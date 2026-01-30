@@ -280,7 +280,7 @@ export const TimeSeriesChart: React.FC<TimeSeriesChartProps> = ({
 
       if (innerWidth <= 0 || innerHeight <= 0) {
         return (
-          <div className="flex items-center justify-center h-full text-gray-500 text-sm">
+          <div className="flex items-center justify-center h-full text-text-muted text-sm">
             Chart container too small
           </div>
         );
@@ -384,7 +384,7 @@ export const TimeSeriesChart: React.FC<TimeSeriesChartProps> = ({
 
   if (allDataPoints.length === 0) {
     return (
-      <div className="flex items-center justify-center h-full text-gray-500 text-sm">
+      <div className="flex items-center justify-center h-full text-text-muted text-sm">
         No data available
       </div>
     );
@@ -421,7 +421,7 @@ export const TimeSeriesChart: React.FC<TimeSeriesChartProps> = ({
           {({ width, height: parentHeight }) => {
             if (width === 0 || parentHeight === 0) {
               return (
-                <div className="flex items-center justify-center h-full text-gray-500 text-sm">
+                <div className="flex items-center justify-center h-full text-text-muted text-sm">
                   Loading chart...
                 </div>
               );
@@ -438,8 +438,8 @@ export const TimeSeriesChart: React.FC<TimeSeriesChartProps> = ({
           left={tooltipLeft}
           style={{
             ...defaultStyles,
-            backgroundColor: 'white',
-            border: '1px solid #e5e7eb',
+            backgroundColor: 'var(--color-card)',
+            border: '1px solid var(--color-surface-border)',
             borderRadius: '0.5rem',
             padding: '0.75rem',
             boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
@@ -450,12 +450,12 @@ export const TimeSeriesChart: React.FC<TimeSeriesChartProps> = ({
         >
           <div className="text-sm space-y-1">
             {tooltipData.label && (
-              <div className="font-semibold text-gray-900 border-b border-gray-200 pb-1">
+              <div className="font-semibold text-text border-b border-surface-border pb-1">
                 {tooltipData.label}
               </div>
             )}
-            <div className="text-gray-600 text-xs">{formatDate(tooltipData.timestamp)}</div>
-            <div className="text-gray-900 text-base font-semibold">{formatValue(tooltipData.value)}</div>
+            <div className="text-text-muted text-xs">{formatDate(tooltipData.timestamp)}</div>
+            <div className="text-text text-base font-semibold">{formatValue(tooltipData.value)}</div>
           </div>
         </TooltipWithBounds>
       )}

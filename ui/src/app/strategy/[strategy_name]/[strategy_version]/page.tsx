@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { getStrategies } from '@/services/strategies';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/ui/Loading';
 import { StrategyCodeTab } from '@/components/strategy/StrategyCodeTab';
 import { StrategyParametersTab } from '@/components/strategy/StrategyParametersTab';
@@ -43,10 +45,7 @@ export default function StrategyDetailPage() {
     <div className="space-y-6">
       {/* Header with Back button */}
       <div className="flex items-center gap-4">
-        <button
-          onClick={handleBack}
-          className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors duration-150"
-        >
+        <Button onClick={handleBack} variant="ghost" className="flex items-center gap-2">
           <svg
             className="w-4 h-4"
             fill="none"
@@ -62,55 +61,53 @@ export default function StrategyDetailPage() {
             />
           </svg>
           Back
-        </button>
+        </Button>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Strategy Details</h1>
-          <p className="text-sm text-gray-600 mt-1">
-            Strategy: {strategyName} • Version: {strategyVersion}
+          <h1 className="text-2xl font-bold text-text">Strategy Details</h1>
+          <p className="text-sm text-text-muted mt-1">
+            Strategy: <span className="font-mono">{strategyName}</span> • Version: <span className="font-mono">{strategyVersion}</span>
           </p>
         </div>
       </div>
 
       {/* Loading state */}
       {isLoading ? (
-        <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-8">
+        <Card padding="large">
           <Loading text="Loading strategy information..." />
-        </div>
+        </Card>
       ) : error ? (
-        <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-8">
-          <div className="bg-red-50 border border-red-200 rounded-md p-4">
+        <Card padding="large">
+          <div className="bg-red-50 border border-red-100 rounded-md p-4">
             <p className="text-red-800">
               Error loading strategy information: {error?.message || 'Unknown error'}
             </p>
           </div>
-        </div>
+        </Card>
       ) : !strategy ? (
-        <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-8">
-          <div className="bg-red-50 border border-red-200 rounded-md p-4">
+        <Card padding="large">
+          <div className="bg-red-50 border border-red-100 rounded-md p-4">
             <p className="text-red-800">Strategy not found</p>
           </div>
-        </div>
+        </Card>
       ) : (
         <>
           {/* Tabs */}
-          <div className="bg-white border border-gray-200 rounded-lg shadow-sm">
-            <div className="border-b border-gray-200">
+          <Card padding="none">
+            <div className="border-b border-surface-border">
               <nav className="flex -mb-px" aria-label="Tabs">
                 {tabs.map((tab) => (
-                  <button
+                  <Button
                     key={tab.id}
+                    variant="ghost"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`
-                      px-6 py-4 text-sm font-medium border-b-2 transition-colors duration-150
-                      ${
-                        activeTab === tab.id
-                          ? 'border-blue-500 text-blue-600'
-                          : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                      }
-                    `}
+                    className={`px-6 py-4 text-sm font-medium border-b-2 -mb-px rounded-none ${
+                      activeTab === tab.id
+                        ? 'border-accent text-accent'
+                        : 'border-transparent text-text-muted hover:text-accent hover:border-surface-border'
+                    }`}
                   >
                     {tab.label}
-                  </button>
+                  </Button>
                 ))}
               </nav>
             </div>
@@ -127,7 +124,7 @@ export default function StrategyDetailPage() {
                 <StrategyParametersTab parameters={strategy.parameters} />
               )}
             </div>
-          </div>
+          </Card>
         </>
       )}
     </div>

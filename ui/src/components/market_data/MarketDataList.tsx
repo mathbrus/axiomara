@@ -4,6 +4,9 @@ import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getMarketData } from '@/services/market-data';
 import { MasterMarketDataModel } from '@/types/api-types';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/ui/Loading';
 
 interface MarketDataListProps {
@@ -32,49 +35,6 @@ export const MarketDataList: React.FC<MarketDataListProps> = ({ selectedIds, onT
     }
   };
 
-  const getStatusBadgeClass = (status: string) => {
-    const lowerStatus = status.toLowerCase();
-    if (lowerStatus === 'success') {
-      return 'bg-green-100 text-green-800';
-    }
-    if (lowerStatus === 'downloading') {
-      return 'bg-yellow-100 text-yellow-800';
-    }
-    if (lowerStatus === 'failed') {
-      return 'bg-red-100 text-red-800';
-    }
-    return 'bg-gray-100 text-gray-800';
-  };
-
-  const getTypeBadgeClass = (type: string) => {
-    const lowerType = type.toLowerCase();
-    if (lowerType === 'new') {
-      return 'bg-blue-100 text-blue-800';
-    }
-    if (lowerType === 'reused') {
-      return 'bg-yellow-100 text-yellow-800';
-    }
-    if (lowerType === 'extended') {
-      return 'bg-indigo-100 text-indigo-800';
-    }
-    return 'bg-gray-100 text-gray-800';
-  };
-
-  const getConsistentBadgeClass = (value: boolean | null) => {
-    if (value === null) {
-      return 'bg-gray-100 text-gray-800';
-    }
-    if (value === true) {
-      return 'bg-green-100 text-green-800';
-    }
-    return 'bg-red-100 text-red-800';
-  };
-
-  const formatConsistent = (value: boolean | null) => {
-    if (value === null) return 'N/A';
-    return value ? 'Yes' : 'No';
-  };
-
   const toggleSelection = (id: string) => {
     onToggleSelection(id);
   };
@@ -96,21 +56,21 @@ export const MarketDataList: React.FC<MarketDataListProps> = ({ selectedIds, onT
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
-        {/* Header with refresh button - always visible */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+      <Card overflowHidden padding="none">
+        <Card.Header>
           <div className="flex items-center gap-3">
-            <h2 className="text-lg font-medium text-gray-900">Market Data Objects</h2>
+            <Card.Header.Title>Market Data Objects</Card.Header.Title>
             {selectedIds.length > 0 && (
               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
                 {selectedIds.length} selected
               </span>
             )}
           </div>
-          <button
+          <Button
             onClick={() => refetch()}
             disabled={isFetching}
-            className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            variant="ghost"
+            className="p-2"
             title="Refresh market data"
           >
             <svg
@@ -127,8 +87,8 @@ export const MarketDataList: React.FC<MarketDataListProps> = ({ selectedIds, onT
                 d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
               />
             </svg>
-          </button>
-        </div>
+          </Button>
+        </Card.Header>
 
         {/* Content area - conditionally rendered */}
         {loading ? (
@@ -137,61 +97,61 @@ export const MarketDataList: React.FC<MarketDataListProps> = ({ selectedIds, onT
           </div>
         ) : error ? (
           <div className="p-4">
-            <div className="bg-red-50 border border-red-200 rounded-md p-4">
+            <div className="bg-red-50 border border-red-100 rounded-md p-4">
               <p className="text-red-800">Error loading market data: {error?.message || 'Unknown error'}</p>
             </div>
           </div>
         ) : !marketData || marketData.length === 0 ? (
           <div className="p-8 text-center">
-            <p className="text-gray-600">No market data found.</p>
+            <p className="text-text-muted">No market data found.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-surface-border">
+              <thead className="bg-card-header">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-12">
+                  <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider w-12">
                     {/* Selection indicator column */}
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     ID
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     Table ID
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     Exchange
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     Pair
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     Interval
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     Since
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     Until
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     Type
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     Status
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     Created At
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     Rows Count
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     Consistent
                   </th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="bg-card divide-y divide-surface-border">
                 {marketData.map((item: MasterMarketDataModel) => {
                   const selected = isSelected(item.id);
                   return (
@@ -202,11 +162,11 @@ export const MarketDataList: React.FC<MarketDataListProps> = ({ selectedIds, onT
                         cursor-pointer transition-colors duration-150
                         ${selected
                           ? 'bg-blue-50 hover:bg-blue-100'
-                          : 'hover:bg-gray-50'
+                          : 'hover:bg-surface-border/20'
                         }
                       `}
                     >
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td className="px-5 py-3 whitespace-nowrap">
                         {selected && (
                           <svg
                             className="w-5 h-5 text-blue-600"
@@ -222,47 +182,41 @@ export const MarketDataList: React.FC<MarketDataListProps> = ({ selectedIds, onT
                           </svg>
                         )}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      <td className="px-5 py-3 whitespace-nowrap text-sm text-text">
                         {item.id}
                       </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-5 py-3 whitespace-nowrap text-sm text-text">
                       {item.table_id}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-5 py-3 whitespace-nowrap text-sm text-text">
                       {item.exchange}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-5 py-3 whitespace-nowrap text-sm text-text">
                       {item.pair}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-5 py-3 whitespace-nowrap text-sm text-text">
                       {item.candle_interval}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-5 py-3 whitespace-nowrap text-sm text-text">
                       {formatDate(item.since)}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-5 py-3 whitespace-nowrap text-sm text-text">
                       {formatDate(item.until)}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getTypeBadgeClass(item.market_data_type)}`}>
-                        {item.market_data_type}
-                      </span>
+                    <td className="px-5 py-3 whitespace-nowrap text-sm text-text">
+                      <Badge variant="type" type={item.market_data_type} />
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusBadgeClass(item.status)}`}>
-                        {item.status}
-                      </span>
+                    <td className="px-5 py-3 whitespace-nowrap text-sm text-text">
+                      <Badge variant="status" status={item.status} />
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-5 py-3 whitespace-nowrap text-sm text-text">
                       {formatDate(item.created_at)}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-5 py-3 whitespace-nowrap text-sm text-text">
                       {item.rows_count_theoretical !== null ? item.rows_count_theoretical.toLocaleString() : 'N/A'}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getConsistentBadgeClass(item.is_consistent)}`}>
-                        {formatConsistent(item.is_consistent)}
-                      </span>
+                    <td className="px-5 py-3 whitespace-nowrap text-sm text-text">
+                      <Badge variant="consistent" value={item.is_consistent} />
                     </td>
                   </tr>
                   );
@@ -271,7 +225,7 @@ export const MarketDataList: React.FC<MarketDataListProps> = ({ selectedIds, onT
             </table>
           </div>
         )}
-      </div>
+      </Card>
     </div>
   );
 };

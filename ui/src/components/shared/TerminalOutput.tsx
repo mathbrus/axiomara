@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { Button } from '@/components/ui/Button';
 
 type TerminalVariant = 'code' | 'logs' | 'error';
 
@@ -44,19 +45,19 @@ export const TerminalOutput: React.FC<TerminalOutputProps> = ({
   };
 
   return (
-    <div className="bg-gray-900 rounded-lg border border-gray-700 overflow-hidden">
+    <div className="bg-base rounded-lg border border-secondary overflow-hidden">
       {(title || showCopy) && (
-        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-800">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-secondary">
           <div className="text-sm font-medium text-gray-200">{title}</div>
           {showCopy && (
-            <button
+            <Button
               onClick={handleCopy}
-              className="px-3 py-1 text-xs font-medium text-gray-200 bg-gray-800 hover:bg-gray-700 rounded-md transition-colors"
+              variant="ghost"
+              className="px-3 py-1 text-xs text-gray-200 hover:text-white"
               title="Copy to clipboard"
-              type="button"
             >
               Copy
-            </button>
+            </Button>
           )}
         </div>
       )}

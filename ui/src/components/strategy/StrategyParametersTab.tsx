@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
+import { Card } from '@/components/ui/Card';
 
 interface StrategyParametersTabProps {
   parameters: string;
@@ -76,7 +77,7 @@ export const StrategyParametersTab: React.FC<StrategyParametersTabProps> = ({
     return (
       <div className="flex items-center justify-center min-h-[200px]">
         <div className="text-center">
-          <p className="text-gray-600">No parameters defined for this strategy.</p>
+          <p className="text-text-muted">No parameters defined for this strategy.</p>
         </div>
       </div>
     );
@@ -87,49 +88,49 @@ export const StrategyParametersTab: React.FC<StrategyParametersTabProps> = ({
   const hasDescription = rows.some((r) => r.description != null);
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-white overflow-hidden">
+    <Card padding="none" overflowHidden>
       <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
+        <table className="min-w-full divide-y divide-surface-border">
+          <thead className="bg-card-header">
             <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                 Parameter
               </th>
               {hasType && (
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                   Type
                 </th>
               )}
               {hasDefault && (
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                   Default
                 </th>
               )}
               {hasDescription && (
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                   Description
                 </th>
               )}
             </tr>
           </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
+          <tbody className="bg-card divide-y divide-surface-border">
             {rows.map((row, index) => (
-              <tr key={index} className="hover:bg-gray-50 transition-colors">
-                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+              <tr key={index} className="hover:bg-surface-border/20 transition-colors">
+                <td className="px-5 py-3 whitespace-nowrap text-sm font-medium text-text">
                   {row.name}
                 </td>
                 {hasType && (
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                  <td className="px-5 py-3 whitespace-nowrap text-sm text-text-muted">
                     {row.type ?? '—'}
                   </td>
                 )}
                 {hasDefault && (
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                  <td className="px-5 py-3 whitespace-nowrap text-sm text-text-muted">
                     {formatValue(row.default)}
                   </td>
                 )}
                 {hasDescription && (
-                  <td className="px-6 py-4 text-sm text-gray-600 max-w-md">
+                  <td className="px-5 py-3 text-sm text-text-muted max-w-md">
                     {row.description ?? '—'}
                   </td>
                 )}
@@ -138,6 +139,6 @@ export const StrategyParametersTab: React.FC<StrategyParametersTabProps> = ({
           </tbody>
         </table>
       </div>
-    </div>
+    </Card>
   );
 };

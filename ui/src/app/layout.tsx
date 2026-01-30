@@ -3,7 +3,6 @@ import { Inter } from 'next/font/google'
 import './globals.css'
 import { QueryProvider } from '@/providers/QueryProvider'
 import { Sidebar } from '@/components/layout/Sidebar'
-import { Header } from '@/components/layout/Header'
 
 const inter = Inter({ subsets: ['latin'] })
 
@@ -21,14 +20,11 @@ export default function RootLayout({
     <html lang="en">
       <body className={inter.className}>
         <QueryProvider>
-          <div className="flex h-screen bg-gray-100">
+          <div className="flex h-screen bg-surface">
             <Sidebar />
-            <div className="flex-1 flex flex-col overflow-hidden">
-              <Header />
-              <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50 p-6">
-                {children}
-              </main>
-            </div>
+            <main className="flex-1 overflow-x-hidden overflow-y-auto bg-surface p-6">
+              {children}
+            </main>
           </div>
         </QueryProvider>
       </body>

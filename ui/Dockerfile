@@ -25,6 +25,7 @@ RUN adduser --system --uid 1001 nextjs
 # Copy only necessary files from builder
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
+COPY --from=builder /app/public ./public
 
 # Set proper permissions
 RUN chown -R nextjs:nodejs /app

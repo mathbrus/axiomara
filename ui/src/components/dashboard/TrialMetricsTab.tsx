@@ -11,6 +11,7 @@ import {
   TrialOperationsModel,
 } from '@/types/api-types';
 import { TimeSeriesChart, TimeSeries } from '@/components/shared/TimeSeriesChart';
+import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/ui/Loading';
 
 interface TrialMetricsTabProps {
@@ -201,7 +202,7 @@ export const TrialMetricsTab: React.FC<TrialMetricsTabProps> = ({
   // Check if trial status allows metrics display
   if (trialStatus.toLowerCase() !== 'success') {
     return (
-      <div className="bg-yellow-50 border border-yellow-200 rounded-md p-4">
+      <div className="bg-yellow-50 border border-yellow-100 rounded-md p-4">
         <p className="text-yellow-800">
           Cannot show metrics. Please check the Logs and Stack Trace tabs.
         </p>
@@ -213,14 +214,14 @@ export const TrialMetricsTab: React.FC<TrialMetricsTabProps> = ({
     <div className="space-y-6">
       {/* Metric Selector */}
       <div className="flex items-center gap-4">
-        <label htmlFor="metric-select" className="text-sm font-medium text-gray-700">
+        <label htmlFor="metric-select" className="text-sm font-medium text-text">
           Select Metric:
         </label>
         <select
           id="metric-select"
           value={selectedMetric}
           onChange={(e) => setSelectedMetric(e.target.value as MetricType)}
-          className="px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          className="px-3 py-2 text-sm border border-surface-border rounded-md focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent"
         >
           <optgroup label="Performance Metrics">
             {METRIC_OPTIONS.filter((opt) => opt.category === 'performance').map((opt) => (
@@ -245,24 +246,24 @@ export const TrialMetricsTab: React.FC<TrialMetricsTabProps> = ({
           <Loading text="Loading metrics..." />
         </div>
       ) : error ? (
-        <div className="bg-red-50 border border-red-200 rounded-md p-4">
+        <div className="bg-red-50 border border-red-100 rounded-md p-4">
           <p className="text-red-800">
             Error loading metrics: {error?.message || 'Unknown error'}
           </p>
         </div>
       ) : timeSeries.length === 0 || timeSeries[0].data.length === 0 ? (
         <div className="flex items-center justify-center min-h-[400px]">
-          <p className="text-gray-600">No metrics data available for this trial.</p>
+          <p className="text-text-muted">No metrics data available for this trial.</p>
         </div>
       ) : (
-        <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-6">
+        <Card padding="medium">
           <TimeSeriesChart
             series={timeSeries}
             height={400}
             formatDate={formatDate}
             formatValue={formatValue}
           />
-        </div>
+        </Card>
       )}
     </div>
   );
