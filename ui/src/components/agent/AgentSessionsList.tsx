@@ -8,6 +8,7 @@ import { getAgentSessions, getAgentSessionMetadata, acceptAgentResult } from '@/
 import { AgentSessionsModel } from '@/types/api-types';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/ui/Loading';
 import { RunsList } from './RunsList';
 
@@ -210,11 +211,10 @@ export const AgentSessionsList: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-surface-border rounded-lg shadow-sm overflow-hidden">
-        {/* Header with refresh button - always visible */}
-        <div className="flex items-center justify-between px-5 py-3 border-b border-surface-border">
+      <Card overflowHidden padding="none">
+        <Card.Header>
           <div className="flex items-center gap-3">
-            <h2 className="text-lg font-medium text-text">Sessions</h2>
+            <Card.Header.Title>Sessions</Card.Header.Title>
           </div>
           <Button
             onClick={handleRefresh}
@@ -238,7 +238,7 @@ export const AgentSessionsList: React.FC = () => {
               />
             </svg>
           </Button>
-        </div>
+        </Card.Header>
 
         {/* Content area */}
         {loading ? (
@@ -258,7 +258,7 @@ export const AgentSessionsList: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-surface-border">
-              <thead className="bg-surface">
+              <thead className="bg-card-header">
                 <tr>
                   <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     Session ID
@@ -283,7 +283,7 @@ export const AgentSessionsList: React.FC = () => {
                   </th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-surface-border">
+              <tbody className="bg-card divide-y divide-surface-border">
                 {sessions.map((session: AgentSessionsModel) => {
                   const isExpanded = expandedSessionId === session.id;
                   return (
@@ -378,7 +378,7 @@ export const AgentSessionsList: React.FC = () => {
                       {/* Expanded metadata and runs sublist */}
                       {isExpanded && session.status.toLowerCase() !== 'running' && (
                         <tr>
-                          <td colSpan={7} className="px-0 py-0 bg-surface">
+                          <td colSpan={7} className="px-0 py-0 bg-card">
                             <SessionMetadataAndRuns sessionId={session.id} />
                           </td>
                         </tr>
@@ -426,7 +426,7 @@ export const AgentSessionsList: React.FC = () => {
             </table>
           </div>
         )}
-      </div>
+      </Card>
     </div>
   );
 };

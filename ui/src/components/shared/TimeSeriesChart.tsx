@@ -438,7 +438,7 @@ export const TimeSeriesChart: React.FC<TimeSeriesChartProps> = ({
           left={tooltipLeft}
           style={{
             ...defaultStyles,
-            backgroundColor: 'white',
+            backgroundColor: 'var(--color-card)',
             border: '1px solid var(--color-surface-border)',
             borderRadius: '0.5rem',
             padding: '0.75rem',

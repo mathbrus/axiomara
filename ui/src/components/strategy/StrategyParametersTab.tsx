@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
+import { Card } from '@/components/ui/Card';
 
 interface StrategyParametersTabProps {
   parameters: string;
@@ -87,10 +88,10 @@ export const StrategyParametersTab: React.FC<StrategyParametersTabProps> = ({
   const hasDescription = rows.some((r) => r.description != null);
 
   return (
-    <div className="rounded-lg border border-surface-border bg-white overflow-hidden">
+    <Card padding="none" overflowHidden>
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-surface-border">
-          <thead className="bg-surface">
+          <thead className="bg-card-header">
             <tr>
               <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                 Parameter
@@ -112,7 +113,7 @@ export const StrategyParametersTab: React.FC<StrategyParametersTabProps> = ({
               )}
             </tr>
           </thead>
-          <tbody className="bg-white divide-y divide-surface-border">
+          <tbody className="bg-card divide-y divide-surface-border">
             {rows.map((row, index) => (
               <tr key={index} className="hover:bg-surface-border/20 transition-colors">
                 <td className="px-5 py-3 whitespace-nowrap text-sm font-medium text-text">
@@ -138,6 +139,6 @@ export const StrategyParametersTab: React.FC<StrategyParametersTabProps> = ({
           </tbody>
         </table>
       </div>
-    </div>
+    </Card>
   );
 };

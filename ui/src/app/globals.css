@@ -3,8 +3,10 @@
 :root {
   /* Logo-anchored palette — single explicit theme (no dark media query) */
   --color-base: #060a12;
-  --color-surface: #f8f9fa;
+  --color-surface: #eef0f2;
   --color-surface-border: #e5e7eb;
+  --color-card: #f3f4f6;
+  --color-card-header: #e5e7eb;
   --color-accent: #b11226;
   --color-secondary: #123a6f;
   --color-text: #171717;
@@ -15,6 +17,8 @@
   --color-base: var(--color-base);
   --color-surface: var(--color-surface);
   --color-surface-border: var(--color-surface-border);
+  --color-card: var(--color-card);
+  --color-card-header: var(--color-card-header);
   --color-accent: var(--color-accent);
   --color-secondary: var(--color-secondary);
   --color-text: var(--color-text);

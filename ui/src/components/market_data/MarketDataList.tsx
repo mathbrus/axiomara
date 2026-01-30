@@ -6,6 +6,7 @@ import { getMarketData } from '@/services/market-data';
 import { MasterMarketDataModel } from '@/types/api-types';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/ui/Loading';
 
 interface MarketDataListProps {
@@ -55,11 +56,10 @@ export const MarketDataList: React.FC<MarketDataListProps> = ({ selectedIds, onT
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-surface-border rounded-lg shadow-sm overflow-hidden">
-        {/* Header with refresh button - always visible */}
-        <div className="flex items-center justify-between px-5 py-3 border-b border-surface-border">
+      <Card overflowHidden padding="none">
+        <Card.Header>
           <div className="flex items-center gap-3">
-            <h2 className="text-lg font-medium text-text">Market Data Objects</h2>
+            <Card.Header.Title>Market Data Objects</Card.Header.Title>
             {selectedIds.length > 0 && (
               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
                 {selectedIds.length} selected
@@ -88,7 +88,7 @@ export const MarketDataList: React.FC<MarketDataListProps> = ({ selectedIds, onT
               />
             </svg>
           </Button>
-        </div>
+        </Card.Header>
 
         {/* Content area - conditionally rendered */}
         {loading ? (
@@ -108,7 +108,7 @@ export const MarketDataList: React.FC<MarketDataListProps> = ({ selectedIds, onT
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-surface-border">
-              <thead className="bg-surface">
+              <thead className="bg-card-header">
                 <tr>
                   <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider w-12">
                     {/* Selection indicator column */}
@@ -151,7 +151,7 @@ export const MarketDataList: React.FC<MarketDataListProps> = ({ selectedIds, onT
                   </th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-surface-border">
+              <tbody className="bg-card divide-y divide-surface-border">
                 {marketData.map((item: MasterMarketDataModel) => {
                   const selected = isSelected(item.id);
                   return (
@@ -225,7 +225,7 @@ export const MarketDataList: React.FC<MarketDataListProps> = ({ selectedIds, onT
             </table>
           </div>
         )}
-      </div>
+      </Card>
     </div>
   );
 };

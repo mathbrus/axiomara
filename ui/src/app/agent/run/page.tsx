@@ -4,7 +4,7 @@ import React, { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { getAgentSession, runAgent } from '@/services/agent';
-import { Badge, Button, Input } from '@/components/ui';
+import { Badge, Button, Card, Input } from '@/components/ui';
 import { AgentRunRequest } from '@/types/api-types';
 
 type AgentScenario = 'new_strategy' | 'existing_strategy';
@@ -205,7 +205,7 @@ function AgentRunContent() {
       {/* Run form */}
       <div className="space-y-6">
         {/* LLM Configuration */}
-        <div className="bg-white border border-surface-border rounded-lg shadow-sm p-6">
+        <Card padding="medium">
           <h2 className="text-lg font-medium text-text mb-4">LLM Configuration</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -232,10 +232,10 @@ function AgentRunContent() {
               step={0.1}
             />
           </div>
-        </div>
+        </Card>
 
         {/* Instructions */}
-        <div className="bg-white border border-surface-border rounded-lg shadow-sm p-6">
+        <Card padding="medium">
           <h2 className="text-lg font-medium text-text mb-4">Instructions</h2>
 
           <div className="space-y-4">
@@ -267,7 +267,7 @@ function AgentRunContent() {
               />
             </div>
           </div>
-        </div>
+        </Card>
 
         {/* Bottom actions */}
         <div className="space-y-4">
@@ -304,13 +304,13 @@ export default function AgentRunPage() {
             <p className="text-text-muted">Loading agent run...</p>
           </div>
           <div className="animate-pulse">
-            <div className="bg-white border border-surface-border rounded-lg p-6">
+            <Card padding="medium">
               <div className="h-4 bg-surface-border rounded w-1/4 mb-4"></div>
               <div className="space-y-3">
                 <div className="h-4 bg-surface-border rounded"></div>
                 <div className="h-4 bg-surface-border rounded w-5/6"></div>
               </div>
-            </div>
+            </Card>
           </div>
         </div>
       }

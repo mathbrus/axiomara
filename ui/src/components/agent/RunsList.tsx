@@ -85,7 +85,7 @@ export const RunsList: React.FC<RunsListProps> = ({ sessionId }) => {
     <div className="pl-8 pr-6 py-4">
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-surface-border">
-          <thead className="bg-surface">
+          <thead className="bg-card-header">
             <tr>
               <th className="px-4 py-1.5 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                 Run Number
@@ -101,7 +101,7 @@ export const RunsList: React.FC<RunsListProps> = ({ sessionId }) => {
               </th>
             </tr>
           </thead>
-          <tbody className="bg-white divide-y divide-surface-border">
+          <tbody className="bg-card divide-y divide-surface-border">
             {metadata.runs.map((run) => {
               const isCompleted = !!run.completed_at;
               return (

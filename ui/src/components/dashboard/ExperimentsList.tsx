@@ -6,6 +6,7 @@ import { getExperiments } from '@/services/experiments';
 import { ExperimentsModel } from '@/types/api-types';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/ui/Loading';
 import { TrialsList } from '@/components/dashboard/TrialsList';
 
@@ -100,11 +101,10 @@ export const ExperimentsList: React.FC<ExperimentsListProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-surface-border rounded-lg shadow-sm overflow-hidden">
-        {/* Header with filter and refresh button */}
-        <div className="flex items-center justify-between px-5 py-3 border-b border-surface-border">
+      <Card overflowHidden padding="none">
+        <Card.Header>
           <div className="flex items-center gap-4">
-            <h2 className="text-lg font-medium text-text">Experiments</h2>
+            <Card.Header.Title>Experiments</Card.Header.Title>
             <div className="flex items-center gap-2">
               <label htmlFor="status-filter" className="text-sm text-text">
                 Status:
@@ -144,7 +144,7 @@ export const ExperimentsList: React.FC<ExperimentsListProps> = ({
               />
             </svg>
           </Button>
-        </div>
+        </Card.Header>
 
         {/* Content area */}
         {loading ? (
@@ -170,7 +170,7 @@ export const ExperimentsList: React.FC<ExperimentsListProps> = ({
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-surface-border">
-              <thead className="bg-surface">
+              <thead className="bg-card-header">
                 <tr>
                   <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     ID
@@ -189,7 +189,7 @@ export const ExperimentsList: React.FC<ExperimentsListProps> = ({
                   </th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-surface-border">
+              <tbody className="bg-card divide-y divide-surface-border">
                 {filteredExperiments.map((experiment: ExperimentsModel) => {
                   const isExpanded = expandedExperimentId === experiment.id;
                   return (
@@ -223,7 +223,7 @@ export const ExperimentsList: React.FC<ExperimentsListProps> = ({
                       {/* Expanded trials sublist */}
                       {isExpanded && (
                         <tr>
-                          <td colSpan={5} className="px-0 py-0 bg-surface">
+                          <td colSpan={5} className="px-0 py-0 bg-card">
                             <TrialsList experimentId={experiment.id} />
                           </td>
                         </tr>
@@ -235,7 +235,7 @@ export const ExperimentsList: React.FC<ExperimentsListProps> = ({
             </table>
           </div>
         )}
-      </div>
+      </Card>
     </div>
   );
 };

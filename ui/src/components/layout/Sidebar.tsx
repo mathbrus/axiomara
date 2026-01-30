@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LayoutDashboard, TrendingUp, BarChart3, Terminal } from 'lucide-react';
@@ -20,9 +21,11 @@ export const Sidebar: React.FC = () => {
   return (
     <div className="w-52 min-w-[12rem] bg-base min-h-screen p-3">
       <div className="mb-6 flex justify-center">
-        <img
+        <Image
           src="/logo.svg"
           alt="DeepAlphaResearch.ai"
+          width={160}
+          height={80}
           className="h-20 w-auto max-w-full object-contain rounded-xl"
         />
       </div>

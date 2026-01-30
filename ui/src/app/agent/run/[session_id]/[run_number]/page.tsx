@@ -5,6 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { getAgentSessionMetadata } from '@/services/agent';
 import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/ui/Loading';
 import { RunFinalStrategyTab } from '@/components/agent/RunFinalStrategyTab';
 import { RunLogsTab } from '@/components/agent/RunLogsTab';
@@ -80,27 +81,27 @@ export default function AgentRunDetailPage() {
 
       {/* Loading state */}
       {isLoading ? (
-        <div className="bg-white border border-surface-border rounded-lg shadow-sm p-8">
+        <Card padding="large">
           <Loading text="Loading run information..." />
-        </div>
+        </Card>
       ) : error ? (
-        <div className="bg-white border border-surface-border rounded-lg shadow-sm p-8">
+        <Card padding="large">
           <div className="bg-red-50 border border-red-100 rounded-md p-4">
             <p className="text-red-800">
               Error loading run information: {error?.message || 'Unknown error'}
             </p>
           </div>
-        </div>
+        </Card>
       ) : !run ? (
-        <div className="bg-white border border-surface-border rounded-lg shadow-sm p-8">
+        <Card padding="large">
           <div className="bg-red-50 border border-red-100 rounded-md p-4">
             <p className="text-red-800">Run not found</p>
           </div>
-        </div>
+        </Card>
       ) : (
         <>
           {/* Tabs */}
-          <div className="bg-white border border-surface-border rounded-lg shadow-sm">
+          <Card padding="none">
             <div className="border-b border-surface-border">
               <nav className="flex -mb-px" aria-label="Tabs">
                 {tabs.map((tab) => (
@@ -129,7 +130,7 @@ export default function AgentRunDetailPage() {
               {activeTab === 'logs' && <RunLogsTab sessionId={sessionId} run={run} />}
               {activeTab === 'metadata' && <RunMetadataTab run={run} />}
             </div>
-          </div>
+          </Card>
         </>
       )}
     </div>

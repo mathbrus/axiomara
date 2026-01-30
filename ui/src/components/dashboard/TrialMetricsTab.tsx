@@ -11,6 +11,7 @@ import {
   TrialOperationsModel,
 } from '@/types/api-types';
 import { TimeSeriesChart, TimeSeries } from '@/components/shared/TimeSeriesChart';
+import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/ui/Loading';
 
 interface TrialMetricsTabProps {
@@ -255,14 +256,14 @@ export const TrialMetricsTab: React.FC<TrialMetricsTabProps> = ({
           <p className="text-text-muted">No metrics data available for this trial.</p>
         </div>
       ) : (
-        <div className="bg-white border border-surface-border rounded-lg shadow-sm p-6">
+        <Card padding="medium">
           <TimeSeriesChart
             series={timeSeries}
             height={400}
             formatDate={formatDate}
             formatValue={formatValue}
           />
-        </div>
+        </Card>
       )}
     </div>
   );

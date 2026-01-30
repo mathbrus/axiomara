@@ -5,6 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { getStrategies } from '@/services/strategies';
 import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/ui/Loading';
 import { StrategyCodeTab } from '@/components/strategy/StrategyCodeTab';
 import { StrategyParametersTab } from '@/components/strategy/StrategyParametersTab';
@@ -71,27 +72,27 @@ export default function StrategyDetailPage() {
 
       {/* Loading state */}
       {isLoading ? (
-        <div className="bg-white border border-surface-border rounded-lg shadow-sm p-8">
+        <Card padding="large">
           <Loading text="Loading strategy information..." />
-        </div>
+        </Card>
       ) : error ? (
-        <div className="bg-white border border-surface-border rounded-lg shadow-sm p-8">
+        <Card padding="large">
           <div className="bg-red-50 border border-red-100 rounded-md p-4">
             <p className="text-red-800">
               Error loading strategy information: {error?.message || 'Unknown error'}
             </p>
           </div>
-        </div>
+        </Card>
       ) : !strategy ? (
-        <div className="bg-white border border-surface-border rounded-lg shadow-sm p-8">
+        <Card padding="large">
           <div className="bg-red-50 border border-red-100 rounded-md p-4">
             <p className="text-red-800">Strategy not found</p>
           </div>
-        </div>
+        </Card>
       ) : (
         <>
           {/* Tabs */}
-          <div className="bg-white border border-surface-border rounded-lg shadow-sm">
+          <Card padding="none">
             <div className="border-b border-surface-border">
               <nav className="flex -mb-px" aria-label="Tabs">
                 {tabs.map((tab) => (
@@ -123,7 +124,7 @@ export default function StrategyDetailPage() {
                 <StrategyParametersTab parameters={strategy.parameters} />
               )}
             </div>
-          </div>
+          </Card>
         </>
       )}
     </div>

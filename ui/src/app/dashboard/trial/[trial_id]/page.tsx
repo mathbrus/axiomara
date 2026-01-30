@@ -7,6 +7,7 @@ import { getExperiments } from '@/services/experiments';
 import { getTrialsForExperiment } from '@/services/trials';
 import { TrialsModel } from '@/types/api-types';
 import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/ui/Loading';
 import { TrialMetricsTab } from '@/components/dashboard/TrialMetricsTab';
 import { TrialLogsTab } from '@/components/dashboard/TrialLogsTab';
@@ -107,19 +108,19 @@ export default function TrialDetailPage() {
 
       {/* Loading state */}
       {isLoading ? (
-        <div className="bg-white border border-surface-border rounded-lg shadow-sm p-8">
+        <Card padding="large">
           <Loading text="Loading trial information..." />
-        </div>
+        </Card>
       ) : !trial ? (
-        <div className="bg-white border border-surface-border rounded-lg shadow-sm p-8">
+        <Card padding="large">
           <div className="bg-red-50 border border-red-100 rounded-md p-4">
             <p className="text-red-800">Trial not found</p>
           </div>
-        </div>
+        </Card>
       ) : (
         <>
           {/* Tabs */}
-          <div className="bg-white border border-surface-border rounded-lg shadow-sm">
+          <Card padding="none">
             <div className="border-b border-surface-border">
               <nav className="flex -mb-px" aria-label="Tabs">
                 {tabs.map((tab) => (
@@ -177,7 +178,7 @@ export default function TrialDetailPage() {
                 </div>
               )}
             </div>
-          </div>
+          </Card>
         </>
       )}
     </div>

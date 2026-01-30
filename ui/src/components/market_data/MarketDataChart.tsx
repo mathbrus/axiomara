@@ -31,6 +31,7 @@ import { BarChart3 } from 'lucide-react';
 import { MasterMarketDataModel, MarketDataObjectModel } from '@/types/api-types';
 import { getMarketDataOHLCV } from '@/services/market-data';
 import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/ui/Loading';
 import { TimeSeriesChart, TimeSeries } from '@/components/shared/TimeSeriesChart';
 
@@ -127,12 +128,12 @@ export const MarketDataChart: React.FC<MarketDataChartProps> = ({ selectedMarket
   // Empty state when no market data is selected
   if (selectedMarketData.length === 0) {
     return (
-      <div className="bg-white border border-surface-border rounded-lg shadow-sm transition-all duration-300">
+      <Card padding="none" className="transition-all duration-300">
         <div className="py-8 px-6 flex flex-col items-center justify-center gap-3">
           <BarChart3 className="h-8 w-8 text-text-muted shrink-0" aria-hidden />
           <p className="text-sm text-text-muted">Select items below to display the chart.</p>
         </div>
-      </div>
+      </Card>
     );
   }
 
@@ -153,7 +154,7 @@ export const MarketDataChart: React.FC<MarketDataChartProps> = ({ selectedMarket
         }
       `}</style>
 
-      <div className="bg-white border border-surface-border rounded-lg shadow-sm min-h-[400px] transition-all duration-300">
+      <Card padding="none" className="min-h-[400px] transition-all duration-300">
         {/* Header */}
         <div className="px-6 py-4 border-b border-surface-border">
         <div className="flex items-center justify-between">
@@ -288,7 +289,7 @@ export const MarketDataChart: React.FC<MarketDataChartProps> = ({ selectedMarket
           </>
         )}
       </div>
-    </div>
+    </Card>
     </>
   );
 };

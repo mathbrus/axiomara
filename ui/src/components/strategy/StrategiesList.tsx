@@ -7,6 +7,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getStrategies } from '@/services/strategies';
 import { StrategiesModel } from '@/types/api-types';
 import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { Loading } from '@/components/ui/Loading';
 
 export const StrategiesList: React.FC = () => {
@@ -45,11 +46,10 @@ export const StrategiesList: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-surface-border rounded-lg shadow-sm overflow-hidden">
-        {/* Header with refresh button - always visible */}
-        <div className="flex items-center justify-between px-5 py-3 border-b border-surface-border">
+      <Card overflowHidden padding="none">
+        <Card.Header>
           <div className="flex items-center gap-3">
-            <h2 className="text-lg font-medium text-text">Strategies</h2>
+            <Card.Header.Title>Strategies</Card.Header.Title>
           </div>
           <Button
             onClick={handleRefresh}
@@ -73,7 +73,7 @@ export const StrategiesList: React.FC = () => {
               />
             </svg>
           </Button>
-        </div>
+        </Card.Header>
 
         {/* Content area */}
         {loading ? (
@@ -95,7 +95,7 @@ export const StrategiesList: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-surface-border">
-              <thead className="bg-surface">
+              <thead className="bg-card-header">
                 <tr>
                   <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     Strategy Name
@@ -111,7 +111,7 @@ export const StrategiesList: React.FC = () => {
                   </th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-surface-border">
+              <tbody className="bg-card divide-y divide-surface-border">
                 {strategies.map((strategy: StrategiesModel) => (
                   <tr
                     key={strategy.id}
@@ -141,7 +141,7 @@ export const StrategiesList: React.FC = () => {
             </table>
           </div>
         )}
-      </div>
+      </Card>
     </div>
   );
 };
