@@ -56,6 +56,9 @@ class ExperimentsModel(DBModel):
     status: str = Field(...)
     benchmark_market_data_id: str = Field(...)
     required_market_data_ids: str = Field(...)  # Store as JSON string
+    config: str = Field(
+        ..., json_schema_extra={"sa": SQLAlchemyConfig(nullable=False)}
+    )  # Full experiment creation payload as JSON
     since: str = Field(...)
     until: str = Field(...)
 

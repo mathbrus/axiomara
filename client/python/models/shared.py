@@ -39,6 +39,7 @@ class ExperimentsModel(BaseModel):
     status: str = Field(...)
     benchmark_market_data_id: str = Field(...)
     required_market_data_ids: str = Field(...)  # Store as JSON string
+    config: str = Field(...)  # Full experiment creation payload as JSON
     since: str = Field(...)
     until: str = Field(...)
 

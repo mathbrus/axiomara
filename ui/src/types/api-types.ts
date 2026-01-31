@@ -98,6 +98,7 @@ export interface ExperimentsModel {
   created_at: string;
   completed_at: string | null;
   status: string;
+  config: string;
 }
 
 export interface TrialsModel {
