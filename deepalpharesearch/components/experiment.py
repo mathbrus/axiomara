@@ -11,7 +11,6 @@ from deepalpharesearch.trading.performance import BenchmarkPerformance
 from deepalpharesearch.trading.utils import create_pair
 from deepalpharesearch.utils import (
     generate_random_id,
-    iso8601_to_unix,
     candle_interval_to_unix,
 )
 from shared.logging.event_logger import EventLogger
@@ -101,8 +100,6 @@ class Experiment:
             "portfolio_currency": portfolio_currency,
             "since": since,
             "until": until,
-            "start_ts": iso8601_to_unix(since),
-            "end_ts": iso8601_to_unix(until),
             "candle_interval": candle_interval,
             "initial_investment": initial_investment,
             "backtesting_cycle_window": backtesting_cycle_window,

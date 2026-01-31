@@ -109,6 +109,9 @@ export const StrategiesList: React.FC = () => {
                   <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     Created At
                   </th>
+                  <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
+                    Actions
+                  </th>
                 </tr>
               </thead>
               <tbody className="bg-card divide-y divide-surface-border">
@@ -134,6 +137,21 @@ export const StrategiesList: React.FC = () => {
                     </td>
                     <td className="px-5 py-3 whitespace-nowrap text-sm text-text">
                       {formatDate(strategy.created_at)}
+                    </td>
+                    <td className="px-5 py-3 whitespace-nowrap text-sm text-text" onClick={(e) => e.stopPropagation()}>
+                      <Button
+                        onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
+                          e.stopPropagation();
+                          router.push(
+                            `/dashboard/experiment/launch?strategy_name=${encodeURIComponent(strategy.name)}&strategy_version=${encodeURIComponent(strategy.version)}`
+                          );
+                        }}
+                        variant="secondary"
+                        className="px-3 py-1 text-xs"
+                        title="Create experiment"
+                      >
+                        Create Experiment
+                      </Button>
                     </td>
                   </tr>
                 ))}
