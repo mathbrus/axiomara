@@ -1,0 +1,263 @@
+'use client';
+
+import React, { Suspense, useState, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { getExperiments, createExperiment } from '@/services/experiments';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { Loading } from '@/components/ui/Loading';
+import { TerminalOutput } from '@/components/shared/TerminalOutput';
+
+function LaunchExperimentContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
+  const experimentId = searchParams.get('experiment_id');
+
+  const [configText, setConfigText] = useState<string>('');
+  const [configInitialized, setConfigInitialized] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const {
+    data: experiments,
+    isLoading: loadingExperiments,
+    error: experimentsError,
+  } = useQuery({
+    queryKey: ['experiments'],
+    queryFn: getExperiments,
+    enabled: !!experimentId,
+  });
+
+  const experiment = experimentId
+    ? experiments?.find((e) => e.id === experimentId) ?? null
+    : null;
+
+  // Set initial config when experiment is resolved or when there is no experiment_id
+  useEffect(() => {
+    if (configInitialized) return;
+    if (experimentId == null) {
+      setConfigText('');
+      setConfigInitialized(true);
+      return;
+    }
+    if (!loadingExperiments) {
+      if (experiment) {
+        setConfigText(experiment.config ?? '');
+      }
+      setConfigInitialized(true);
+    }
+  }, [experimentId, experiment, loadingExperiments, configInitialized]);
+
+  const handleBack = () => {
+    router.push('/dashboard');
+  };
+
+  const handleLaunch = async () => {
+    setSubmitError(null);
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = JSON.parse(configText) as Record<string, unknown>;
+    } catch {
+      setSubmitError('Invalid JSON');
+      return;
+    }
+    if (typeof parsed !== 'object' || parsed === null) {
+      setSubmitError('Invalid JSON');
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      await createExperiment(parsed);
+      await queryClient.invalidateQueries({ queryKey: ['experiments'] });
+      router.push('/dashboard');
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'Failed to create experiment');
+      setIsSubmitting(false);
+    }
+  };
+
+  const subtitle =
+    experimentId == null
+      ? 'New experiment'
+      : experiment
+        ? `Based on experiment ${experiment.id}`
+        : !loadingExperiments
+          ? 'Experiment not found'
+          : null;
+
+  if (experimentId && loadingExperiments) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center gap-4">
+          <Button onClick={handleBack} variant="ghost" className="flex items-center gap-2">
+            <svg
+              className="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M15 19l-7-7 7-7"
+              />
+            </svg>
+            Back
+          </Button>
+        </div>
+        <Card padding="large">
+          <Loading text="Loading experiment..." />
+        </Card>
+      </div>
+    );
+  }
+
+  if (experimentId && experimentsError) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center gap-4">
+          <Button onClick={handleBack} variant="ghost" className="flex items-center gap-2">
+            <svg
+              className="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M15 19l-7-7 7-7"
+              />
+            </svg>
+            Back
+          </Button>
+        </div>
+        <Card padding="large">
+          <div className="bg-red-50 border border-red-100 rounded-md p-4">
+            <p className="text-red-800">
+              Error loading experiments: {experimentsError?.message ?? 'Unknown error'}
+            </p>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  if (experimentId && !experiment && !loadingExperiments) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center gap-4">
+          <Button onClick={handleBack} variant="ghost" className="flex items-center gap-2">
+            <svg
+              className="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M15 19l-7-7 7-7"
+              />
+            </svg>
+            Back
+          </Button>
+        </div>
+        <Card padding="large">
+          <div className="bg-red-50 border border-red-100 rounded-md p-4">
+            <p className="text-red-800">Experiment not found.</p>
+            <Button onClick={handleBack} variant="secondary" className="mt-3">
+              Back to dashboard
+            </Button>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-4">
+        <Button onClick={handleBack} variant="ghost" className="flex items-center gap-2">
+          <svg
+            className="w-4 h-4"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M15 19l-7-7 7-7"
+            />
+          </svg>
+          Back
+        </Button>
+        <div>
+          <h1 className="text-2xl font-bold text-text">Launch experiment</h1>
+          {subtitle != null && (
+            <p className="text-sm text-text-muted mt-1">{subtitle}</p>
+          )}
+        </div>
+      </div>
+
+      <Card padding="medium">
+        <TerminalOutput
+          editable
+          value={configText}
+          onChange={setConfigText}
+          variant="code"
+        />
+      </Card>
+
+      <div className="space-y-4">
+        {submitError && (
+          <div className="bg-red-50 border border-red-100 rounded-md p-4">
+            <p className="text-red-800">{submitError}</p>
+          </div>
+        )}
+        <div className="flex justify-end">
+          <Button
+            onClick={handleLaunch}
+            variant="primary"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? 'Launching...' : 'Launch experiment'}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function LaunchExperimentPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-6">
+          <div>
+            <h1 className="text-2xl font-bold text-text">Launch experiment</h1>
+            <p className="text-text-muted">Loading...</p>
+          </div>
+          <div className="animate-pulse">
+            <Card padding="medium">
+              <div className="h-64 bg-surface-border rounded" />
+            </Card>
+          </div>
+        </div>
+      }
+    >
+      <LaunchExperimentContent />
+    </Suspense>
+  );
+}

@@ -2,7 +2,6 @@ import apiClient from '@/services/api';
 import {
   ExperimentsModel,
   TrialsModel,
-  ExperimentConfig,
   TrialsRequest,
 } from '@/types/api-types';
 
@@ -17,7 +16,10 @@ export const getTrials = async (request: TrialsRequest): Promise<TrialsModel[]> 
   return response.data;
 };
 
-export const runExperiment = async (config: ExperimentConfig): Promise<{ success: boolean; message?: string }> => {
-  const response = await apiClient.post('/api/run-experiment', config);
+/** Create a new experiment. Body must match API flat config (see api/experiments/requests_models.py). */
+export const createExperiment = async (
+  config: Record<string, unknown>
+): Promise<{ status: string }> => {
+  const response = await apiClient.post<{ status: string }>('/api/experiments/', config);
   return response.data;
 };
