@@ -43,8 +43,15 @@ function LaunchExperimentContent() {
       return;
     }
     if (!loadingExperiments) {
-      if (experiment) {
-        setConfigText(experiment.config ?? '');
+      if (experiment?.config) {
+        try {
+          const parsed = JSON.parse(experiment.config) as Record<string, unknown>;
+          setConfigText(JSON.stringify(parsed, null, 2));
+        } catch {
+          setConfigText(experiment.config);
+        }
+      } else if (experiment) {
+        setConfigText('');
       }
       setConfigInitialized(true);
     }
@@ -76,6 +83,39 @@ function LaunchExperimentContent() {
       setSubmitError(err instanceof Error ? err.message : 'Failed to create experiment');
       setIsSubmitting(false);
     }
+  };
+
+  const handleAddTrial = () => {
+    setSubmitError(null);
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = JSON.parse(configText) as Record<string, unknown>;
+    } catch {
+      setSubmitError('Invalid JSON – fix config before adding a trial');
+      return;
+    }
+    if (typeof parsed !== 'object' || parsed === null) {
+      setSubmitError('Invalid JSON – fix config before adding a trial');
+      return;
+    }
+    const currentCount =
+      typeof parsed.number_of_trials === 'number' ? parsed.number_of_trials : 1;
+    const newCount = currentCount + 1;
+    parsed.number_of_trials = newCount;
+
+    const strategyParams = parsed.strategy_parameters as Record<string, unknown> | null | undefined;
+    if (strategyParams != null && typeof strategyParams === 'object' && !Array.isArray(strategyParams)) {
+      for (const key of Object.keys(strategyParams)) {
+        const arr = strategyParams[key];
+        if (!Array.isArray(arr)) continue;
+        if (arr.length > 0) {
+          const last = arr[arr.length - 1];
+          strategyParams[key] = [...arr, last];
+        }
+      }
+    }
+
+    setConfigText(JSON.stringify(parsed, null, 2));
   };
 
   const subtitle =
@@ -212,6 +252,11 @@ function LaunchExperimentContent() {
       </div>
 
       <Card padding="medium">
+        <div className="flex items-center justify-end gap-2 border-b border-secondary px-4 py-3">
+          <Button onClick={handleAddTrial} variant="secondary" className="text-sm">
+            Add trial
+          </Button>
+        </div>
         <TerminalOutput
           editable
           value={configText}
