@@ -63,6 +63,7 @@ class StrategiesModel(BaseModel):
     description: Optional[str] = Field(...)
     created_at: datetime = Field(...)
     parameters: str = Field(...)
+    default_experiment_config: str = Field(...)
 
 
 class AgentSessionsModel(BaseModel):

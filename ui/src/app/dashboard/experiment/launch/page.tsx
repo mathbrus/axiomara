@@ -11,66 +11,6 @@ import { Loading } from '@/components/ui/Loading';
 import { TerminalOutput } from '@/components/shared/TerminalOutput';
 import type { StrategiesModel } from '@/types/api-types';
 
-const DEFAULT_EXPERIMENT_CONFIG: Record<string, unknown> = {
-  number_of_trials: 1,
-  strategy_name: '',
-  strategy_version: '',
-  strategy_parameters: {},
-  trading_eac: [['binance', 'BTC']],
-  benchmark_eac: ['binance', 'BTC'],
-  since: '2024-01-01T00:00:00Z',
-  until: '2024-01-01T00:20:00Z',
-  candle_interval: '1m',
-  portfolio_currency: 'USDT',
-  initial_investment: { binance: 100000.0 },
-  backtesting_cycle_window: 120000,
-  max_backtesting_cycles: 50,
-};
-
-function toDefaultValue(v: unknown): string | number | boolean | null | undefined {
-  if (v === undefined || v === null) return v;
-  if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') return v;
-  if (typeof v === 'object') return undefined;
-  return undefined;
-}
-
-function buildStrategyParametersFromParameters(parameters: string): Record<string, unknown[]> {
-  const result: Record<string, unknown[]> = {};
-  if (!parameters || typeof parameters !== 'string' || parameters.trim() === '') return result;
-  try {
-    const parsed = JSON.parse(parameters) as unknown;
-    if (parsed == null) return result;
-    let rows: Array<{ name: string; default: string | number | boolean | null | undefined }> = [];
-    if (Array.isArray(parsed)) {
-      rows = parsed.map((item) => {
-        if (item && typeof item === 'object' && !Array.isArray(item)) {
-          const obj = item as Record<string, unknown>;
-          const rawDefault = obj.default_value ?? obj.default;
-          return {
-            name: String(obj.name ?? obj.parameter_name ?? ''),
-            default: toDefaultValue(rawDefault),
-          };
-        }
-        return { name: String(item), default: undefined };
-      });
-    } else if (typeof parsed === 'object') {
-      rows = Object.entries(parsed as Record<string, unknown>).map(([key, val]) => ({
-        name: key,
-        default: toDefaultValue(val),
-      }));
-    }
-    for (const row of rows) {
-      if (!row.name) continue;
-      const val = row.default;
-      if (val === undefined) continue;
-      result[row.name] = [val];
-    }
-  } catch {
-    // ignore parse errors
-  }
-  return result;
-}
-
 function LaunchExperimentContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -139,13 +79,13 @@ function LaunchExperimentContent() {
     }
     if (strategyName && strategyVersion) {
       if (loadingStrategies) return;
-      if (strategy) {
-        const template = { ...DEFAULT_EXPERIMENT_CONFIG };
-        template.strategy_name = strategy.name;
-        template.strategy_version = strategy.version;
-        template.number_of_trials = 1;
-        template.strategy_parameters = buildStrategyParametersFromParameters(strategy.parameters);
-        setConfigText(JSON.stringify(template, null, 2));
+      if (strategy?.default_experiment_config) {
+        try {
+          const parsed = JSON.parse(strategy.default_experiment_config) as Record<string, unknown>;
+          setConfigText(JSON.stringify(parsed, null, 2));
+        } catch {
+          setConfigText(strategy.default_experiment_config);
+        }
       } else {
         setConfigText('');
       }

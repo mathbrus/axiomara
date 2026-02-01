@@ -1,3 +1,4 @@
+import ast
 import inspect
 import json
 import os
@@ -22,6 +23,62 @@ from shared.postgres.utils import get_database_engine, get_database_metadata
 
 
 OBJECT_STORE_STRATEGIES_DIR = os.environ["OBJECT_STORE_STRATEGIES_DIR"]
+
+# Base defaults for default_experiment_config (temporary solution)
+DEFAULT_EXPERIMENT_CONFIG_BASE = {
+    "number_of_trials": 1,
+    "strategy_name": "",
+    "strategy_version": "",
+    "strategy_parameters": {},
+    "trading_eac": [["binance", "BTC"]],
+    "benchmark_eac": ["binance", "BTC"],
+    "since": "2024-01-01T00:00:00Z",
+    "until": "2024-01-01T00:20:00Z",
+    "candle_interval": "1m",
+    "portfolio_currency": "USDT",
+    "initial_investment": {"binance": 100000.0},
+    "backtesting_cycle_window": 120000,
+    "max_backtesting_cycles": 50,
+}
+
+
+def _default_value_from_str(s: str):
+    """Parse default_value from Pydantic field into a JSON value."""
+    if s is None or s == "None" or s == "null":
+        return None
+    if s == "True":
+        return True
+    if s == "False":
+        return False
+    try:
+        return int(s)
+    except (ValueError, TypeError):
+        pass
+    try:
+        return float(s)
+    except (ValueError, TypeError):
+        pass
+    try:
+        return ast.literal_eval(s)
+    except (ValueError, SyntaxError, TypeError):
+        pass
+    return s
+
+
+def _build_strategy_parameters_from_param_list(param_list: list) -> dict:
+    """Build strategy_parameters dict from param list."""
+    result = {}
+    for param in param_list:
+        name = param.get("name") or param.get("parameter_name") or ""
+        if not name:
+            continue
+        raw = param.get("default_value") or param.get("default")
+        if raw is None:
+            continue
+        s = str(raw)
+        val = _default_value_from_str(s)
+        result[name] = [val]
+    return result
 
 
 class StrategyDataHandler:
@@ -166,6 +223,14 @@ class StrategyDataHandler:
                 }
                 strategy_parameters.append(param)
 
+            default_config = dict(DEFAULT_EXPERIMENT_CONFIG_BASE)
+            default_config["strategy_name"] = self.name
+            default_config["strategy_version"] = self.version
+            default_config["number_of_trials"] = 1
+            default_config["strategy_parameters"] = (
+                _build_strategy_parameters_from_param_list(strategy_parameters)
+            )
+
             metadata = {
                 "id": generate_random_id(),
                 "name": self.name,
@@ -173,6 +238,7 @@ class StrategyDataHandler:
                 "version": self.version,
                 "created_at": datetime.now(),
                 "parameters": json.dumps(strategy_parameters),
+                "default_experiment_config": json.dumps(default_config),
             }
 
             self.strategy_metadata = metadata

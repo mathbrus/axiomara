@@ -161,6 +161,9 @@ class StrategiesModel(DBModel):
     )
     created_at: datetime = Field(...)
     parameters: str = Field(...)
+    default_experiment_config: str = Field(
+        ..., json_schema_extra={"sa": SQLAlchemyConfig(nullable=False)}
+    )  # Default experiment creation payload as JSON
 
     @classmethod
     def get_table_name(cls) -> str:

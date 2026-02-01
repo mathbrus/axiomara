@@ -211,6 +211,7 @@ export interface StrategiesModel {
   description: string;
   created_at: string;
   parameters: string;
+  default_experiment_config: string;
 }
 
 export interface StrategyCodeModel {
