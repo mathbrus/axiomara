@@ -76,14 +76,19 @@ export const TerminalOutput: React.FC<TerminalOutputProps> = ({
         </div>
       )}
       {editable ? (
-        <textarea
-          value={value ?? ''}
-          onChange={(e) => onChange?.(e.target.value)}
-          className={`block w-full p-4 font-mono text-sm overflow-auto resize-y bg-transparent border-0 focus:outline-none focus:ring-0 ${textClass}`}
-          style={innerStyle}
-          aria-label="Experiment config (JSON)"
-          spellCheck={false}
-        />
+        <>
+          <div className="px-4 py-3 border-b border-secondary bg-gray-800">
+            <span className="text-sm font-bold text-gray-200">Editable</span>
+          </div>
+          <textarea
+            value={value ?? ''}
+            onChange={(e) => onChange?.(e.target.value)}
+            className={`block w-full p-4 font-mono text-sm overflow-auto resize-y bg-transparent border-0 focus:outline-none focus:ring-0 ${textClass}`}
+            style={innerStyle}
+            aria-label="Experiment config (JSON)"
+            spellCheck={false}
+          />
+        </>
       ) : (
         <div
           className={`p-4 font-mono text-sm overflow-auto ${textClass}`}
