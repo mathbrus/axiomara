@@ -44,47 +44,9 @@ export interface AgentAcceptRequest {
 }
 
 // =============================================================================
-// CONFIGURATION TYPES - Used for experiment setup and execution
+// EXPERIMENT CONFIG - API create payload is flat (see api/experiments/requests_models.py).
+// Use Record<string, unknown> for createExperiment(); no nested ExperimentConfig.
 // =============================================================================
-
-export interface StrategyConfig {
-  name: string;
-  parameters: Record<string, (string | number | boolean)[]>;
-}
-
-export interface InitialInvestmentConfig {
-  [asset: string]: number;
-}
-
-export interface TradingConfig {
-  exchanges: string[];
-  pairs: string[];
-  initial_investment: Record<string, InitialInvestmentConfig>;
-}
-
-export interface TimeConfig {
-  start: string;
-  end: string;
-  candle_interval: string;
-  backtesting_cycle_window: number;
-}
-
-export interface SystemConfig {
-  max_backtesting_cycles: number;
-}
-
-export interface DataConfig {
-  data_consistency_margin: number;
-}
-
-export interface ExperimentConfig {
-  experiment: Record<string, string | number>;
-  strategy: StrategyConfig;
-  trading: TradingConfig;
-  time: TimeConfig;
-  system: SystemConfig;
-  data: DataConfig;
-}
 
 // =============================================================================
 // RESPONSE TYPES - Used for API responses and data display
@@ -98,6 +60,7 @@ export interface ExperimentsModel {
   created_at: string;
   completed_at: string | null;
   status: string;
+  config: string;
 }
 
 export interface TrialsModel {
@@ -248,6 +211,7 @@ export interface StrategiesModel {
   description: string;
   created_at: string;
   parameters: string;
+  default_experiment_config: string;
 }
 
 export interface StrategyCodeModel {

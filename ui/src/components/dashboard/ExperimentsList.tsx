@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { getExperiments } from '@/services/experiments';
 import { ExperimentsModel } from '@/types/api-types';
@@ -21,6 +22,7 @@ export const ExperimentsList: React.FC<ExperimentsListProps> = ({
   expandedExperimentId: externalExpandedId,
   onToggleExpansion: externalOnToggle,
 }) => {
+  const router = useRouter();
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [internalExpandedId, setInternalExpandedId] = useState<string | null>(null);
 
@@ -187,6 +189,9 @@ export const ExperimentsList: React.FC<ExperimentsListProps> = ({
                   <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
                     Number of Trials
                   </th>
+                  <th className="px-5 py-2 text-left text-xs font-medium text-text-muted uppercase tracking-wider">
+                    Action
+                  </th>
                 </tr>
               </thead>
               <tbody className="bg-card divide-y divide-surface-border">
@@ -219,11 +224,24 @@ export const ExperimentsList: React.FC<ExperimentsListProps> = ({
                         <td className="px-5 py-3 whitespace-nowrap text-sm text-text">
                           {experiment.num_trials}
                         </td>
+                        <td className="px-5 py-3 whitespace-nowrap text-sm text-text" onClick={(e) => e.stopPropagation()}>
+                          <Button
+                            onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
+                              e.stopPropagation();
+                              router.push(`/dashboard/experiment/launch?experiment_id=${encodeURIComponent(experiment.id)}`);
+                            }}
+                            variant="secondary"
+                            className="px-3 py-1 text-xs"
+                            title="Rerun experiment"
+                          >
+                            Rerun
+                          </Button>
+                        </td>
                       </tr>
                       {/* Expanded trials sublist */}
                       {isExpanded && (
                         <tr>
-                          <td colSpan={5} className="px-0 py-0 bg-card">
+                          <td colSpan={6} className="px-0 py-0 bg-card">
                             <TrialsList experimentId={experiment.id} />
                           </td>
                         </tr>

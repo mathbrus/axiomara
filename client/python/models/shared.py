@@ -39,6 +39,7 @@ class ExperimentsModel(BaseModel):
     status: str = Field(...)
     benchmark_market_data_id: str = Field(...)
     required_market_data_ids: str = Field(...)  # Store as JSON string
+    config: str = Field(...)
     since: str = Field(...)
     until: str = Field(...)
 
@@ -62,6 +63,7 @@ class StrategiesModel(BaseModel):
     description: Optional[str] = Field(...)
     created_at: datetime = Field(...)
     parameters: str = Field(...)
+    default_experiment_config: str = Field(...)
 
 
 class AgentSessionsModel(BaseModel):

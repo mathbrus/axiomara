@@ -7,6 +7,7 @@ from deepalpharesearch.data_handlers.strategy_data_handler import StrategyDataHa
 from deepalpharesearch.trading.enums import RunningMode
 from deepalpharesearch.trading.performance import TrialPerformance
 from deepalpharesearch.trading.portfolio import Portfolio
+from deepalpharesearch.utils import iso8601_to_unix
 from shared.logging.event_logger import EventLogger
 from shared.logging.logs import LogKey
 from shared.logging.utils import prepare_trial_logging
@@ -147,7 +148,7 @@ class Trial:
             self._setup_logging()
             self._validate_data()
 
-            start_ts = self.experiment_config["start_ts"]
+            start_ts = iso8601_to_unix(self.experiment_config["since"])
             backtesting_cycle_window = self.experiment_config[
                 "backtesting_cycle_window"
             ]

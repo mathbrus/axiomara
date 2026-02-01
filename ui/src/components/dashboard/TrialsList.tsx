@@ -162,32 +162,32 @@ const TrialRow: React.FC<TrialRowProps> = ({
       onClick={() => onTrialClick(trial.id)}
       className="cursor-pointer transition-colors duration-150 hover:bg-surface-border/20"
     >
-      <td className="px-4 py-1.5.5 whitespace-nowrap text-sm text-text" onClick={(e) => e.stopPropagation()}>
+      <td className="px-4 py-1.5 whitespace-nowrap text-sm text-text" onClick={(e) => e.stopPropagation()}>
         <Link href={`/dashboard/trial/${trial.id}`} className="text-accent hover:underline font-mono">
           {trial.id}
         </Link>
       </td>
-      <td className="px-4 py-1.5.5 whitespace-nowrap text-sm text-text">
+      <td className="px-4 py-1.5 whitespace-nowrap text-sm text-text">
         <Badge variant="status" status={trial.status} />
       </td>
-      <td className="px-4 py-1.5.5 whitespace-nowrap text-sm text-text">
+      <td className="px-4 py-1.5 whitespace-nowrap text-sm text-text">
         {trial.num_iterations !== undefined ? trial.num_iterations : 'N/A'}
       </td>
-      <td className="px-4 py-1.5.5 whitespace-nowrap text-sm text-text">
+      <td className="px-4 py-1.5 whitespace-nowrap text-sm text-text">
         {metricsLoading ? (
           <span className="text-text-muted">Loading...</span>
         ) : (
           formatPercentage(latestMetrics.roi)
         )}
       </td>
-      <td className="px-4 py-1.5.5 whitespace-nowrap text-sm text-text">
+      <td className="px-4 py-1.5 whitespace-nowrap text-sm text-text">
         {metricsLoading ? (
           <span className="text-text-muted">Loading...</span>
         ) : (
           formatCurrency(latestMetrics.netProfit)
         )}
       </td>
-      <td className="px-4 py-1.5.5 whitespace-nowrap text-sm text-text">
+      <td className="px-4 py-1.5 whitespace-nowrap text-sm text-text">
         <Button
           onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
             e.stopPropagation();
@@ -197,11 +197,11 @@ const TrialRow: React.FC<TrialRowProps> = ({
               )}&trial_status=${encodeURIComponent(trial.status)}`
             );
           }}
-          variant="secondary"
+          variant="primary"
           className="px-3 py-1 text-xs"
           title="Open Agent Run"
         >
-          AI
+          Agent
         </Button>
       </td>
     </tr>

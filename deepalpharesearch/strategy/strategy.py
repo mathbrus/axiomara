@@ -56,7 +56,7 @@ class BaseStrategyParameters(BaseModel):
     max_single_exposure: float = Field(0.2, description="Max exposure to single asset.")
     max_open_orders: int = Field(10, description="Max number of open orders.")
     initial_allocation_assets: list = Field(
-        [],
+        ["BTC"],
         description="Non-portfolio-currency assets to buy "
         "before first cycle execution.",
     )

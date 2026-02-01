@@ -61,6 +61,7 @@ class ExperimentDataHandler:
         self.engine = get_database_engine()
         self.metadata = get_database_metadata()
         self.experiment_id = experiment_id
+        self.experiment_config = experiment_config
         self.strategy_name = experiment_config["strategy_name"]
         self.strategy_version = experiment_config["strategy_version"]
         self.num_trials = experiment_config["number_of_trials"]
@@ -79,6 +80,7 @@ class ExperimentDataHandler:
 
         """
         required_market_data_ids_as_json = json.dumps(self.required_market_data_ids)
+        config_as_json = json.dumps(self.experiment_config)
         insert_into_table(
             table_type=TableType.EXPERIMENTS,
             values={
@@ -91,6 +93,7 @@ class ExperimentDataHandler:
                 "status": ExperimentStatus.RUNNING.value,
                 "benchmark_market_data_id": self.benchmark_market_data_id,
                 "required_market_data_ids": required_market_data_ids_as_json,
+                "config": config_as_json,
                 "since": self.since,
                 "until": self.until,
             },

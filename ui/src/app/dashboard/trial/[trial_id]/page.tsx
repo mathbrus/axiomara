@@ -13,7 +13,7 @@ import { TrialMetricsTab } from '@/components/dashboard/TrialMetricsTab';
 import { TrialLogsTab } from '@/components/dashboard/TrialLogsTab';
 import { TrialStackTraceTab } from '@/components/dashboard/TrialStackTraceTab';
 
-type TabType = 'metrics' | 'logs' | 'stack-trace' | 'config';
+type TabType = 'metrics' | 'logs' | 'stack-trace';
 
 export default function TrialDetailPage() {
   const router = useRouter();
@@ -61,7 +61,6 @@ export default function TrialDetailPage() {
     { id: 'metrics', label: 'Metrics' },
     { id: 'logs', label: 'Logs' },
     { id: 'stack-trace', label: 'Stack Trace', disabled: isStackTraceDisabled },
-    { id: 'config', label: 'Config', disabled: true },
   ];
 
   // If stack trace tab is active but should be disabled, switch to metrics
@@ -171,11 +170,6 @@ export default function TrialDetailPage() {
                     <Loading text="Loading trial information..." />
                   </div>
                 )
-              )}
-              {activeTab === 'config' && (
-                <div className="text-text-muted italic">
-                  Config tab is disabled for now
-                </div>
               )}
             </div>
           </Card>
