@@ -1,10 +1,9 @@
 """Hardcoded mock market data per scenario.
-
 """
 
 import pandas as pd
 
-from .scenarios import TestScenario
+from tests.integration.data.scenarios import TestScenario
 
 
 def get_mock_market_data(
@@ -323,7 +322,7 @@ def _get_downtrend_data() -> pd.DataFrame:
 def _get_flat_trend_data() -> pd.DataFrame:
     """Return flat trend data with all values explicitly defined.
 
-    Pattern: Price oscillates slightly around 100.0 (±0.05%)
+    Pattern: Price oscillates slightly around 100.0 (+-0.05%)
     Starting price: 100.0
     """
     data = {

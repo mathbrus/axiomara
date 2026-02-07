@@ -24,11 +24,25 @@ tests/integration/
 ├── README.md                # This file
 ├── data/
 │   ├── __init__.py
-│   ├── scripts              # Scripts to simulate experiments for various strategies
-        ├── simple_trend_strategy.py
-│   ├── scenarios.py         # Test scenario definitions
-│   ├── mock_market_data.py  # Hardcoded market data per scenario
-│   └── expected_results.py  # Expected results per scenario
+│   ├── scenarios.py         # Test scenario definitions (market patterns)
+│   ├── market_data/
+│   │   ├── __init__.py
+│   │   └── mock_market_data.py  # Hardcoded OHLCV data per scenario
+│   └── strategies/
+│       ├── __init__.py          # TestStrategy enum + STRATEGY_REGISTRY
+│       ├── simple_trend/
+│       │   ├── __init__.py
+│       │   ├── config.py            # Experiment config for SimpleTrendStrategy
+│       │   ├── expected_results.py  # Expected results per scenario
+│       │   └── calculator.py        # Offline script to simulate and derive expected results
+│       ├── mean_reversion/
+│       │   ├── __init__.py
+│       │   ├── config.py            # Experiment config for MeanReversionStrategy
+│       │   └── expected_results.py  # Expected results per scenario (placeholder)
+│       └── momentum/
+│           ├── __init__.py
+│           ├── config.py            # Experiment config for MomentumStrategy
+│           └── expected_results.py  # Expected results per scenario (placeholder)
 └── utils/
     ├── __init__.py
     ├── api/                 # API client utilities
@@ -87,16 +101,19 @@ You can combine flags:
 ./tests/integration/run_tests.sh --no-cache --print-logs
 ```
 
-### Running Specific Scenarios
+### Running Specific Scenarios or Strategies
 
-You can run tests for specific scenarios using pytest's `-k` option:
+You can run tests for specific scenarios or strategies using pytest's `-k` option:
 
 ```bash
-# Run only uptrend scenario
+# Run only uptrend scenario (all strategies)
 ./tests/integration/run_tests.sh -v -k "uptrend"
 
-# Run only downtrend scenario
-./tests/integration/run_tests.sh -v -k "downtrend"
+# Run only simple_trend strategy (all scenarios)
+./tests/integration/run_tests.sh -v -k "simple_trend"
+
+# Run a specific strategy + scenario combination
+./tests/integration/run_tests.sh -v -k "simple_trend and uptrend"
 ```
 
 ### Manual Execution
@@ -108,14 +125,14 @@ If you prefer to run tests manually:
 docker compose up -d postgres redis minio api trading_engine
 
 
-# Run all integration tests (all scenarios) in the test container
+# Run all integration tests (all strategies x all scenarios) in the test container
 docker compose --profile test_integration run --rm test_integration pytest tests/integration/ -v
 
-# Run specific test (all scenarios)
-docker compose --profile test_integration run --rm test_integration pytest tests/integration/test_experiment.py::test_simple_trend_strategy_experiment_e2e -v
-
 # Run specific scenario only
-docker compose --profile test_integration run --rm test_integration pytest tests/integration/test_experiment.py::test_simple_trend_strategy_experiment_e2e[uptrend] -v
+docker compose --profile test_integration run --rm test_integration pytest tests/integration/ -v -k "uptrend"
+
+# Run specific strategy only
+docker compose --profile test_integration run --rm test_integration pytest tests/integration/ -v -k "simple_trend"
 
 # Clean up (removes volumes for clean state)
 docker compose down -v
@@ -123,23 +140,33 @@ docker compose down -v
 
 ## Test Scenarios
 
-The integration tests are parametrized to run for multiple scenarios, for instance:
+The integration tests are parametrized to run for multiple market scenarios:
 
 - **UPTREND**: Steady upward price movement (0.1% increase per candle)
 - **DOWNTREND**: Steady downward price movement (0.1% decrease per candle)
 - **FLAT_TREND**: No significant price movement (oscillates around starting value)
 - **NOISY_TREND**: Volatile price with significant fluctuations
 
-Each scenario uses explicitly defined mock market data and expected results.
+Each scenario uses explicitly defined mock market data. Scenarios are strategy-agnostic (the same price data is used for all strategies).
 
 Further scenarios can be added when needed.
+
+## Test Strategies
+
+The integration tests are also parametrized to run for multiple trading strategies:
+
+- **SIMPLE_TREND**: SimpleTrendStrategy - trend-following based on lookback comparison
+- **MEAN_REVERSION**: MeanReversionStrategy - Bollinger Bands + RSI based
+- **MOMENTUM**: MomentumStrategy - MACD + volume analysis based
+
+Each strategy has its own configuration and expected results under `data/strategies/`.
 
 ## Interpreting Results
 
 ### Successful Test Run
 
 A successful test run will show:
-- All scenarios passing
+- All strategy x scenario combinations passing
 - Experiment status: SUCCESS
 - Benchmark metrics validated
 - Trial performance metrics validated
@@ -155,16 +182,15 @@ The tests provide detailed logging at each step if it fails:
 
 ## Test Configuration
 
-The test configuration is defined in `conftest.py`:
-- Uses only SimpleTrendStrategy (version 2.0.0) for now.
+Each strategy's test configuration is defined in its own `config.py` under `data/strategies/<strategy_name>/`.
 
 ## Expected Results
 
-Expected results are defined in `data/expected_results.py`.
+Expected results are defined per strategy in `data/strategies/<strategy_name>/expected_results.py`. When expected values are `None`, the corresponding assertions are skipped (useful for strategies where expected results haven't been determined yet).
 
 ## Mock Market Data
 
-Mock market data is hardcoded in `data/mock_market_data.py`:
+Mock market data is hardcoded in `data/market_data/mock_market_data.py`:
 - All candles explicitly defined for each scenario
 - Timestamps in milliseconds
 - OHLCV format with consistent relationships
@@ -181,10 +207,18 @@ The `utils/` directory provides helper functions for tests:
 - **Database Utilities** (`utils/database/`): Functions to set up test data
   - `market_data.py`: Set up mock market data in PostgreSQL
 
-## Adding new scenarios
+## Adding New Scenarios
 
 When adding new test scenarios:
 1. Add scenario to `data/scenarios.py`
-2. Add mock data in `data/mock_market_data.py`
-3. Add expected results in `data/expected_results.py`
+2. Add mock data in `data/market_data/mock_market_data.py`
+3. Add expected results in each strategy's `expected_results.py`
 4. The test will automatically run for the new scenario (parametrized via `@pytest.mark.parametrize`)
+
+## Adding New Strategies
+
+When adding a new strategy:
+1. Create a new directory under `data/strategies/<strategy_name>/`
+2. Add `__init__.py`, `config.py`, and `expected_results.py`
+3. Register the strategy in `data/strategies/__init__.py` (add to `TestStrategy` enum and `STRATEGY_REGISTRY`)
+4. The test will automatically run for the new strategy (parametrized via `@pytest.mark.parametrize`)

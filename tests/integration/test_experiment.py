@@ -10,8 +10,11 @@ import os
 import pytest
 import time
 
-from tests.integration.data.scenarios import TestScenario, get_all_scenarios
-from tests.integration.data.expected_results import get_expected_results
+from tests.integration.data.scenarios import TestScenario
+from tests.integration.data.strategies import (
+    TestStrategy,
+    STRATEGY_REGISTRY,
+)
 from tests.integration.utils.api import (
     create_experiment,
     get_experiment_status,
@@ -27,16 +30,18 @@ from tests.integration.utils.api import (
 logger = logging.getLogger(__name__)
 
 
-@pytest.mark.parametrize("scenario", get_all_scenarios())
+@pytest.mark.parametrize("scenario", TestScenario)
+@pytest.mark.parametrize("strategy", TestStrategy)
 def test_experiment(
+    strategy: TestStrategy,
     scenario: TestScenario,
-    test_experiment_config: dict,
+    experiment_config: dict,
     mock_market_data_setup: dict[str, str],
     api_base_url: str,
 ) -> None:
     """Test complete experiment flow from API submission to result validation.
 
-    This test is parametrized to run for various scenarios.
+    This test is parametrized to run for various strategies and scenarios.
 
     The test validates:
     1. Experiment creation and submission
@@ -46,31 +51,34 @@ def test_experiment(
     5. Trial operations metrics (orders, transfers, fees)
 
     Args:
+        strategy: The test strategy (injected by pytest parametrize).
         scenario: The test scenario (injected by pytest parametrize).
-        test_experiment_config: The test experiment configuration fixture.
+        experiment_config: The experiment configuration fixture for the current strategy.
         mock_market_data_setup: Fixture that sets up mock market data for the scenario.
         api_base_url: The API base URL fixture.
     """
 
-    # 1. Setup: Ensure mock data is in database (scenario-specific)
+    # 1. Setup: Look up expected results from registry
+    expected = STRATEGY_REGISTRY[strategy]["expected_results"](scenario)
+
     market_data_ids = mock_market_data_setup
 
-    logger.info(f"Starting test for scenario: {scenario.value}")
+    logger.info(
+        f"Starting test for strategy: {strategy.value}, scenario: {scenario.value}"
+    )
     logger.info(f"Market data IDs: {market_data_ids}")
 
-    test_experiment_config["test_market_data_objects_ids"] = [
-        market_data_ids["trading"]
-    ]
-    test_experiment_config["test_benchmark_market_data_id"] = market_data_ids[
-        "benchmark"
-    ]
+    experiment_config["test_market_data_objects_ids"] = [market_data_ids["trading"]]
+    experiment_config["test_benchmark_market_data_id"] = market_data_ids["benchmark"]
 
     # 2. Submit experiment via API
-    response = create_experiment(test_experiment_config, api_base_url)
+    response = create_experiment(experiment_config, api_base_url)
     assert (
         response["status"] == "experiment_creation_submitted"
-    ), f"Failed to submit experiment for scenario {scenario.value}"
-    logger.info(f"Experiment submitted for scenario {scenario.value}")
+    ), f"Failed to submit experiment for strategy {strategy.value}, scenario {scenario.value}"
+    logger.info(
+        f"Experiment submitted for strategy {strategy.value}, scenario {scenario.value}"
+    )
 
     # 3. Wait for experiment to complete
     time.sleep(3.0)  # Give the trading engine time to process and insert the experiment
@@ -78,12 +86,19 @@ def test_experiment(
         api_base_url
     )  # Poll to get the newly created experiment ID
     logger.info(
-        f"Retrieved experiment ID: {experiment_id} for scenario {scenario.value}"
+        f"Retrieved experiment ID: {experiment_id} for strategy {strategy.value}, "
+        f"scenario {scenario.value}"
     )
 
     completed = wait_for_experiment_completion(experiment_id, api_base_url)
-    assert completed, f"Experiment did not complete for scenario {scenario.value}"
-    logger.info(f"Experiment {experiment_id} completed for scenario {scenario.value}")
+    assert completed, (
+        f"Experiment did not complete for strategy {strategy.value}, "
+        f"scenario {scenario.value}"
+    )
+    logger.info(
+        f"Experiment {experiment_id} completed for strategy {strategy.value}, "
+        f"scenario {scenario.value}"
+    )
 
     # 3.5. Print experiment logs if requested (before running tests)
     if os.getenv("PRINT_EXPERIMENT_LOGS", "").lower() == "true":
@@ -104,50 +119,58 @@ def test_experiment(
 
     # 4. Verify experiment status
     status = get_experiment_status(experiment_id, api_base_url)
-    assert (
-        status == "success"
-    ), f"Experiment finished with status '{status}' (expected 'success') for scenario {scenario.value}"
+    assert status == "success", (
+        f"Experiment finished with status '{status}' (expected 'success') for "
+        f"strategy {strategy.value}, scenario {scenario.value}"
+    )
     logger.info(f"Experiment {experiment_id} status verified: {status}")
 
     # 5. Get trial IDs
     trial_ids = get_trial_ids(experiment_id, api_base_url)
-    assert (
-        len(trial_ids) == test_experiment_config["number_of_trials"]
-    ), f"Expected {test_experiment_config['number_of_trials']} trial(s), got {len(trial_ids)} for scenario {scenario.value}"
+    assert len(trial_ids) == experiment_config["number_of_trials"], (
+        f"Expected {experiment_config['number_of_trials']} trial(s), got {len(trial_ids)} "
+        f"for strategy {strategy.value}, scenario {scenario.value}"
+    )
     logger.info(f"Found {len(trial_ids)} trial(s) for experiment {experiment_id}")
 
     # 6. Validate benchmark metrics
     benchmark_metrics = get_benchmark_metrics(experiment_id, api_base_url)
-    assert (
-        len(benchmark_metrics) > 0
-    ), f"No benchmark metrics found for experiment {experiment_id} in scenario {scenario.value}"
+    assert len(benchmark_metrics) > 0, (
+        f"No benchmark metrics found for experiment {experiment_id} in "
+        f"strategy {strategy.value}, scenario {scenario.value}"
+    )
     logger.info(f"Found {len(benchmark_metrics)} benchmark metric(s)")
 
     # Validate benchmark metrics are in chronological order
     timestamps = [m["timestamp"] for m in benchmark_metrics]
-    assert timestamps == sorted(
-        timestamps
-    ), f"Benchmark metrics not in chronological order for scenario {scenario.value}"
+    assert timestamps == sorted(timestamps), (
+        f"Benchmark metrics not in chronological order for "
+        f"strategy {strategy.value}, scenario {scenario.value}"
+    )
 
-    # 7. Get expected results for this scenario
-    expected = get_expected_results(scenario)
-    logger.info(f"Expected results for scenario {scenario.value}: {expected}")
+    # 7. Validate expected results
+    logger.info(
+        f"Expected results for strategy {strategy.value}, "
+        f"scenario {scenario.value}: {expected}"
+    )
 
     # 8. Validate trial performance metrics
     for trial_id in trial_ids:
         performance_metrics = get_trial_performance_metrics(trial_id, api_base_url)
-        assert (
-            len(performance_metrics) > 0
-        ), f"No performance metrics found for trial {trial_id} in scenario {scenario.value}"
+        assert len(performance_metrics) > 0, (
+            f"No performance metrics found for trial {trial_id} in "
+            f"strategy {strategy.value}, scenario {scenario.value}"
+        )
         logger.info(
             f"Found {len(performance_metrics)} performance metric(s) for trial {trial_id}"
         )
 
         # Validate metrics are in chronological order
         perf_timestamps = [m["timestamp"] for m in performance_metrics]
-        assert perf_timestamps == sorted(
-            perf_timestamps
-        ), f"Performance metrics not in chronological order for trial {trial_id} in scenario {scenario.value}"
+        assert perf_timestamps == sorted(perf_timestamps), (
+            f"Performance metrics not in chronological order for trial {trial_id} in "
+            f"strategy {strategy.value}, scenario {scenario.value}"
+        )
 
         # Get final metrics (last entry in time series)
         final_metrics = performance_metrics[-1]
@@ -159,7 +182,8 @@ def test_experiment(
             expected_value = expected["final_portfolio_value"]
             diff = abs(actual_value - expected_value)
             assert diff < 0.01, (
-                f"Portfolio value mismatch for scenario {scenario.value}, trial {trial_id}: "
+                f"Portfolio value mismatch for strategy {strategy.value}, "
+                f"scenario {scenario.value}, trial {trial_id}: "
                 f"expected {expected_value}, got {actual_value}, difference {diff}"
             )
 
@@ -168,7 +192,8 @@ def test_experiment(
             expected_roi = expected["final_roi"]
             diff = abs(actual_roi - expected_roi)
             assert diff < 0.0001, (
-                f"ROI mismatch for scenario {scenario.value}, trial {trial_id}: "
+                f"ROI mismatch for strategy {strategy.value}, "
+                f"scenario {scenario.value}, trial {trial_id}: "
                 f"expected {expected_roi}, got {actual_roi}, difference {diff}"
             )
 
@@ -177,25 +202,28 @@ def test_experiment(
             expected_profit = expected["final_net_profit"]
             diff = abs(actual_profit - expected_profit)
             assert diff < 0.01, (
-                f"Net profit mismatch for scenario {scenario.value}, trial {trial_id}: "
+                f"Net profit mismatch for strategy {strategy.value}, "
+                f"scenario {scenario.value}, trial {trial_id}: "
                 f"expected {expected_profit}, got {actual_profit}, difference {diff}"
             )
 
     # 9. Validate trial operations metrics
     for trial_id in trial_ids:
         operations_metrics = get_trial_operations_metrics(trial_id, api_base_url)
-        assert (
-            len(operations_metrics) > 0
-        ), f"No operations metrics found for trial {trial_id} in scenario {scenario.value}"
+        assert len(operations_metrics) > 0, (
+            f"No operations metrics found for trial {trial_id} in "
+            f"strategy {strategy.value}, scenario {scenario.value}"
+        )
         logger.info(
             f"Found {len(operations_metrics)} operations metric(s) for trial {trial_id}"
         )
 
         # Validate metrics are in chronological order
         ops_timestamps = [m["timestamp"] for m in operations_metrics]
-        assert ops_timestamps == sorted(
-            ops_timestamps
-        ), f"Operations metrics not in chronological order for trial {trial_id} in scenario {scenario.value}"
+        assert ops_timestamps == sorted(ops_timestamps), (
+            f"Operations metrics not in chronological order for trial {trial_id} in "
+            f"strategy {strategy.value}, scenario {scenario.value}"
+        )
 
         final_ops = operations_metrics[-1]
         logger.info(f"Final operations metrics for trial {trial_id}: {final_ops}")
@@ -205,7 +233,8 @@ def test_experiment(
             actual_orders = final_ops["total_filled_orders"]
             expected_orders = expected["total_filled_orders"]
             assert actual_orders == expected_orders, (
-                f"Order count mismatch for scenario {scenario.value}, trial {trial_id}: "
+                f"Order count mismatch for strategy {strategy.value}, "
+                f"scenario {scenario.value}, trial {trial_id}: "
                 f"expected {expected_orders}, got {actual_orders}"
             )
 
@@ -213,7 +242,8 @@ def test_experiment(
             actual_transfers = final_ops["total_completed_transfers"]
             expected_transfers = expected["total_completed_transfers"]
             assert actual_transfers == expected_transfers, (
-                f"Transfer count mismatch for scenario {scenario.value}, trial {trial_id}: "
+                f"Transfer count mismatch for strategy {strategy.value}, "
+                f"scenario {scenario.value}, trial {trial_id}: "
                 f"expected {expected_transfers}, got {actual_transfers}"
             )
 
@@ -222,7 +252,8 @@ def test_experiment(
             expected_fees = expected["total_fees_paid"]
             diff = abs(actual_fees - expected_fees)
             assert diff < 0.01, (
-                f"Fees mismatch for scenario {scenario.value}, trial {trial_id}: "
+                f"Fees mismatch for strategy {strategy.value}, "
+                f"scenario {scenario.value}, trial {trial_id}: "
                 f"expected {expected_fees}, got {actual_fees}, difference {diff}"
             )
 
@@ -242,4 +273,7 @@ def test_experiment(
             final_ops["total_fees_paid"] >= 0
         ), f"Total fees paid should be non-negative for trial {trial_id}"
 
-    logger.info(f"Test completed successfully for scenario {scenario.value}")
+    logger.info(
+        f"Test completed successfully for strategy {strategy.value}, "
+        f"scenario {scenario.value}"
+    )

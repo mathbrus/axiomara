@@ -1,16 +1,21 @@
-"""Database setup functions for market data in integration tests."""
+"""Database setup and teardown functions for market data in integration tests."""
 
 import logging
 import time
 from typing import Dict, List
 
 import pandas as pd
+from sqlalchemy import delete
 
 from deepalpharesearch.data_handlers.market_data_handler import MarketDataHandler
 from deepalpharesearch.utils import int_timestamp_to_datetime
 from shared.postgres.operations import insert_into_table
 from shared.postgres.table_types import TableType
-from shared.postgres.utils import get_database_engine, get_database_metadata
+from shared.postgres.utils import (
+    get_database_engine,
+    get_database_metadata,
+    table_factory,
+)
 from shared.types.data import MarketDataType, MarketDataStatus
 
 logger = logging.getLogger(__name__)
@@ -84,3 +89,31 @@ def insert_mock_market_data_in_db(
         handler.save_data(market_data_id=market_data_id, data=data)
 
         logger.info(f"Set up mock market data: {market_data_id}")
+
+
+def delete_mock_market_data_from_db(market_data_id: str) -> None:
+    """Delete mock market data from the database.
+
+    Removes the master table entry and drops the per-ID market data table
+    that was created during setup.
+
+    Args:
+        market_data_id: The market data ID to delete.
+
+    """
+    engine = get_database_engine()
+    metadata = get_database_metadata()
+
+    # 1. Delete the row from the master_market_data table
+    master_table = table_factory(metadata=metadata, type=TableType.MASTER_MARKET_DATA)
+    stmt = delete(master_table).where(master_table.c.id == market_data_id)
+    with engine.begin() as conn:
+        conn.execute(stmt)
+    logger.info(f"Deleted master table entry: {market_data_id}")
+
+    # 2. Drop the per-ID market data table
+    market_data_table = table_factory(
+        metadata=metadata, type=TableType.MARKET_DATA, id=market_data_id
+    )
+    market_data_table.drop(engine, checkfirst=True)
+    logger.info(f"Dropped market data table for: {market_data_id}")

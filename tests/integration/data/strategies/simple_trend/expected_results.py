@@ -1,16 +1,14 @@
-"""Hardcoded expected results per scenario.
+"""Hardcoded expected results per scenario for the SimpleTrendStrategy.
 
 """
 
-from .scenarios import TestScenario
+from tests.integration.data.scenarios import TestScenario
 
 
 def get_expected_results(scenario: TestScenario) -> dict:
     """Return expected results for the specified scenario.
 
     All values must be explicitly defined (see Key Concepts).
-    For now, values are placeholders and should be replaced with actual
-    expected results once they are determined through test runs or analysis.
 
     Args:
         scenario: The test scenario to get expected results for.
