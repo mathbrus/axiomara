@@ -3,6 +3,10 @@
 This test validates the complete flow from API request submission through
 experiment execution to result validation, involving all system components
 (API, Redis, trading engine, PostgreSQL, MinIO).
+
+Each experiment runs 2 identical trials to verify cross-trial reproducibility:
+identical parameters must produce identical results, ensuring no mutable state
+leaks between trials.
 """
 
 import logging
@@ -42,6 +46,7 @@ def test_experiment(
     """Test complete experiment flow from API submission to result validation.
 
     This test is parametrized to run for various strategies and scenarios.
+    Each experiment runs 2 identical trials to verify reproducibility.
 
     The test validates:
     1. Experiment creation and submission
@@ -49,6 +54,7 @@ def test_experiment(
     3. Benchmark metrics
     4. Trial performance metrics (portfolio value, ROI, net profit)
     5. Trial operations metrics (orders, transfers, fees)
+    6. Cross-trial reproducibility (identical trials produce identical results)
 
     Args:
         strategy: The test strategy (injected by pytest parametrize).
@@ -272,6 +278,65 @@ def test_experiment(
         assert (
             final_ops["total_fees_paid"] >= 0
         ), f"Total fees paid should be non-negative for trial {trial_id}"
+
+    # 10. Cross-trial reproducibility check: all identical trials must produce
+    # identical results. This catches bugs where mutable state leaks between trials
+    # (e.g. shared config dicts being mutated in-place).
+    if len(trial_ids) > 1:
+        reference_perf = get_trial_performance_metrics(trial_ids[0], api_base_url)[-1]
+        reference_ops = get_trial_operations_metrics(trial_ids[0], api_base_url)[-1]
+
+        for trial_id in trial_ids[1:]:
+            perf = get_trial_performance_metrics(trial_id, api_base_url)[-1]
+            ops = get_trial_operations_metrics(trial_id, api_base_url)[-1]
+
+            assert (
+                abs(perf["portfolio_value"] - reference_perf["portfolio_value"]) < 0.01
+            ), (
+                f"Cross-trial portfolio value mismatch for strategy {strategy.value}, "
+                f"scenario {scenario.value}: trial {trial_ids[0]} has "
+                f"{reference_perf['portfolio_value']}, trial {trial_id} has "
+                f"{perf['portfolio_value']}"
+            )
+            assert abs(perf["roi"] - reference_perf["roi"]) < 0.0001, (
+                f"Cross-trial ROI mismatch for strategy {strategy.value}, "
+                f"scenario {scenario.value}: trial {trial_ids[0]} has "
+                f"{reference_perf['roi']}, trial {trial_id} has {perf['roi']}"
+            )
+            assert abs(perf["net_profit"] - reference_perf["net_profit"]) < 0.01, (
+                f"Cross-trial net profit mismatch for strategy {strategy.value}, "
+                f"scenario {scenario.value}: trial {trial_ids[0]} has "
+                f"{reference_perf['net_profit']}, trial {trial_id} has "
+                f"{perf['net_profit']}"
+            )
+            assert ops["total_filled_orders"] == reference_ops["total_filled_orders"], (
+                f"Cross-trial order count mismatch for strategy {strategy.value}, "
+                f"scenario {scenario.value}: trial {trial_ids[0]} has "
+                f"{reference_ops['total_filled_orders']}, trial {trial_id} has "
+                f"{ops['total_filled_orders']}"
+            )
+            assert (
+                ops["total_completed_transfers"]
+                == reference_ops["total_completed_transfers"]
+            ), (
+                f"Cross-trial transfer count mismatch for strategy {strategy.value}, "
+                f"scenario {scenario.value}: trial {trial_ids[0]} has "
+                f"{reference_ops['total_completed_transfers']}, trial {trial_id} has "
+                f"{ops['total_completed_transfers']}"
+            )
+            assert (
+                abs(ops["total_fees_paid"] - reference_ops["total_fees_paid"]) < 0.01
+            ), (
+                f"Cross-trial fees mismatch for strategy {strategy.value}, "
+                f"scenario {scenario.value}: trial {trial_ids[0]} has "
+                f"{reference_ops['total_fees_paid']}, trial {trial_id} has "
+                f"{ops['total_fees_paid']}"
+            )
+
+        logger.info(
+            f"Cross-trial reproducibility check passed for strategy {strategy.value}, "
+            f"scenario {scenario.value}"
+        )
 
     logger.info(
         f"Test completed successfully for strategy {strategy.value}, "

@@ -18,14 +18,21 @@ def experiment_config(strategy: TestStrategy) -> dict:
     """Return the experiment configuration for the current strategy.
 
     The strategy parameter is provided by pytest parametrize.
+    The config is modified to run 2 identical trials so the test can verify
+    cross-trial reproducibility (identical parameters must produce identical results).
 
     Args:
         strategy: The test strategy (injected by pytest parametrize).
 
     Returns:
-        Dictionary containing the full experiment configuration.
+        Dictionary containing the full experiment configuration with 2 identical trials.
     """
-    return STRATEGY_REGISTRY[strategy]["config"]()
+    config = STRATEGY_REGISTRY[strategy]["config"]()
+    config["number_of_trials"] = 2
+    config["strategy_parameters"] = {
+        k: v * 2 for k, v in config["strategy_parameters"].items()
+    }
+    return config
 
 
 @pytest.fixture
