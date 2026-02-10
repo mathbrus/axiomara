@@ -9,19 +9,17 @@ In case the markdown file alread exist, evaluate it and adapt what is not releva
 
 Start with a high level software architecture documentation that covers these pieces:
 - The trading engine
-- The backend.
+- The backend API.
 - The frontend.
-Do not detail what is inside the trading engine, nor the endpoints of the API or the inner workings of the frontend.
+- The agent
+Do not detail what is inside the trading engine, the endpoints of the API, the inner workings of the frontend or the agent.
 
 Continue by explaining how the storage layers work:
 - The database
 - The object storage for strategies, experiments, data
 - Logs for trial-level infos (they get parsed by the backend to retrieve events)
 
-Explain how the code is organised:
-- trading engine
-- backend
-- frontend
-- shared code
-
 After the high-level overview, deep-dive into how the app is organised with docker and docker-compose.
+
+Finally have a section about how unit tests are setup, how they can be run locally using pre-commit hooks
+and how to use the integration tests. Leave out details, since we have a dedicated README for the integration tests. Point readers to it.

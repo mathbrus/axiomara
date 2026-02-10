@@ -1,127 +1,262 @@
-## DeepAlphaResearch.ai — Architecture Overview
+# Architecture Overview
 
-This document provides a high‑level view of the system architecture for technical readers. It focuses on the major components and how they interact, the storage layers, code organization, and how the system is composed and run with Docker and Docker Compose.
+This document provides a high-level view of the **DeepAlphaResearch.ai** system architecture. It is aimed at technical readers who need to understand the major components, how they interact, how data is stored, and how the platform is composed and run.
 
-### System at a Glance
+---
+
+## 1. High-Level Software Architecture
+
+The platform is made of four services that collaborate to run and manage trading strategy backtests.
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph Client
-    UI[Next.js Frontend]
+    UI["Frontend\n(Next.js)"]
   end
 
   subgraph Platform
-    API[FastAPI Backend]
-    TE[Trading Engine Service]
-    R[(Redis)]
-    PG[(PostgreSQL)]
-    MINIO[(MinIO Object Store)]
+    API["Backend API\n(FastAPI)"]
+    AGENT["Agent Service\n(LangGraph)"]
+    TE["Trading Engine\n(Python)"]
   end
 
-  UI <--> API
+  subgraph Infrastructure
+    PG[("PostgreSQL")]
+    MINIO[("MinIO\nObject Store")]
+    REDIS[("Redis")]
+  end
+
+  UI <-->|HTTP| API
+  API -->|HTTP| AGENT
+  API -->|pub/sub| REDIS
+  REDIS -->|pub/sub| TE
   API <--> PG
   API <--> MINIO
-  API <--> R
   TE <--> PG
-  TE <--> R
   TE <--> MINIO
+  AGENT <--> PG
+  AGENT <--> MINIO
 ```
 
----
+### 1.1 Trading Engine
 
-## High‑Level Software Architecture
+The trading engine is a Python service that processes backtesting commands. It subscribes to a Redis channel for incoming work (experiments, strategy insertions, market data downloads), executes strategy backtests across multiple trials, and persists results. It does not expose any HTTP API — it is driven entirely by Redis pub/sub messages published by the backend.
 
-### Trading engine
-The trading engine is a Python service that executes strategies, manages positions and orders, and produces trial‑level logs and events. It communicates with Redis for fast coordination, uses PostgreSQL for durable state, and interacts with MinIO to load strategies and persist trial logs. The engine exposes no public HTTP API; it is orchestrated by the backend and internal queues/state.
+### 1.2 Backend API
 
-### Backend
-The backend is a FastAPI application. It exposes REST endpoints to:
-- manage strategies, experiments, and trials
-- coordinate runs with the trading engine
-- index and serve metadata from PostgreSQL
-- store and retrieve artifacts (strategies, datasets, trial logs) from MinIO
+The backend is a FastAPI application that serves as the central orchestration layer. It exposes REST endpoints consumed by the frontend and delegates long-running work (experiments, data downloads, strategy insertions) asynchronously to the trading engine via Redis. It also reads trial logs from object storage and parses them into structured events for the frontend.
 
-It also parses trial‑level logs to reconstruct events and surface them to clients.
+### 1.3 Frontend
 
-### Frontend
-The frontend is a Next.js application. It calls the backend API to manage strategies/experiments, view trial runs, and inspect performance metrics. It does not connect directly to the trading engine or the databases.
+The frontend is a Next.js application. It provides the user interface for managing strategies, launching experiments, inspecting trial outcomes, viewing market data, and interacting with the agent. It communicates exclusively with the backend API — it never reaches the trading engine, agent, or infrastructure services directly.
 
-Note: Details of engine internals, backend endpoint specifics, and frontend inner workings are intentionally not covered here.
+### 1.4 Agent Service
+
+The agent service is a LangGraph-based application that uses large language models to generate and refine trading strategy code. The backend API calls it over HTTP. The agent validates generated code, retries on failure, and stores session logs in object storage. It connects to PostgreSQL for session state and to MinIO for log persistence.
 
 ---
 
-## Storage Layers
+## 2. Storage Layers
 
-### Database (PostgreSQL)
-Primary system of record for metadata: strategies, experiments, trials, run states, and other relational data required by the backend and engine. The DB is provisioned as a Docker service and exposes port 5432 within the compose network.
+Three storage systems support the platform. The diagram below shows which services interact with each store.
 
-### Object storage (MinIO)
-S3‑compatible object store. Used to persist:
-- strategy sources/bundles
-- experiment datasets and artifacts
-- trial‑level logs and outputs
+```mermaid
+flowchart LR
+  API["Backend API"]
+  TE["Trading Engine"]
+  AGENT["Agent Service"]
 
-The backend and trading engine access MinIO using shared bucket and directory conventions (e.g., `OBJECT_STORE_STRATEGIES_DIR`, `OBJECT_STORE_TRIAL_LOGS_DIR`).
+  subgraph Storage
+    PG[("PostgreSQL\n─────────\nStrategies\nExperiments\nTrials\nMarket Data\nAgent Sessions\nBenchmark Perf.")]
+    MINIO[("MinIO Object Store\n─────────\nStrategy code\nTrial logs\nAgent logs")]
+    LOGS["Trial Logs\n─────────\nStructured events\nparsed by Backend"]
+  end
 
-### Logs (trial‑level)
-The trading engine emits structured logs per trial. Logs are shipped to object storage so the backend can parse them to reconstruct events, statuses, and performance snapshots without tight coupling to the engine. Backend jobs periodically/optimistically parse new logs and update DB metadata.
+  API <--> PG
+  API <--> MINIO
+  API -.->|parses| LOGS
+  TE <--> PG
+  TE -->|writes| MINIO
+  MINIO -->|contains| LOGS
+  AGENT <--> PG
+  AGENT -->|writes| MINIO
+```
+
+### 2.1 Database — PostgreSQL
+
+PostgreSQL is the primary system of record. It stores relational metadata for:
+
+| Table | Purpose |
+|---|---|
+| `strategies` | Strategy names, versions, and parameter metadata |
+| `experiments` | Experiment definitions and state |
+| `trials` | Individual trial records and outcomes |
+| `agent_sessions` | Agent session state and history |
+| `master_market_data` | Market data catalog (exchange, pair, timeframe) |
+| `market_data.{id}` | Dynamic tables holding downloaded OHLCV data |
+| `benchmark_performance.{id}` | Dynamic tables for experiment benchmark results |
+
+All services that need durable state read and write through a shared data access layer (`shared/postgres/`).
+
+### 2.2 Object Storage — MinIO
+
+MinIO is an S3-compatible object store. It holds binary and text artifacts that do not fit well in a relational database:
+
+| Directory | Content |
+|---|---|
+| `strategies/{name}/{version}/` | Strategy source code (`implementation.py`) |
+| `trial_logs/trial_{id}.log` | Structured trial-level execution logs |
+| `agent_logs/agent_{session_id}.log` | Agent session logs |
+
+Both the backend and the trading engine access MinIO through shared utilities (`shared/minio/`), using a single bucket configured via environment variables.
+
+### 2.3 Logs — Trial-Level Events
+
+The trading engine emits structured logs during each trial. These logs are written to MinIO as text files. The backend later retrieves and parses them to reconstruct events, errors, and performance snapshots — without requiring tight coupling to the engine at runtime. This decoupled design allows the frontend to surface rich trial details (operations, metrics, tracebacks) by reading from the API alone.
 
 ---
 
-## Code Organization
+## 3. Docker and Docker Compose
 
-### Trading engine (`deepalpharesearch/`)
-Contains the engine core (execution, risk, positions), components to manage trials and experiments, and utilities. It also includes an entrypoint for containerized execution and a `requirements.txt` for dependency isolation.
+The entire platform is defined in a single `docker-compose.yml` at the repository root. Every service runs in a container, and all services share a Docker Compose network so they can reference each other by service name.
 
-### Backend (`api/`)
-FastAPI application with endpoints organized by domain: market data, strategies, experiments, and trials. Request/response models are colocated per domain for clarity.
+### 3.1 Service Map
 
-### Frontend (`ui/`)
-Next.js app with pages and components for managing strategies/experiments and visualizing trial outcomes.
+```mermaid
+flowchart TB
+  subgraph compose["docker-compose.yml"]
 
-### Shared code (`shared/`)
-Reusable modules for logging, PostgreSQL access, Redis operations, MinIO access, and shared types. This code is baked into both the backend and engine images to avoid duplication.
+    subgraph app["Application Services"]
+      UI["ui\nNext.js · port 3000"]
+      API["api\nFastAPI · port 8000"]
+      AGENT["agent-service\nLangGraph · port 8001"]
+      TE["trading_engine\nPython"]
+    end
+
+    subgraph infra["Infrastructure Services"]
+      PG["postgres\nPostgreSQL 16.2 · port 5432"]
+      REDIS["redis\nRedis 8.0.1 · port 6379"]
+      MINIO["minio\nMinIO · ports 9000/9001"]
+    end
+
+    subgraph test["Test Services (profiles)"]
+      UT["test_trading_engine\nprofile: test_trading_engine"]
+      IT["test_integration\nprofile: test_integration"]
+    end
+  end
+
+  UI -->|depends on| API
+  API -->|depends on| PG
+  API -->|depends on| REDIS
+  API -->|depends on| MINIO
+  API -->|depends on| AGENT
+  AGENT -->|depends on| PG
+  AGENT -->|depends on| MINIO
+  TE -->|depends on| PG
+  TE -->|depends on| REDIS
+  TE -->|depends on| MINIO
+  UT -->|depends on| PG
+  UT -->|depends on| REDIS
+  IT -->|depends on| API
+  IT -->|depends on| PG
+  IT -->|depends on| REDIS
+```
+
+### 3.2 Application Services
+
+| Service | Dockerfile | Description |
+|---|---|---|
+| `api` | `api/Dockerfile` | FastAPI app served by Uvicorn on port 8000. Copies `shared/` into the image for database, storage, and logging utilities. |
+| `agent-service` | `agent/Dockerfile` | LangGraph agent on port 8001. Receives HTTP calls from the API. Needs an `OPENAI_API_KEY` at runtime. |
+| `ui` | `ui/Dockerfile` | Multi-stage Next.js build (deps → builder → runner). Runs as a non-root user on port 3000. Configured via `NEXT_PUBLIC_API_URL`. |
+| `trading_engine` | `deepalpharesearch/Dockerfile` | Engine started via `entrypoint.sh`, which runs startup initialization then the main Redis listener loop. Copies `shared/` into the image. |
+
+### 3.3 Infrastructure Services
+
+| Service | Image | Volumes | Health Check |
+|---|---|---|---|
+| `postgres` | `postgres:16.2` | `postgres_data` (named volume) | `pg_isready -U postgres` |
+| `redis` | `redis:8.0.1` | — | `redis-cli ping` |
+| `minio` | `minio/minio` | `minio_data` (named volume) | `curl http://localhost:9000/minio/health/live` |
+
+### 3.4 Startup Order and Health Checks
+
+Services declare dependencies with health-check conditions to ensure a safe startup sequence:
+
+```mermaid
+flowchart LR
+  PG["postgres ✓ healthy"] --> API
+  REDIS["redis ✓ healthy"] --> API
+  MINIO["minio ✓ healthy"] --> API
+  AGENT["agent-service ✓ started"] --> API["api"]
+  API --> UI["ui"]
+
+  PG --> TE["trading_engine"]
+  REDIS --> TE
+  MINIO --> TE
+
+  PG --> AGENT
+  MINIO --> AGENT
+```
+
+Infrastructure services (PostgreSQL, Redis, MinIO) must pass their health checks before application services start. The frontend waits for the API, and the API waits for the agent service to be started.
+
+### 3.5 Networking and Environment Variables
+
+All services communicate over the default Compose network using service names as hostnames (e.g., `postgres`, `redis`, `minio`, `api`, `agent-service`). Environment variables are injected to configure:
+
+- **Database connectivity**: `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_HOST`, `POSTGRES_PORT`
+- **Redis**: `REDIS_HOST`, `REDIS_PORT`
+- **MinIO**: `MINIO_HOST`, `MINIO_PORT`, `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`
+- **Object store layout**: `OBJECT_STORE_BUCKET_NAME`, `OBJECT_STORE_STRATEGIES_DIR`, `OBJECT_STORE_TRIAL_LOGS_DIR`, `OBJECT_STORE_AGENT_LOGS_DIR`
+- **Inter-service URLs**: `NEXT_PUBLIC_API_URL`, `AGENT_SERVICE_URL`
+- **API keys**: `OPENAI_API_KEY` (agent service)
+
+### 3.6 Images and Build Context
+
+Each service has its own `Dockerfile`, optimized for layer caching:
+
+- **Backend and engine** use the repository root as build context so they can copy `shared/` alongside their own code.
+- **Frontend** uses a multi-stage build: install dependencies → build the Next.js app → produce a minimal runner image as a non-root user.
+- **Agent** copies selected trading engine modules it needs for code validation, keeping the image lightweight.
 
 ---
 
-## Docker and Docker Compose
+## 4. Testing
 
-### Services
-- API (`api`): Built from `api/Dockerfile`. Runs the FastAPI app via Uvicorn on port 8000.
-- Frontend (`ui`): Built from `ui/Dockerfile`. Serves the Next.js app on port 3000. Points to the API via `NEXT_PUBLIC_API_URL`.
-- Trading engine (`trading_engine`): Built from `deepalpharesearch/Dockerfile`. Runs the engine via `entrypoint.sh` and has access to Redis, PostgreSQL, and MinIO.
-- Redis (`redis`): In‑memory data store and coordination layer.
-- PostgreSQL (`postgres`): Primary relational database with a named volume for durability.
-- MinIO (`minio`): S3‑compatible object storage with a named volume and health checks.
+### 4.1 Unit Tests
 
-### Networking and environment
-All services share a Docker Compose network, enabling them to reference one another by service name (e.g., `postgres`, `redis`, `minio`, `api`). Environment variables are injected to:
-- point services at `postgres`, `redis`, and `minio`
-- configure authentication for MinIO
-- configure object store bucket and directory layout
+Unit tests live in `tests/unit/` and cover the trading engine modules (orders, positions, portfolios, signals, risk management, rebalancing, performance, and more). They run inside a Docker container that has access to PostgreSQL and Redis.
 
-### Lifecycle and health checks
-The API and engine depend on `postgres`, `redis`, and `minio` health, ensuring services come up in a safe order. Redis and MinIO have explicit health checks; PostgreSQL is checked with `pg_isready`.
+To run unit tests locally:
 
-### Images and build context
-Each service has its own Dockerfile optimized for layer caching:
-- Backend and engine copy `shared/` into the image to reuse infrastructure clients and types.
-- The frontend uses a multi‑stage build (deps → builder → runner) and runs as a non‑root user.
+```bash
+docker compose --profile test_trading_engine up --build
+```
 
----
+### 4.2 Pre-Commit Hooks
 
-## Operational Notes
+The repository uses `pre-commit` hooks to enforce code quality on every commit:
 
-- Secrets: Default credentials are development‑only. For production, supply secrets via a secure mechanism (e.g., Docker secrets or an external secret manager) and disable default admin users.
-- Observability: Ensure container logs are shipped to your centralized log system. Trial‑level logs should continue to be written to object storage for backend parsing.
-- Data durability: PostgreSQL and MinIO use named volumes. Back up volumes regularly and test restoration.
+- **Trailing whitespace** and **end-of-file** fixes
+- **YAML validation**
+- **Large file guard**
+- **Black** — Python code formatting (line length 88, Python 3.12 target)
+- **Ruff** — Fast Python linter with auto-fix
+- **Unit test run** — Automatically triggers the trading engine test suite via Docker Compose
+
+Install the hooks locally with:
+
+```bash
+pre-commit install
+```
+
+### 4.3 Integration Tests
+
+Integration tests live in `tests/integration/` and exercise the full stack end-to-end — from the API through the trading engine and back. They spin up all required services (PostgreSQL, Redis, MinIO, the API, and the trading engine) and run parametrized scenarios across multiple strategies and market conditions.
 
 ---
 
 ## Appendix: Key Env Vars (selected)
 
-- `POSTGRES_*`: DB connectivity for API and engine
-- `REDIS_HOST`, `REDIS_PORT`: Redis endpoint
-- `MINIO_*`: MinIO credentials and endpoint
-- `OBJECT_STORE_BUCKET_NAME`: shared bucket name
-- `OBJECT_STORE_STRATEGIES_DIR`, `OBJECT_STORE_TRIAL_LOGS_DIR`: directory layout in bucket
+For detailed setup instructions, configuration options, and scenario descriptions, refer to the dedicated **[Integration Tests README](../../tests/integration/README.md)**.
