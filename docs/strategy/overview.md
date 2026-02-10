@@ -161,10 +161,10 @@ Risk management runs **before** the strategy's `generate_signals()` method, ensu
 flowchart LR
     subgraph RM ["Pre-Trade Risk Management"]
         direction TB
-        OO["Open Orders\nGuardrails"] --> PNL["PnL\nGuardrails"] --> EXP["Exposure\nGuardrails"]
+        OO["Open Orders<br/>Guardrails"] --> PNL["PnL<br/>Guardrails"] --> EXP["Exposure<br/>Guardrails"]
     end
 
-    DATA["Market Data\n+ Portfolio State"] --> RM --> SIG["generate_signals()"]
+    DATA["Market Data<br/>+ Portfolio State"] --> RM --> SIG["generate_signals()"]
 
     style RM fill:#fff3e0,stroke:#e65100,stroke-width:2px
     style DATA fill:#e1f5fe,stroke:#01579b,stroke-width:2px
@@ -251,7 +251,7 @@ flowchart TD
     B --> C["target = total / num_exchanges"]
     C --> D["Compute delta per exchange"]
     D --> E{"max |delta/target| ≥ margin?"}
-    E -- Yes --> F["Transfer from highest surplus\nto highest deficit"]
+    E -- Yes --> F["Transfer from highest surplus<br/>to highest deficit"]
     F --> D
     E -- No --> G["Done"]
 
