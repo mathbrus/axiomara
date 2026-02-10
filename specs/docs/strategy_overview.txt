@@ -30,20 +30,13 @@ Then, document the strategy creation process:
 - document that the main implementation part is to define the generate_signals() method
 - document data access patterns: self.data.get_exchange_pair_combinations() and self.data.get_value_from_candle()
 - document the CandleFocus enum for specifying candle elements (OPEN, HIGH, LOW, CLOSE, VOLUME)
-- document error handling patterns for insufficient data and other exceptions
 - document all available hooks with their execution order
-- document LogKey usage patterns (STRATEGY_CUSTOM_DEBUG, STRATEGY_CUSTOM_INFO, STRATEGY_CUSTOM_WARNING)
+- document LogKey usage patterns (STRATEGY_CUSTOM_DEBUG, STRATEGY_CUSTOM_INFO, STRATEGY_CUSTOM_WARNING etc.)
 
 Include minimal but complete code examples for each major concept:
 - show parameter validation patterns with actual Pydantic decorators
 - demonstrate error handling patterns with try-catch examples
 - include signal generation examples with proper position sizing
-
-Document performance considerations and best practices:
-- document performance considerations for signal generation
-- include best practices for data access patterns
-- specify memory usage patterns and optimization tips
-- document common anti-patterns to avoid
 
 Create a comprehensive API reference for BaseStrategy methods.
 
