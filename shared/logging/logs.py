@@ -86,6 +86,9 @@ class LogKey(Enum):
     RISK_MANAGER_EXPOSURE_GUARDRAIL_ORDERS_GENERATED = (
         "RISK_MANAGER_EXPOSURE_GUARDRAIL_ORDERS_GENERATED"
     )
+    STRATEGY_INITIAL_ALLOCATION_ORDER_GENERATED = (
+        "STRATEGY_INITIAL_ALLOCATION_ORDER_GENERATED"
+    )
     REBALANCER_NEW_TRANSFER = "REBALANCER_NEW_TRANSFER"
     TRIAL_PERFORMANCE_METRICS = "TRIAL_PERFORMANCE_METRICS"
     TRIAL_OPERATIONS_METRICS = "TRIAL_OPERATIONS_METRICS"
@@ -279,8 +282,9 @@ LOG_MESSAGES = {
     },
     LogKey.TRADING_MANAGER_ORDER_SUBMITTED: {
         "level": logging.INFO,
-        "message": "{type} {side} order with qty of {qty} and price of {price} "
-        "submitted for {pair} on {exchange} at timestamp {timestamp}. ID : {id}",
+        "message": "Submitted {type} {side} order with qty of {qty} "
+        "and price of {price} for {pair} on {exchange} "
+        "at timestamp {timestamp}. ID : {id}",
     },
     LogKey.TRADING_MANAGER_TRANSFER_SUBMITTED: {
         "level": logging.INFO,
@@ -324,6 +328,13 @@ LOG_MESSAGES = {
         "message": "Generated {number_exposure_guardrails_orders} "
         "exposure guardrail orders "
         "to compensate for {asset} exposure of {exposure} %.",
+    },
+    LogKey.STRATEGY_INITIAL_ALLOCATION_ORDER_GENERATED: {
+        "level": logging.INFO,
+        "message": "Generated initial allocation order: allocating "
+        "{allocation_percentage} % of {portfolio_balance} "
+        "{portfolio_currency} to {asset} on {exchange} "
+        "(qty: {qty}, price: {price}).",
     },
     LogKey.REBALANCER_NEW_TRANSFER: {
         "level": logging.INFO,
