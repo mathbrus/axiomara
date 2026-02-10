@@ -1,3 +1,4 @@
+import copy
 import logging
 
 from deepalpharesearch.components.data_download import DataDownload
@@ -371,11 +372,16 @@ class Experiment:
             A tuple of (status, traceback_message)
 
         """
+        # Deep copy the config so each trial gets an independent snapshot.
+        exp_config = copy.deepcopy(self.experiment_config)
+
         with Trial(
-            experiment_config=self.experiment_config,
+            experiment_config=exp_config,
             experiment_id=self.experiment_id,
             trial_id=trial_id,
             trial_parameters=params,
+            # Note: self.data is shared by reference across trials.
+            # It has to stay read-only during trial execution.
             data=self.data,
         ) as trial:
             trial_status, traceback_message = trial.run()

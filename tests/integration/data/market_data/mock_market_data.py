@@ -1,10 +1,9 @@
 """Hardcoded mock market data per scenario.
-
 """
 
 import pandas as pd
 
-from .scenarios import TestScenario
+from tests.integration.data.scenarios import TestScenario
 
 
 def get_mock_market_data(
@@ -39,7 +38,7 @@ def _get_uptrend_data() -> pd.DataFrame:
     """
     # Starting timestamp: 1704067200000 (2024-01-01T00:00:00Z)
     # Interval: 1m = 60000 ms
-    # All 20 candles explicitly defined
+    # All 21 candles explicitly defined
     data = {
         "timestamp": [
             1704067200000,
@@ -62,6 +61,7 @@ def _get_uptrend_data() -> pd.DataFrame:
             1704068220000,
             1704068280000,
             1704068340000,
+            1704068400000,
         ],
         "open": [
             100.0,
@@ -84,6 +84,7 @@ def _get_uptrend_data() -> pd.DataFrame:
             101.7058460120673,
             101.8062530130794,
             101.9066605140925,
+            102.0070685151066,
         ],
         "high": [
             100.11,
@@ -106,6 +107,7 @@ def _get_uptrend_data() -> pd.DataFrame:
             101.8133099130794,
             101.9135111140925,
             102.0137124151066,
+            102.1190755836217,
         ],
         "low": [
             99.99,
@@ -128,6 +130,7 @@ def _get_uptrend_data() -> pd.DataFrame:
             101.6916088120672,
             101.7917099130793,
             101.8918111140924,
+            101.9970685151066,
         ],
         "close": [
             100.1,
@@ -150,8 +153,10 @@ def _get_uptrend_data() -> pd.DataFrame:
             101.8062530130794,
             101.9066605140925,
             102.0070685151066,
+            102.1090755836217,
         ],
         "volume": [
+            1000.0,
             1000.0,
             1000.0,
             1000.0,
@@ -205,6 +210,7 @@ def _get_downtrend_data() -> pd.DataFrame:
             1704068220000,
             1704068280000,
             1704068340000,
+            1704068400000,
         ],
         "open": [
             100.0,
@@ -227,6 +233,7 @@ def _get_downtrend_data() -> pd.DataFrame:
             98.3136045001999,
             98.2153056001999,
             98.1171068001999,
+            98.0190082001999,
         ],
         "high": [
             100.01,
@@ -249,6 +256,7 @@ def _get_downtrend_data() -> pd.DataFrame:
             98.3236045001999,
             98.2253056001999,
             98.1271068001999,
+            98.0290082001999,
         ],
         "low": [
             99.89,
@@ -271,6 +279,7 @@ def _get_downtrend_data() -> pd.DataFrame:
             98.2053056001999,
             98.1071068001999,
             98.0090082001999,
+            97.9109891919997,
         ],
         "close": [
             99.9,
@@ -293,8 +302,10 @@ def _get_downtrend_data() -> pd.DataFrame:
             98.2153056001999,
             98.1171068001999,
             98.0190082001999,
+            97.9209891919997,
         ],
         "volume": [
+            1000.0,
             1000.0,
             1000.0,
             1000.0,
@@ -323,7 +334,7 @@ def _get_downtrend_data() -> pd.DataFrame:
 def _get_flat_trend_data() -> pd.DataFrame:
     """Return flat trend data with all values explicitly defined.
 
-    Pattern: Price oscillates slightly around 100.0 (±0.05%)
+    Pattern: Price oscillates slightly around 100.0 (+-0.05%)
     Starting price: 100.0
     """
     data = {
@@ -348,6 +359,7 @@ def _get_flat_trend_data() -> pd.DataFrame:
             1704068220000,
             1704068280000,
             1704068340000,
+            1704068400000,
         ],
         "open": [
             100.0,
@@ -369,6 +381,7 @@ def _get_flat_trend_data() -> pd.DataFrame:
             99.99,
             100.05,
             99.95,
+            100.0,
             100.0,
         ],
         "high": [
@@ -392,6 +405,7 @@ def _get_flat_trend_data() -> pd.DataFrame:
             100.06,
             99.97,
             100.01,
+            100.04,
         ],
         "low": [
             99.94,
@@ -413,6 +427,7 @@ def _get_flat_trend_data() -> pd.DataFrame:
             99.98,
             100.04,
             99.94,
+            99.99,
             99.99,
         ],
         "close": [
@@ -436,8 +451,10 @@ def _get_flat_trend_data() -> pd.DataFrame:
             99.95,
             100.0,
             100.0,
+            100.03,
         ],
         "volume": [
+            1000.0,
             1000.0,
             1000.0,
             1000.0,
@@ -491,6 +508,7 @@ def _get_noisy_trend_data() -> pd.DataFrame:
             1704068220000,
             1704068280000,
             1704068340000,
+            1704068400000,
         ],
         "open": [
             100.0,
@@ -513,6 +531,7 @@ def _get_noisy_trend_data() -> pd.DataFrame:
             111.2,
             90.8,
             112.5,
+            90.0,
         ],
         "high": [
             102.6,
@@ -535,6 +554,7 @@ def _get_noisy_trend_data() -> pd.DataFrame:
             111.3,
             90.9,
             112.6,
+            90.1,
         ],
         "low": [
             99.4,
@@ -557,6 +577,7 @@ def _get_noisy_trend_data() -> pd.DataFrame:
             111.1,
             90.7,
             112.4,
+            89.9,
         ],
         "close": [
             102.5,
@@ -579,8 +600,10 @@ def _get_noisy_trend_data() -> pd.DataFrame:
             90.8,
             112.5,
             90.0,
+            113.8,
         ],
         "volume": [
+            1000.0,
             1000.0,
             1000.0,
             1000.0,

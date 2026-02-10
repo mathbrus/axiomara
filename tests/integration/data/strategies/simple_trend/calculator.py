@@ -10,7 +10,7 @@ This script simulates:
 
 def calculate_trades():
     """Calculate trade-by-trade breakdown for the given scenario."""
-    # Prices array from mock_market_data.py
+    # Prices array from mock_market_data.py (noisy_trend close prices, 21 candles)
     prices = [
         102.5,
         98.2,
@@ -32,6 +32,7 @@ def calculate_trades():
         90.8,
         112.5,
         90.0,
+        113.8,
     ]
 
     # Initial state
@@ -73,9 +74,9 @@ def calculate_trades():
     print(f"  Total Fees Paid: {total_fees_paid:.10f} USD")
     print()
 
-    # Subsequent trades: every 2 units of time starting at index 2, then 4, 6, 8, 10, 12, 14, 16, 18, 19
-    # Trade indices: 2 (already done), then 4, 6, 8, 10, 12, 14, 16, 18, 19
-    trade_indices = [2, 4, 6, 8, 10, 12, 14, 16, 18, 19]
+    # Subsequent trades: every 2 units of time starting at index 2, then 4, 6, ..., 20
+    # Trade indices: 2 (already done), then 4, 6, 8, 10, 12, 14, 16, 18, 20
+    trade_indices = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20]
 
     for price_idx in trade_indices:
         price = prices[price_idx]

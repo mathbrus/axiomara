@@ -86,6 +86,9 @@ class LogKey(Enum):
     RISK_MANAGER_EXPOSURE_GUARDRAIL_ORDERS_GENERATED = (
         "RISK_MANAGER_EXPOSURE_GUARDRAIL_ORDERS_GENERATED"
     )
+    STRATEGY_INITIAL_ALLOCATION_ORDER_GENERATED = (
+        "STRATEGY_INITIAL_ALLOCATION_ORDER_GENERATED"
+    )
     REBALANCER_NEW_TRANSFER = "REBALANCER_NEW_TRANSFER"
     TRIAL_PERFORMANCE_METRICS = "TRIAL_PERFORMANCE_METRICS"
     TRIAL_OPERATIONS_METRICS = "TRIAL_OPERATIONS_METRICS"
@@ -95,16 +98,16 @@ class LogKey(Enum):
 
 LOG_MESSAGES = {
     LogKey.EXPERIMENT_DATA_DOWNLOAD: {
-        "level": logging.INFO,
+        "level": logging.DEBUG,
         "message": "Downloading data required for the experiment {experiment_id}.",
     },
     LogKey.EXPERIMENT_BENCHMARK_DATA_DOWNLOAD: {
-        "level": logging.INFO,
+        "level": logging.DEBUG,
         "message": "Downloading benchmark data required for "
         "the experiment {experiment_id}.",
     },
     LogKey.EXPERIMENT_START: {
-        "level": logging.INFO,
+        "level": logging.DEBUG,
         "message": "Starting experiment {experiment_id}.",
     },
     LogKey.EXPERIMENT_SPAWN_TRIAL: {
@@ -112,7 +115,7 @@ LOG_MESSAGES = {
         "message": "Spawning trial {trial_id} with parameters {params}.",
     },
     LogKey.EXPERIMENT_COMPLETE: {
-        "level": logging.INFO,
+        "level": logging.DEBUG,
         "message": "Experiment {experiment_id} completed.",
     },
     LogKey.EXPERIMENT_ERROR: {
@@ -142,7 +145,7 @@ LOG_MESSAGES = {
         "missing or failed.",
     },
     LogKey.TRIAL_START: {
-        "level": logging.INFO,
+        "level": logging.DEBUG,
         "message": "Starting trial {trial_id}.",
     },
     LogKey.TRIAL_START_CYCLE: {
@@ -155,7 +158,7 @@ LOG_MESSAGES = {
         "message": "Reached the end of the market data, stopping trial.",
     },
     LogKey.TRIAL_COMPLETE: {
-        "level": logging.INFO,
+        "level": logging.DEBUG,
         "message": "Trial {trial_id} completed.",
     },
     LogKey.TRIAL_ERROR: {
@@ -163,21 +166,21 @@ LOG_MESSAGES = {
         "message": "Trial {trial_id} failed with error {error}.",
     },
     LogKey.DATA_DOWNLOAD_START: {
-        "level": logging.INFO,
+        "level": logging.DEBUG,
         "message": "Downloading data for pair {pair} on exchange "
         "{exchange} since {since} until {until} with "
         "candle interval {candle_interval}.",
     },
     LogKey.DATA_DOWNLOAD_REUSE: {
-        "level": logging.INFO,
+        "level": logging.DEBUG,
         "message": "A compatible market data object already exists, reusing it.",
     },
     LogKey.DATA_DOWNLOAD_CREATE_NEW: {
-        "level": logging.INFO,
+        "level": logging.DEBUG,
         "message": "No compatible market data object found, creating a new one.",
     },
     LogKey.DATA_DOWNLOAD_COMPLETE: {
-        "level": logging.INFO,
+        "level": logging.DEBUG,
         "message": "Market data object {market_data_id} downloaded and persisted.",
     },
     LogKey.DATA_DOWNLOAD_FAILED_INCONSISTENT: {
@@ -254,7 +257,7 @@ LOG_MESSAGES = {
         "{strategy_name}: {error}.",
     },
     LogKey.STRATEGY_CYCLE_EXECUTION_TIME: {
-        "level": logging.INFO,
+        "level": logging.DEBUG,
         "message": "Cycle execution time: {execution_time} seconds.",
     },
     LogKey.STRATEGY_CUSTOM_DEBUG: {
@@ -274,16 +277,17 @@ LOG_MESSAGES = {
         "message": "{message}",
     },
     LogKey.TRADING_MANAGER_ORDER_CANCELED: {
-        "level": logging.DEBUG,
+        "level": logging.INFO,
         "message": "Order for {pair} on {exchange} canceled.",
     },
     LogKey.TRADING_MANAGER_ORDER_SUBMITTED: {
-        "level": logging.DEBUG,
-        "message": "{type} {side} order with qty of {qty} and price of {price} "
-        "submitted for {pair} on {exchange} at timestamp {timestamp}. ID : {id}",
+        "level": logging.INFO,
+        "message": "Submitted {type} {side} order with qty of {qty} "
+        "and price of {price} for {pair} on {exchange} "
+        "at timestamp {timestamp}. ID : {id}",
     },
     LogKey.TRADING_MANAGER_TRANSFER_SUBMITTED: {
-        "level": logging.DEBUG,
+        "level": logging.INFO,
         "message": "Transfer of {qty} {asset} from {from_exchange} to "
         "{to_exchange} submitted at timestamp {timestamp}.",
     },
@@ -294,12 +298,12 @@ LOG_MESSAGES = {
         "it in the orderbook.",
     },
     LogKey.TRADING_MANAGER_ORDER_FILLED: {
-        "level": logging.DEBUG,
+        "level": logging.INFO,
         "message": "Order {id} filled at price {filled_price} "
         "with slippage {slippage} and fee {fee} at timestamp {timestamp}.",
     },
     LogKey.TRADING_MANAGER_ORDER_INSUFFICIENT_FUNDS: {
-        "level": logging.DEBUG,
+        "level": logging.WARNING,
         "message": "{order_side} order failed : Available balance of "
         "{available_balance} {asset} is smaller than required amount of "
         "{required_amount}.",
@@ -309,7 +313,7 @@ LOG_MESSAGES = {
         "message": "Transfer {id} completed.",
     },
     LogKey.TRADING_MANAGER_TRANSFER_INSUFFICIENT_FUNDS: {
-        "level": logging.DEBUG,
+        "level": logging.WARNING,
         "message": "Transfer failed : Available balance of "
         "{available_balance} {asset} from {from_exchange} is smaller "
         "than required amount of {required_amount}.",
@@ -325,17 +329,24 @@ LOG_MESSAGES = {
         "exposure guardrail orders "
         "to compensate for {asset} exposure of {exposure} %.",
     },
+    LogKey.STRATEGY_INITIAL_ALLOCATION_ORDER_GENERATED: {
+        "level": logging.INFO,
+        "message": "Generated initial allocation order: allocating "
+        "{allocation_percentage} % of {portfolio_balance} "
+        "{portfolio_currency} to {asset} on {exchange} "
+        "(qty: {qty}, price: {price}).",
+    },
     LogKey.REBALANCER_NEW_TRANSFER: {
-        "level": logging.DEBUG,
+        "level": logging.INFO,
         "message": "New rebalancing transfer : {qty} {asset} "
         "from {from_exchange} to {to_exchange}.",
     },
     LogKey.TRIAL_PERFORMANCE_METRICS: {
-        "level": logging.INFO,
+        "level": logging.DEBUG,
         "message": "{timestamp};{portfolio_value};{roi};{net_profit}",
     },
     LogKey.TRIAL_OPERATIONS_METRICS: {
-        "level": logging.INFO,
+        "level": logging.DEBUG,
         "message": "{timestamp};{total_filled_orders};"
         "{total_completed_transfers};"
         "{total_fees_paid}",

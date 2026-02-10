@@ -292,6 +292,20 @@ class BaseStrategy(ABC):
                 )
                 initial_assets_allocation_orders.append(order)
 
+                self.logger.log(
+                    LogKey.STRATEGY_INITIAL_ALLOCATION_ORDER_GENERATED,
+                    allocation_percentage=self.parameters.initial_allocation_percentages[
+                        i
+                    ]
+                    * 100,
+                    portfolio_balance=portfolio_balances[exchange],
+                    portfolio_currency=self.trading_manager.portfolio.portfolio_currency,
+                    asset=asset,
+                    exchange=exchange,
+                    qty=qty,
+                    price=self.risk_manager._current_market_prices[asset],
+                )
+
         self.trading_manager.add_orders(initial_assets_allocation_orders)
         data = self.data if self.running_mode == RunningMode.BACKTESTING else None
         self.trading_manager.submit_all_pending_orders(data)

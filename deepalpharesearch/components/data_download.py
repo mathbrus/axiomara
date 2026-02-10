@@ -329,7 +329,7 @@ class DataDownload:
         """
         start_ts = iso8601_to_unix(self.since)
         end_ts = iso8601_to_unix(self.until)
-        return round((end_ts - start_ts) / self.candle_interval_ts)
+        return round((end_ts - start_ts) / self.candle_interval_ts) + 1
 
     def _get_market_data_metadata(self, pdf: pd.DataFrame) -> dict:
         """Get metadata for the market data.
