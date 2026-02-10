@@ -1,53 +1,95 @@
-## 1. Trading Module Overview
+# Trading Module Overview
 
-This document provides a concise, high-signal overview of the trading module. It explains how core pieces fit together, the typical lifecycle of orders and positions, and how logs are structured so they can be consumed from persisted trial runs.
+The trading module is the execution backbone of the DeepAlphaResearch platform. It turns research ideas into simulated trades by orchestrating a pipeline of strategies, signals, risk management, and portfolio accounting -- all within the reproducible context of a trial. Eight core components, organised into decision, execution, and state layers, collaborate through each backtesting cycle: strategies emit signals, the trading manager converts them into risk-validated orders, and the portfolio records every fill and transfer. Every event along the way is persisted as a structured log entry, making it possible to reconstruct and analyse any trial after the fact. This document explains how these components fit together, walks through the order and transfer lifecycles, and catalogues every log key available for post-run inspection.
 
-The audience is technical: strategy researchers, engineers, and system operators. When in doubt, diagrams come first.
+---
 
-## 2. Core Concepts and Responsibilities
+## 1. Core Components
 
-### 2.1 Strategy
-- **Purpose**: Encapsulates research logic that generates trading intents.
-- **Inputs**: Market data, portfolio state, risk signals, configuration/parameters.
-- **Outputs**: Signals with desired exposures or discrete order intents.
-- **Notes**: Pure decision layer; should avoid broker/exchange coupling.
+The trading framework is organised into eight components that work together to turn research ideas into executable trades. They are grouped into three logical layers.
 
-### 2.2 Signal
-- **Purpose**: A structured recommendation emitted by a strategy.
-- **Examples**: Target weights per asset, buy/sell entry/exit, confidence scores, sizing hints.
-- **Downstream**: Consumed by the Trading Manager and Risk Manager to derive executable operations.
+```mermaid
+block-beta
+  columns 3
 
-### 2.3 Trial
-- **Purpose**: A reproducible execution context bundling configuration, data sources, strategy parameters, and results.
-- **Lifecycle**: Initialized → run (backtest/sim/paper/live) → persist artifacts (logs, performance, orders) → archived/queryable.
-- **Observability**: Primary unit for retrieving persisted logs and performance data.
+  block:decision["Decision Layer"]:3
+    STRAT["Strategy"]
+    SIG["Signal"]
+  end
 
-### 2.4 Trading Manager
+  block:execution["Execution Layer"]:3
+    TM["Trading Manager"]
+    RISK["Risk Manager"]
+    RB["Rebalancer"]
+  end
+
+  block:state["State Layer"]:3
+    OB["Operation Books\n(Order Book + Transfer Book)"]
+    PF["Portfolio"]
+    TRIAL["Trial"]
+  end
+
+  style decision fill:#e8f4fd,stroke:#4a90d9
+  style execution fill:#fdf2e8,stroke:#d99a4a
+  style state fill:#e8fde8,stroke:#4ad94a
+```
+
+### 1.1 Strategy
+
+- **Purpose**: Encapsulates research logic that generates trading signals.
+- **Inputs**: Market data (OHLCV candles), portfolio state, risk manager state, configuration parameters.
+- **Outputs**: A list of `Signal` objects representing desired trades.
+- **Note**: Pure decision layer. Strategies extend `BaseStrategy` and implement the `generate_signals()` method. Optional hooks (`on_preprocess_data`, `on_update_pnl`, `on_log_cycle`, etc.) allow customising behaviour at each cycle step.
+
+### 1.2 Signal
+
+- **Purpose**: A structured trade recommendation emitted by a strategy.
+- **Fields**: `pair` (e.g. BTC/USD), `side` (BUY/SELL), `qty`, `exchange`, `price` (optional), `order_type` (MARKET/LIMIT), `order_time_in_force` (GTC/day).
+- **Downstream**: Each signal is converted into an `Order` via `signal.to_order()` and then validated by the Risk Manager.
+
+### 1.3 Trial
+
+- **Purpose**: A reproducible execution context that bundles configuration, data, strategy parameters, and results.
+- **Lifecycle**: Initialised -> run (backtesting cycles) -> persist artefacts (logs, performance, operations) -> queryable.
+- **Observability**: The primary unit for retrieving persisted logs and performance data.
+
+### 1.4 Trading Manager
+
 - **Purpose**: Orchestrates the translation of signals into executable orders and portfolio changes.
 - **Responsibilities**:
-  - Route signals through Risk Manager.
-  - Maintain and reconcile Operation Books.
-  - Coordinate Rebalancer to achieve target exposures.
-  - Apply fills to the Portfolio and produce consistent state transitions.
+  - Maintain two operation books: an **order book** and a **transfer book**.
+  - Submit pending orders and transfers for execution.
+  - Simulate execution (price, slippage, fees) in backtesting mode.
+  - Apply fills and completed transfers to the Portfolio.
 
-### 2.5 Risk Manager
-- **Purpose**: Enforces pre-trade and post-trade constraints.
-- **Checks**: Leverage, max position/sector limits, concentration, liquidity, order throttles, kill-switches.
-- **Outcomes**: Approve, amend (resize/clip), or reject operations.
+### 1.5 Risk Manager
 
-### 2.6 Operation Books
-- **Order Book**: Tracks the lifecycle of orders from intent → placed → partially filled → filled/canceled/rejected.
-- **Transfer Book**: Tracks internal accounting transfers (cash moves, fees, funding, realized P&L allocations) that are not exchange orders but affect portfolio state.
+- **Purpose**: Enforces risk constraints and generates guardrail orders when limits are breached.
+- **Configurable limits**: `max_single_exposure`, `max_open_orders`, `individual_take_profit`, `individual_stop_loss`.
+- **Actions**: Validate candidate orders (approve or discard), generate P&L guardrail orders (stop-loss / take-profit), generate exposure guardrail orders, and flag stale open orders for cancellation.
 
-### 2.7 Portfolio
-- **Purpose**: Single source of truth for positions, cash, valuations, exposures, and P&L.
-- **Updates**: Only via approved, recorded operations (fills/transfers). Deterministic evolution across a trial.
+### 1.6 Operation Books
 
-### 2.8 Rebalancer
-- **Purpose**: Converts target exposures (from signals) into concrete order sets, accounting for current positions, liquidity, and constraints.
-- **Strategies**: Proportional scaling, threshold-based updates, TWAP/VWAP style slicing.
+A single `OperationBook` class is used twice by the Trading Manager:
 
-## 3. High-Level Architecture
+- **Order Book**: Tracks orders from intent through execution (pending -> submitted -> filled / canceled).
+- **Transfer Book**: Tracks internal transfers of the portfolio currency between exchanges for rebalancing.
+
+### 1.7 Portfolio
+
+- **Purpose**: Single source of truth for positions, balances, and P&L.
+- **Updates**: Only via recorded operations (fills and completed transfers). Deterministic evolution within a trial.
+- **Queries**: Balances by asset/exchange, total portfolio value, per-asset exposures, open and closed positions.
+
+### 1.8 Rebalancer
+
+- **Purpose**: Generates transfers to keep the portfolio currency balanced across exchanges.
+- **Strategies**: `UNIFORM` (equalise balances across configured exchanges) or `NONE` (no rebalancing).
+- **Configuration**: Target exchanges, target assets, rebalancing strategy, margin threshold.
+
+---
+
+## 2. High-Level Architecture
 
 ```mermaid
 flowchart LR
@@ -55,15 +97,16 @@ flowchart LR
   STRAT --> SIG[Signal]
   SIG --> TM[Trading Manager]
   TM --> RISK[Risk Manager]
-  RISK -->|approve/amend/reject| TM
+  RISK -->|validate / guardrail| TM
   TM --> RB[Rebalancer]
-  RB --> OB[Order Book]
+  RB -->|transfers| TB[Transfer Book]
+  TM --> OB[Order Book]
   OB --> EX[Execution Venue]
-  EX --> OB
+  EX -->|fills| OB
   OB --> PF[Portfolio]
-  TM --> TB[Transfer Book]
   TB --> PF
-  PF --> METRICS[Performance & Metrics]
+  PF --> PERF[Performance Metrics]
+
   subgraph Trial
     STRAT
     SIG
@@ -73,15 +116,46 @@ flowchart LR
     OB
     TB
     PF
-    METRICS
+    PERF
   end
 ```
 
 Key flows:
-- Market data drives strategies → signals.
-- Signals pass risk checks; approved intents become orders via rebalancing.
-- Fills update the portfolio; non-trade adjustments go through the transfer book.
-- All events are logged under the active trial.
+
+- **Market data drives strategies** which emit signals.
+- **Signals become orders** after risk validation; the Trading Manager places them.
+- **Fills update the portfolio**; non-trade adjustments (rebalancing) flow through the Transfer Book.
+- **All events are logged** under the active trial for later retrieval.
+
+---
+
+## 3. Strategy Cycle
+
+Every backtesting (or live) cycle executes the following steps inside `BaseStrategy.run_cycle()`. This is the core orchestration loop.
+
+```mermaid
+flowchart TD
+  START([Cycle Start]) --> UD[Update Data\n& Risk Manager State]
+  UD --> ALLOC{First\ncycle?}
+  ALLOC -->|Yes| IA[Apply Initial\nAssets Allocation]
+  ALLOC -->|No| REBAL
+  IA --> REBAL[Update & Apply\nRebalancing Transfers]
+  REBAL --> OO[Update Open Orders\n& Cancel Stale]
+  OO --> PNL[Update P&L\n& Apply Guardrails]
+  PNL --> EXP[Update Exposures\n& Apply Guardrails]
+  EXP --> GS[Generate Signals\n — user-defined —]
+  GS --> GO[Generate Orders\nfrom Signals]
+  GO --> VO[Validate Orders\nvia Risk Manager]
+  VO --> SO[Submit Orders\nvia Trading Manager]
+  SO --> LOG[Log Cycle &\nCleanup]
+  LOG --> END([Cycle End])
+
+  style GS fill:#fff3cd,stroke:#d4a017
+```
+
+Each step is a pair of **update** (compute) and **apply** (submit to Trading Manager) phases. The highlighted step, *Generate Signals*, is the only one that must be implemented by the strategy author; all other steps are handled by the framework.
+
+---
 
 ## 4. Order Lifecycle
 
@@ -90,154 +164,214 @@ sequenceDiagram
   participant S as Strategy
   participant TM as Trading Manager
   participant R as Risk Manager
-  participant RB as Rebalancer
   participant OB as Order Book
   participant EX as Execution Venue
   participant PF as Portfolio
 
-  S->>TM: Emit Signal (targets/intents)
-  TM->>R: Pre-trade checks (limits, exposure, liquidity)
-  R-->>TM: Decision (approve/amend/reject)
-  alt Approved or Amended
-    TM->>RB: Build order set to reach targets
-    RB-->>TM: Proposed orders
-    TM->>OB: Record and place orders
-    OB->>EX: Submit orders
-    EX-->>OB: Fills/acks/rejects
-    OB->>PF: Apply fills to positions and cash
-    PF-->>TM: Updated portfolio snapshot
-  else Rejected
-    TM-->>S: Rejection reason (optional feedback)
+  S->>TM: Emit Signals
+  TM->>TM: Convert Signals to Orders
+  TM->>R: validate_orders(candidates)
+  R-->>TM: Approved orders
+  TM->>OB: Add pending orders
+  TM->>OB: Submit (PENDING → SUBMITTED)
+  OB->>EX: Submit orders
+  alt Sufficient Funds
+    EX-->>OB: Fill (SUBMITTED → FILLED)
+    OB->>PF: Apply fill to positions & cash
+  else Insufficient Funds
+    EX-->>OB: Cancel (SUBMITTED → CANCELED)
+    Note over OB: Logged as insufficient funds
   end
 ```
 
-States tracked in the Order Book:
-- created → placed → acknowledged → partially_filled → filled | canceled | rejected
+### 4.1 Operation Status Transitions
 
-## 5. Portfolio State Model
+All trading operations (orders and transfers) follow the same state machine:
 
 ```mermaid
 stateDiagram-v2
-  [*] --> Clean
-  Clean --> Active: first fill or transfer
-  Active --> Active: subsequent fills/transfers
-  Active --> Flat: all positions closed
-  Flat --> Active: new fills/transfers
+  [*] --> PENDING: created
+  PENDING --> SUBMITTED: submit()
+  SUBMITTED --> FILLED: mark_as_completed()
+  SUBMITTED --> CANCELED: cancel()
+  PENDING --> CANCELED: cancel()
 ```
 
-Portfolio invariants:
-- Positions and cash are only mutated by recorded operations (fills, transfers, fees).
-- Snapshots are time-ordered and reproducible within a trial.
+- **PENDING** — Operation created, not yet sent for execution.
+- **SUBMITTED** — Sent to the execution venue (or simulation engine).
+- **FILLED** — Successfully executed; portfolio updated.
+- **CANCELED** — Cancelled before completion (e.g. insufficient funds, stale order, risk breach).
 
-## 6. Risk Management Layers
+---
 
-- **Pre-trade**: incoming signals/intents gated by risk limits before any order placement.
-- **In-trade**: dynamic throttling, cancel/replace on adverse moves, venue risk feedback.
-- **Post-trade**: exposure verification, concentration and VaR budget conformity, kill-switch criteria.
+## 5. Risk Management
 
-Typical checks:
-- Notional caps by asset/sector/portfolio
-- Max order size and participation rate
-- Leverage and margin thresholds
-- Illiquidity and volatility guards
+The Risk Manager enforces four configurable limits and intervenes at multiple points during the strategy cycle.
 
-## 7. Rebalancing Strategies
+```mermaid
+flowchart LR
+  subgraph Limits
+    MSE[Max Single Exposure]
+    MOO[Max Open Orders]
+    TP[Take Profit %]
+    SL[Stop Loss %]
+  end
 
-- **Direct target sizing**: Immediate orders to reach exact target weights.
-- **Threshold rebalancing**: Only act when deviation exceeds bands.
-- **Time-slicing (TWAP/VWAP)**: Spread execution to reduce market impact.
-- **Liquidity-aware scaling**: Clip sizes by volume/ADV and risk results.
+  subgraph Interventions
+    VO[Validate Orders\n— approve or discard]
+    PG[P&L Guardrails\n— stop-loss & take-profit orders]
+    EG[Exposure Guardrails\n— reduce over-exposed positions]
+    OC[Open Order Review\n— cancel stale orders]
+  end
 
-## 8. Operation Books
+  MSE --> VO
+  MSE --> EG
+  MOO --> VO
+  MOO --> OC
+  TP --> PG
+  SL --> PG
+```
 
-### 8.1 Order Book
-- Records order intents, routing details, venue responses, and fills.
+| Limit | Description | Intervention |
+|---|---|---|
+| `max_single_exposure` | Maximum portfolio fraction for any single asset | Validates new orders; generates sell orders to reduce over-exposed positions |
+| `max_open_orders` | Maximum number of concurrently open orders | Validates new orders; flags excess open orders for cancellation |
+| `individual_take_profit` | Unrealised P&L threshold (%) to lock in gains | Generates a sell order when a position exceeds the threshold |
+| `individual_stop_loss` | Unrealised P&L threshold (%) to cut losses | Generates a sell order when a position breaches the threshold |
+
+---
+
+## 6. Rebalancing
+
+The Rebalancer distributes the portfolio currency across exchanges so that the strategy has liquidity where it needs it.
+
+```mermaid
+flowchart TD
+  RB[Rebalancer] -->|check balances| PF[Portfolio]
+  PF -->|current balances per exchange| RB
+  RB --> D{Strategy?}
+  D -->|UNIFORM| UNI[Equalise balances\nacross exchanges]
+  D -->|NONE| SKIP[No transfers]
+  UNI -->|List of Transfers| TM[Trading Manager]
+  TM --> TB[Transfer Book]
+
+  style SKIP fill:#f0f0f0,stroke:#999
+```
+
+| Strategy | Behaviour |
+|---|---|
+| `UNIFORM` | Compute the average balance across configured exchanges; generate transfers from above-average to below-average exchanges. A margin threshold prevents unnecessary small transfers. |
+| `NONE` | Rebalancing is disabled. |
+
+---
+
+## 7. Operation Books
+
+### 7.1 Order Book
+
+- Records every order from intent to final state.
+- Buckets: `pending_operations`, `submitted_operations`, `filled_operations`, `canceled_operations`.
 - Enables full reconstruction of trading activity for a trial.
 
-### 8.2 Transfer Book
-- Records non-trade adjustments: deposits/withdrawals, fees, funding, internal reallocations.
-- Keeps accounting consistent with portfolio snapshots.
+### 7.2 Transfer Book
 
-## 9. Logging Model and Keys
+- Records inter-exchange transfers triggered by the Rebalancer.
+- Same bucket structure as the Order Book (pending / submitted / filled / canceled).
+- Keeps accounting consistent with portfolio balances.
 
-All trading events are persisted under a trial, enabling post-hoc analysis and UI visualization. The following categories help navigate logs efficiently.
+Both books use the same `OperationBook` class, parameterised by operation type.
 
-- **trial**: creation, configuration hash, start/stop times, status.
-- **signals**: incoming signals, metadata, derived targets.
-- **risk**: rule evaluations, decisions (approve/amend/reject), reasons, caps applied.
-- **orders**: intents, placements, acknowledgements, cancels, rejects.
-- **execution**: fills, slippage, venue latencies, error codes.
-- **portfolio**: positions, cash, valuations, exposure deltas, realized/unrealized P&L.
-- **rebalancing**: chosen method, computed diffs, clipping and slicing decisions.
-- **transfers**: cash/fee/funding events and impacts.
-- **performance**: returns, drawdowns, turnover, costs, risk metrics.
-- **system**: heartbeats, backoffs, retries, exceptions.
+---
 
-### 9.1 Example Log Schema Fragments
+## 8. Logging Keys
 
-```json
-{
-  "trial_id": "<uuid>",
-  "ts": "2025-01-02T10:30:45.123Z",
-  "category": "orders",
-  "event": "placed",
-  "order_id": "<uuid>",
-  "symbol": "AAPL",
-  "side": "buy",
-  "qty": 100,
-  "price_limit": 195.5,
-  "meta": { "source": "rebalancer", "strategy": "mean_reversion" }
-}
+All trading events are persisted under a trial using the `LogKey` enum, enabling post-hoc analysis and UI visualisation. Log keys can be retrieved from the persisted logs of a trial by filtering on their key.
+
+The tables below group every trading-related log key by category.
+
+### 8.1 Trial Lifecycle
+
+| Log Key | Level | Description |
+|---|---|---|
+| `TRIAL_START` | DEBUG | Trial execution begins |
+| `TRIAL_START_CYCLE` | DEBUG | A new backtesting cycle starts (includes cycle number and timestamp) |
+| `TRIAL_END_DATA_REACHED` | DEBUG | Market data exhausted; trial stopping |
+| `TRIAL_COMPLETE` | DEBUG | Trial finished successfully |
+| `TRIAL_ERROR` | ERROR | Trial failed with an error |
+
+### 8.2 Strategy
+
+| Log Key | Level | Description |
+|---|---|---|
+| `STRATEGY_INITIAL_ALLOCATION_ORDER_GENERATED` | INFO | Initial portfolio allocation order created (asset, exchange, qty, price) |
+| `STRATEGY_CYCLE_EXECUTION_TIME` | DEBUG | Wall-clock time for the cycle |
+| `STRATEGY_CUSTOM_DEBUG` | DEBUG | Custom debug message from the strategy |
+| `STRATEGY_CUSTOM_INFO` | INFO | Custom info message from the strategy |
+| `STRATEGY_CUSTOM_WARNING` | WARNING | Custom warning message from the strategy |
+| `STRATEGY_CUSTOM_ERROR` | ERROR | Custom error message from the strategy |
+
+### 8.3 Trading Manager — Orders
+
+| Log Key | Level | Description |
+|---|---|---|
+| `TRADING_MANAGER_ORDER_SUBMITTED` | INFO | Order submitted for execution (type, side, qty, price, pair, exchange) |
+| `TRADING_MANAGER_ORDER_FILLED` | INFO | Order filled (price, slippage, fee) |
+| `TRADING_MANAGER_ORDER_CANCELED` | INFO | Order canceled |
+| `TRADING_MANAGER_ORDER_INSUFFICIENT_FUNDS` | WARNING | Order failed due to insufficient balance |
+| `TRADING_MANAGER_ORDER_NOT_IN_EXECUTION_TERRITORY` | DEBUG | Limit order not in execution territory; kept in order book |
+
+### 8.4 Trading Manager — Transfers
+
+| Log Key | Level | Description |
+|---|---|---|
+| `TRADING_MANAGER_TRANSFER_SUBMITTED` | INFO | Transfer submitted (qty, asset, from/to exchange) |
+| `TRADING_MANAGER_TRANSFER_COMPLETED` | DEBUG | Transfer completed successfully |
+| `TRADING_MANAGER_TRANSFER_INSUFFICIENT_FUNDS` | WARNING | Transfer failed due to insufficient balance |
+
+### 8.5 Risk Manager
+
+| Log Key | Level | Description |
+|---|---|---|
+| `RISK_MANAGER_PNL_GUARDRAIL_ORDER_GENERATED` | INFO | Stop-loss or take-profit guardrail order generated (pair, unrealised P&L %) |
+| `RISK_MANAGER_EXPOSURE_GUARDRAIL_ORDERS_GENERATED` | INFO | Exposure guardrail orders generated to reduce over-exposed asset |
+
+### 8.6 Rebalancer
+
+| Log Key | Level | Description |
+|---|---|---|
+| `REBALANCER_NEW_TRANSFER` | INFO | New rebalancing transfer created (qty, asset, from/to exchange) |
+
+### 8.7 Performance & Operations Metrics
+
+| Log Key | Level | Description |
+|---|---|---|
+| `TRIAL_PERFORMANCE_METRICS` | DEBUG | Periodic snapshot: portfolio value, ROI, net profit |
+| `TRIAL_OPERATIONS_METRICS` | DEBUG | Periodic snapshot: total filled orders, completed transfers, total fees paid |
+
+### 8.8 Retrieving Logs
+
+Logs are scoped by trial. To analyse a trial's activity:
+
+1. Filter by **trial ID** to isolate the run.
+2. Filter by **log key** (or key prefix such as `TRADING_MANAGER_*`) to focus on a category.
+3. Sort by **timestamp** for chronological reconstruction.
+
+---
+
+## 9. Putting It All Together
+
+```mermaid
+flowchart TD
+  T[Trial] -->|loads| S[Strategy + TradingManager + RiskManager + Rebalancer + Portfolio]
+  S -->|for each cycle| CYCLE[run_cycle]
+  CYCLE --> DATA[Update market data & risk state]
+  DATA --> GUARD[Apply guardrails\n— P&L, exposures, open orders —]
+  GUARD --> SIGNALS[Generate signals]
+  SIGNALS --> ORDERS[Convert & validate orders]
+  ORDERS --> EXEC[Submit & execute]
+  EXEC --> UPDATE[Update portfolio & log]
+  UPDATE -->|next cycle| CYCLE
+  UPDATE -->|data exhausted| DONE[Persist artefacts & complete trial]
 ```
 
-```json
-{
-  "trial_id": "<uuid>",
-  "ts": "2025-01-02T10:31:02.007Z",
-  "category": "execution",
-  "event": "fill",
-  "order_id": "<uuid>",
-  "fill_id": "<uuid>",
-  "symbol": "AAPL",
-  "side": "buy",
-  "qty": 40,
-  "price": 195.6,
-  "latency_ms": 87
-}
-```
-
-```json
-{
-  "trial_id": "<uuid>",
-  "ts": "2025-01-02T10:31:02.011Z",
-  "category": "portfolio",
-  "event": "snapshot",
-  "positions": { "AAPL": { "qty": 40, "avg_cost": 195.6 } },
-  "cash": 1000000.00,
-  "unrealized_pnl": 0.0,
-  "realized_pnl": 0.0,
-  "exposures": { "equity": 0.25 },
-  "nav": 1000100.00
-}
-```
-
-### 9.2 Common Keys by Category
-
-- **trial**: trial_id, run_mode, config_hash, started_at, ended_at, status
-- **signals**: signal_id, source_strategy, targets, confidence, lookback, features
-- **risk**: rule_id, rule_name, result, limits, reason, adjustments
-- **orders**: order_id, symbol, side, type, qty, price, tif, status
-- **execution**: order_id, fill_id, qty, price, venue, latency_ms, slippage_bps
-- **portfolio**: positions, cash, exposures, nav, realized_pnl, unrealized_pnl
-- **rebalancing**: method, target_vs_current, clips, slices, schedule
-- **transfers**: transfer_id, kind, amount, currency, fee, reason
-- **performance**: period, return, drawdown, turnover, cost_bps, sharpe
-- **system**: heartbeat_ts, component, level, message, exception
-
-Retrieval: fetch logs scoped by `trial_id`, filter by `category`, then sort by `ts`. The UI can map categories to dedicated panels for drill-down.
-
-## 10. Putting It All Together
-
-End-to-end flow: strategies emit signals → risk gates intents → rebalancer turns targets into executable orders → execution returns fills → portfolio updates via operation books → performance and logs are persisted under the trial for analysis and visualization.
-
-This layering yields testable components, reproducible trials, and transparent auditing.
+**End-to-end**: A Trial loads a Strategy and its dependencies. Each cycle feeds market data through the strategy, which emits signals. Signals become risk-validated orders, are executed, and the portfolio is updated. Guardrails fire automatically to enforce limits. Every event is logged under the trial for later retrieval and visualisation.

@@ -7,6 +7,8 @@ Favor drawing over text or code. Ensure that the drawings are clear, and logical
 Save the documentation as markdown file in docs/trading/overview.md.
 In case the markdown file alread exist, evaluate it and adapt what is not relevant anymore.
 
+Start with an introduction paragraph.
+
 Explain how the different pieces of the trading framework fit together (group them logically).
 - strategy
 - signal

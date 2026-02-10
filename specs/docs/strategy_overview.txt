@@ -8,6 +8,8 @@ Favor technical diagrams over text. Include class hierarchy diagrams using Merma
 Save the documentation as markdown file in docs/strategy/overview.md.
 In case the markdown file already exists, evaluate it and adapt what is not relevant anymore.
 
+Start with an introduction paragraph.
+
 Start by documenting the strategy execution flow:
 - strategies are run in "cycles"
 - for each cycle, document the steps

@@ -7,6 +7,8 @@ Favor drawing over text or code. Ensure that the drawings are clear, and logical
 Save the documentation as markdown file in docs/architecture/overview.md.
 In case the markdown file alread exist, evaluate it and adapt what is not relevant anymore.
 
+Start with an introduction paragraph.
+
 Start with a high level software architecture documentation that covers these pieces:
 - The trading engine
 - The backend API.

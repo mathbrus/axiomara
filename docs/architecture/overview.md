@@ -1,6 +1,6 @@
 # Architecture Overview
 
-This document provides a high-level view of the **DeepAlphaResearch.ai** system architecture. It is aimed at technical readers who need to understand the major components, how they interact, how data is stored, and how the platform is composed and run.
+**DeepAlphaResearch.ai** is a containerised platform for designing, backtesting, and analysing quantitative trading strategies. It combines a Python-based trading engine, a FastAPI backend, a Next.js frontend, and an LLM-powered agent service into a single Docker Compose stack. This document provides a high-level view of the system architecture: the major services, how they communicate, the storage layers that persist data and artefacts, the Docker Compose topology that ties everything together, and the testing infrastructure that keeps the codebase reliable. It is aimed at technical readers who need to navigate, extend, or operate the platform.
 
 ---
 
