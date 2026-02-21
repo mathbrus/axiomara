@@ -7,15 +7,19 @@ Favor drawing over text or code. Ensure that the drawings are clear, and logical
 Save the documentation as markdown file in docs/trading/overview.md.
 In case the markdown file alread exist, evaluate it and adapt what is not relevant anymore.
 
-Explain how the different pieces of the trading framework fit together (group them logically).
-- strategy
+Start with an introduction paragraph that puts things into context. The trading module is one of the
+key modules of the trading engine, alongside the strategy module and the components module. Users normally never
+interact directly with this module, but the trading engine and the strategies do. Ensure that
+this markdown only focuses on the trading module and avoids mixing what is in other modules. Always reverify
+this and adapt the already existent markdown as needed.
+
+Explain how the different pieces of the trading module fit together (group them logically).
 - signal
-- trial
 - trading manager
+- trading operations
 - risk manager
 - operation books (orderbook, transferbook)
+- trading operation (order, transfer)
 - portfolio
+- position
 - rebalancer
-
-Then, explain what kind of logs keys exist, and explain that they can be retrieved from
-the persisted logs of a trial. Group them into categories for easier display.

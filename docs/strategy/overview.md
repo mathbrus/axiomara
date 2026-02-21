@@ -1,168 +1,329 @@
 # Strategy Framework Overview
 
-This document provides a comprehensive overview of the DeepAlphaResearch strategy framework, designed for experienced developers who need high-quality reference documentation for implementing trading strategies.
+The DeepAlphaResearch strategy framework provides a structured, signal-based approach to building quantitative trading strategies. Rather than managing orders directly, strategy authors implement a single `generate_signals()` method, and the framework takes care of order conversion, risk validation, and submission. Strategies run in repeating cycles -- each cycle ingests fresh market data, enforces risk guardrails, executes user-defined logic, and submits validated orders -- giving developers a clear, hook-driven lifecycle they can extend at every stage. This document is a comprehensive reference: it covers the execution flow, the signal architecture, the strategy creation process, the full API surface, and the mechanisms for loading and discovering strategies.
 
 ## Table of Contents
 
 1. [Strategy Execution Flow](#1-strategy-execution-flow)
+   - 1.1 [Cycle Overview](#11-cycle-overview)
+   - 1.2 [Detailed Cycle Steps](#12-detailed-cycle-steps)
+   - 1.3 [Hook Execution Order and Contracts](#13-hook-execution-order-and-contracts)
+   - 1.4 [Risk Management Process](#14-risk-management-process)
+   - 1.5 [Rebalancing Process](#15-rebalancing-process)
 2. [Signal-Based Architecture](#2-signal-based-architecture)
-3. [Strategy Creation Process](#3-strategy-creation-process)
+   - 2.1 [Architecture Overview](#21-architecture-overview)
+   - 2.2 [Signal Class Structure](#22-signal-class-structure)
+   - 2.3 [Signal-to-Order Conversion Pipeline](#23-signal-to-order-conversion-pipeline)
+   - 2.4 [Position Sizing](#24-position-sizing)
+3. [Strategy Creation](#3-strategy-creation)
+   - 3.1 [Class Hierarchy](#31-class-hierarchy)
+   - 3.2 [BaseStrategyParameters](#32-basestrategyparameters)
+   - 3.3 [Parameter Validation](#33-parameter-validation)
+   - 3.4 [Implementing generate_signals()](#34-implementing-generate_signals)
+   - 3.5 [Data Access Patterns](#35-data-access-patterns)
+   - 3.6 [CandleFocus Enum](#36-candlefocus-enum)
+   - 3.7 [Available Hooks](#37-available-hooks)
+   - 3.8 [Logging with LogKey](#38-logging-with-logkey)
+   - 3.9 [Error Handling Patterns](#39-error-handling-patterns)
 4. [API Reference](#4-api-reference)
+   - 4.1 [BaseStrategy Methods](#41-basestrategy-methods)
+   - 4.2 [BaseStrategyParameters Fields](#42-basestrategyparameters-fields)
+   - 4.3 [Signal Class](#43-signal-class)
+   - 4.4 [MultiLevelMarketData Methods](#44-multilevelmarketdata-methods)
 5. [Strategy Loading and Discovery](#5-strategy-loading-and-discovery)
-6. [Performance Considerations](#6-performance-considerations)
-7. [Best Practices](#7-best-practices)
+   - 5.1 [Baked-in Strategies](#51-baked-in-strategies)
+   - 5.2 [Startup Discovery Process](#52-startup-discovery-process)
+   - 5.3 [API-Based Insertion](#53-api-based-insertion)
+   - 5.4 [Strategy Validation Pipeline](#54-strategy-validation-pipeline)
+
+---
 
 ## 1. Strategy Execution Flow
 
-Strategies in the DeepAlphaResearch framework operate in **cycles**. Each cycle represents a complete iteration through the strategy logic, from data processing to order execution.
+### 1.1 Cycle Overview
 
-### 1.1 Cycle Execution Steps
-
-The strategy execution follows a well-defined sequence of steps, grouped into logical categories:
+Strategies in the DeepAlphaResearch framework operate in **cycles**. Each cycle represents a complete iteration through the strategy logic, from data ingestion to order submission. The `run_cycle()` method on `BaseStrategy` orchestrates the entire sequence.
 
 ```mermaid
-graph TD
-    A[Start Cycle] --> B[Update Data]
-    B --> C[Preprocess Data]
-    C --> D[Update Rebalancing]
-    D --> E[Apply Rebalancing]
-    E --> F[Update Open Orders]
-    F --> G[Apply Open Orders Guardrails]
-    G --> H[Update PnL]
-    H --> I[Apply PnL Guardrails]
-    I --> J[Update Exposures]
-    J --> K[Apply Exposure Guardrails]
-    K --> L[Generate Signals]
-    L --> M[Generate Orders]
-    M --> N[Validate Orders]
-    N --> O[Submit Orders]
-    O --> P[Log Cycle]
-    P --> Q[Cleanup]
-    Q --> R[End Cycle]
+graph LR
+    A["Cycle N"] --> B["Cycle N+1"] --> C["Cycle N+2"] --> D["..."]
 
-    classDef dataFlow fill:#e1f5fe,stroke:#01579b,stroke-width:2px
-    classDef riskMgmt fill:#fff3e0,stroke:#e65100,stroke-width:2px
-    classDef strategy fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
-    classDef execution fill:#e8f5e8,stroke:#1b5e20,stroke-width:2px
-
-    class A,B,C dataFlow
-    class D,E,F,G,H,I,J,K riskMgmt
-    class L strategy
-    class M,N,O,P,Q,R execution
+    style A fill:#e1f5fe,stroke:#01579b
+    style B fill:#e1f5fe,stroke:#01579b
+    style C fill:#e1f5fe,stroke:#01579b
+    style D fill:#e1f5fe,stroke:#01579b
 ```
 
-### 1.2 Execution Categories
+Each cycle receives a `MultiLevelMarketData` snapshot and progresses through five phases: **Data Processing**, **Initial Allocation** (first cycle only), **Risk Management**, **Strategy Logic**, and **Order Execution**.
 
-The cycle execution is organized into four main categories:
+### 1.2 Detailed Cycle Steps
 
-#### Data Flow (Blue)
-- **Update Data**: Replaces strategy data with latest market data
-- **Preprocess Data**: Optional data preprocessing step
+The following diagram shows every step executed within a single cycle, grouped by category. Each framework method is followed by its corresponding `on_xxx` hook (where applicable), allowing strategy implementations to inject custom logic at every stage.
 
-#### Risk Management (Orange)
-- **Update Rebalancing**: Prepares portfolio rebalancing transfers
-- **Apply Rebalancing**: Executes rebalancing operations
-- **Update Open Orders**: Tracks current open orders
-- **Apply Open Orders Guardrails**: Enforces maximum open orders limits
-- **Update PnL**: Calculates current profit/loss
-- **Apply PnL Guardrails**: Enforces take profit/stop loss rules
-- **Update Exposures**: Calculates current asset exposures
-- **Apply Exposure Guardrails**: Enforces maximum exposure limits
+```mermaid
+flowchart TD
+    START([run_cycle]) --> UD["update_data()"]
 
-#### Strategy Logic (Purple)
-- **Generate Signals**: Core strategy implementation (mandatory override)
+    subgraph DATA ["Data Processing"]
+        direction TB
+        UD --> PP["preprocess_data()"]
+        PP --> H_PP["on_preprocess_data()"]
+    end
 
-#### Order Execution (Green)
-- **Generate Orders**: Converts signals to orders
-- **Validate Orders**: Validates orders before submission
-- **Submit Orders**: Submits orders to trading manager
-- **Log Cycle**: Records cycle execution metrics
-- **Cleanup**: Resets temporary state variables
+    H_PP --> INIT_CHECK{First cycle?}
 
-### 1.3 Hook Execution Order
+    subgraph INIT ["Initial Allocation (first cycle only)"]
+        direction TB
+        IAA["apply_initial_assets_allocation()"]
+    end
 
-The framework provides optional hooks that are called at specific points during the cycle execution:
+    INIT_CHECK -- Yes --> IAA --> RM_START
+    INIT_CHECK -- No --> RM_START
 
-```python
-def run_cycle(self, data: MultiLevelMarketData) -> None:
-    # Data processing hooks
-    self.on_preprocess_data()
-    self.on_update_rebalancing()
-    self.on_update_open_orders()
-    self.on_update_pnl()
-    self.on_update_exposures()
+    subgraph RISK ["Risk Management"]
+        direction TB
+        RM_START["update_rebalancing()"] --> H_REB["on_update_rebalancing()"]
+        H_REB --> AR["apply_rebalancing()"]
+        AR --> UOO["update_open_orders()"]
+        UOO --> H_OO["on_update_open_orders()"]
+        H_OO --> AOO["apply_open_orders_guardrails()"]
+        AOO --> UPNL["update_pnl()"]
+        UPNL --> H_PNL["on_update_pnl()"]
+        H_PNL --> APNL["apply_pnl_guardrails()"]
+        APNL --> UE["update_exposures()"]
+        UE --> H_EXP["on_update_exposures()"]
+        H_EXP --> AE["apply_exposure_guardrails()"]
+    end
 
-    # Strategy logic
-    self.generate_signals()  # Mandatory implementation
+    subgraph STRATEGY ["Strategy Logic"]
+        direction TB
+        GS["generate_signals()"]
+    end
 
-    # Order execution hooks
-    self.on_generate_orders()
-    self.on_validate_orders()
-    self.on_submit_orders()
-    self.on_log_cycle()
-    self.on_cleanup()
+    AE --> GS
+
+    subgraph EXECUTION ["Order Execution & Cleanup"]
+        direction TB
+        GO["generate_orders()"] --> H_GO["on_generate_orders()"]
+        H_GO --> VO["validate_orders()"]
+        VO --> H_VO["on_validate_orders()"]
+        H_VO --> SO["submit_orders()"]
+        SO --> H_SO["on_submit_orders()"]
+        H_SO --> LC["log_cycle()"]
+        LC --> H_LC["on_log_cycle()"]
+        H_LC --> CL["cleanup()"]
+        CL --> H_CL["on_cleanup()"]
+    end
+
+    GS --> GO
+
+    H_CL --> END([End cycle])
+
+    style DATA fill:#e1f5fe,stroke:#01579b,stroke-width:2px,color:#01579b
+    style INIT fill:#e0f2f1,stroke:#00695c,stroke-width:2px,color:#00695c
+    style RISK fill:#fff3e0,stroke:#e65100,stroke-width:2px,color:#e65100
+    style STRATEGY fill:#f3e5f5,stroke:#4a148c,stroke-width:2px,color:#4a148c
+    style EXECUTION fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px,color:#1b5e20
 ```
+
+| Phase | Color | Description |
+|-------|-------|-------------|
+| Data Processing | Blue | Ingest and preprocess market data |
+| Initial Allocation | Teal | One-time portfolio seeding (first cycle only) |
+| Risk Management | Orange | Rebalancing, open-order guardrails, PnL guardrails, exposure guardrails |
+| Strategy Logic | Purple | Core signal generation (user-implemented) |
+| Order Execution & Cleanup | Green | Convert signals to orders, validate, submit, log, reset state |
+
+### 1.3 Hook Execution Order and Contracts
+
+Every framework step that supports customization is paired with an `on_xxx` hook called **immediately after** the base implementation. Hooks have no return value and are optional -- the default implementations are no-ops.
+
+The following table documents each hook in exact execution order, the framework method it follows, and its contract:
+
+| # | Framework Method | Hook | Contract / Use Case |
+|---|------------------|------|---------------------|
+| 1 | `preprocess_data()` | `on_preprocess_data()` | Custom data transformations. `self.data` is available and populated. |
+| 2 | `update_rebalancing()` | `on_update_rebalancing()` | Inspect or modify `self.rebalancing_transfers` before they are applied. |
+| 3 | `update_open_orders()` | `on_update_open_orders()` | Inspect or modify `self.open_orders_to_cancel` before cancellation. |
+| 4 | `update_pnl()` | `on_update_pnl()` | Inspect or modify `self.pnl_guardrails_orders` before they are submitted. |
+| 5 | `update_exposures()` | `on_update_exposures()` | Inspect or modify `self.exposure_guardrails_orders` before they are submitted. |
+| 6 | `generate_orders()` | `on_generate_orders()` | Inspect or modify `self.candidates_orders` after signals have been converted. |
+| 7 | `validate_orders()` | `on_validate_orders()` | Inspect or modify `self.validated_orders` before submission. |
+| 8 | `submit_orders()` | `on_submit_orders()` | Post-submission logic (e.g., analytics, notifications). |
+| 9 | `log_cycle()` | `on_log_cycle()` | Append custom logging after the framework logs cycle execution time. |
+| 10 | `cleanup()` | `on_cleanup()` | Custom cleanup. All temporary lists (`signals`, `candidates_orders`, etc.) have been reset. |
 
 ### 1.4 Risk Management Process
 
-The risk management system operates on a cycle-based logic with three main components:
+Risk management runs **before** the strategy's `generate_signals()` method, ensuring that guardrails are enforced proactively. It operates through three independent subsystems executed in sequence:
 
-#### 1.4.1 Exposure Management
-- Tracks asset exposures across the portfolio
-- Enforces maximum single asset exposure limits
-- Generates automatic rebalancing orders when limits are exceeded
+```mermaid
+flowchart LR
+    subgraph RM ["Pre-Trade Risk Management"]
+        direction TB
+        OO["Open Orders<br/>Guardrails"] --> PNL["PnL<br/>Guardrails"] --> EXP["Exposure<br/>Guardrails"]
+    end
 
-#### 1.4.2 Order Management
-- Limits the maximum number of open orders
-- Automatically cancels excess orders when limits are exceeded
-- Manages order lifecycle and status tracking
+    DATA["Market Data<br/>+ Portfolio State"] --> RM --> SIG["generate_signals()"]
 
-#### 1.4.3 PnL Management
-- Calculates realized and unrealized profit/loss
-- Enforces individual position take profit and stop loss rules
-- Generates automatic exit orders when thresholds are reached
+    style RM fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    style DATA fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+    style SIG fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+```
+
+#### 1.4.1 Open Orders Guardrails
+
+Manages the lifecycle of outstanding orders.
+
+- Retrieves all currently submitted (unfilled) orders from the orderbook
+- Cancels stale orders that exceed the maximum age threshold
+- Enforces the `max_open_orders` limit
+
+#### 1.4.2 PnL Guardrails (Take Profit / Stop Loss)
+
+Enforces per-position profit and loss thresholds.
+
+- Iterates over all open positions in the portfolio
+- Calculates unrealized PnL percentage for each position: `unrealized_pnl / position.value`
+- Generates automatic **SELL MARKET** orders when:
+  - Unrealized PnL % > `individual_take_profit` (e.g., > 20%)
+  - Unrealized PnL % < `individual_stop_loss` (e.g., < -20%)
+- Orders are submitted immediately within the same cycle
+
+#### 1.4.3 Exposure Guardrails
+
+Prevents over-concentration in a single asset.
+
+- Computes current exposure per asset: `asset_value / total_portfolio_value`
+- When exposure exceeds `max_single_exposure`, generates **SELL MARKET** orders to reduce the position back to the limit
+- Sell quantities are distributed across positions of the over-exposed asset
 
 ### 1.5 Rebalancing Process
 
-The rebalancing system maintains portfolio allocation through:
+Rebalancing maintains the desired distribution of base currency assets across exchanges. It runs **before** risk management in each cycle.
 
 #### 1.5.1 Rebalancing Strategies
-- **UNIFORM**: Distributes portfolio currency uniformly across exchanges
-- **NONE**: Disables automatic rebalancing
+
+| Strategy | Enum Value | Behavior |
+|----------|------------|----------|
+| **Uniform** | `RebalancingStrategy.UNIFORM` | Distributes each rebalance asset equally across all configured exchanges via inter-exchange transfers |
+| **None** | `RebalancingStrategy.NONE` | Disables automatic rebalancing entirely |
 
 #### 1.5.2 Rebalancing Configuration
-- **rebalance_exchanges**: List of exchanges to rebalance on
-- **rebalance_assets**: List of assets to rebalance
-- **rebalancing_strategy_margin**: Threshold for rebalancing activation
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `rebalance_exchanges` | `list[str]` | `["binance"]` | Exchanges to include in rebalancing. Rebalancing only activates when **more than one** exchange is configured. |
+| `rebalance_assets` | `list[str]` | `["USDT"]` | Assets to rebalance across exchanges |
+| `rebalancing_strategy` | `RebalancingStrategy` | `UNIFORM` | Algorithm used for rebalancing |
+| `rebalancing_strategy_margin` | `float` | `0.01` | Minimum deviation from target (as ratio of target balance) before a transfer is generated |
+
+#### 1.5.3 Uniform Rebalancing Algorithm
+
+```mermaid
+flowchart TD
+    A["For each rebalance_asset"] --> B["Calculate total balance across exchanges"]
+    B --> C["target = total / num_exchanges"]
+    C --> D["Compute delta per exchange"]
+    D --> E{"max |delta/target| ≥ margin?"}
+    E -- Yes --> F["Transfer from highest surplus<br/>to highest deficit"]
+    F --> D
+    E -- No --> G["Done"]
+
+    style A fill:#fff3e0,stroke:#e65100
+    style G fill:#e8f5e9,stroke:#1b5e20
+```
+
+---
 
 ## 2. Signal-Based Architecture
 
-The framework uses a **signal-based architecture** where strategies generate `Signal` objects instead of managing orders directly. This design provides better separation of concerns and automatic order management.
+### 2.1 Architecture Overview
 
-### 2.1 Signal Class Structure
+The framework uses a **signal-based architecture** where strategies generate `Signal` objects instead of managing orders directly. This separation provides:
 
-```python
-class Signal:
-    def __init__(
-        self,
-        pair: str,                    # Trading pair (e.g., 'BTC/USD')
-        side: OrderSide,    # BUY or SELL
-        qty: float,                  # Quantity to trade
-        exchange: str,               # Exchange name
-        price: float = None,         # Optional price for limit orders
-        order_creation_ts: int = None,  # Order creation timestamp
-        order_time_in_force: OrderTIF = OrderTIF.GTC,  # Order TIF
-        order_type: OrderType = OrderType.MARKET,      # Order type
-    ):
+- **Decoupled strategy logic** -- strategies focus on *what* to trade, not *how*
+- **Automatic order management** -- the framework handles conversion, validation, and submission
+- **Risk integration** -- all orders pass through the `RiskManager.validate_orders()` gate before submission
+
+```mermaid
+flowchart LR
+    subgraph STRATEGY ["Strategy (user code)"]
+        GS["generate_signals()"]
+    end
+
+    subgraph FRAMEWORK ["Framework (automatic)"]
+        GO["generate_orders()"] --> VO["validate_orders()"] --> SO["submit_orders()"]
+    end
+
+    GS -- "self.signals" --> GO
+    GO -- "signal.to_order()" --> VO
+    VO -- "validated_orders" --> SO
+
+    style STRATEGY fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    style FRAMEWORK fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
 ```
 
-### 2.2 Signal to Order Conversion
+### 2.2 Signal Class Structure
 
-Signals are automatically converted to orders by the framework:
+A `Signal` encapsulates all information needed to create an order. Defined in `deepalpharesearch/trading/signal.py`:
+
+```python
+from deepalpharesearch.trading.signal import Signal
+from deepalpharesearch.trading.enums import OrderSide, OrderType, OrderTIF
+
+signal = Signal(
+    pair="BTC/USDT",                    # Trading pair
+    side=OrderSide.BUY,                 # BUY or SELL
+    qty=0.05,                           # Quantity to trade
+    exchange="binance",                 # Target exchange
+    price=42000.0,                      # Optional: price for limit orders (None = market)
+    order_creation_ts=1700000000000,    # Optional: creation timestamp
+    order_time_in_force=OrderTIF.GTC,   # Optional: defaults to GTC
+    order_type=OrderType.MARKET,        # Optional: defaults to MARKET
+)
+```
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `pair` | `str` | Yes | -- | Trading pair (e.g., `"BTC/USDT"`) |
+| `side` | `OrderSide` | Yes | -- | `OrderSide.BUY` or `OrderSide.SELL` |
+| `qty` | `float` | Yes | -- | Quantity to trade in base asset units |
+| `exchange` | `str` | Yes | -- | Exchange to execute on |
+| `price` | `float` | No | `None` | Price for limit orders. `None` implies market order. |
+| `order_creation_ts` | `int` | No | `None` | Order creation timestamp (milliseconds). If `None`, current time is used. |
+| `order_time_in_force` | `OrderTIF` | No | `OrderTIF.GTC` | `GTC` (Good Till Canceled) or `day` |
+| `order_type` | `OrderType` | No | `OrderType.MARKET` | `MARKET` or `LIMIT` |
+
+### 2.3 Signal-to-Order Conversion Pipeline
+
+```mermaid
+sequenceDiagram
+    participant S as Strategy
+    participant F as Framework
+    participant RM as RiskManager
+    participant TM as TradingManager
+
+    S->>S: generate_signals()
+    Note right of S: Appends Signal objects to self.signals
+
+    S->>F: generate_orders()
+    loop For each signal
+        F->>F: signal.to_order() → Order
+        F->>F: append to candidates_orders
+    end
+
+    F->>RM: validate_orders(candidates_orders)
+    RM-->>F: validated_orders
+
+    F->>TM: add_orders(validated_orders)
+    F->>TM: submit_all_pending_orders()
+```
+
+The `to_order()` method on `Signal` performs a direct mapping:
 
 ```python
 def to_order(self) -> Order:
-    """Convert the signal to an order."""
     return Order(
         pair=self.pair,
         side=self.side,
@@ -175,164 +336,309 @@ def to_order(self) -> Order:
     )
 ```
 
-### 2.3 Position Sizing in generate_signals()
+### 2.4 Position Sizing
 
-Position sizing is handled within the `generate_signals()` method:
+Position sizing is the responsibility of the strategy within `generate_signals()`. A common pattern is to size positions as a fixed percentage of total portfolio value:
 
 ```python
 def generate_signals(self) -> None:
-    # Calculate position size (example: 1% of portfolio per position)
-    market_prices = self.data.get_current_market_prices(
-        portfolio_currency=self.trading_manager.portfolio.portfolio_currency
-    )
-    portfolio_value = self.trading_manager.portfolio.get_total_value(market_prices)
-    position_size_percentage = 0.01  # 1% of portfolio per position
-    position_value = portfolio_value * position_size_percentage
-    qty = position_value / current_price
+    for exchange, pair in self.data.get_exchange_pair_combinations():
+        _, current_price = self.data.get_value_from_candle(
+            exchange, pair, CandleFocus.CLOSE.value, index=-1
+        )
 
-    # Create signal
-    signal = Signal(
-        pair=pair,
-        side=side,
-        price=current_price,
-        qty=qty,
-        exchange=exchange,
-        order_creation_ts=current_timestamp,
-    )
-    self.signals.append(signal)
+        # Calculate position size: 1% of portfolio value
+        market_prices = self.data.get_current_market_prices(
+            portfolio_currency=self.trading_manager.portfolio.portfolio_currency
+        )
+        portfolio_value = self.trading_manager.portfolio.get_total_value(market_prices)
+        position_value = portfolio_value * 0.01  # 1% allocation
+        qty = position_value / current_price
+
+        signal = Signal(
+            pair=pair,
+            side=OrderSide.BUY,
+            qty=qty,
+            exchange=exchange,
+            price=current_price,
+            order_creation_ts=self.data.last_timestamp,
+        )
+        self.signals.append(signal)
 ```
 
-## 3. Strategy Creation Process
+> **Note**: The `max_single_exposure` guardrail in the `RiskManager` provides a safety net regardless of how positions are sized in the strategy.
 
-Creating a new strategy involves inheriting from the `BaseStrategy` class and implementing the required methods.
+---
 
-### 3.1 BaseStrategy Class
+## 3. Strategy Creation
 
-All strategies must inherit from `BaseStrategy`:
+### 3.1 Class Hierarchy
 
-```python
-from deepalpharesearch.strategy.strategy import BaseStrategy, BaseStrategyParameters
+All strategies inherit from `BaseStrategy` and define their parameters through a companion `BaseStrategyParameters` subclass.
 
-class MyStrategy(BaseStrategy):
-    # Strategy implementation
-    pass
+```mermaid
+classDiagram
+    class BaseModel {
+        <<Pydantic>>
+    }
+
+    class BaseStrategyParameters {
+        +individual_take_profit: float
+        +individual_stop_loss: float
+        +max_single_exposure: float
+        +max_open_orders: int
+        +initial_allocation_assets: list
+        +initial_allocation_percentages: list
+        +rebalance_exchanges: list
+        +rebalance_assets: list
+        +rebalancing_strategy: RebalancingStrategy
+        +rebalancing_strategy_margin: float
+        +check_individual_stop_loss()
+        +check_initial_allocation_percentages()
+    }
+
+    class ABC {
+        <<abstract>>
+    }
+
+    class BaseStrategy {
+        +parameters_model: ClassVar
+        +version: str
+        +description: str
+        +parameters: BaseStrategyParameters
+        +trading_manager: TradingManager
+        +risk_manager: RiskManager
+        +rebalancer: Rebalancer
+        +signals: list
+        +data: MultiLevelMarketData
+        +run_cycle(data)*
+        +generate_signals()* «abstract»
+        +on_preprocess_data()
+        +on_update_rebalancing()
+        +on_update_open_orders()
+        +on_update_pnl()
+        +on_update_exposures()
+        +on_generate_orders()
+        +on_validate_orders()
+        +on_submit_orders()
+        +on_log_cycle()
+        +on_cleanup()
+    }
+
+    class MyStrategyParameters {
+        +custom_param: float
+        +check_custom_param()
+    }
+
+    class MyStrategy {
+        +parameters_model: ClassVar
+        +version: str
+        +description: str
+        +generate_signals()
+    }
+
+    BaseModel <|-- BaseStrategyParameters
+    BaseStrategyParameters <|-- MyStrategyParameters
+    ABC <|-- BaseStrategy
+    BaseStrategy <|-- MyStrategy
+    MyStrategy --> MyStrategyParameters : parameters_model
+    BaseStrategy --> BaseStrategyParameters : parameters_model
 ```
 
-### 3.2 BaseStrategyParameters Class
-
-Strategy parameters are defined using Pydantic models that inherit from `BaseStrategyParameters`:
+#### Minimal Strategy Skeleton
 
 ```python
+from typing import ClassVar, Type
 from pydantic import Field, field_validator
 
+from deepalpharesearch.strategy.strategy import BaseStrategy, BaseStrategyParameters
+from deepalpharesearch.trading.enums import OrderSide, CandleFocus
+from deepalpharesearch.trading.signal import Signal
+from shared.logging.logs import LogKey
+
+
 class MyStrategyParameters(BaseStrategyParameters):
-    # Required parameters specific to this strategy
+    """Custom parameters for MyStrategy."""
+
     lookback_periods: int = Field(
         default=20,
-        description="Number of periods to calculate the moving average"
-    )
-    threshold: float = Field(
-        default=0.02,
-        description="Signal generation threshold"
+        description="Number of periods for the moving average"
     )
 
-    # Parameter validation
     @field_validator("lookback_periods")
     def check_lookback_periods(cls, v: int) -> int:
         if v < 2:
             raise ValueError("lookback_periods must be at least 2")
         return v
-```
 
-### 3.3 Parameter Validation
 
-Use Pydantic field validators for parameter validation:
-
-```python
-@field_validator("threshold")
-def check_threshold(cls, v: float) -> float:
-    if not 0 < v < 1:
-        raise ValueError("threshold must be between 0 and 1")
-    return v
-```
-
-### 3.4 Strategy Implementation
-
-The main implementation requires defining the `generate_signals()` method:
-
-```python
 class MyStrategy(BaseStrategy):
+    """A custom trading strategy."""
+
     parameters_model: ClassVar[Type[MyStrategyParameters]] = MyStrategyParameters
     version: str = "1.0.0"
     description: str = "My custom trading strategy"
 
     def generate_signals(self) -> None:
-        """Main strategy logic implementation."""
-        # Strategy implementation here
-        pass
+        for exchange, pair in self.data.get_exchange_pair_combinations():
+            try:
+                _, current_price = self.data.get_value_from_candle(
+                    exchange, pair, CandleFocus.CLOSE.value, index=-1
+                )
+
+                # Strategy logic here...
+
+                signal = Signal(
+                    pair=pair,
+                    side=OrderSide.BUY,
+                    qty=0.01,
+                    exchange=exchange,
+                    price=current_price,
+                    order_creation_ts=self.data.last_timestamp,
+                )
+                self.signals.append(signal)
+
+            except (IndexError, ValueError) as e:
+                self.logger.log(
+                    LogKey.STRATEGY_CUSTOM_WARNING,
+                    message=f"Insufficient data for {pair} on {exchange}: {e}",
+                )
+                continue
 ```
 
-### 3.5 Data Access Patterns
+### 3.2 BaseStrategyParameters
 
-Strategies access market data through the `self.data` object:
+The `BaseStrategyParameters` class (Pydantic `BaseModel`) defines common parameters inherited by all strategies:
 
-#### 3.5.1 Exchange-Pair Combinations
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `individual_take_profit` | `float` | `0.2` | Per-position take profit threshold (20%) |
+| `individual_stop_loss` | `float` | `-0.2` | Per-position stop loss threshold (-20%). Must be in `(-1, 0)`. |
+| `max_single_exposure` | `float` | `0.2` | Maximum portfolio exposure to a single asset (20%) |
+| `max_open_orders` | `int` | `10` | Maximum number of concurrent open orders |
+| `initial_allocation_assets` | `list` | `["BTC"]` | Assets to buy during the initial allocation phase (first cycle) |
+| `initial_allocation_percentages` | `list` | `[0.5]` | Percentage of initial balance to allocate to each asset. Must match the length of `initial_allocation_assets`. Values in `[0, 1]`. |
+| `rebalance_exchanges` | `list` | `["binance"]` | Exchanges included in rebalancing |
+| `rebalance_assets` | `list` | `["USDT"]` | Assets to rebalance across exchanges |
+| `rebalancing_strategy` | `RebalancingStrategy` | `UNIFORM` | Rebalancing algorithm |
+| `rebalancing_strategy_margin` | `float` | `0.01` | Deviation threshold before rebalancing triggers |
+
+### 3.3 Parameter Validation
+
+Parameters are validated using **Pydantic field validators** (`@field_validator`) for single-field checks and **model validators** (`@model_validator`) for cross-field checks.
+
+#### Single-Field Validation
+
 ```python
-# Get all available exchange-pair combinations
-for exchange, pair in self.data.get_exchange_pair_combinations():
-    # Process each combination
-    pass
+from pydantic import Field, field_validator
+
+class MyStrategyParameters(BaseStrategyParameters):
+    momentum_threshold: float = Field(
+        default=0.001,
+        description="Minimum momentum for signal generation"
+    )
+
+    @field_validator("momentum_threshold")
+    def check_momentum_threshold(cls, v: float) -> float:
+        """Validate that momentum_threshold is positive."""
+        if v <= 0:
+            raise ValueError("momentum_threshold must be positive")
+        return v
 ```
 
-#### 3.5.2 Candle Data Access
-```python
-# Get current price (most recent candle)
-timestamp, current_price = self.data.get_value_from_candle(
-    exchange, pair, CandleFocus.CLOSE.value, index=-1
-)
+#### Cross-Field Validation
 
-# Get historical price (N periods ago)
-timestamp, historical_price = self.data.get_value_from_candle(
-    exchange, pair, CandleFocus.CLOSE.value, index=-(lookback_periods + 1)
-)
-```
-
-### 3.6 CandleFocus Enum
-
-The `CandleFocus` enum specifies which candle element to access:
+The base class includes a `@model_validator` example that validates `initial_allocation_percentages` against `initial_allocation_assets`:
 
 ```python
-class CandleFocus(Enum):
-    OPEN = "open"      # Opening price
-    HIGH = "high"      # Highest price
-    LOW = "low"        # Lowest price
-    CLOSE = "close"    # Closing price
-    VOLUME = "volume"  # Trading volume
+from pydantic import model_validator
+
+@model_validator(mode="after")
+def check_initial_allocation_percentages(self):
+    if len(self.initial_allocation_percentages) != len(self.initial_allocation_assets):
+        raise ValueError(
+            "initial_allocation_percentages must have the "
+            "same number of elements as initial_allocation_assets."
+        )
+    for percentage in self.initial_allocation_percentages:
+        if percentage < 0 or percentage > 1:
+            raise ValueError("initial_allocation_percentages must be between 0 and 1")
+    return self
 ```
 
-### 3.7 Error Handling Patterns
+<details>
+<summary>Built-in validators on BaseStrategyParameters</summary>
 
-Implement proper error handling for insufficient data:
+| Validator | Target | Rule |
+|-----------|--------|------|
+| `check_individual_stop_loss` | `individual_stop_loss` | Must be in range `(-1, 0)` exclusive |
+| `check_initial_allocation_percentages` | `initial_allocation_percentages` + `initial_allocation_assets` | Lengths must match; each value in `[0, 1]` |
+
+</details>
+
+### 3.4 Implementing generate_signals()
+
+`generate_signals()` is the **only abstract method** on `BaseStrategy` and represents the core strategy logic. Its responsibility is to populate `self.signals` with `Signal` objects. The framework handles everything else: conversion to orders, risk validation, and submission.
+
+**Contract:**
+- **Input**: Access market data via `self.data`, portfolio state via `self.trading_manager.portfolio`, and parameters via `self.parameters`
+- **Output**: Append `Signal` objects to `self.signals`
+- **Side effects**: None required. Do not submit orders directly.
 
 ```python
 def generate_signals(self) -> None:
+    """Momentum strategy: buy on positive price change, sell on negative."""
     for exchange, pair in self.data.get_exchange_pair_combinations():
         try:
-            # Attempt to get required data
             _, current_price = self.data.get_value_from_candle(
                 exchange, pair, CandleFocus.CLOSE.value, index=-1
             )
-            # Process data...
+            _, historical_price = self.data.get_value_from_candle(
+                exchange, pair, CandleFocus.CLOSE.value,
+                index=-(self.parameters.lookback_periods + 1)
+            )
+
+            price_change = (current_price - historical_price) / historical_price
+
+            if price_change > self.parameters.threshold:
+                side = OrderSide.BUY
+            elif price_change < -self.parameters.threshold:
+                side = OrderSide.SELL
+            else:
+                continue
+
+            # Position sizing
+            market_prices = self.data.get_current_market_prices(
+                portfolio_currency=self.trading_manager.portfolio.portfolio_currency
+            )
+            portfolio_value = self.trading_manager.portfolio.get_total_value(
+                market_prices
+            )
+            qty = (portfolio_value * 0.01) / current_price
+
+            signal = Signal(
+                pair=pair,
+                side=side,
+                qty=qty,
+                exchange=exchange,
+                price=current_price,
+                order_creation_ts=self.data.last_timestamp,
+            )
+            self.signals.append(signal)
+
+            self.logger.log(
+                LogKey.STRATEGY_CUSTOM_INFO,
+                message=f"Generated {side.value} signal for {pair} on {exchange}: "
+                        f"price={current_price}, qty={qty:.6f}",
+            )
 
         except (IndexError, ValueError) as e:
-            # Handle insufficient data
             self.logger.log(
                 LogKey.STRATEGY_CUSTOM_WARNING,
                 message=f"Insufficient data for {pair} on {exchange}: {e}",
             )
             continue
         except Exception as e:
-            # Handle unexpected errors
             self.logger.log(
                 LogKey.STRATEGY_CUSTOM_WARNING,
                 message=f"Error processing {pair} on {exchange}: {e}",
@@ -340,411 +646,399 @@ def generate_signals(self) -> None:
             continue
 ```
 
-### 3.8 Available Hooks
+### 3.5 Data Access Patterns
 
-The framework provides optional hooks for custom logic:
+Strategies access market data through `self.data`, which is a `MultiLevelMarketData` instance populated at the beginning of each cycle.
 
-| Hook | Execution Order | Purpose |
-|------|----------------|---------|
-| `on_preprocess_data()` | After data preprocessing | Custom data preparation |
-| `on_update_rebalancing()` | After rebalancing update | Custom rebalancing logic |
-| `on_update_open_orders()` | After open orders update | Custom order management |
-| `on_update_pnl()` | After PnL update | Custom PnL handling |
-| `on_update_exposures()` | After exposure update | Custom exposure management |
-| `on_generate_orders()` | After order generation | Custom order processing |
-| `on_validate_orders()` | After order validation | Custom order validation |
-| `on_submit_orders()` | After order submission | Custom submission logic |
-| `on_log_cycle()` | After cycle logging | Custom logging |
-| `on_cleanup()` | After cleanup | Custom cleanup logic |
+#### 3.5.1 Iterating Over Exchange-Pair Combinations
 
-### 3.9 LogKey Usage Patterns
+```python
+for exchange, pair in self.data.get_exchange_pair_combinations():
+    # exchange: str (e.g., "binance")
+    # pair: str (e.g., "BTC/USDT")
+    pass
+```
 
-Use appropriate LogKey constants for logging:
+Returns a `List[Tuple[str, str]]` of all `(exchange, pair)` combinations present in the data.
+
+#### 3.5.2 Reading Candle Values
+
+```python
+# Get the most recent close price
+timestamp, current_price = self.data.get_value_from_candle(
+    exchange, pair, CandleFocus.CLOSE.value, index=-1
+)
+
+# Get the close price 20 candles ago
+timestamp, historical_price = self.data.get_value_from_candle(
+    exchange, pair, CandleFocus.CLOSE.value, index=-21
+)
+
+# Get the current volume
+timestamp, current_volume = self.data.get_value_from_candle(
+    exchange, pair, CandleFocus.VOLUME.value, index=-1
+)
+```
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `exchange` | `str` | Exchange name |
+| `pair` | `str` | Trading pair |
+| `candle_focus` | `str` | Candle element to read. Use `CandleFocus.<ELEMENT>.value`. |
+| `index` | `int` | Candle index. `-1` is the latest, `-2` the previous, etc. |
+
+**Returns**: `Tuple[int, float]` -- `(timestamp, value)`
+
+**Raises**: `KeyError` if exchange/pair not found, `IndexError` if index out of range.
+
+#### 3.5.3 Current Market Prices
+
+```python
+market_prices = self.data.get_current_market_prices(
+    portfolio_currency=self.trading_manager.portfolio.portfolio_currency
+)
+# Returns: {"BTC": 42000.0, "ETH": 2200.0, "USDT": 1.0, ...}
+```
+
+### 3.6 CandleFocus Enum
+
+Defined in `deepalpharesearch/trading/enums.py`, specifies which element of an OHLCV candle to access:
+
+| Member | Value | Description |
+|--------|-------|-------------|
+| `CandleFocus.OPEN` | `"open"` | Opening price of the candle period |
+| `CandleFocus.HIGH` | `"high"` | Highest price during the candle period |
+| `CandleFocus.LOW` | `"low"` | Lowest price during the candle period |
+| `CandleFocus.CLOSE` | `"close"` | Closing price of the candle period |
+| `CandleFocus.VOLUME` | `"volume"` | Trading volume during the candle period |
+
+> **Usage**: Always pass `CandleFocus.<MEMBER>.value` (the string) to `get_value_from_candle()`.
+
+### 3.7 Available Hooks
+
+All hooks are optional overrides with no-op defaults. Override them to inject custom logic at specific points in the cycle.
+
+| Hook | Phase | Typical Use Cases |
+|------|-------|-------------------|
+| `on_preprocess_data()` | Data Processing | Compute derived indicators, cache preprocessed data |
+| `on_update_rebalancing()` | Risk Management | Log or modify rebalancing transfers |
+| `on_update_open_orders()` | Risk Management | Custom order cancellation logic |
+| `on_update_pnl()` | Risk Management | Custom PnL tracking, alert systems |
+| `on_update_exposures()` | Risk Management | Custom exposure monitoring |
+| `on_generate_orders()` | Order Execution | Filter or modify candidate orders post-conversion |
+| `on_validate_orders()` | Order Execution | Inspect validated orders, log validation results |
+| `on_submit_orders()` | Order Execution | Post-submission analytics, notifications |
+| `on_log_cycle()` | Cleanup | Append custom metrics to cycle log |
+| `on_cleanup()` | Cleanup | Release custom resources, reset custom state |
+
+<details>
+<summary>Example: using on_preprocess_data() to cache indicators</summary>
+
+```python
+class MyStrategy(BaseStrategy):
+    def on_preprocess_data(self) -> None:
+        """Pre-compute RSI for all pairs."""
+        self._rsi_cache = {}
+        for exchange, pair in self.data.get_exchange_pair_combinations():
+            prices = []
+            for i in range(-self.parameters.rsi_period - 1, 1):
+                try:
+                    _, price = self.data.get_value_from_candle(
+                        exchange, pair, CandleFocus.CLOSE.value, index=i
+                    )
+                    prices.append(price)
+                except (IndexError, ValueError):
+                    continue
+            self._rsi_cache[(exchange, pair)] = self._calculate_rsi(prices)
+
+    def generate_signals(self) -> None:
+        for exchange, pair in self.data.get_exchange_pair_combinations():
+            rsi = self._rsi_cache.get((exchange, pair))
+            # Use cached RSI value...
+```
+
+</details>
+
+### 3.8 Logging with LogKey
+
+Strategy implementations should use the structured logging system via `self.logger.log()`. Four custom log keys are available at different severity levels:
+
+| LogKey | Level | When to Use |
+|--------|-------|-------------|
+| `LogKey.STRATEGY_CUSTOM_DEBUG` | `DEBUG` | Verbose diagnostic information (e.g., intermediate calculations) |
+| `LogKey.STRATEGY_CUSTOM_INFO` | `INFO` | Normal operational events (e.g., signal generation) |
+| `LogKey.STRATEGY_CUSTOM_WARNING` | `WARNING` | Recoverable issues (e.g., insufficient data for a pair) |
+| `LogKey.STRATEGY_CUSTOM_ERROR` | `ERROR` | Serious errors that may affect strategy correctness |
+
+**Usage pattern:**
 
 ```python
 from shared.logging.logs import LogKey
 
-# Debug information
+# Debug: verbose computation details
 self.logger.log(
     LogKey.STRATEGY_CUSTOM_DEBUG,
-    message="Processing signal generation"
+    message="Computing Bollinger Bands for BTC/USDT: SMA=42000, std=500"
 )
 
-# Informational messages
+# Info: signal generation events
 self.logger.log(
     LogKey.STRATEGY_CUSTOM_INFO,
-    message=f"Generated {side.value} signal for {pair}"
+    message=f"Generated BUY signal for {pair} on {exchange}: price={price}, qty={qty:.6f}"
 )
 
-# Warning messages
+# Warning: recoverable problems
 self.logger.log(
     LogKey.STRATEGY_CUSTOM_WARNING,
-    message=f"Insufficient data for {pair}"
+    message=f"Insufficient data for {pair} on {exchange}: need 20 periods, got 5"
+)
+
+# Error: serious issues
+self.logger.log(
+    LogKey.STRATEGY_CUSTOM_ERROR,
+    message=f"Failed to compute indicator for {pair}: {error}"
 )
 ```
+
+> **Note**: All custom log messages are passed via the `message` keyword argument.
+
+### 3.9 Error Handling Patterns
+
+Robust strategies must handle data access errors gracefully. The recommended pattern wraps per-pair processing in a try-catch block:
+
+```python
+def generate_signals(self) -> None:
+    for exchange, pair in self.data.get_exchange_pair_combinations():
+        try:
+            # Access candle data (may raise IndexError if insufficient data)
+            _, current_price = self.data.get_value_from_candle(
+                exchange, pair, CandleFocus.CLOSE.value, index=-1
+            )
+            _, historical_price = self.data.get_value_from_candle(
+                exchange, pair, CandleFocus.CLOSE.value,
+                index=-(self.parameters.lookback_periods + 1)
+            )
+
+            # Strategy logic...
+            signal = Signal(
+                pair=pair, side=OrderSide.BUY, qty=qty,
+                exchange=exchange, price=current_price,
+                order_creation_ts=self.data.last_timestamp,
+            )
+            self.signals.append(signal)
+
+        except (IndexError, ValueError) as e:
+            # Expected: insufficient historical data for this pair
+            self.logger.log(
+                LogKey.STRATEGY_CUSTOM_WARNING,
+                message=f"Insufficient data for {pair} on {exchange}: {e}",
+            )
+            continue
+
+        except Exception as e:
+            # Unexpected: log and continue to next pair
+            self.logger.log(
+                LogKey.STRATEGY_CUSTOM_WARNING,
+                message=f"Error processing {pair} on {exchange}: {e}",
+            )
+            continue
+```
+
+**Key principles:**
+- Catch `IndexError` and `ValueError` explicitly for data access issues
+- Use a broad `Exception` catch as a safety net
+- Always `continue` to the next pair instead of aborting
+- Log warnings for skipped pairs to enable post-cycle debugging
+
+---
 
 ## 4. API Reference
 
-### 4.1 BaseStrategy Class
+### 4.1 BaseStrategy Methods
 
 #### Constructor
+
 ```python
-def __init__(self, portfolio: Portfolio, running_mode: RunningMode, **kwargs) -> None
+def __init__(
+    self,
+    portfolio: Portfolio,
+    running_mode: RunningMode,
+    **kwargs
+) -> None
 ```
 
-#### Core Methods
+Initializes the strategy. `**kwargs` are forwarded to the `parameters_model` Pydantic constructor for validation.
 
-##### run_cycle()
-```python
-def run_cycle(self, data: MultiLevelMarketData) -> None
-```
-Main method that executes a complete strategy cycle.
+#### Cycle Execution
 
-##### generate_signals()
-```python
-@abstractmethod
-def generate_signals(self) -> None
-```
-**Mandatory override.** Implement your strategy logic here.
+| Method | Signature | Description |
+|--------|-----------|-------------|
+| `run_cycle` | `(data: MultiLevelMarketData) -> None` | Executes a complete strategy cycle. Entry point called by the framework. |
 
-#### Data Access Methods
+#### Data Methods
 
-##### update_data()
-```python
-def update_data(self, data: MultiLevelMarketData) -> None
-```
-Replaces the strategy data with the latest market data.
-
-##### preprocess_data()
-```python
-def preprocess_data(self) -> None
-```
-Optional data preprocessing step. Override for custom preprocessing.
+| Method | Signature | Description |
+|--------|-----------|-------------|
+| `update_data` | `(data: MultiLevelMarketData) -> None` | Replaces `self.data` with latest market data and updates risk manager prices. |
+| `preprocess_data` | `() -> None` | No-op by default. Override for custom data preprocessing. |
 
 #### Risk Management Methods
 
-##### update_rebalancing()
-```python
-def update_rebalancing(self) -> None
-```
-Updates the rebalancing for the portfolio by preparing transfers.
+| Method | Signature | Description |
+|--------|-----------|-------------|
+| `update_rebalancing` | `() -> None` | Prepares rebalancing transfers. Only activates with >1 exchange. |
+| `apply_rebalancing` | `() -> None` | Submits rebalancing transfers via `TradingManager`. |
+| `update_open_orders` | `() -> None` | Identifies stale open orders to cancel. |
+| `apply_open_orders_guardrails` | `() -> None` | Cancels identified stale orders. |
+| `update_pnl` | `() -> None` | Calculates unrealized PnL; generates TP/SL orders. |
+| `apply_pnl_guardrails` | `() -> None` | Submits PnL guardrail orders. |
+| `update_exposures` | `() -> None` | Calculates asset exposures; generates exposure reduction orders. |
+| `apply_exposure_guardrails` | `() -> None` | Submits exposure guardrail orders. |
 
-##### apply_rebalancing()
-```python
-def apply_rebalancing(self) -> None
-```
-Applies the prepared rebalancing transfers.
+#### Strategy Logic
 
-##### update_open_orders()
-```python
-def update_open_orders(self) -> None
-```
-Updates the tracking of open orders.
+| Method | Signature | Description |
+|--------|-----------|-------------|
+| `generate_signals` | `() -> None` | **Abstract.** Must be overridden. Populate `self.signals` with `Signal` objects. |
 
-##### apply_open_orders_guardrails()
-```python
-def apply_open_orders_guardrails(self) -> None
-```
-Applies open orders guardrails (maximum order limits).
+#### Order Execution Methods
 
-##### update_pnl()
-```python
-def update_pnl(self) -> None
-```
-Updates profit/loss calculations.
-
-##### apply_pnl_guardrails()
-```python
-def apply_pnl_guardrails(self) -> None
-```
-Applies PnL guardrails (take profit/stop loss).
-
-##### update_exposures()
-```python
-def update_exposures(self) -> None
-```
-Updates asset exposure calculations.
-
-##### apply_exposure_guardrails()
-```python
-def apply_exposure_guardrails(self) -> None
-```
-Applies exposure guardrails (maximum exposure limits).
-
-#### Order Management Methods
-
-##### generate_orders()
-```python
-def generate_orders(self) -> None
-```
-Converts signals to orders automatically.
-
-##### validate_orders()
-```python
-def validate_orders(self) -> None
-```
-Validates orders before submission.
-
-##### submit_orders()
-```python
-def submit_orders(self) -> None
-```
-Submits orders to the trading manager.
+| Method | Signature | Description |
+|--------|-----------|-------------|
+| `generate_orders` | `() -> None` | Converts each `Signal` in `self.signals` to an `Order` via `signal.to_order()`. |
+| `validate_orders` | `() -> None` | Passes `candidates_orders` through `RiskManager.validate_orders()`. |
+| `submit_orders` | `() -> None` | Submits validated orders to the `TradingManager`. |
 
 #### Utility Methods
 
-##### log_cycle()
-```python
-def log_cycle(self) -> None
-```
-Logs cycle execution time and metrics.
+| Method | Signature | Description |
+|--------|-----------|-------------|
+| `log_cycle` | `() -> None` | Logs cycle execution time via `LogKey.STRATEGY_CYCLE_EXECUTION_TIME`. |
+| `cleanup` | `() -> None` | Resets `signals`, `candidates_orders`, `validated_orders`, `rebalancing_transfers` to empty lists. |
 
-##### cleanup()
-```python
-def cleanup(self) -> None
-```
-Cleans up temporary state variables after cycle completion.
+#### Hook Methods
 
-### 4.2 BaseStrategyParameters Class
+| Method | Signature | Default |
+|--------|-----------|---------|
+| `on_preprocess_data` | `() -> None` | No-op |
+| `on_update_rebalancing` | `() -> None` | No-op |
+| `on_update_open_orders` | `() -> None` | No-op |
+| `on_update_pnl` | `() -> None` | No-op |
+| `on_update_exposures` | `() -> None` | No-op |
+| `on_generate_orders` | `() -> None` | No-op |
+| `on_validate_orders` | `() -> None` | No-op |
+| `on_submit_orders` | `() -> None` | No-op |
+| `on_log_cycle` | `() -> None` | No-op |
+| `on_cleanup` | `() -> None` | No-op |
 
-#### Common Parameters
+### 4.2 BaseStrategyParameters Fields
 
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `individual_take_profit` | float | 0.2 | Individual position take profit percentage |
-| `individual_stop_loss` | float | 0.2 | Individual position stop loss percentage |
-| `max_single_exposure` | float | 0.2 | Max exposure to single asset |
-| `max_open_orders` | int | 10 | Max number of open orders |
-| `rebalance_exchanges` | list | ["binance"] | Exchanges to rebalance on |
-| `rebalance_assets` | list | [] | Assets to rebalance |
-| `rebalancing_strategy` | RebalancingStrategy | RebalancingStrategy.NONE | Rebalancing strategy |
-| `rebalancing_strategy_margin` | float | 0.0 | Rebalancing activation margin |
+| Field | Type | Default | Validators | Description |
+|-------|------|---------|------------|-------------|
+| `individual_take_profit` | `float` | `0.2` | -- | Take profit threshold (e.g., 0.2 = 20%) |
+| `individual_stop_loss` | `float` | `-0.2` | `check_individual_stop_loss`: must be in `(-1, 0)` | Stop loss threshold (e.g., -0.2 = -20%) |
+| `max_single_exposure` | `float` | `0.2` | -- | Max portfolio fraction in one asset |
+| `max_open_orders` | `int` | `10` | -- | Max concurrent open orders |
+| `initial_allocation_assets` | `list` | `["BTC"]` | `check_initial_allocation_percentages` (model) | Assets for initial buy |
+| `initial_allocation_percentages` | `list` | `[0.5]` | `check_initial_allocation_percentages` (model): length match + values in `[0, 1]` | Allocation fraction per asset |
+| `rebalance_exchanges` | `list` | `["binance"]` | -- | Exchanges for rebalancing |
+| `rebalance_assets` | `list` | `["USDT"]` | -- | Assets to rebalance |
+| `rebalancing_strategy` | `RebalancingStrategy` | `UNIFORM` | -- | Rebalancing algorithm |
+| `rebalancing_strategy_margin` | `float` | `0.01` | -- | Rebalancing activation threshold |
 
-### 4.3 MultiLevelMarketData Class
+### 4.3 Signal Class
 
-#### get_exchange_pair_combinations()
-```python
-def get_exchange_pair_combinations(self) -> List[Tuple[str, str]]
-```
-Returns all available exchange-pair combinations.
+| Method | Signature | Description |
+|--------|-----------|-------------|
+| `__init__` | `(pair, side, qty, exchange, price?, order_creation_ts?, order_time_in_force?, order_type?)` | Create a signal. See [Section 2.2](#22-signal-class-structure) for parameter details. |
+| `to_order` | `() -> Order` | Convert the signal to an `Order` object. Called automatically by the framework. |
 
-#### get_value_from_candle()
-```python
-def get_value_from_candle(
-    self,
-    exchange: str,
-    pair: str,
-    candle_focus: CandleFocus,
-    index: int = -1
-) -> Tuple[int, float]
-```
-Retrieves a specific value from a candle at the specified index.
+### 4.4 MultiLevelMarketData Methods
 
-#### get_current_market_prices()
-```python
-def get_current_market_prices(
-    self,
-    portfolio_currency: str,
-    index: int = -1,
-) -> Dict[str, float]
-```
-Gets current market prices for all tracked assets.
+| Method | Signature | Returns | Description |
+|--------|-----------|---------|-------------|
+| `get_exchange_pair_combinations` | `() -> List[Tuple[str, str]]` | List of `(exchange, pair)` | All available exchange-pair combinations in the data. |
+| `get_value_from_candle` | `(exchange, pair, candle_focus, index=-1) -> Tuple[int, float]` | `(timestamp, value)` | Retrieve a specific candle value. Raises `KeyError` or `IndexError`. |
+| `get_current_market_prices` | `(portfolio_currency, index=-1) -> Dict[str, float]` | Asset-to-price mapping | Latest close prices for all assets quoted in the portfolio currency. |
+| `mask` | `(timestamp_to: int) -> MultiLevelMarketData` | New instance | Create a historical view of the data up to the given timestamp. |
+
+---
 
 ## 5. Strategy Loading and Discovery
 
 ### 5.1 Baked-in Strategies
 
-Strategies can be "baked in" to the system by placing them in the `strategy/example_implementations` directory.
+Strategies can be **baked into** the system by placing them in the `strategy/example_implementations` directory. Each strategy lives in its own subdirectory with a single `implementation.py` file:
 
-#### Directory Structure Requirements
 ```
 deepalpharesearch/strategy/example_implementations/
-├── strategy_name/
+├── mean_reversion_strategy/
 │   └── implementation.py
-├── another_strategy/
+├── momentum_strategy/
 │   └── implementation.py
-└── ...
+├── simple_trend_strategy/
+│   └── implementation.py
+└── error_strategy/
+    └── implementation.py
 ```
 
-#### Implementation File Requirements
-- Must be named `implementation.py`
-- Must contain a class that inherits from `BaseStrategy`
-- Must contain a parameters class that inherits from `BaseStrategyParameters`
+#### Directory Structure Requirements
 
-### 5.2 Startup Process
+- Each strategy must be in its own directory: `<strategy_name>/implementation.py`
+- The `implementation.py` file must contain:
+  - A class inheriting from `BaseStrategyParameters` (custom parameters)
+  - A class inheriting from `BaseStrategy` (strategy implementation)
+- The strategy class must define `version` and `description` class attributes
+- The strategy class must set `parameters_model` to point to the custom parameters class
 
-The startup process automatically discovers and loads baked-in strategies:
+### 5.2 Startup Discovery Process
 
-1. **Discovery**: Scans `strategy/example_implementations` directory
-2. **Loading**: Loads strategy classes using dynamic import
-3. **Validation**: Validates strategy structure and parameters
-4. **Metadata Generation**: Extracts strategy metadata
-5. **Upload**: Uploads strategy code to object store
-6. **Database Insertion**: Inserts strategy metadata into database
+On application startup, the `startup.py` script automatically discovers and registers all baked-in strategies:
 
-### 5.3 Backend API Integration
+**Steps in detail:**
 
-Strategies can also be added through the backend API:
+1. **Database setup**: Creates `strategies`, `experiments`, `trials`, and `master_market_data` tables if they don't exist
+2. **Object store setup**: Ensures the MinIO bucket exists
+3. **Discovery**: Lists all subdirectories in `LOCAL_STRATEGIES_DIR` (skips `__pycache__` and hidden directories)
+4. **Loading**: Reads each `implementation.py` as raw text, then dynamically loads it via `exec()`. Scans the resulting namespace for `BaseStrategy` and `BaseStrategyParameters` subclasses.
+5. **Validation**: Validates strategy structure (extensible; currently a no-op placeholder)
+6. **Metadata generation**: Extracts parameter names, types, defaults, and descriptions from the Pydantic model fields. Builds a `default_experiment_config`.
+7. **Upload**: Writes the raw code to MinIO at `<strategies_dir>/<name>/<version>/implementation.py`
+8. **Database insertion**: Inserts a metadata row into the `strategies` table (id, name, description, version, parameters JSON, default_experiment_config JSON)
 
-#### Strategy Insertion Endpoint
+### 5.3 API-Based Insertion
+
+Strategies can also be added at runtime through the REST API:
+
+#### Endpoints
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/api/strategies/` | List all registered strategies |
+| `GET` | `/api/strategies/{name}/{version}` | Retrieve raw code for a specific strategy |
+| `POST` | `/api/strategies/` | Submit a new strategy for insertion |
+
+#### Insertion Flow
+
 ```python
 # POST /api/strategies/
 {
-    "raw_code": "strategy_python_code_here"
+    "raw_code": "<full Python source code of the strategy>"
 }
 ```
 
-#### Strategy Loading Process
-1. **Code Validation**: Validates Python syntax and structure
-2. **Class Loading**: Dynamically loads strategy class
-3. **Parameter Validation**: Validates strategy parameters
-4. **Metadata Extraction**: Extracts strategy metadata
-5. **Storage**: Stores code in object store and metadata in database
+The insertion is **asynchronous**:
 
-### 5.4 Strategy Validation
+### 5.4 Strategy Validation Pipeline
 
-The system validates strategies during loading:
+Every strategy -- whether baked-in or submitted via the API -- passes through the same validation pipeline managed by `StrategyDataHandler`:
 
-- **Syntax Validation**: Ensures valid Python syntax
-- **Structure Validation**: Verifies inheritance from `BaseStrategy`
-- **Parameter Validation**: Validates parameter definitions
-- **Method Validation**: Ensures required methods are implemented
+| Step | Method | Validates | Error Type |
+|------|--------|-----------|------------|
+| 1. Load | `load_strategy_class()` | Valid Python syntax, contains `BaseStrategy` subclass, contains `BaseStrategyParameters` subclass | `StrategyLoadingError` |
+| 2. Validate | `validate()` | Structure validation (extensible) | `StrategyValidationError` |
+| 3. Metadata | `generate_metadata()` | Parameter extraction, metadata generation | `StrategyMetadataGenerationError` |
+| 4. Upload | `upload()` | Object store write | `StrategyUploadingError` |
+| 5. Insert | `insert_metadata()` | Database insert | `StrategyMetadataInsertionError` |
 
-## 6. Performance Considerations
-
-### 6.1 Signal Generation Performance
-
-- **Data Access**: Use efficient data access patterns
-- **Loop Optimization**: Minimize nested loops in signal generation
-- **Memory Usage**: Avoid storing large intermediate data structures
-- **Exception Handling**: Use try-catch blocks efficiently
-
-### 6.2 Data Access Optimization
-
-#### Efficient Patterns
-```python
-# Good: Single data access per pair
-for exchange, pair in self.data.get_exchange_pair_combinations():
-    try:
-        _, current_price = self.data.get_value_from_candle(
-            exchange, pair, CandleFocus.CLOSE.value, index=-1
-        )
-        # Process immediately
-    except (IndexError, ValueError):
-        continue
-```
-
-#### Inefficient Patterns
-```python
-# Bad: Multiple data accesses
-for exchange, pair in self.data.get_exchange_pair_combinations():
-    current_price = self.data.get_value_from_candle(...)
-    historical_price = self.data.get_value_from_candle(...)
-    volume = self.data.get_value_from_candle(...)
-    # Multiple separate calls
-```
-
-### 6.3 Memory Usage Patterns
-
-- **Signal Lists**: Clear signals list in cleanup()
-- **Temporary Variables**: Avoid storing large temporary data
-- **Data Caching**: Don't cache market data unnecessarily
-
-### 6.4 Common Anti-patterns
-
-#### ❌ Avoid These Patterns
-
-1. **Direct Order Management**
-```python
-# Don't create orders directly
-order = Order(...)  # Wrong approach
-```
-
-2. **Ignoring Error Handling**
-```python
-# Don't ignore data access errors
-price = self.data.get_value_from_candle(...)  # May raise IndexError
-```
-
-3. **Inefficient Data Access**
-```python
-# Don't access data multiple times unnecessarily
-for i in range(100):
-    price = self.data.get_value_from_candle(..., index=-i)  # Inefficient
-```
-
-4. **Missing Parameter Validation**
-```python
-# Don't skip parameter validation
-class MyParameters(BaseStrategyParameters):
-    threshold: float = 0.5  # No validation
-```
-
-#### ✅ Use These Patterns
-
-1. **Signal-Based Approach**
-```python
-# Create signals instead of orders
-signal = Signal(pair=pair, direction=direction, qty=qty, exchange=exchange)
-self.signals.append(signal)
-```
-
-2. **Proper Error Handling**
-```python
-try:
-    _, price = self.data.get_value_from_candle(...)
-except (IndexError, ValueError):
-    self.logger.log(LogKey.STRATEGY_CUSTOM_WARNING, message="Insufficient data")
-    continue
-```
-
-3. **Efficient Data Access**
-```python
-# Access data once and reuse
-_, current_price = self.data.get_value_from_candle(..., index=-1)
-_, historical_price = self.data.get_value_from_candle(..., index=-(periods + 1))
-```
-
-4. **Parameter Validation**
-```python
-@field_validator("threshold")
-def check_threshold(cls, v: float) -> float:
-    if not 0 < v < 1:
-        raise ValueError("threshold must be between 0 and 1")
-    return v
-```
-
-## 7. Best Practices
-
-### 7.1 Strategy Design
-
-1. **Single Responsibility**: Each strategy should have a clear, single purpose
-2. **Parameter Validation**: Always validate strategy parameters
-3. **Error Handling**: Implement comprehensive error handling
-4. **Logging**: Use appropriate logging levels and messages
-5. **Documentation**: Document strategy logic and parameters clearly
-
-### 7.2 Code Organization
-
-1. **Class Structure**: Follow the established inheritance pattern
-2. **Method Naming**: Use descriptive method names
-3. **Code Comments**: Comment complex logic and calculations
-4. **Type Hints**: Use type hints for better code clarity
-
-### 7.3 Testing Considerations
-
-1. **Unit Tests**: Test individual strategy components
-2. **Integration Tests**: Test strategy with real market data
-3. **Edge Cases**: Test with insufficient data scenarios
-4. **Performance Tests**: Monitor strategy execution time
-
-### 7.4 Deployment Best Practices
-
-1. **Version Control**: Use semantic versioning for strategies
-2. **Configuration**: Use configuration files for parameters
-3. **Monitoring**: Implement proper logging and monitoring
-4. **Rollback**: Plan for strategy rollback scenarios
-
----
-
-This documentation provides a comprehensive guide for implementing trading strategies in the DeepAlphaResearch framework. For additional examples and advanced usage patterns, refer to the example implementations in the `strategy/example_implementations` directory.
+If any step fails, the error is logged with the corresponding `LogKey.STRATEGY_INSERTION_*` key and the process halts for that strategy (other strategies continue independently).
