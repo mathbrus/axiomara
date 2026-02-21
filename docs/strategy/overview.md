@@ -198,31 +198,6 @@ Prevents over-concentration in a single asset.
 - When exposure exceeds `max_single_exposure`, generates **SELL MARKET** orders to reduce the position back to the limit
 - Sell quantities are distributed across positions of the over-exposed asset
 
-```mermaid
-sequenceDiagram
-    participant S as Strategy Cycle
-    participant RM as RiskManager
-    participant P as Portfolio
-    participant TM as TradingManager
-
-    Note over S: Open Orders Phase
-    S->>RM: update_open_orders(submitted_orders)
-    RM-->>S: orders_to_cancel
-    S->>TM: cancel_orders(orders_to_cancel)
-
-    Note over S: PnL Phase
-    S->>RM: update_pnl(portfolio)
-    RM->>P: iterate positions, calc unrealized PnL
-    RM-->>S: pnl_guardrail_orders
-    S->>TM: add_orders + submit
-
-    Note over S: Exposure Phase
-    S->>RM: update_exposures(portfolio)
-    RM->>P: get_total_value, get_exposures
-    RM-->>S: exposure_guardrail_orders
-    S->>TM: add_orders + submit
-```
-
 ### 1.5 Rebalancing Process
 
 Rebalancing maintains the desired distribution of base currency assets across exchanges. It runs **before** risk management in each cycle.
@@ -1020,34 +995,6 @@ deepalpharesearch/strategy/example_implementations/
 
 On application startup, the `startup.py` script automatically discovers and registers all baked-in strategies:
 
-```mermaid
-sequenceDiagram
-    participant S as startup.py
-    participant FS as Local Filesystem
-    participant SDH as StrategyDataHandler
-    participant OS as MinIO Object Store
-    participant DB as PostgreSQL
-
-    S->>DB: Create tables if needed
-    S->>OS: Ensure bucket exists
-    S->>FS: List LOCAL_STRATEGIES_DIR
-
-    loop For each strategy directory
-        S->>FS: Read implementation.py as text
-        S->>SDH: load_strategy_class(raw_code)
-        SDH->>SDH: exec() raw code
-        SDH->>SDH: Find BaseStrategy subclass
-        SDH->>SDH: Find BaseStrategyParameters subclass
-        S->>SDH: validate()
-        S->>SDH: generate_metadata()
-        SDH->>SDH: Extract parameters, build metadata dict
-        S->>SDH: upload()
-        SDH->>OS: Upload implementation.py
-        S->>SDH: insert_metadata()
-        SDH->>DB: Insert strategy metadata row
-    end
-```
-
 **Steps in detail:**
 
 1. **Database setup**: Creates `strategies`, `experiments`, `trials`, and `master_market_data` tables if they don't exist
@@ -1081,27 +1028,6 @@ Strategies can also be added at runtime through the REST API:
 ```
 
 The insertion is **asynchronous**:
-
-```mermaid
-sequenceDiagram
-    participant C as Client
-    participant API as FastAPI Endpoint
-    participant R as Redis
-    participant SI as StrategyInsertion
-    participant SDH as StrategyDataHandler
-
-    C->>API: POST /api/strategies/ {raw_code}
-    API->>R: publish_command("insert_strategy", payload)
-    API-->>C: {"status": "strategy_insertion_submitted"}
-
-    R->>SI: Consume command
-    SI->>SDH: load_strategy_class(raw_code)
-    SI->>SDH: validate()
-    SI->>SDH: generate_metadata()
-    SI->>SDH: upload()
-    SI->>SDH: insert_metadata()
-    Note right of SI: Logs success or failure via LogKey
-```
 
 ### 5.4 Strategy Validation Pipeline
 

@@ -1,0 +1,15 @@
+This is a prompt to explain how to generate the trading engine overview documentation.
+The documentation is targeted at readers expecting high quality documentation, and is made by a professional documenter.
+The content must be easy to read an well formatted, so that it can be used on a documentation website.
+Organise the documentation around clear sections and subsections with numbers.
+Favor drawing over text or code. Ensure that the drawings are clear, and logically organised.
+
+Save the documentation as markdown file in docs/engine/overview.md.
+In case the markdown file alread exist, evaluate it and adapt what is not relevant anymore.
+
+Start with an introduction paragraph that puts things into context. When we talk about the trading engine,
+we talk about the main component of the docker-compose application. It is written in Python and and has several
+important modules, the "components", the "strategy" and the "trading" modules. Since "strategy" and "trading" have
+their own documentation sections, don't explain their content, just provide links to their overview markdowns.
+
+This markdown will focus on the "components". Explain what they are, and what they do.
