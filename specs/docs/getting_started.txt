@@ -1,0 +1,26 @@
+This is a prompt to explain how to generate the "getting started" documentation.
+The documentation is targeted at readers expecting high quality documentation, and is made by a professional documenter.
+The content must be easy to read an well formatted, so that it can be used on a documentation website.
+Organise the documentation around clear sections and subsections with numbers.
+Favor drawing over text or code. Ensure that the drawings are clear, and logically organised.
+
+Save the documentation as markdown file in docs/getting_started/overview.md.
+In case the markdown file alread exist, evaluate it and adapt what is not relevant anymore.
+
+This markdown file helps user getting started. Points users to the other sections of the documentation
+for more detailed information about individual parts of the application.
+
+For the "getting started", find the most logical sequence of things so that the
+usage of the platform is intuitive, keeping in mind that the goal is to
+go through the "user-facing" interfaces, namely the python client library that
+lives under /client. As each element of the client library corresponds to an endpoint in the backend API
+that lives under /api, offer all examples using both approaches. Imagine that the user uses a Jupyter
+notebook to use the Python client and a terminal using curl for the rest API endpoints.
+
+This raw markdown must be compatible with Github for direct consumption, but it will later be transformed
+in a docusaurus-compatible format.
+Do not use MDX, JSX, HTML, or any Docusaurus-specific syntax like `<Tabs>` or `<TabItem>`.
+The Markdown must be standard and render cleanly on GitHub.
+A build-time remark plugin will automatically convert the `#### Python` / `#### curl` heading + code block pattern
+into tabbed UI components on the documentation website.
+Always place the Python snippet first, followed by curl.
