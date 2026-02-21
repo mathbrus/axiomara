@@ -24,7 +24,7 @@ block-beta
   end
 
   block:state["State Layer"]:3
-    OB["Operation Books\n(Order Book + Transfer Book)"]
+    OB["Operation Books<br/>(Order Book + Transfer Book)"]
     PF["Portfolio"]
     TRIAL["Trial"]
   end
@@ -135,19 +135,19 @@ Every backtesting (or live) cycle executes the following steps inside `BaseStrat
 
 ```mermaid
 flowchart TD
-  START([Cycle Start]) --> UD[Update Data\n& Risk Manager State]
-  UD --> ALLOC{First\ncycle?}
-  ALLOC -->|Yes| IA[Apply Initial\nAssets Allocation]
+  START([Cycle Start]) --> UD[Update Data<br/>& Risk Manager State]
+  UD --> ALLOC{First<br/>cycle?}
+  ALLOC -->|Yes| IA[Apply Initial<br/>Assets Allocation]
   ALLOC -->|No| REBAL
-  IA --> REBAL[Update & Apply\nRebalancing Transfers]
-  REBAL --> OO[Update Open Orders\n& Cancel Stale]
-  OO --> PNL[Update P&L\n& Apply Guardrails]
-  PNL --> EXP[Update Exposures\n& Apply Guardrails]
-  EXP --> GS[Generate Signals\n — user-defined —]
-  GS --> GO[Generate Orders\nfrom Signals]
-  GO --> VO[Validate Orders\nvia Risk Manager]
-  VO --> SO[Submit Orders\nvia Trading Manager]
-  SO --> LOG[Log Cycle &\nCleanup]
+  IA --> REBAL[Update & Apply<br/>Rebalancing Transfers]
+  REBAL --> OO[Update Open Orders<br/>& Cancel Stale]
+  OO --> PNL[Update P&L<br/>& Apply Guardrails]
+  PNL --> EXP[Update Exposures<br/>& Apply Guardrails]
+  EXP --> GS[Generate Signals<br/> — user-defined —]
+  GS --> GO[Generate Orders<br/>from Signals]
+  GO --> VO[Validate Orders<br/>via Risk Manager]
+  VO --> SO[Submit Orders<br/>via Trading Manager]
+  SO --> LOG[Log Cycle &<br/>Cleanup]
   LOG --> END([Cycle End])
 
   style GS fill:#fff3cd,stroke:#d4a017
@@ -218,10 +218,10 @@ flowchart LR
   end
 
   subgraph Interventions
-    VO[Validate Orders\n— approve or discard]
-    PG[P&L Guardrails\n— stop-loss & take-profit orders]
-    EG[Exposure Guardrails\n— reduce over-exposed positions]
-    OC[Open Order Review\n— cancel stale orders]
+    VO[Validate Orders<br/>— approve or discard]
+    PG[P&L Guardrails<br/>— stop-loss & take-profit orders]
+    EG[Exposure Guardrails<br/>— reduce over-exposed positions]
+    OC[Open Order Review<br/>— cancel stale orders]
   end
 
   MSE --> VO
@@ -250,7 +250,7 @@ flowchart TD
   RB[Rebalancer] -->|check balances| PF[Portfolio]
   PF -->|current balances per exchange| RB
   RB --> D{Strategy?}
-  D -->|UNIFORM| UNI[Equalise balances\nacross exchanges]
+  D -->|UNIFORM| UNI[Equalise balances<br/>across exchanges]
   D -->|NONE| SKIP[No transfers]
   UNI -->|List of Transfers| TM[Trading Manager]
   TM --> TB[Transfer Book]
@@ -365,7 +365,7 @@ flowchart TD
   T[Trial] -->|loads| S[Strategy + TradingManager + RiskManager + Rebalancer + Portfolio]
   S -->|for each cycle| CYCLE[run_cycle]
   CYCLE --> DATA[Update market data & risk state]
-  DATA --> GUARD[Apply guardrails\n— P&L, exposures, open orders —]
+  DATA --> GUARD[Apply guardrails<br/>— P&L, exposures, open orders —]
   GUARD --> SIGNALS[Generate signals]
   SIGNALS --> ORDERS[Convert & validate orders]
   ORDERS --> EXEC[Submit & execute]

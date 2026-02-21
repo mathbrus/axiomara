@@ -5,12 +5,12 @@
 <h1 align="center">DeepAlphaResearch.ai</h1>
 
 <p align="center">
-  A containerised platform for designing, backtesting, and analysing quantitative trading strategies — powered by AI.
+  A containerised platform for designing, backtesting, and analysing quantitative trading strategies.
 </p>
 
 ---
 
-DeepAlphaResearch.ai combines a Python trading engine, a FastAPI backend, a Next.js frontend, and an LLM-powered agent into a single Docker Compose stack. The agent service leverages large language models to generate and refine trading strategy code, while the engine backtests those strategies against historical market data across configurable trials. Results — including per-trial logs, performance metrics, and portfolio snapshots — are stored in PostgreSQL and MinIO, and surfaced through a web UI for inspection and comparison.
+DeepAlphaResearch.ai combines a Python trading engine, a FastAPI backend, a Next.js frontend, and an purpose-specific coding agent into a single Docker Compose stack. The agent service leverages large language models to generate and refine trading strategy code, while the engine backtests those strategies against historical market data across configurable trials. Results, including per-trial logs, performance metrics, and portfolio snapshots, are stored in PostgreSQL and MinIO, and surfaced through a web UI for inspection and comparison.
 
 ## Architecture at a Glance
 
@@ -18,8 +18,8 @@ DeepAlphaResearch.ai combines a Python trading engine, a FastAPI backend, a Next
 |---|---|
 | **Trading Engine** | Subscribes to Redis for backtest commands; executes strategy trials and persists results |
 | **Backend API** (FastAPI) | REST API that orchestrates experiments, serves data to the UI, and delegates work via Redis |
-| **Frontend** (Next.js) | Web interface for managing strategies, launching experiments, and inspecting outcomes |
-| **Agent Service** (LangGraph) | LLM-based agent that generates and refines trading strategy code on demand |
+| **Frontend** | Next.js web interface for managing strategies, launching experiments, and inspecting outcomes |
+| **Agent Service** | LangGraph-based agent that generates and refines trading strategy code on demand |
 | **PostgreSQL** | Primary data store for strategies, experiments, trials, market data, and agent sessions |
 | **Redis** | Pub/sub message bus between the API and the trading engine |
 | **MinIO** | S3-compatible object store for strategy source code, trial logs, and agent logs |
@@ -36,7 +36,7 @@ For a deeper dive, see the [Architecture Overview](docs/architecture/overview.md
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/<your-org>/DeepAlphaResearch.ai.git
+git clone https://github.com/mathbrus/DeepAlphaResearch.ai.git
 cd DeepAlphaResearch.ai
 ```
 

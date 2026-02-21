@@ -11,18 +11,18 @@ The platform is made of four services that collaborate to run and manage trading
 ```mermaid
 flowchart TB
   subgraph Client
-    UI["Frontend\n(Next.js)"]
+    UI["Frontend<br/>(Next.js)"]
   end
 
   subgraph Platform
-    API["Backend API\n(FastAPI)"]
-    AGENT["Agent Service\n(LangGraph)"]
-    TE["Trading Engine\n(Python)"]
+    API["Backend API<br/>(FastAPI)"]
+    AGENT["Agent Service<br/>(LangGraph)"]
+    TE["Trading Engine<br/>(Python)"]
   end
 
   subgraph Infrastructure
     PG[("PostgreSQL")]
-    MINIO[("MinIO\nObject Store")]
+    MINIO[("MinIO<br/>Object Store")]
     REDIS[("Redis")]
   end
 
@@ -67,9 +67,9 @@ flowchart LR
   AGENT["Agent Service"]
 
   subgraph Storage
-    PG[("PostgreSQL\n─────────\nStrategies\nExperiments\nTrials\nMarket Data\nAgent Sessions\nBenchmark Perf.")]
-    MINIO[("MinIO Object Store\n─────────\nStrategy code\nTrial logs\nAgent logs")]
-    LOGS["Trial Logs\n─────────\nStructured events\nparsed by Backend"]
+    PG[("PostgreSQL<br/>─────────<br/>Strategies<br/>Experiments<br/>Trials<br/>Market Data<br/>Agent Sessions<br/>Benchmark Perf.")]
+    MINIO[("MinIO Object Store<br/>─────────<br/>Strategy code<br/>Trial logs<br/>Agent logs")]
+    LOGS["Trial Logs<br/>─────────<br/>Structured events<br/>parsed by Backend"]
   end
 
   API <--> PG
@@ -127,21 +127,21 @@ flowchart TB
   subgraph compose["docker-compose.yml"]
 
     subgraph app["Application Services"]
-      UI["ui\nNext.js · port 3000"]
-      API["api\nFastAPI · port 8000"]
-      AGENT["agent-service\nLangGraph · port 8001"]
-      TE["trading_engine\nPython"]
+      UI["ui<br/>Next.js · port 3000"]
+      API["api<br/>FastAPI · port 8000"]
+      AGENT["agent-service<br/>LangGraph · port 8001"]
+      TE["trading_engine<br/>Python"]
     end
 
     subgraph infra["Infrastructure Services"]
-      PG["postgres\nPostgreSQL 16.2 · port 5432"]
-      REDIS["redis\nRedis 8.0.1 · port 6379"]
-      MINIO["minio\nMinIO · ports 9000/9001"]
+      PG["postgres<br/>PostgreSQL 16.2 · port 5432"]
+      REDIS["redis<br/>Redis 8.0.1 · port 6379"]
+      MINIO["minio<br/>MinIO · ports 9000/9001"]
     end
 
     subgraph test["Test Services (profiles)"]
-      UT["test_trading_engine\nprofile: test_trading_engine"]
-      IT["test_integration\nprofile: test_integration"]
+      UT["test_trading_engine<br/>profile: test_trading_engine"]
+      IT["test_integration<br/>profile: test_integration"]
     end
   end
 
