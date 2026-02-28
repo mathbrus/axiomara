@@ -9,7 +9,6 @@ Requirements:
 - Generate Markdown only (`.md`).
 
 Target documentation structure (must match):
-- `docs/python_client/index.md`
 - `docs/python_client/agent.md`
 - `docs/python_client/experiments.md`
 - `docs/python_client/market_data.md`
