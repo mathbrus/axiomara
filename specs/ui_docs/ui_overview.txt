@@ -64,7 +64,9 @@ Screenshot handling rules:
 - Group screenshots by screen/flow using filename/path clues and UI code context.
 - Every embedded screenshot must have:
   - A clear alt text
-  - A short caption sentence in surrounding text explaining what the reader should notice
+  - A short, natural caption sentence in surrounding text explaining what the reader should notice
+  - Varied phrasing across captions; avoid repetitive openings like "This screenshot shows..."
+  - Prefer direct, specific sentences (for example: "The dashboard highlights active agents and recent runs.")
 - Keep image order stable across runs when files are unchanged.
 
 Code analysis rules:
