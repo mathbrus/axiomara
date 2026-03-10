@@ -7,8 +7,8 @@ from typing import Dict, List
 import pandas as pd
 from sqlalchemy import delete
 
-from deepalpharesearch.data_handlers.market_data_handler import MarketDataHandler
-from deepalpharesearch.utils import int_timestamp_to_datetime
+from engine.data_handlers.market_data_handler import MarketDataHandler
+from engine.utils import int_timestamp_to_datetime
 from shared.postgres.operations import insert_into_table
 from shared.postgres.table_types import TableType
 from shared.postgres.utils import (

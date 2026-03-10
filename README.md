@@ -102,7 +102,7 @@ DeepAlphaResearch.ai/
 ├── agent/                  # LLM-powered agent service (LangGraph)
 ├── api/                    # FastAPI backend
 ├── client/python/          # Python client library
-├── deepalpharesearch/      # Trading engine
+├── engine/      # Trading engine
 ├── docs/                   # Technical documentation
 ├── resources/              # Logo, example configs
 ├── shared/                 # Shared utilities (DB, object store, logging, Redis)

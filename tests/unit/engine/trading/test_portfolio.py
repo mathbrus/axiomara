@@ -2,11 +2,11 @@
 
 import pytest
 
-from deepalpharesearch.trading.enums import OrderSide
-from deepalpharesearch.trading.order import Order
-from deepalpharesearch.trading.portfolio import Portfolio
-from deepalpharesearch.trading.position import Position
-from deepalpharesearch.trading.transfer import Transfer
+from engine.trading.enums import OrderSide
+from engine.trading.order import Order
+from engine.trading.portfolio import Portfolio
+from engine.trading.position import Position
+from engine.trading.transfer import Transfer
 
 
 class TestPortfolio:

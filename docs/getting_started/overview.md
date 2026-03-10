@@ -243,9 +243,9 @@ from deepalpharesearch_client.models import StrategyConfig
 raw_code = """
 from typing import ClassVar, Type
 from pydantic import Field, field_validator
-from deepalpharesearch.strategy.strategy import BaseStrategy, BaseStrategyParameters
-from deepalpharesearch.trading.enums import OrderSide, CandleFocus
-from deepalpharesearch.trading.signal import Signal
+from engine.strategy.strategy import BaseStrategy, BaseStrategyParameters
+from engine.trading.enums import OrderSide, CandleFocus
+from engine.trading.signal import Signal
 
 
 class MyStrategyParameters(BaseStrategyParameters):
@@ -289,7 +289,7 @@ print(result)
 curl -s -X POST http://localhost:8000/api/strategies/ \
   -H "Content-Type: application/json" \
   -d '{
-    "raw_code": "from typing import ClassVar, Type\nfrom pydantic import Field, field_validator\nfrom deepalpharesearch.strategy.strategy import BaseStrategy, BaseStrategyParameters\nfrom deepalpharesearch.trading.enums import OrderSide, CandleFocus\nfrom deepalpharesearch.trading.signal import Signal\n\n\nclass MyStrategyParameters(BaseStrategyParameters):\n    lookback_periods: int = Field(default=20, description=\"Moving average lookback\")\n\n    @field_validator(\"lookback_periods\")\n    def check_lookback(cls, v):\n        if v < 2:\n            raise ValueError(\"lookback_periods must be at least 2\")\n        return v\n\n\nclass MyStrategy(BaseStrategy):\n    parameters_model: ClassVar[Type[MyStrategyParameters]] = MyStrategyParameters\n    version: str = \"1.0.0\"\n    description: str = \"A simple custom strategy\"\n\n    def generate_signals(self) -> None:\n        for exchange, pair in self.data.get_exchange_pair_combinations():\n            _, price = self.data.get_value_from_candle(\n                exchange, pair, CandleFocus.CLOSE.value, index=-1\n            )\n            signal = Signal(\n                pair=pair, side=OrderSide.BUY, qty=0.01,\n                exchange=exchange, price=price,\n                order_creation_ts=self.data.last_timestamp,\n            )\n            self.signals.append(signal)\n"
+    "raw_code": "from typing import ClassVar, Type\nfrom pydantic import Field, field_validator\nfrom engine.strategy.strategy import BaseStrategy, BaseStrategyParameters\nfrom engine.trading.enums import OrderSide, CandleFocus\nfrom engine.trading.signal import Signal\n\n\nclass MyStrategyParameters(BaseStrategyParameters):\n    lookback_periods: int = Field(default=20, description=\"Moving average lookback\")\n\n    @field_validator(\"lookback_periods\")\n    def check_lookback(cls, v):\n        if v < 2:\n            raise ValueError(\"lookback_periods must be at least 2\")\n        return v\n\n\nclass MyStrategy(BaseStrategy):\n    parameters_model: ClassVar[Type[MyStrategyParameters]] = MyStrategyParameters\n    version: str = \"1.0.0\"\n    description: str = \"A simple custom strategy\"\n\n    def generate_signals(self) -> None:\n        for exchange, pair in self.data.get_exchange_pair_combinations():\n            _, price = self.data.get_value_from_candle(\n                exchange, pair, CandleFocus.CLOSE.value, index=-1\n            )\n            signal = Signal(\n                pair=pair, side=OrderSide.BUY, qty=0.01,\n                exchange=exchange, price=price,\n                order_creation_ts=self.data.last_timestamp,\n            )\n            self.signals.append(signal)\n"
   }' | python3 -m json.tool
 ```
 

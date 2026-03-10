@@ -3,7 +3,7 @@
 import os
 import pytest
 
-from deepalpharesearch.trading.utils import create_pair
+from engine.trading.utils import create_pair
 from tests.integration.data.market_data import get_mock_market_data
 from tests.integration.data.scenarios import TestScenario
 from tests.integration.data.strategies import TestStrategy, STRATEGY_REGISTRY

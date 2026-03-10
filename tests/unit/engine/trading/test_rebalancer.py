@@ -1,10 +1,10 @@
 """Unit tests for the rebalancer module."""
 
-from deepalpharesearch.trading.enums import RebalancingStrategy
-from deepalpharesearch.trading.portfolio import Portfolio
-from deepalpharesearch.trading.position import Position
-from deepalpharesearch.trading.rebalancer import Rebalancer
-from deepalpharesearch.trading.transfer import Transfer
+from engine.trading.enums import RebalancingStrategy
+from engine.trading.portfolio import Portfolio
+from engine.trading.position import Position
+from engine.trading.rebalancer import Rebalancer
+from engine.trading.transfer import Transfer
 
 
 class TestRebalancer:

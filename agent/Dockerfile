@@ -14,17 +14,17 @@ RUN chmod +x /app/agent/entrypoint.sh
 
 # Copy required code from trading engine
 # Strategy module
-COPY deepalpharesearch/strategy/strategy.py /app/codebase/deepalpharesearch/strategy/strategy.py
-COPY deepalpharesearch/strategy/example_implementations/ /app/codebase/deepalpharesearch/strategy/example_implementations/
+COPY engine/strategy/strategy.py /app/codebase/engine/strategy/strategy.py
+COPY engine/strategy/example_implementations/ /app/codebase/engine/strategy/example_implementations/
 
 
 # Trading module
-COPY deepalpharesearch/trading/order.py /app/codebase/deepalpharesearch/trading/order.py
-COPY deepalpharesearch/trading/signal.py /app/codebase/deepalpharesearch/trading/signal.py
-COPY deepalpharesearch/trading/enums.py /app/codebase/deepalpharesearch/trading/enums.py
+COPY engine/trading/order.py /app/codebase/engine/trading/order.py
+COPY engine/trading/signal.py /app/codebase/engine/trading/signal.py
+COPY engine/trading/enums.py /app/codebase/engine/trading/enums.py
 
 # Data module
-COPY deepalpharesearch/data/market_data.py /app/codebase/deepalpharesearch/data/market_data.py
+COPY engine/data/market_data.py /app/codebase/engine/data/market_data.py
 
 # Shared utilities
 COPY shared ./shared

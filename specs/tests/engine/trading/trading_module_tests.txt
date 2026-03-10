@@ -1,5 +1,5 @@
 This is a prompt to generate unit tests for the trading module of the trading engine.
-The module can be found under deepalpharesearch/trading. Aim for high test coverage.
+The module can be found under engine/trading. Aim for high test coverage.
 
 Save the test files under tests/unit/engine/trading.
 

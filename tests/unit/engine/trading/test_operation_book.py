@@ -2,10 +2,10 @@
 
 import pytest
 
-from deepalpharesearch.trading.enums import OrderSide, TradingFeeType
-from deepalpharesearch.trading.operation_book import OperationBook
-from deepalpharesearch.trading.order import Order
-from deepalpharesearch.trading.trading_operation import TradingOperation
+from engine.trading.enums import OrderSide, TradingFeeType
+from engine.trading.operation_book import OperationBook
+from engine.trading.order import Order
+from engine.trading.trading_operation import TradingOperation
 
 
 class ConcreteTradingOperation(TradingOperation):

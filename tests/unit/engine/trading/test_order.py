@@ -3,15 +3,15 @@
 import pytest
 from unittest.mock import patch
 
-from deepalpharesearch.trading.enums import (
+from engine.trading.enums import (
     OperationStatus,
     OperationType,
     OrderSide,
     OrderTIF,
     OrderType,
 )
-from deepalpharesearch.trading.exceptions import TradingOperationError
-from deepalpharesearch.trading.order import Order
+from engine.trading.exceptions import TradingOperationError
+from engine.trading.order import Order
 
 
 class TestOrder:
@@ -214,9 +214,7 @@ class TestOrder:
         current_time = 1234567890
 
         # Act
-        with patch(
-            "deepalpharesearch.trading.trading_operation.datetime"
-        ) as mock_datetime:
+        with patch("engine.trading.trading_operation.datetime") as mock_datetime:
             mock_datetime.now.return_value.timestamp.return_value = current_time
             order.mark_as_filled(filled_price=filled_price, fee=fee)
 
