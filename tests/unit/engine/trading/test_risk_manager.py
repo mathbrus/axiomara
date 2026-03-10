@@ -2,11 +2,11 @@
 
 from unittest.mock import Mock, patch
 
-from deepalpharesearch.trading.enums import OrderSide, OrderType
-from deepalpharesearch.trading.order import Order
-from deepalpharesearch.trading.portfolio import Portfolio
-from deepalpharesearch.trading.position import Position
-from deepalpharesearch.trading.risk_manager import RiskManager
+from engine.trading.enums import OrderSide, OrderType
+from engine.trading.order import Order
+from engine.trading.portfolio import Portfolio
+from engine.trading.position import Position
+from engine.trading.risk_manager import RiskManager
 
 
 class TestRiskManager:

@@ -3,9 +3,9 @@
 import pytest
 from unittest.mock import patch
 
-from deepalpharesearch.trading.enums import OperationStatus, OperationType
-from deepalpharesearch.trading.exceptions import TradingOperationError
-from deepalpharesearch.trading.transfer import Transfer
+from engine.trading.enums import OperationStatus, OperationType
+from engine.trading.exceptions import TradingOperationError
+from engine.trading.transfer import Transfer
 
 
 class TestTransfer:
@@ -49,9 +49,7 @@ class TestTransfer:
         current_time = 1234567890
 
         # Act
-        with patch(
-            "deepalpharesearch.trading.trading_operation.datetime"
-        ) as mock_datetime:
+        with patch("engine.trading.trading_operation.datetime") as mock_datetime:
             mock_datetime.now.return_value.timestamp.return_value = current_time
             transfer = Transfer(
                 asset=asset,
@@ -107,9 +105,7 @@ class TestTransfer:
         current_time = 1234567890
 
         # Act
-        with patch(
-            "deepalpharesearch.trading.trading_operation.datetime"
-        ) as mock_datetime:
+        with patch("engine.trading.trading_operation.datetime") as mock_datetime:
             mock_datetime.now.return_value.timestamp.return_value = current_time
             transfer.mark_as_completed()
 
@@ -129,9 +125,7 @@ class TestTransfer:
         current_time = 1234567890
 
         # Act
-        with patch(
-            "deepalpharesearch.trading.trading_operation.datetime"
-        ) as mock_datetime:
+        with patch("engine.trading.trading_operation.datetime") as mock_datetime:
             mock_datetime.now.return_value.timestamp.return_value = current_time
             transfer.mark_as_completed(fee=fee)
 

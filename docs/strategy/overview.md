@@ -266,11 +266,11 @@ flowchart LR
 
 ### 2.2 Signal Class Structure
 
-A `Signal` encapsulates all information needed to create an order. Defined in `deepalpharesearch/trading/signal.py`:
+A `Signal` encapsulates all information needed to create an order. Defined in `engine/trading/signal.py`:
 
 ```python
-from deepalpharesearch.trading.signal import Signal
-from deepalpharesearch.trading.enums import OrderSide, OrderType, OrderTIF
+from engine.trading.signal import Signal
+from engine.trading.enums import OrderSide, OrderType, OrderTIF
 
 signal = Signal(
     pair="BTC/USDT",                    # Trading pair
@@ -451,9 +451,9 @@ classDiagram
 from typing import ClassVar, Type
 from pydantic import Field, field_validator
 
-from deepalpharesearch.strategy.strategy import BaseStrategy, BaseStrategyParameters
-from deepalpharesearch.trading.enums import OrderSide, CandleFocus
-from deepalpharesearch.trading.signal import Signal
+from engine.strategy.strategy import BaseStrategy, BaseStrategyParameters
+from engine.trading.enums import OrderSide, CandleFocus
+from engine.trading.signal import Signal
 from shared.logging.logs import LogKey
 
 
@@ -702,7 +702,7 @@ market_prices = self.data.get_current_market_prices(
 
 ### 3.6 CandleFocus Enum
 
-Defined in `deepalpharesearch/trading/enums.py`, specifies which element of an OHLCV candle to access:
+Defined in `engine/trading/enums.py`, specifies which element of an OHLCV candle to access:
 
 | Member | Value | Description |
 |--------|-------|-------------|
@@ -971,7 +971,7 @@ Initializes the strategy. `**kwargs` are forwarded to the `parameters_model` Pyd
 Strategies can be **baked into** the system by placing them in the `strategy/example_implementations` directory. Each strategy lives in its own subdirectory with a single `implementation.py` file:
 
 ```
-deepalpharesearch/strategy/example_implementations/
+engine/strategy/example_implementations/
 ├── mean_reversion_strategy/
 │   └── implementation.py
 ├── momentum_strategy/

@@ -6,7 +6,7 @@ target-version = ['py312']
 line-length = 88
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "D", "C90"]
+select = ["E", "F", "W", "D", "C90", "I"]
 extend-select = ["D", "C90"]
 exclude = ["tests/*"]
 ignore = [
@@ -19,6 +19,9 @@ ignore = [
   "D401"   # imperative mood; Google style doesn't enforce this strongly
 ]
 
+[tool.ruff.lint.isort]
+known-first-party = ["engine", "api", "agent", "shared", "tests"]
+
 [tool.pydocstyle]
 convention = "google"
 
@@ -30,5 +33,5 @@ make-summary-multi-line = true
 style = "google"
 
 [tool.pytest.ini_options]
-addopts = "--maxfail=3 --disable-warnings --cov=deepalpharesearch --cov-report=html"
+addopts = "--maxfail=3 --disable-warnings --cov=engine --cov-report=html"
 testpaths = ["tests"]

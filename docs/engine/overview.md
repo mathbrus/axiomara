@@ -109,7 +109,7 @@ Three commands are registered:
 
 ### 2.1 Overview
 
-The components module (`deepalpharesearch/components/`) contains four classes that represent the engine's top-level use cases. Each class encapsulates a complete workflow — from input validation through execution to persistence — and is invoked by the command dispatch layer.
+The components module (`engine/components/`) contains four classes that represent the engine's top-level use cases. Each class encapsulates a complete workflow — from input validation through execution to persistence — and is invoked by the command dispatch layer.
 
 ```mermaid
 flowchart TB

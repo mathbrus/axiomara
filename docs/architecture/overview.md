@@ -169,7 +169,7 @@ flowchart TB
 | `api` | `api/Dockerfile` | FastAPI app served by Uvicorn on port 8000. Copies `shared/` into the image for database, storage, and logging utilities. |
 | `agent-service` | `agent/Dockerfile` | LangGraph agent on port 8001. Receives HTTP calls from the API. Needs an `OPENAI_API_KEY` at runtime. |
 | `ui` | `ui/Dockerfile` | Multi-stage Next.js build (deps → builder → runner). Runs as a non-root user on port 3000. Configured via `NEXT_PUBLIC_API_URL`. |
-| `trading_engine` | `deepalpharesearch/Dockerfile` | Engine started via `entrypoint.sh`, which runs startup initialization then the main Redis listener loop. Copies `shared/` into the image. |
+| `trading_engine` | `engine/Dockerfile` | Engine started via `entrypoint.sh`, which runs startup initialization then the main Redis listener loop. Copies `shared/` into the image. |
 
 ### 3.3 Infrastructure Services
 

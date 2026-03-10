@@ -2,17 +2,17 @@
 
 from unittest.mock import Mock, patch
 
-from deepalpharesearch.trading.enums import (
+from engine.trading.enums import (
     OrderSide,
     OrderType,
     RunningMode,
     TradingFeeType,
 )
-from deepalpharesearch.trading.fees import NETWORK_FEES, TRADING_FEES, WITHDRAWAL_FEES
-from deepalpharesearch.trading.order import Order
-from deepalpharesearch.trading.portfolio import Portfolio
-from deepalpharesearch.trading.trading_manager import TradingManager
-from deepalpharesearch.trading.transfer import Transfer
+from engine.trading.fees import NETWORK_FEES, TRADING_FEES, WITHDRAWAL_FEES
+from engine.trading.order import Order
+from engine.trading.portfolio import Portfolio
+from engine.trading.trading_manager import TradingManager
+from engine.trading.transfer import Transfer
 
 
 class TestTradingManager:

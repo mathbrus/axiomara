@@ -4,9 +4,9 @@ import pytest
 from datetime import datetime
 from unittest.mock import patch
 
-from deepalpharesearch.trading.enums import OperationStatus
-from deepalpharesearch.trading.exceptions import TradingOperationError
-from deepalpharesearch.trading.trading_operation import TradingOperation
+from engine.trading.enums import OperationStatus
+from engine.trading.exceptions import TradingOperationError
+from engine.trading.trading_operation import TradingOperation
 
 
 class ConcreteTradingOperation(TradingOperation):
@@ -44,9 +44,7 @@ class TestTradingOperation:
         current_time = int(datetime.now().timestamp())
 
         # Act
-        with patch(
-            "deepalpharesearch.trading.trading_operation.datetime"
-        ) as mock_datetime:
+        with patch("engine.trading.trading_operation.datetime") as mock_datetime:
             mock_datetime.now.return_value.timestamp.return_value = current_time
             operation = ConcreteTradingOperation(qty=qty)
 
@@ -172,9 +170,7 @@ class TestTradingOperation:
         current_time = int(datetime.now().timestamp())
 
         # Act
-        with patch(
-            "deepalpharesearch.trading.trading_operation.datetime"
-        ) as mock_datetime:
+        with patch("engine.trading.trading_operation.datetime") as mock_datetime:
             mock_datetime.now.return_value.timestamp.return_value = current_time
             operation.cancel()
 
@@ -206,9 +202,7 @@ class TestTradingOperation:
         current_time = int(datetime.now().timestamp())
 
         # Act
-        with patch(
-            "deepalpharesearch.trading.trading_operation.datetime"
-        ) as mock_datetime:
+        with patch("engine.trading.trading_operation.datetime") as mock_datetime:
             mock_datetime.now.return_value.timestamp.return_value = current_time
             operation.mark_as_completed()
 
@@ -226,9 +220,7 @@ class TestTradingOperation:
         current_time = int(datetime.now().timestamp())
 
         # Act
-        with patch(
-            "deepalpharesearch.trading.trading_operation.datetime"
-        ) as mock_datetime:
+        with patch("engine.trading.trading_operation.datetime") as mock_datetime:
             mock_datetime.now.return_value.timestamp.return_value = current_time
             operation.mark_as_completed(fee=fee)
 

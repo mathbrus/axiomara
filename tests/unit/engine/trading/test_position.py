@@ -1,6 +1,6 @@
 """Unit tests for the position module."""
 
-from deepalpharesearch.trading.position import Position
+from engine.trading.position import Position
 
 
 class TestPosition:

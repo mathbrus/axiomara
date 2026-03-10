@@ -4,7 +4,7 @@ import pandas as pd
 import numpy as np
 from unittest.mock import patch
 
-from deepalpharesearch.trading.performance import BenchmarkPerformance, TrialPerformance
+from engine.trading.performance import BenchmarkPerformance, TrialPerformance
 
 
 class TestBenchmarkPerformance:
@@ -71,7 +71,7 @@ class TestBenchmarkPerformance:
         assert performance.roi[2] == 0.2  # Second snapshot
         assert performance.roi[3] == -0.05  # Third snapshot
 
-    @patch("deepalpharesearch.trading.performance.int_timestamp_to_datetime")
+    @patch("engine.trading.performance.int_timestamp_to_datetime")
     def test_to_dataframe_method(self, mock_timestamp_converter):
         """Test the to_dataframe method."""
         # Arrange

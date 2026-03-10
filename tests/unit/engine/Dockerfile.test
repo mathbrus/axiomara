@@ -6,12 +6,12 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 
-COPY deepalpharesearch/requirements.txt .
+COPY engine/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 RUN pip install --no-cache-dir pytest
 
 # Copy the trading engine code
-COPY deepalpharesearch ./deepalpharesearch
+COPY engine ./engine
 
 # Copy shared content between api and engine
 COPY shared ./shared

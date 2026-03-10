@@ -1,8 +1,8 @@
 """Unit tests for the signal module."""
 
-from deepalpharesearch.trading.enums import OrderSide, OrderTIF, OrderType
-from deepalpharesearch.trading.order import Order
-from deepalpharesearch.trading.signal import Signal
+from engine.trading.enums import OrderSide, OrderTIF, OrderType
+from engine.trading.order import Order
+from engine.trading.signal import Signal
 
 
 class TestSignal:

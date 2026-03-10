@@ -74,7 +74,7 @@ services:
   trading_engine:
     build:
       context: .
-      dockerfile: deepalpharesearch/Dockerfile
+      dockerfile: engine/Dockerfile
     environment:
       - PYTHONPATH=/app
       - PYTHONUNBUFFERED=1
@@ -89,7 +89,7 @@ services:
       - MINIO_PORT=9000
       - MINIO_ROOT_USER=${MINIO_ROOT_USER}
       - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD}
-      - LOCAL_STRATEGIES_DIR=/app/deepalpharesearch/strategy/example_implementations
+      - LOCAL_STRATEGIES_DIR=/app/engine/strategy/example_implementations
       - LOCAL_TRIAL_LOGS_DIR=trial_logs
       - OBJECT_STORE_BUCKET_NAME=deepalpharesearch
       - OBJECT_STORE_STRATEGIES_DIR=strategies
