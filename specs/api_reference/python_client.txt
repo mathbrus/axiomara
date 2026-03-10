@@ -1,0 +1,60 @@
+Generate Python client API reference Markdown using `pydoc-markdown`.
+
+Requirements:
+- Activate the repo venv first: `source .venv/bin/activate`.
+- Use only `pydoc-markdown`.
+- Source path: `client/python/`.
+- Output path: `docs/python_client/`.
+- Remove existing generated files in `docs/python_client/` before generation.
+- Generate Markdown only (`.md`).
+
+Target documentation structure (must match):
+- `docs/python_client/agent.md`
+- `docs/python_client/experiments.md`
+- `docs/python_client/market_data.md`
+- `docs/python_client/strategies.md`
+- `docs/python_client/trials.md`
+- `docs/python_client/models.md`
+
+Content rules:
+- Document only the public client API surface:
+  - `Client`
+  - resource clients under `client/python/resources/*`
+  - request/response models used by resource methods
+- Keep example code import style consistent with `client/python/README.md`:
+  - use package imports (e.g. `from deepalpharesearch_client import Client`)
+  - do not use local-module imports like `from client import Client` or `from models import ...`
+- Exclude imported/library symbols and noise:
+  - e.g. `requests`, `typing.*`, `pydantic.*`, `BaseModel`, `Field`, `Optional`, etc.
+- Exclude private/internal names (leading `_`), helper methods, and implementation-only constants unless they are part of public API behavior.
+- Do not generate a single monolithic symbol-dump page.
+
+Per-resource page format (OpenAPI-like):
+- Resource title and short summary.
+- Operations table with columns:
+  - Client method
+  - HTTP method
+  - HTTP path
+  - Request model
+  - Response model
+- One subsection per operation:
+  - Python call signature
+  - Endpoint mapping (`METHOD /api/...`)
+  - Parameters
+  - Request body model (if any)
+  - Response model
+  - Raised errors (from docstrings if present)
+  - Minimal usage example
+
+Models page format:
+- Group models by resource.
+- For each model: purpose + fields table (name, type, required, default, description).
+
+Determinism and output constraints:
+- Stable file names and ordering on repeated runs.
+- Overwrite generated files in `docs/python_client/`.
+- Do not run post-generation steps (no Docusaurus build, no sidebar/nav edits, no publishing).
+
+Completion criteria:
+- Only the Markdown files above are produced under `docs/python_client/`.
+- Structure is resource-oriented and mirrors backend tag-style grouping.

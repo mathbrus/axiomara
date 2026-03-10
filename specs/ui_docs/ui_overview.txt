@@ -1,0 +1,85 @@
+This is a prompt to generate the frontend UI user guide documentation.
+The documentation is targeted at users expecting high quality documentation, and is written by a professional documenter.
+The content must be easy to read and well formatted, so that it can be used on a documentation website.
+Organize the documentation around clear sections and subsections with numbers.
+Include the provided screenshots.
+
+Save the documentation as markdown file in docs/ui/overview.md.
+In case the markdown file already exists, evaluate it and adapt what is not relevant anymore.
+Always overwrite docs/ui/overview.md with a fresh, up-to-date version.
+
+Inputs to analyze on every run:
+- Frontend source code under /ui
+- Screenshots under /specs/ui_docs/images (png, jpg, jpeg, webp)
+- Existing docs/ui/overview.md if present (for continuity, then refresh outdated parts)
+
+Primary objective:
+- Produce a complete end-user guide for the frontend UI, based on actual implemented behavior.
+- Infer real screen purposes, user actions, validation rules and success outcomes from the frontend code.
+- Use screenshots as visual evidence and include them where they best support the explanation.
+
+Output constraints:
+- Use standard GitHub Markdown only (no MDX, no JSX, no raw HTML).
+- Include relative image links only (for example: ![Dashboard](../../specs/ui_docs/images/dashboard.png) from docs/ui/overview.md).
+- Do not invent screens, actions, buttons, fields, or flows that are not supported by /ui code or screenshots.
+- If a feature is visible in code but no screenshot exists, ignore it.
+- Do not document routes, URLs, query parameters, path strings, or navigation trees.
+- Do not include sections, tables, or bullets focused on app navigation.
+- Do not describe "how to move between pages"; focus on user goals, tasks, and outcomes.
+- Do not include a screenshot inventory section/list/table in the final user-facing documentation.
+
+Required documentation structure (must follow):
+1. Introduction
+   - What this UI is for and who should use it.
+2. Getting started by user goals
+   - A short "If your goal is X, use screen Y" orientation.
+   - A practical first-use checklist (3-6 steps max).
+   - No routes, no URLs, no navigation instructions.
+3. Screen-by-screen guide
+   - One subsection per major screen:
+     - Purpose
+     - When to use
+     - Main actions
+     - Inputs and validation
+     - Expected results
+     - Screenshot(s)
+4. Core user workflows
+   - Step-by-step flows for common goals (for example creating, editing, launching, monitoring, or reviewing entities if they exist).
+
+Screenshot handling rules:
+- Before any image analysis or doc writing, perform a screenshot discovery phase and build a complete screenshot inventory.
+- Discovery phase (must run in this order):
+  1. Recursively scan /specs/ui_docs/images for all supported image files.
+  2. If /specs/ui_docs/images yields zero matches, recursively scan /ui_docs/images as fallback.
+  3. Match these extensions case-insensitively: .png, .jpg, .jpeg, .webp.
+  4. Normalize and sort paths in stable alphabetical order.
+  5. De-duplicate paths if the same file appears through multiple discovery methods.
+- Validation rules for discovery:
+  - Do not start image analysis until the inventory is finalized.
+  - If a target screenshot directory exists but discovery returns zero files, stop and report a discovery mismatch instead of silently continuing.
+  - If discovery succeeds, use every discovered screenshot either:
+    - embedded in the guide where relevant, or
+    - explicitly listed as "not used" with a short reason.
+- Keep screenshot discovery as an internal generation step only; do not expose the raw inventory in the final markdown.
+- Group screenshots by screen/flow using filename/path clues and UI code context.
+- Every embedded screenshot must have:
+  - A clear alt text
+  - A short, natural caption sentence in surrounding text explaining what the reader should notice
+  - Varied phrasing across captions; avoid repetitive openings like "This screenshot shows..."
+  - Prefer direct, specific sentences (for example: "The dashboard highlights active agents and recent runs.")
+- Keep image order stable across runs when files are unchanged.
+
+Code analysis rules:
+- Use /ui as the source of truth for implemented behavior.
+- Identify pages/views, components, forms, key actions, and API interaction points that affect UX.
+- Describe user-facing behavior, not internal implementation details.
+- Keep terminology consistent with labels visible in the UI.
+
+Quality bar:
+- Make the guide readable by non-developers while remaining technically accurate.
+- The documentation must be pleasant to read.
+
+Completion criteria:
+- docs/ui/overview.md exists and is fully regenerated.
+- The content reflects current /ui code and available /specs/ui_docs/images screenshots.
+- The guide is complete, accurate, and ready for documentation website usage.

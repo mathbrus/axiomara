@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Any, ClassVar, List, Optional, Union, get_args, get_origin
+from typing import Any, ClassVar, Dict, List, Optional, Union, get_args, get_origin
 
 from pydantic import BaseModel
 from sqlalchemy import (
@@ -50,6 +50,7 @@ class DBModel(BaseModel):
 
     # Class variables to control table generation
     __table_type__: ClassVar[TableType]
+    __sa_config__: ClassVar[Dict[str, "SQLAlchemyConfig"]] = {}
 
     # Dictionary mapping Pydantic types to SQLAlchemy types
     __sa_type_mapping__ = {
@@ -92,9 +93,7 @@ class DBModel(BaseModel):
             # Get the field type and handle Optional/Union
             field_type = cls._get_base_type(field.annotation)
 
-            # Get SQLAlchemy configs from field info, if any
-            field_info = field.json_schema_extra or {}
-            sa_config = field_info.get("sa", SQLAlchemyConfig())
+            sa_config = cls.__sa_config__.get(field_name, SQLAlchemyConfig())
 
             # Convert Pydantic type to SQLAlchemy type
             sa_type = cls.__sa_type_mapping__[field_type]
