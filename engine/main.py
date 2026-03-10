@@ -1,4 +1,4 @@
-"""Main entry point for the DeepAlphaResearch trading engine.
+"""Main entry point for the Axiomara trading engine.
 
 It handles the initialization of the application, sets up logging, and manages the main
 event loop for processing trading commands.

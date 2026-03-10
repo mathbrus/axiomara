@@ -28,7 +28,7 @@ export const Sidebar: React.FC = () => {
       <div className="mb-6 flex justify-center">
         <Image
           src="/logo.svg"
-          alt="DeepAlphaResearch.ai"
+          alt="Axiomara"
           width={160}
           height={80}
           className="h-20 w-auto max-w-full object-contain rounded-xl"

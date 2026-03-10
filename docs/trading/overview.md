@@ -1,6 +1,6 @@
 # Trading Module Overview
 
-The trading module is one of the three core modules that make up the DeepAlphaResearch trading engine, alongside the **strategy module** and the **components module**. While the strategy module defines *what* to trade and the components module provides shared infrastructure, the trading module handles *how* trading is executed: it manages orders and transfers, tracks portfolio state, enforces risk guardrails, and rebalances assets across exchanges. Users do not interact with this module directly — it is consumed by the trading engine and by strategies through well-defined interfaces.
+The trading module is one of the three core modules that make up the Axiomara trading engine, alongside the **strategy module** and the **components module**. While the strategy module defines *what* to trade and the components module provides shared infrastructure, the trading module handles *how* trading is executed: it manages orders and transfers, tracks portfolio state, enforces risk guardrails, and rebalances assets across exchanges. Users do not interact with this module directly — it is consumed by the trading engine and by strategies through well-defined interfaces.
 
 This document covers the internal structure of the trading module, explains how its components relate to one another, and details the lifecycle of trading operations from signal creation through order execution.
 

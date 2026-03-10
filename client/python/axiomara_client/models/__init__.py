@@ -1,10 +1,14 @@
-"""Models for the DeepAlphaResearch API client."""
+"""Models for the Axiomara API client."""
 
-from .shared import (
-    ExperimentsModel,
-    MasterMarketDataModel,
-    StrategiesModel,
-    TrialsModel,
+from .agent import (
+    AgentAcceptRequest,
+    AgentAcceptResponse,
+    AgentLogsModel,
+    AgentRunRequest,
+    AgentRunResponse,
+    AgentSessionMetadataModel,
+    LLMRunConfig,
+    RunMetadataModel,
 )
 from .experiments import (
     BenchmarkPerformanceResponseModel,
@@ -14,22 +18,18 @@ from .market_data import (
     CreateMarketDataObjectRequest,
     MarketDataResponseModel,
 )
+from .shared import (
+    ExperimentsModel,
+    MasterMarketDataModel,
+    StrategiesModel,
+    TrialsModel,
+)
 from .strategies import StrategyCodeModel, StrategyConfig
 from .trials import (
     TrialLogsModel,
     TrialOperationsModel,
     TrialPerformanceModel,
     TrialTracebackModel,
-)
-from .agent import (
-    AgentRunRequest,
-    AgentRunResponse,
-    AgentAcceptRequest,
-    AgentAcceptResponse,
-    AgentLogsModel,
-    RunMetadataModel,
-    AgentSessionMetadataModel,
-    LLMRunConfig,
 )
 
 __all__ = [

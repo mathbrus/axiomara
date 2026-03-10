@@ -1,4 +1,4 @@
-"""Experiments resource client for the DeepAlphaResearch API."""
+"""Experiments resource client for the Axiomara API."""
 
 from typing import List
 

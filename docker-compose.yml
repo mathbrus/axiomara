@@ -19,7 +19,7 @@ services:
       - MINIO_PORT=9000
       - MINIO_ROOT_USER=${MINIO_ROOT_USER}
       - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD}
-      - OBJECT_STORE_BUCKET_NAME=deepalpharesearch
+      - OBJECT_STORE_BUCKET_NAME=axiomara
       - OBJECT_STORE_STRATEGIES_DIR=strategies
       - OBJECT_STORE_TRIAL_LOGS_DIR=trial_logs
       - OBJECT_STORE_AGENT_LOGS_DIR=agent_logs
@@ -53,7 +53,7 @@ services:
       - MINIO_PORT=9000
       - MINIO_ROOT_USER=${MINIO_ROOT_USER}
       - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD}
-      - OBJECT_STORE_BUCKET_NAME=deepalpharesearch
+      - OBJECT_STORE_BUCKET_NAME=axiomara
       - LOCAL_AGENT_LOGS_DIR=agent_logs
       - OBJECT_STORE_AGENT_LOGS_DIR=agent_logs
     depends_on:
@@ -91,7 +91,7 @@ services:
       - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD}
       - LOCAL_STRATEGIES_DIR=/app/engine/strategy/example_implementations
       - LOCAL_TRIAL_LOGS_DIR=trial_logs
-      - OBJECT_STORE_BUCKET_NAME=deepalpharesearch
+      - OBJECT_STORE_BUCKET_NAME=axiomara
       - OBJECT_STORE_STRATEGIES_DIR=strategies
       - OBJECT_STORE_TRIAL_LOGS_DIR=trial_logs
     depends_on:
