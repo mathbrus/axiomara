@@ -1,4 +1,4 @@
-"""DeepAlpha Research Python Client Library."""
+"""Axiomara Python Client Library."""
 
 from .client import Client
 from .models import (

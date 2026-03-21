@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="resources/logo.svg" alt="DeepAlphaResearch.ai" width="140" />
+  <img src="resources/logo.svg" alt="Axiomara" width="140" />
 </p>
 
-<h1 align="center">DeepAlphaResearch.ai</h1>
+<h1 align="center">Axiomara</h1>
 
 <p align="center">
   A containerised platform for designing, backtesting, and analysing quantitative trading strategies.
@@ -10,7 +10,7 @@
 
 ---
 
-DeepAlphaResearch.ai combines a Python trading engine, a FastAPI backend, a Next.js frontend, and an purpose-specific coding agent into a single Docker Compose stack. The agent service leverages large language models to generate and refine trading strategy code, while the engine backtests those strategies against historical market data across configurable trials. Results, including per-trial logs, performance metrics, and portfolio snapshots, are stored in PostgreSQL and MinIO, and surfaced through a web UI for inspection and comparison.
+Axiomara combines a Python trading engine, a FastAPI backend, a Next.js frontend, and an purpose-specific coding agent into a single Docker Compose stack. The agent service leverages large language models to generate and refine trading strategy code, while the engine backtests those strategies against historical market data across configurable trials. Results, including per-trial logs, performance metrics, and portfolio snapshots, are stored in PostgreSQL and MinIO, and surfaced through a web UI for inspection and comparison.
 
 ## Architecture at a Glance
 
@@ -36,8 +36,8 @@ For a deeper dive, see the [Architecture Overview](docs/architecture/overview.md
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/mathbrus/DeepAlphaResearch.ai.git
-cd DeepAlphaResearch.ai
+git clone https://github.com/mathbrus/Axiomara.git
+cd Axiomara
 ```
 
 ### 2. Configure Environment Variables
@@ -48,7 +48,7 @@ Create a `.env` file at the repository root with the following variables:
 # PostgreSQL
 POSTGRES_USER=postgres
 POSTGRES_PASSWORD=postgres
-POSTGRES_DB=deepalpharesearch
+POSTGRES_DB=axiomara
 
 # MinIO
 MINIO_ROOT_USER=minioadmin
@@ -98,7 +98,7 @@ pre-commit install
 ## Project Structure
 
 ```
-DeepAlphaResearch.ai/
+Axiomara/
 ├── agent/                  # LLM-powered agent service (LangGraph)
 ├── api/                    # FastAPI backend
 ├── client/python/          # Python client library

@@ -1,6 +1,6 @@
 # Integration Tests
 
-This directory contains end-to-end integration tests for the DeepAlpha Research trading engine. These tests validate the complete flow from API request submission through experiment execution to result validation, involving all system components (API, Redis, trading engine, PostgreSQL, MinIO).
+This directory contains end-to-end integration tests for the Axiomara trading engine. These tests validate the complete flow from API request submission through experiment execution to result validation, involving all system components (API, Redis, trading engine, PostgreSQL, MinIO).
 
 ## Test Infrastructure
 

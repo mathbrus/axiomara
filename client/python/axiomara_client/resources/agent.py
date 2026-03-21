@@ -1,15 +1,15 @@
-"""Agent resource client for the DeepAlphaResearch API."""
-
-import requests
+"""Agent resource client for the Axiomara API."""
 
 from typing import List
 
+import requests
+
 from ..models.agent import (
-    AgentRunRequest,
-    AgentRunResponse,
     AgentAcceptRequest,
     AgentAcceptResponse,
     AgentLogsModel,
+    AgentRunRequest,
+    AgentRunResponse,
     AgentSessionMetadataModel,
 )
 from ..models.shared import AgentSessionsModel

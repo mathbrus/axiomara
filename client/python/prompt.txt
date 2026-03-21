@@ -1,7 +1,7 @@
 # Python Client Library Implementation Instructions
 
 ## Overview
-Create a Python client library in this folder (`client/python/`) that allows interaction with the DeepAlpha Research API. The client should be installable as a package and provide a clean, Pythonic interface for all API endpoints.
+Create a Python client library in this folder (`client/python/`) that allows interaction with the Axiomara API. The client should be installable as a package and provide a clean, Pythonic interface for all API endpoints.
 
 ## Key Requirements
 - Use the `requests` library for HTTP communication
@@ -46,7 +46,7 @@ Create a `requirements.txt` file with:
 
 ### 1.2 Create `setup.py`
 Create a `setup.py` file to make the package installable:
-- Package name: `deepalpharesearch-client`
+- Package name: `axiomara-client`
 - Include all Python files in the package
 - List dependencies from `requirements.txt`
 - Set up entry points if needed
@@ -383,7 +383,7 @@ Create a README with:
 - Installation instructions (pip install -e .)
 - Basic usage examples:
   ```python
-  from deepalpharesearch_client import Client, ExperimentConfig
+  from axiomara_client import Client, ExperimentConfig
 
   client = Client(base_url="http://localhost:8000")
 
@@ -399,7 +399,7 @@ Create a README with:
   ```
 - List all available methods for each resource
 - Note that all models are included in the package (self-contained)
-- Show how to import models: `from deepalpharesearch_client.models import ...`
+- Show how to import models: `from axiomara_client.models import ...`
 
 ---
 
@@ -454,9 +454,9 @@ Before considering this complete:
 ## Example Usage After Implementation
 
 ```python
-from deepalpharesearch_client import Client, ExperimentConfig
+from axiomara_client import Client, ExperimentConfig
 # Or import models individually:
-# from deepalpharesearch_client.models import ExperimentConfig, ExperimentsModel
+# from axiomara_client.models import ExperimentConfig, ExperimentsModel
 
 # Initialize client
 client = Client(base_url="http://localhost:8000")

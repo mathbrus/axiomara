@@ -1,6 +1,6 @@
-"""FastAPI application module for the DeepAlpha Research API.
+"""FastAPI application module for the Axiomara API.
 
-This module provides the main API endpoints for interacting with the DeepAlpha Research
+This module provides the main API endpoints for interacting with the Axiomara
 platform, including data retrieval, experiment management, and performance tracking.
 """
 
@@ -12,7 +12,6 @@ from api.experiments.endpoints import router as experiments_router
 from api.market_data.endpoints import router as market_data_router
 from api.strategies.endpoints import router as strategies_router
 from api.trials.endpoints import router as trials_router
-
 
 # Move these to a separate config file
 CORS_ORIGINS = [

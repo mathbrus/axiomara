@@ -1,6 +1,6 @@
 # Getting Started
 
-This guide walks you through the DeepAlphaResearch.ai platform from first launch to inspecting backtest results. By the end, you will know how to manage strategies, download market data, run experiments, and analyse trial outcomes — using either the **Python client library** or the **REST API** directly.
+This guide walks you through the Axiomara platform from first launch to inspecting backtest results. By the end, you will know how to manage strategies, download market data, run experiments, and analyse trial outcomes — using either the **Python client library** or the **REST API** directly.
 
 Every example assumes the platform is running locally. Python snippets are written for a Jupyter notebook environment; REST API examples use `curl` from a terminal.
 
@@ -62,8 +62,8 @@ For deeper coverage of individual topics, see the dedicated documentation:
 ### 1.2 Clone and Configure
 
 ```bash
-git clone https://github.com/mathbrus/DeepAlphaResearch.ai.git
-cd DeepAlphaResearch.ai
+git clone https://github.com/mathbrus/Axiomara.git
+cd Axiomara
 ```
 
 Create a `.env` file at the repository root:
@@ -72,7 +72,7 @@ Create a `.env` file at the repository root:
 # PostgreSQL
 POSTGRES_USER=postgres
 POSTGRES_PASSWORD=postgres
-POSTGRES_DB=deepalpharesearch
+POSTGRES_DB=axiomara
 
 # MinIO
 MINIO_ROOT_USER=minioadmin
@@ -142,14 +142,14 @@ The Python client library lives in `client/python/`. Install it with pip:
 pip install ./client/python
 ```
 
-This installs the `deepalpharesearch_client` package along with its dependencies (`requests`, `pydantic`).
+This installs the `axiomara_client` package along with its dependencies (`requests`, `pydantic`).
 
 ### 2.2 Create a Client Instance
 
 #### Python
 
 ```python
-from deepalpharesearch_client import Client
+from axiomara_client import Client
 
 client = Client(base_url="http://localhost:8000")
 ```
@@ -238,7 +238,7 @@ flowchart LR
 #### Python
 
 ```python
-from deepalpharesearch_client.models import StrategyConfig
+from axiomara_client.models import StrategyConfig
 
 raw_code = """
 from typing import ClassVar, Type
@@ -315,7 +315,7 @@ flowchart LR
 #### Python
 
 ```python
-from deepalpharesearch_client.models import CreateMarketDataObjectRequest
+from axiomara_client.models import CreateMarketDataObjectRequest
 
 request = CreateMarketDataObjectRequest(
     exchange="binance",
@@ -429,7 +429,7 @@ An experiment configuration specifies which strategy to use, the parameter value
 #### Python
 
 ```python
-from deepalpharesearch_client import ExperimentConfig
+from axiomara_client import ExperimentConfig
 
 config = ExperimentConfig(
     number_of_trials=2,
@@ -693,7 +693,7 @@ The agent supports two scenarios:
 #### Python
 
 ```python
-from deepalpharesearch_client.models import AgentRunRequest, LLMRunConfig
+from axiomara_client.models import AgentRunRequest, LLMRunConfig
 
 request = AgentRunRequest(
     scenario="new_strategy",
@@ -763,7 +763,7 @@ When you are satisfied with the generated code, accept it to register it as a st
 #### Python
 
 ```python
-from deepalpharesearch_client.models import AgentAcceptRequest
+from axiomara_client.models import AgentAcceptRequest
 
 accept_result = client.agent.accept(AgentAcceptRequest(session_id=result.session_id))
 print(accept_result.status)

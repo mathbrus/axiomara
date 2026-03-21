@@ -1,6 +1,6 @@
 # Strategy Framework Overview
 
-The DeepAlphaResearch strategy framework provides a structured, signal-based approach to building quantitative trading strategies. Rather than managing orders directly, strategy authors implement a single `generate_signals()` method, and the framework takes care of order conversion, risk validation, and submission. Strategies run in repeating cycles -- each cycle ingests fresh market data, enforces risk guardrails, executes user-defined logic, and submits validated orders -- giving developers a clear, hook-driven lifecycle they can extend at every stage. This document is a comprehensive reference: it covers the execution flow, the signal architecture, the strategy creation process, the full API surface, and the mechanisms for loading and discovering strategies.
+The Axiomara strategy framework provides a structured, signal-based approach to building quantitative trading strategies. Rather than managing orders directly, strategy authors implement a single `generate_signals()` method, and the framework takes care of order conversion, risk validation, and submission. Strategies run in repeating cycles -- each cycle ingests fresh market data, enforces risk guardrails, executes user-defined logic, and submits validated orders -- giving developers a clear, hook-driven lifecycle they can extend at every stage. This document is a comprehensive reference: it covers the execution flow, the signal architecture, the strategy creation process, the full API surface, and the mechanisms for loading and discovering strategies.
 
 ## Table of Contents
 
@@ -42,7 +42,7 @@ The DeepAlphaResearch strategy framework provides a structured, signal-based app
 
 ### 1.1 Cycle Overview
 
-Strategies in the DeepAlphaResearch framework operate in **cycles**. Each cycle represents a complete iteration through the strategy logic, from data ingestion to order submission. The `run_cycle()` method on `BaseStrategy` orchestrates the entire sequence.
+Strategies in the Axiomara framework operate in **cycles**. Each cycle represents a complete iteration through the strategy logic, from data ingestion to order submission. The `run_cycle()` method on `BaseStrategy` orchestrates the entire sequence.
 
 ```mermaid
 graph LR

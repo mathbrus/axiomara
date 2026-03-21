@@ -1,4 +1,4 @@
-"""Shared models for the DeepAlphaResearch API client.
+"""Shared models for the Axiomara API client.
 
 These models mirror the database models but use BaseModel instead of DBModel
 to remove SQLAlchemy dependencies.

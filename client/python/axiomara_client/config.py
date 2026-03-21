@@ -1,4 +1,4 @@
-"""Configuration constants for the DeepAlphaResearch API client."""
+"""Configuration constants for the Axiomara API client."""
 
 # Default API base URL
 DEFAULT_BASE_URL: str = "http://localhost:8000"

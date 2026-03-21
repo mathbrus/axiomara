@@ -7,7 +7,7 @@ import { Sidebar } from '@/components/layout/Sidebar'
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-  title: 'DeepAlpha Research.ai',
+  title: 'Axiomara',
   description: 'AI-powered trading research platform',
 }
 

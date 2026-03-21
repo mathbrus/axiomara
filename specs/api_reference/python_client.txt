@@ -22,7 +22,7 @@ Content rules:
   - resource clients under `client/python/resources/*`
   - request/response models used by resource methods
 - Keep example code import style consistent with `client/python/README.md`:
-  - use package imports (e.g. `from deepalpharesearch_client import Client`)
+  - use package imports (e.g. `from axiomara_client import Client`)
   - do not use local-module imports like `from client import Client` or `from models import ...`
 - Exclude imported/library symbols and noise:
   - e.g. `requests`, `typing.*`, `pydantic.*`, `BaseModel`, `Field`, `Optional`, etc.

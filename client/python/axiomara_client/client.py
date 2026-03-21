@@ -1,4 +1,4 @@
-"""Core client class for the DeepAlphaResearch API."""
+"""Core client class for the Axiomara API."""
 
 import requests
 
@@ -6,7 +6,7 @@ from .config import DEFAULT_BASE_URL, DEFAULT_TIMEOUT
 
 
 class Client:
-    """Main client class for interacting with the DeepAlphaResearch API.
+    """Main client class for interacting with the Axiomara API.
 
     This class provides a session-based HTTP client with resource-specific
     sub-clients for different API endpoints.
