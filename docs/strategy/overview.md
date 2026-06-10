@@ -176,7 +176,7 @@ flowchart LR
 Manages the lifecycle of outstanding orders.
 
 - Retrieves all currently submitted (unfilled) orders from the orderbook
-- Cancels stale orders that exceed the maximum age threshold
+- Cancels stale orders that exceed the maximum age threshold (`max_orders_age`, disabled when `None`)
 - Enforces the `max_open_orders` limit
 
 #### 1.4.2 PnL Guardrails (Take Profit / Stop Loss)
@@ -387,6 +387,7 @@ classDiagram
         +individual_stop_loss: float
         +max_single_exposure: float
         +max_open_orders: int
+        +max_orders_age: Optional[int]
         +initial_allocation_assets: list
         +initial_allocation_percentages: list
         +rebalance_exchanges: list
@@ -516,6 +517,7 @@ The `BaseStrategyParameters` class (Pydantic `BaseModel`) defines common paramet
 | `individual_stop_loss` | `float` | `-0.2` | Per-position stop loss threshold (-20%). Must be in `(-1, 0)`. |
 | `max_single_exposure` | `float` | `0.2` | Maximum portfolio exposure to a single asset (20%) |
 | `max_open_orders` | `int` | `10` | Maximum number of concurrent open orders |
+| `max_orders_age` | `Optional[int]` | `None` | Maximum age of an open order in milliseconds before cancellation. `None` disables age-based cancellation. |
 | `initial_allocation_assets` | `list` | `["BTC"]` | Assets to buy during the initial allocation phase (first cycle) |
 | `initial_allocation_percentages` | `list` | `[0.5]` | Percentage of initial balance to allocate to each asset. Must match the length of `initial_allocation_assets`. Values in `[0, 1]`. |
 | `rebalance_exchanges` | `list` | `["binance"]` | Exchanges included in rebalancing |
@@ -939,6 +941,7 @@ Initializes the strategy. `**kwargs` are forwarded to the `parameters_model` Pyd
 | `individual_stop_loss` | `float` | `-0.2` | `check_individual_stop_loss`: must be in `(-1, 0)` | Stop loss threshold (e.g., -0.2 = -20%) |
 | `max_single_exposure` | `float` | `0.2` | -- | Max portfolio fraction in one asset |
 | `max_open_orders` | `int` | `10` | -- | Max concurrent open orders |
+| `max_orders_age` | `Optional[int]` | `None` | -- | Max open-order age in milliseconds; `None` disables age-based cancellation |
 | `initial_allocation_assets` | `list` | `["BTC"]` | `check_initial_allocation_percentages` (model) | Assets for initial buy |
 | `initial_allocation_percentages` | `list` | `[0.5]` | `check_initial_allocation_percentages` (model): length match + values in `[0, 1]` | Allocation fraction per asset |
 | `rebalance_exchanges` | `list` | `["binance"]` | -- | Exchanges for rebalancing |

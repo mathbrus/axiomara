@@ -195,6 +195,7 @@ class StrategyDataHandler:
                     f"Strategy not found in object store: {name} version: {version}"
                 )
                 raise StrategyLoadingError(message)
+            raise StrategyLoadingError(f"Object store error loading strategy: {e}")
         except Exception as e:
             raise StrategyLoadingError(f"Error loading strategy: {e}")
 

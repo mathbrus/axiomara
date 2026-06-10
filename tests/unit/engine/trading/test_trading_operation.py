@@ -48,9 +48,9 @@ class TestTradingOperation:
             mock_datetime.now.return_value.timestamp.return_value = current_time
             operation = ConcreteTradingOperation(qty=qty)
 
-        # Assert
+        # Assert (default timestamps are in milliseconds)
         assert operation.qty == qty
-        assert operation.creation_ts == current_time
+        assert operation.creation_ts == current_time * 1000
         assert operation.status == OperationStatus.PENDING
 
     def test_change_status_valid_transitions(self):
@@ -174,9 +174,9 @@ class TestTradingOperation:
             mock_datetime.now.return_value.timestamp.return_value = current_time
             operation.cancel()
 
-        # Assert
+        # Assert (default timestamps are in milliseconds)
         assert operation.status == OperationStatus.CANCELED
-        assert operation.termination_ts == current_time
+        assert operation.termination_ts == current_time * 1000
 
     def test_mark_as_completed_with_fee_and_timestamp(self):
         """Test mark_as_completed with fee and timestamp."""
@@ -206,10 +206,10 @@ class TestTradingOperation:
             mock_datetime.now.return_value.timestamp.return_value = current_time
             operation.mark_as_completed()
 
-        # Assert
+        # Assert (default timestamps are in milliseconds)
         assert operation.status == OperationStatus.FILLED
         assert operation.fee is None
-        assert operation.termination_ts == current_time
+        assert operation.termination_ts == current_time * 1000
 
     def test_mark_as_completed_with_fee_only(self):
         """Test mark_as_completed with fee only."""
@@ -224,10 +224,10 @@ class TestTradingOperation:
             mock_datetime.now.return_value.timestamp.return_value = current_time
             operation.mark_as_completed(fee=fee)
 
-        # Assert
+        # Assert (default timestamps are in milliseconds)
         assert operation.status == OperationStatus.FILLED
         assert operation.fee == fee
-        assert operation.termination_ts == current_time
+        assert operation.termination_ts == current_time * 1000
 
     def test_mark_as_completed_invalid_status(self):
         """Test that mark_as_completed from non-SUBMITTED status raises error."""

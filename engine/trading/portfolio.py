@@ -5,6 +5,7 @@ from engine.trading.enums import (
     OperationType,
     OrderSide,
 )
+from engine.trading.exceptions import TradingOperationError
 from engine.trading.position import Position
 from engine.trading.trading_operation import TradingOperation
 from engine.utils import NestedDict
@@ -103,7 +104,11 @@ class Portfolio:
                 base_asset_qty_delta = -order.qty
                 quote_asset_qty_delta = order.qty * order.filled_price - order.fee
 
-                # TODO : verify if we have an open position
+                if not self._positions_exists(order.exchange, order.base_asset):
+                    raise TradingOperationError(
+                        f"Cannot account for SELL order {order.id}: no open "
+                        f"position for {order.base_asset} on {order.exchange}."
+                    )
                 self._open_positions[order.exchange][order.base_asset].apply_delta(
                     delta=base_asset_qty_delta,
                     price=order.filled_price,

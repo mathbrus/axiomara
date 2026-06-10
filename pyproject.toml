@@ -4,11 +4,11 @@ target-version = ['py312']
 
 [tool.ruff]
 line-length = 88
+extend-exclude = ["tests", "agent/prompts"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "D", "C90", "I"]
 extend-select = ["D", "C90"]
-exclude = ["tests/*"]
 ignore = [
   "D203",  # one-blank-line-before-class (Google prefers no blank line)
   "D213",  # multi-line summary second line (Google puts it on the third line)

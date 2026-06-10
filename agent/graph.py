@@ -1,22 +1,22 @@
 import ast
 
 from langchain_core.prompts import ChatPromptTemplate
-from langgraph.graph import StateGraph, END
+from langgraph.graph import END, StateGraph
 
 from agent.config_parser import AgentConfig, LLMConfigValidator
 from agent.enums import AgentScenario, CodeValidationDecision
 from agent.llm.factory import create_llm_from_config
-from agent.observability.logging import log_llm_call, log_code_validation_error
+from agent.observability.logging import log_code_validation_error, log_llm_call
 from agent.observability.tracking import track_node_execution
 from agent.prompts.strategy_coding import (
+    CODE_VALIDATION_ERROR_TEMPLATE,
+    SCENARIO_INSTRUCTION_EXISTING_STRATEGY,
+    SCENARIO_INSTRUCTION_NEW_STRATEGY,
     SYSTEM_PROMPT_TEMPLATE,
     USER_PROMPT_TEMPLATE,
-    SCENARIO_INSTRUCTION_NEW_STRATEGY,
-    SCENARIO_INSTRUCTION_EXISTING_STRATEGY,
-    CODE_VALIDATION_ERROR_TEMPLATE,
 )
 from agent.state import AgentRunState
-from agent.utils.codebase import load_codebase_context, _escape_code_for_template
+from agent.utils.codebase import _escape_code_for_template, load_codebase_context
 from agent.utils.formatting import format_metrics
 from agent.utils.validation import (
     find_base_strategy_class,
@@ -290,6 +290,23 @@ def validate_code_node(state: AgentRunState) -> AgentRunState:
     return state
 
 
+def is_context_valid(state: AgentRunState) -> str:
+    """Route after context validation: stop the run if validation failed.
+
+    Args:
+    ----
+        state: AgentRunState after validate_context_node
+
+    Returns:
+    -------
+        str: "failed" if context validation failed, "valid" otherwise
+
+    """
+    if state.get("status") == AgentStatus.FAILED.value:
+        return "failed"
+    return "valid"
+
+
 def should_retry_code_validation(state: AgentRunState) -> str:
     """Determine if code validation should be retried.
 
@@ -403,7 +420,16 @@ def create_agent_graph():
     # Define edges
     workflow.set_entry_point("validate_context")
 
-    workflow.add_edge("validate_context", "assemble_context")
+    # Stop immediately if the context combination is invalid,
+    # before any LLM call is made.
+    workflow.add_conditional_edges(
+        "validate_context",
+        is_context_valid,
+        {
+            "valid": "assemble_context",
+            "failed": END,
+        },
+    )
     workflow.add_edge("assemble_context", "generate_code")
     workflow.add_edge("generate_code", "validate_code")
 

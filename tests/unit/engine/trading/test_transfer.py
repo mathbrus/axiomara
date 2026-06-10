@@ -58,8 +58,8 @@ class TestTransfer:
                 qty=qty,
             )
 
-        # Assert
-        assert transfer.creation_ts == current_time
+        # Assert (default timestamps are in milliseconds)
+        assert transfer.creation_ts == current_time * 1000
         assert transfer.status == OperationStatus.PENDING
 
     def test_transfer_inheritance_from_trading_operation(self):
@@ -109,10 +109,10 @@ class TestTransfer:
             mock_datetime.now.return_value.timestamp.return_value = current_time
             transfer.mark_as_completed()
 
-        # Assert
+        # Assert (default timestamps are in milliseconds)
         assert transfer.status == OperationStatus.FILLED
         assert transfer.fee is None
-        assert transfer.termination_ts == current_time
+        assert transfer.termination_ts == current_time * 1000
 
     def test_mark_as_completed_with_fee_only(self):
         """Test marking a transfer as completed with fee only."""
@@ -129,10 +129,10 @@ class TestTransfer:
             mock_datetime.now.return_value.timestamp.return_value = current_time
             transfer.mark_as_completed(fee=fee)
 
-        # Assert
+        # Assert (default timestamps are in milliseconds)
         assert transfer.status == OperationStatus.FILLED
         assert transfer.fee == fee
-        assert transfer.termination_ts == current_time
+        assert transfer.termination_ts == current_time * 1000
 
     def test_mark_as_completed_invalid_status_raises_error(self):
         """Test that marking as completed from non-SUBMITTED status raises error."""

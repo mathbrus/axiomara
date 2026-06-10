@@ -182,11 +182,11 @@ classDiagram
 | Attribute | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `id` | `str` | UUID4 hex | Unique 32-character identifier |
-| `creation_ts` | `int` | Current time | Unix timestamp of creation |
+| `creation_ts` | `int` | Current time | Unix timestamp of creation, in milliseconds |
 | `qty` | `float` | *(required)* | Quantity of the asset |
 | `status` | `OperationStatus` | `PENDING` | Current lifecycle state |
 | `previous_status` | `OperationStatus` | `None` | State before the last transition |
-| `termination_ts` | `int` | `None` | Timestamp when filled or canceled |
+| `termination_ts` | `int` | `None` | Unix timestamp (milliseconds) when filled or canceled |
 | `fee` | `float` | `None` | Fee charged upon completion |
 
 ### 2.2 Operation Lifecycle
@@ -411,6 +411,8 @@ flowchart TB
 | Order | BUY | Quote balance decreases by `qty × price + fee` | Position qty increases; average price recalculated |
 | Order | SELL | Quote balance increases by `qty × price − fee` | Position qty decreases; realized PnL recorded |
 | Transfer | — | Source exchange balance decreases by `qty + fee`; destination increases by `qty` | No position change |
+
+A SELL order can only be accounted for against an existing open position; otherwise a `TradingOperationError` is raised.
 
 ### 5.2 Position
 
@@ -646,7 +648,11 @@ flowchart TD
 
 ### 7.4 Open Orders Guardrails
 
-Outstanding orders that have exceeded the maximum age threshold are collected for cancellation. This prevents stale limit orders from accumulating indefinitely.
+When `max_orders_age` is set, outstanding orders that have exceeded the maximum age threshold are collected for cancellation. This prevents stale limit orders from accumulating indefinitely. When `max_orders_age` is `None` (the default), open orders are never canceled based on age.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `max_orders_age` | `Optional[int]` | `None` | Maximum age of an open order in milliseconds before it is canceled. `None` disables age-based cancellation. |
 
 ### 7.5 Order Validation
 

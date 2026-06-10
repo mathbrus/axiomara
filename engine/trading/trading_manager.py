@@ -320,7 +320,7 @@ class TradingManager:
         elif operation.type == OperationType.TRANSFER:
             transfer = operation
             available_balance = self.portfolio.get_balance(
-                transfer.from_exchange, transfer.asset
+                asset=transfer.asset, exchange=transfer.from_exchange
             )
             if available_balance >= transfer.qty + fee:
                 return True

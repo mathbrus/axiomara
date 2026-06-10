@@ -27,6 +27,8 @@ class RiskManager:
         portfolio_currency: The portfolio currency for risk calculations.
         max_single_exposure: The maximum exposure allowed to a single asset.
         max_open_orders: The maximum number of open orders allowed.
+        max_orders_age: The maximum age (in milliseconds) of an open order
+            before it is canceled. If None, orders are never canceled by age.
         global_take_profit: The global take profit percentage.
         global_stop_loss: The global stop loss percentage.
 
@@ -45,6 +47,7 @@ class RiskManager:
         self.portfolio_currency = portfolio_currency
         self.max_single_exposure = None
         self.max_open_orders = None
+        self.max_orders_age = None
         self.global_take_profit = None
         self.global_stop_loss = None
 
@@ -75,6 +78,17 @@ class RiskManager:
 
         """
         self.max_open_orders = max_orders
+
+    def set_max_orders_age(self, max_orders_age: int) -> None:
+        """Set the maximum age of an open order before it is canceled.
+
+        Args:
+        ----
+            max_orders_age: Maximum order age in milliseconds.
+                If None, orders are never canceled based on age.
+
+        """
+        self.max_orders_age = max_orders_age
 
     def set_individual_take_profit(self, take_profit: float) -> None:
         """Set the individual position take profit percentage.
@@ -244,6 +258,9 @@ class RiskManager:
 
         """
         orders_to_cancel = []
+
+        if self.max_orders_age is None:
+            return orders_to_cancel
 
         # Cancel orders that are older than the max_orders_age
         for order in open_orders:

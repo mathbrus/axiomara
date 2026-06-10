@@ -39,13 +39,15 @@ class TradingOperation(ABC):
         Args:
         ----
             qty: Quantity of the asset (or base asset in case of trading orders).
-            creation_ts: Timestamp when the operation was created.
-                If not provided, uses the current time.
+            creation_ts: Unix timestamp in milliseconds when the operation
+                was created. If not provided, uses the current time.
 
         """
         self.id = uuid.uuid4().hex  # 32-character hexadecimal string
         self.creation_ts = (
-            creation_ts if creation_ts is not None else int(datetime.now().timestamp())
+            creation_ts
+            if creation_ts is not None
+            else int(datetime.now().timestamp() * 1000)
         )
         self.qty = qty
 
@@ -117,8 +119,8 @@ class TradingOperation(ABC):
 
         Args:
         ----
-            timestamp: Unix timestamp when the operation was cancelled.
-                If not provided, uses the current time.
+            timestamp: Unix timestamp in milliseconds when the operation
+                was cancelled. If not provided, uses the current time.
 
         Raises:
         ------
@@ -130,7 +132,7 @@ class TradingOperation(ABC):
         if timestamp:
             self.termination_ts = timestamp
         else:
-            self.termination_ts = int(datetime.now().timestamp())
+            self.termination_ts = int(datetime.now().timestamp() * 1000)
 
     def mark_as_completed(self, fee: float = None, timestamp: int = None) -> None:
         """Mark the operation as completed.
@@ -142,8 +144,8 @@ class TradingOperation(ABC):
         Args:
         ----
             fee: Fee associated with the operation.
-            timestamp: Unix timestamp when the operation was completed.
-                If not provided, uses the current time.
+            timestamp: Unix timestamp in milliseconds when the operation
+                was completed. If not provided, uses the current time.
 
         Raises:
         ------
@@ -156,4 +158,4 @@ class TradingOperation(ABC):
         if timestamp:
             self.termination_ts = timestamp
         else:
-            self.termination_ts = int(datetime.now().timestamp())
+            self.termination_ts = int(datetime.now().timestamp() * 1000)

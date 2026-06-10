@@ -218,8 +218,8 @@ class TestOrder:
             mock_datetime.now.return_value.timestamp.return_value = current_time
             order.mark_as_filled(filled_price=filled_price, fee=fee)
 
-        # Assert
-        assert order.termination_ts == current_time
+        # Assert (default timestamps are in milliseconds)
+        assert order.termination_ts == current_time * 1000
 
     def test_mark_as_filled_invalid_status_raises_error(self):
         """Test that marking as filled from non-SUBMITTED status raises error."""

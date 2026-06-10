@@ -62,5 +62,5 @@ persisted_data/
 # package-lock.json
 # yarn.lock
 
-# Prompts specifications
-prompts/
+# Prompts specifications (repo root only; agent/prompts/ must stay tracked)
+/prompts/

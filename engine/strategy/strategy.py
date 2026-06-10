@@ -1,7 +1,7 @@
 import logging
 import time
 from abc import ABC, abstractmethod
-from typing import ClassVar, Type
+from typing import ClassVar, Optional, Type
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -33,6 +33,8 @@ class BaseStrategyParameters(BaseModel):
         individual_stop_loss: Individual position stop loss percentage.
         max_single_exposure: Max exposure to single asset.
         max_open_orders: Max number of open orders.
+        max_orders_age: Max age (in milliseconds) of an open order before it
+            is canceled. If None, open orders are never canceled by age.
         initial_allocation_assets: Non-portfolio-currency assets to buy
             before first cycle execution.
         initial_allocation_percentages: Percentage of initial investment to allocate
@@ -56,6 +58,11 @@ class BaseStrategyParameters(BaseModel):
     )
     max_single_exposure: float = Field(0.2, description="Max exposure to single asset.")
     max_open_orders: int = Field(10, description="Max number of open orders.")
+    max_orders_age: Optional[int] = Field(
+        None,
+        description="Max age (in milliseconds) of an open order before it is "
+        "canceled. If None, open orders are never canceled by age.",
+    )
     initial_allocation_assets: list = Field(
         ["BTC"],
         description="Non-portfolio-currency assets to buy "
@@ -172,6 +179,7 @@ class BaseStrategy(ABC):
         self.risk_manager.set_individual_stop_loss(self.parameters.individual_stop_loss)
         self.risk_manager.set_max_single_exposure(self.parameters.max_single_exposure)
         self.risk_manager.set_max_open_orders(self.parameters.max_open_orders)
+        self.risk_manager.set_max_orders_age(self.parameters.max_orders_age)
         self.rebalancer.set_rebalance_exchanges(self.parameters.rebalance_exchanges)
         self.rebalancer.set_rebalance_assets(self.parameters.rebalance_assets)
         self.rebalancer.set_rebalancing_strategy(self.parameters.rebalancing_strategy)
